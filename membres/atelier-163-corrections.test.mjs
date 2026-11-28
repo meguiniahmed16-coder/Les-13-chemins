@@ -58,3 +58,18 @@ test('le raccord suit la translation animée de la tête sans déplacer la base 
  head.position.x=0;jaw.position.x=0;root.updateMatrixWorld(true);follow.update();
  assert.ok(Math.abs(p[(rows-1)*cols*3]-base[(rows-1)*cols*3])<1e-5);
 });
+
+test('la peau adjacente utilise une transition locale, réversible et exclut les cheveux',async()=>{
+ const {prepareSkinJoin}=await import('./atelier-163-skin-join.js');
+ const cols=193,rows=13,positions=new Float32Array(cols*rows*3),normals=new Float32Array(cols*rows*3);
+ for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){const a=i*2*Math.PI/(cols-1),j=(r*cols+i)*3;positions.set([.05*Math.cos(a),1.4+r*.003,.05*Math.sin(a)],j);normals.set([Math.cos(a),0,Math.sin(a)],j);}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.setAttribute('normal',new T.BufferAttribute(normals,3));const neck=new T.Mesh(geo,new T.MeshStandardMaterial());
+ const skinGeo=new T.BufferGeometry();skinGeo.setAttribute('position',new T.Float32BufferAttribute([.05,1.436,0,.05,1.437,0,.05,1.50,0],3));skinGeo.setAttribute('normal',new T.Float32BufferAttribute([.8,.6,0,.8,.6,0,.8,.6,0],3));
+ const mat=new T.MeshStandardMaterial(),skin=new T.Mesh(skinGeo,mat),root=new T.Group();root.add(neck,skin);root.updateMatrixWorld(true);
+ const initial=skinGeo.attributes.normal.array.slice(),c=new T.Color(.65,.35,.2),hair=new T.Color(.03,.02,.01),edge=Array.from({length:cols},()=>c);
+ const j=prepareSkinJoin(skin,neck,positions,12,cols,i=>i===1?hair:c,edge);
+ j.apply(1);assert.equal(j.count,1);assert.notEqual(skin.material,mat);assert.ok(skinGeo.attributes.normal.getX(0)>.99);assert.ok(skinGeo.attributes.neckJoinMask.getX(0)>.99);assert.equal(skinGeo.attributes.neckJoinMask.getX(1),0);assert.equal(skinGeo.attributes.neckJoinMask.getX(2),0);
+ const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>'};skin.material.onBeforeCompile(shader);
+ assert.equal(shader.uniforms.neckJoinStrength.value,1);assert.match(shader.fragmentShader,/vNeckJoinRGB\*neckJoinStrength/);
+ j.restore();j.apply(0);assert.deepEqual(skinGeo.attributes.normal.array,initial);assert.equal(skin.material,mat);
+});
