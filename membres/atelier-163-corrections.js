@@ -221,24 +221,35 @@ export function prepareAnatomicalNeck(wardrobe,id){
  const fit=makeDonorFit(id,base,b,wardrobe.full.array,cols,rows);
  const originalMat=neck.material,low=nearestRingSamples([body],neck,base,0,cols),high=nearestRingSamples([head,jaw],neck,base,rows-1,cols);
  const bodyRef=sampledSkin([body],neck,p=>p.y>fit.low.y-.075&&p.y<fit.low.y-.012&&Math.abs(p.x-fit.low.center[0])<.105&&p.z>fit.low.center[1])||reliableSkin(low);
- const faceRef=sampledSkin([head,jaw],neck,p=>p.y>fit.high.y+.015&&p.y<fit.high.y+.075&&Math.abs(p.x-fit.high.center[0])<.068&&p.z>fit.high.center[1])||reliableSkin(high,bodyRef);
- let tint=null,edgeColors=null,colAttr=null,neckMat=null;
- if(bodyRef&&faceRef&&!Array.isArray(originalMat)){
-  tint=new T.Color(...['r','g','b'].map(k=>T.MathUtils.clamp(faceRef[k]/Math.max(.025,bodyRef[k]),.60,1.55)));
-  const target=bodyRef.clone().multiply(tint),bounded=(c,m)=>{const a=c?.clone()||m.clone();for(const k of ['r','g','b'])a[k]=T.MathUtils.clamp(a[k],m[k]*.85,m[k]*1.15);return a.lerp(m,.65);};
-  const lc=low.map(s=>bounded(s.color?.clone().multiply(tint),target)),hc=high.map(s=>bounded(s.color,faceRef));edgeColors=[lc,hc];
-  const sampler=textureSampler(neck),sourceColors=sampler?Array.from({length:pos.count},(_,i)=>sampler(i)):null,colors=new Float32Array(pos.count*3);
+ const sampler=textureSampler(neck),sourceColors=sampler?Array.from({length:pos.count},(_,i)=>sampler(i)):null;
+ // The beard and hair dominate some samples immediately below the face.
+ // Measure exposed cheeks and the existing neck skin separately instead.
+ const upperRef=sourceColors?reliableSkin(sourceColors.slice((rows-1)*cols).map(color=>({color})),bodyRef):reliableSkin(high,bodyRef);
+ const faceRef=sampledSkin([head,jaw],neck,p=>p.y>fit.high.y+.065&&p.y<fit.high.y+.118&&Math.abs(p.x-fit.high.center[0])>.025&&Math.abs(p.x-fit.high.center[0])<.075&&p.z>fit.high.center[1]+.022)||upperRef;
+ let tint=null,edgeColors=null,colAttr=null,neckMat=null,skinCalibration=null,neckColors=null;
+ if(bodyRef&&faceRef&&upperRef&&!Array.isArray(originalMat)){
+  // Keep the character's original complexion, reducing photographic colour
+  // casts instead of reproducing the face's warm baked lighting on the body.
+  const target=bodyRef.clone().lerp(faceRef,.35);
+  const gain=(from,min=.5,max=2.2)=>new T.Color(...['r','g','b'].map(k=>T.MathUtils.clamp(target[k]/Math.max(.025,from[k]),min,max)));
+  tint=gain(bodyRef,.65,1.45);
+  skinCalibration={lower:gain(upperRef),upper:gain(faceRef,.65,1.55),center:fit.high.center,y:fit.high.y};
+  const bounded=(c,m)=>{const a=c?.clone()||m.clone();for(const k of ['r','g','b'])a[k]=T.MathUtils.clamp(a[k],m[k]*.88,m[k]*1.12);return a.lerp(m,.60);};
+  const lc=low.map(s=>bounded(s.color?.clone().multiply(tint),target));
+  const hc=high.map((s,i)=>bounded(sourceColors?.[(rows-1)*cols+i]?.clone().multiply(skinCalibration.lower),target));
+  edgeColors=[lc,hc];
+  const colors=new Float32Array(pos.count*3);
   for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){
    const j=r*cols+i,c=lc[i].clone().lerp(hc[i],r/(rows-1)),src=sourceColors?.[j];
    if(src){for(const k of ['r','g','b'])c[k]=T.MathUtils.clamp(c[k]/Math.max(.015,src[k]),.25,3.5);}
    c.toArray(colors,j*3);
   }
-  colAttr=new T.BufferAttribute(colors,3);g.setAttribute('color',colAttr);
+  neckColors=colors.slice();colAttr=new T.BufferAttribute(colors,3);g.setAttribute('color',colAttr);
   neckMat=originalMat.clone();if(!sourceColors){neckMat.map=null;neckMat.color.set(0xffffff);}neckMat.vertexColors=true;neckMat.roughness=body.material.roughness;neckMat.metalness=body.material.metalness;neckMat.needsUpdate=true;
  }
  const bridges=[prepareCervicalBridge(neck,[body],base,0,cols),prepareCervicalBridge(neck,[head,jaw],base,rows-1,cols)];
  const seam=prepareUpperSeam(wardrobe,base,{mapHead:fit.mapHead,shift:fit.shift,upper:[1,1]}, {y:fit.high.y,x:fit.high.center[0],z:fit.high.center[1],rx:fit.high.rx,rz:fit.high.rz},cols,rows);
- const joins=[[body,0],[head,rows-1],[jaw,rows-1]].map(([m,row])=>prepareSkinJoin(m,neck,base,row,cols,textureSampler(m),edgeColors?.[row?1:0],row?{band:.035,axial:.027}:{band:.048,axial:.032,tint}));
+ const joins=[[body,0],[head,rows-1],[jaw,rows-1]].map(([m,row])=>prepareSkinJoin(m,neck,base,row,cols,textureSampler(m),edgeColors?.[row?1:0],row?{band:.045,axial:.027,skinCalibration}:{band:.048,axial:.032,tint}));
  const warpBody=prepareDonorWarp(body,neck,fit.mapBody,fit.lowerY,fit.low.y+.001),warpHead=prepareDonorWarp(head,neck,fit.mapHead,fit.high.y-.036,fit.high.y+.036),warpJaw=prepareDonorWarp(jaw,neck,fit.mapHead,fit.high.y-.036,fit.high.y+.036);
  const portrait=head.parent?.parent;if(!portrait||!/^Portrait/i.test(portrait.name)||!portrait.parent||portrait.parent===neck.parent)throw Error('Hiérarchie du portrait original incompatible.');
  const parent=portrait.parent,offset=new T.Group(),origin=neck.localToWorld(new T.Vector3()),end=neck.localToWorld(new T.Vector3().fromArray(fit.shift)),localShift=parent.worldToLocal(end).sub(parent.worldToLocal(origin));
@@ -250,6 +261,7 @@ export function prepareAnatomicalNeck(wardrobe,id){
   offset.position.copy(localShift).multiplyScalar(strength);warpBody(strength);warpHead(strength);warpJaw(strength);
   for(let i=0;i<base.length;i++)pos.array[i]=T.MathUtils.lerp(base[i],fit.adjusted[i],strength);
   for(let i=0;i<norm.count;i++){old.fromArray(baseN,i*3).lerp(no.fromArray(adjustedN,i*3),strength).normalize();norm.setXYZ(i,old.x,old.y,old.z);}
+  if(colAttr&&sourceColors){for(let i=0;i<neckColors.length;i++)colAttr.array[i]=T.MathUtils.lerp(1,neckColors[i],strength);colAttr.needsUpdate=true;}
   if(strength===0)norm.array.set(baseN);pos.needsUpdate=true;norm.needsUpdate=true;neck.material=strength>0&&neckMat?neckMat:originalMat;
   g.computeBoundingBox();g.computeBoundingSphere();neck.updateWorldMatrix(true,false);offset.updateWorldMatrix(true,true);
   for(const j of joins)j.apply(strength);seam.reset(strength);if(strength>0)seam.update();for(const j of bridges)j.set(strength);
