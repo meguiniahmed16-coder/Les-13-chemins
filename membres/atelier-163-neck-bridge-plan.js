@@ -58,9 +58,9 @@ export function sampleBoundaryGaps(intervals,boundaries,ring,pointFor,maxError=.
   }return best;
  }
  const patches=[],unresolved=[];
- for(const gap of intervals){const start=gap.path[0],end=gap.path.at(-1),steps=Math.max(1,Math.ceil((end-start)*2));const samples=[];
-  for(let i=0;i<=steps;i++){const t=start+(end-start)*i/steps,s=anchor(t);samples.push(s);}
-  for(let i=0;i<steps;i++){const a=samples[i],b=samples[i+1];if(!a||!b){unresolved.push({span:(end-start)/steps,t:start+(end-start)*i/steps});continue;}patches.push({a,b,path:[a.t,b.t]});}
+ for(const gap of intervals){const start=gap.path[0],end=gap.path.at(-1),times=[start];for(let t=Math.floor(start*2)/2+.5;t<end-1e-7;t+=.5)times.push(t);times.push(end);
+  const samples=times.map(anchor);
+  for(let i=0;i<times.length-1;i++){const a=samples[i],b=samples[i+1];if(!a||!b){unresolved.push({span:times[i+1]-times[i],t:times[i]});continue;}patches.push({a,b,path:[a.t,b.t]});}
  }
  return {patches,unresolved,coverage:Math.max(0,1-unresolved.reduce((s,x)=>s+x.span,0)/n),maxError:Math.max(0,...patches.flatMap(p=>[p.a.error,p.b.error]))};
 }
