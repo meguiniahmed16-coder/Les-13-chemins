@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {neckProfile,warpPoint,monotoneSegment} from './atelier-163-neck-profile.js';
+import {prepareUpperSeam} from './atelier-163-neck-motion.js';
 // The source archive contains full skin (mesh 0), a second index set for visible skin
 // when clothed (mesh 15), the original garment (mesh 14) and its lining (mesh 16).
 // Never change a bone, original morph target or the full-body index.
@@ -117,6 +118,7 @@ export function prepareNeck(wardrobe){
  if(!actual)portrait=null;
  const profile=actual?neckProfile(lo,hi):{shift:[0,0,0],lower:[1,1],upper:[1,1],height:length};
  const shift=new T.Vector3().fromArray(profile.shift);
+ const seam=actual?prepareUpperSeam(wardrobe,base,profile,hi,cols,rows):null;
  const warpBody=prepareWarp(body,neck,lo,profile.lower,false),warpHead=prepareWarp(head,neck,hi,profile.upper,true),warpJaw=prepareWarp(jaw,neck,hi,profile.upper,true);
  // Keep the face and facial animations in their original hierarchy under a
  // static adjustment layer. The neck upper ring already has 100% head weights.
@@ -152,7 +154,7 @@ export function prepareNeck(wardrobe){
    g.setAttribute('color',new T.BufferAttribute(colors,3));blendedMat=originalMat.clone();blendedMat.map=null;blendedMat.color.set(0xffffff);blendedMat.vertexColors=true;blendedMat.needsUpdate=true;
   }
  }
- return function apply(strength=1){
+ function apply(strength=1){
   strength=T.MathUtils.clamp(strength,0,1);if(offset)offset.position.copy(localShift).multiplyScalar(strength);
   warpBody(strength);warpHead(strength);warpJaw(strength);
   for(let i=0;i<base.length;i++)pos.array[i]=T.MathUtils.lerp(base[i],adjusted[i],strength);pos.needsUpdate=true;
@@ -161,6 +163,8 @@ export function prepareNeck(wardrobe){
     if(low[i].n&&r<3)n.lerp(low[i].n,.65*(1-r/3)).normalize();if(high[i].n&&r>rows-4)n.lerp(high[i].n,.55*(1-(rows-1-r)/3)).normalize();n.lerp(old,1-strength).normalize();norm.setXYZ(j,n.x,n.y,n.z);}
    neck.material=blendedMat||originalMat;
   }
-  norm.needsUpdate=true;g.computeBoundingSphere();g.computeBoundingBox();neck.updateWorldMatrix(true,false);if(offset)offset.updateWorldMatrix(true,true);
- };
+  norm.needsUpdate=true;g.computeBoundingSphere();g.computeBoundingBox();neck.updateWorldMatrix(true,false);if(offset)offset.updateWorldMatrix(true,true);seam?.reset(strength);
+ }
+ apply.follow=()=>seam?.update();
+ return apply;
 }
