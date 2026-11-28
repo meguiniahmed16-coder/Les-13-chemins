@@ -149,8 +149,8 @@ export function prepareNeck(wardrobe){
    // dark bands across the cervical surface. Use robust local skin values.
    const bounded=(sample,mean)=>{const c=sample?.clone()||mean.clone();for(const k of ['r','g','b'])c[k]=T.MathUtils.clamp(c[k],mean[k]*.86,mean[k]*1.14);return c.lerp(mean,.72);};
    for(let row=0;row<rows;row++){const t=T.MathUtils.smoothstep(row/(rows-1),0,1);for(let i=0;i<cols;i++){const a=bounded(low[i].color,lc),b=bounded(high[i].color,hc);a.lerp(b,t).toArray(colors,(row*cols+i)*3);}}
+   g.setAttribute('color',new T.BufferAttribute(colors,3));blendedMat=originalMat.clone();blendedMat.map=null;blendedMat.color.set(0xffffff);blendedMat.vertexColors=true;blendedMat.needsUpdate=true;
   }
-  g.setAttribute('color',new T.BufferAttribute(colors,3));blendedMat=originalMat.clone();blendedMat.map=null;blendedMat.color.set(0xffffff);blendedMat.vertexColors=true;blendedMat.needsUpdate=true;
  }
  return function apply(strength=1){
   strength=T.MathUtils.clamp(strength,0,1);if(offset)offset.position.copy(localShift).multiplyScalar(strength);
