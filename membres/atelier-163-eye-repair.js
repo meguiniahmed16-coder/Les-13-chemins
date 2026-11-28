@@ -75,6 +75,33 @@ export function transferFaceAttributes(source,target,weights,{normalMorphs=false
  return target;
 }
 
+
+// The outer edge of the eyelids is part of the stationary face. Anchor
+// this real topological edge to the head bone; keep the lid motion only
+// toward the eye opening, with a smooth weight transition.
+export function anchorLidOuter(lid){
+ const g=lid.geometry,p=g.attributes.position,loops=borderLoops(g);
+ const span=a=>Math.max(...a.map(i=>p.getX(i)))-Math.min(...a.map(i=>p.getX(i)));
+ if(loops.length!==2)throw Error('Contours des paupières incompatibles.');
+ loops.sort((a,b)=>span(a)-span(b));
+ const inner=loops[0],outer=loops[1],outSet=new Set(outer),inSet=new Set(inner);
+ const idx=g.attributes.skinIndex,weights=g.attributes.skinWeight,headJoint=lid.skeleton.bones.findIndex(b=>/Tête_V18|Tête V18|Tete_V18/i.test(b.name));
+ if(headJoint<0)throw Error('Os de tête introuvable.');
+ const joints=new Uint16Array(idx.array),w=new Float32Array(weights.array),factor=new Float32Array(p.count);
+ const d=(i,loop)=>{let r=Infinity;for(const j of loop){const x=p.getX(i)-p.getX(j),y=p.getY(i)-p.getY(j),z=p.getZ(i)-p.getZ(j);r=Math.min(r,x*x+y*y+z*z);}return Math.sqrt(r);};
+ for(let i=0;i<p.count;i++){
+  const a=d(i,outer),b=d(i,inner),t=outSet.has(i)?0:inSet.has(i)?1:smooth((a/Math.max(.000001,a+b)-.11)/.61);
+  factor[i]=t;
+  const m=new Map([[headJoint,1-t]]);for(let k=0;k<4;k++){const j=idx.array[i*4+k],v=weights.array[i*4+k]*t;if(v>0)m.set(j,(m.get(j)||0)+v);}
+  const top=[...m].filter(v=>v[1]>1e-9).sort((a,b)=>b[1]-a[1]).slice(0,4),sum=top.reduce((s,v)=>s+v[1],0);
+  for(let k=0;k<4;k++){joints[i*4+k]=top[k]?.[0]??headJoint;w[i*4+k]=(top[k]?.[1]??0)/sum;}
+ }
+ g.setAttribute('skinIndex',new T.BufferAttribute(joints,4));
+ g.setAttribute('skinWeight',new T.BufferAttribute(w,4));
+ for(const name of ['position','normal'])for(const m of g.morphAttributes[name]||[]){for(let i=0;i<p.count;i++)for(let k=0;k<3;k++)m.array[i*3+k]*=factor[i];m.needsUpdate=true;}
+ return {outer:outer.length,inner:inner.length,headJoint};
+}
+
 export function installMarianneEyes({head,lids,eyes},reference){
  if(lids.length!==2||eyes.length!==2)throw Error('Portrait oculaire incomplet.');
  const variants=[],walls=[];
@@ -82,6 +109,7 @@ export function installMarianneEyes({head,lids,eyes},reference){
  for(let i=0;i<2;i++){
   const lid=lids[i],eye=eyes[i],sign=i===0?-1:1;
   if(!lid.isSkinnedMesh||!eye.isSkinnedMesh||!lid.parent||!eye.parent)throw Error('Armature oculaire incompatible.');
+  const anchored=anchorLidOuter(lid);
   const old=eye.geometry;
   const repair=repairEyeCap(lid,eye,head,reference,sign);
   if(repair.stats.remainingBoundaryLoops!==0)throw Error('Globe non refermé.');
@@ -92,7 +120,7 @@ export function installMarianneEyes({head,lids,eyes},reference){
   mesh.name='Commissure palpébrale interne '+(i===0?'D':'G');
   mesh.position.copy(lid.position);mesh.quaternion.copy(lid.quaternion);mesh.scale.copy(lid.scale);
   mesh.frustumCulled=false;mesh.bind(lid.skeleton,lid.bindMatrix.clone());mesh.bindMode=lid.bindMode;
-  variants.push({eye,old,repair,mesh,lid,wall});
+  variants.push({eye,old,repair,mesh,lid,wall,anchored});
  }
  for(const a of variants){
   const {eye,repair,mesh,lid}=a;
@@ -103,7 +131,7 @@ export function installMarianneEyes({head,lids,eyes},reference){
   mesh.morphTargetDictionary={...lid.morphTargetDictionary};
   walls.push({mesh,lid});
  }
- return {stats:variants.map(a=>({...a.repair.stats,wallDepth:a.wall.depth})),follow(){
+ return {stats:variants.map(a=>({...a.repair.stats,wallDepth:a.wall.depth,anchored:a.anchored})),follow(){
   for(const {mesh,lid} of walls)for(let i=0;i<(lid.morphTargetInfluences?.length||0);i++)mesh.morphTargetInfluences[i]=lid.morphTargetInfluences[i];
  },disposeOriginals(){for(const a of variants)a.old.dispose();}};
 }
