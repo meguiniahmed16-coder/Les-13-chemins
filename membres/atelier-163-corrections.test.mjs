@@ -144,3 +144,24 @@ test('la forme cervicale V27 provient de deux références anatomiques distincte
   for(let row=0;row<rows;row++){const k=row*cols*3;assert.deepEqual(fit.adjusted.slice(k,k+3),fit.adjusted.slice(k+(cols-1)*3,k+cols*3));}
  }
 });
+
+test('la reconstruction de peau préserve cheveux, lèvres rouges, zones neutres et transparence',async()=>{
+ const {rebuildFacePixels,skinConfidence}=await import('./atelier-163-face-texture.js');
+ const w=24,h=24,p=new Uint8ClampedArray(w*h*4),hair=[82,45,25,255],lip=[160,52,54,255],eye=[240,240,239,255];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const rgb=x<3?hair:x>20?eye:y<3?lip:[228+(x%2)*8,163+(x%2)*5,108+(x%2)*4,255];p.set(rgb,(y*w+x)*4);}
+ const saved=p.slice(),out=rebuildFacePixels(p,w,h,[.79,.43,.25],3);
+ assert.deepEqual(p,saved);assert.ok(out.changed>0);
+ for(const [x,y,color] of [[1,12,hair],[10,1,lip],[22,12,eye]])assert.deepEqual(Array.from(out.pixels.slice((y*w+x)*4,(y*w+x)*4+4)),color);
+ assert.equal(skinConfidence(82/255,45/255,25/255),0);
+ const a=(12*w+12)*4,b=a+4;
+ assert.ok(out.pixels[a+2]>p[a+2]);assert.ok(out.pixels[b]!==out.pixels[a]);assert.equal(out.pixels[a+3],255);
+});
+
+test('les normales cervicales suivent la surface finale et ne créent pas de couture sur le bord UV',async()=>{
+ const {finalCervicalNormals}=await import('./atelier-163-corrections.js');
+ const cols=33,rows=13,p=new Float32Array(cols*rows*3),ix=[];
+ for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){const a=i*2*Math.PI/(cols-1),radius=.046+.008*(1-r/(rows-1))**2;p.set([Math.cos(a)*radius,r*.003,Math.sin(a)*radius],(r*cols+i)*3);if(r&&i){const j=r*cols+i;ix.push(j-cols-1,j-cols,j,j-cols-1,j,j-1);}}
+ const n=finalCervicalNormals(p,new Uint32Array(ix),cols,rows);
+ for(let r=0;r<rows;r++){const j=r*cols*3;assert.deepEqual(n.slice(j,j+3),n.slice(j+(cols-1)*3,j+cols*3));}
+ for(let i=0;i<p.length;i+=3){assert.ok(Math.abs(Math.hypot(...n.slice(i,i+3))-1)<1e-5);assert.ok(p[i]*n[i]+p[i+2]*n[i+2]>.035);}
+});

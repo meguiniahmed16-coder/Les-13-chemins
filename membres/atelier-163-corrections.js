@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {makeDonorFit} from './atelier-163-donor-fit.js';
+import {rebuiltFaceTexture} from './atelier-163-face-texture.js';
 import {neckProfile,warpPoint,monotoneSegment} from './atelier-163-neck-profile.js';
 import {prepareUpperSeam} from './atelier-163-neck-motion.js';
 import {prepareSkinJoin} from './atelier-163-skin-join.js';
@@ -30,10 +31,10 @@ export async function prepareWardrobe(gltf){
 }
 // Sample the two actual skin boundaries in the neck's local rest coordinates.
 const textureSamplers=new WeakMap();
-function textureSampler(mesh){
- if(textureSamplers.has(mesh))return textureSamplers.get(mesh);
+function textureSampler(mesh,override=null){
+ if(!override&&textureSamplers.has(mesh))return textureSamplers.get(mesh);
  const mat=Array.isArray(mesh.material)?mesh.material[0]:mesh.material;
- const tex=mat?.map,uv=mesh.geometry.attributes.uv,vc=mesh.geometry.attributes.color;
+ const tex=override||mat?.map,uv=mesh.geometry.attributes.uv,vc=mesh.geometry.attributes.color;
  if(!tex||!uv||typeof document==='undefined')return null;
  try{
   const im=tex.image;if(!im?.width||!im?.height)return null;
@@ -45,7 +46,7 @@ function textureSampler(mesh){
   const sample=i=>{xy.fromBufferAttribute(uv,i);tex.transformUv(xy);const x=T.MathUtils.clamp(Math.round(xy.x*(canvas.width-1)),0,canvas.width-1),y=T.MathUtils.clamp(Math.round(xy.y*(canvas.height-1)),0,canvas.height-1),k=(y*canvas.width+x)*4;
    color.setRGB(pixels[k]/255,pixels[k+1]/255,pixels[k+2]/255,tex.colorSpace===T.SRGBColorSpace?T.SRGBColorSpace:T.LinearSRGBColorSpace);
    if(mat.color)color.multiply(mat.color);if(mat.vertexColors&&vc){color.r*=vc.getX(i);color.g*=vc.getY(i);color.b*=vc.getZ(i);}return color.clone();};
-  textureSamplers.set(mesh,sample);return sample;
+  if(!override)textureSamplers.set(mesh,sample);return sample;
  }catch{return null;}
 }
 function nearestRingSamples(meshes,neck,points,row,cols){
@@ -210,7 +211,58 @@ function sampledSkin(meshes,neck,region){
 function donorNormal(fit,y,theta,out){
  const point=(y,a)=>{const r=fit.target(y),d=r.at(a);return new T.Vector3(r.center[0]+Math.cos(a)*d,y,r.center[1]+Math.sin(a)*d);};
  const low=Math.max(fit.lowerY,y-.0015),high=Math.min(fit.high.y,y+.0015),vertical=point(high,theta).sub(point(low,theta)),around=point(y,theta+.025).sub(point(y,theta-.025));
+ if(y>=fit.low.y)vertical.y*=fit.heightFinal/(fit.high.y-fit.low.y);
  out.crossVectors(vertical,around).normalize();if(out.lengthSq()<.1)out.set(Math.cos(theta),0,Math.sin(theta));return out;
+}
+// Fair only the last four existing cervical rows into the measured skin
+// tangent. Keep both attachment boundaries and the donor silhouette intact.
+function fairAnatomicalJoin(fit,base,high,cols,rows){
+ const a=fit.adjusted,period=cols-1,start=rows-5,top=rows-1,n=new T.Vector3(),p=new T.Vector3(),q=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),t1=new T.Vector3(),t2=new T.Vector3();
+ const normals=[];
+ for(let i=0;i<cols;i++){
+  const k=(top*cols+i)*3,source=high[i].n;
+  if(!source){normals.push(null);continue;}
+  p.fromArray(base,k);n.copy(source).normalize();t1.set(Math.abs(n.y)<.9?0:1,Math.abs(n.y)<.9?1:0,0).cross(n).normalize();t2.crossVectors(n,t1).normalize();
+  q.fromArray(fit.mapHead(p.x,p.y,p.z));u.copy(p).addScaledVector(t1,.00012);u.fromArray(fit.mapHead(u.x,u.y,u.z)).sub(q);v.copy(p).addScaledVector(t2,.00012);v.fromArray(fit.mapHead(v.x,v.y,v.z)).sub(q);u.cross(v).normalize();if(u.dot(n)<0)u.negate();
+  if(u.lengthSq()<.5){normals.push(null);continue;}normals.push(u.clone());
+  const end=ringTangent(a,top,i,cols,u),j=(start*cols+i)*3,j2=j+cols*3,dy=a[k+1]-a[j+1],d0=a[j2+1]-a[j+1];
+  if(dy<.004||d0<.0001)continue;
+  const slopes=[(a[j2]-a[j])/d0,(a[j2+2]-a[j+2])/d0];
+  for(let row=start+1;row<top;row++){
+   const m=(row*cols+i)*3,t=(a[m+1]-a[j+1])/dy,t2=t*t,t3=t2*t;
+   for(const [axis,component] of [[0,'x'],[2,'y']]){
+    const x=(2*t3-3*t2+1)*a[j+axis]+(t3-2*t2+t)*dy*slopes[axis===0?0:1]+(-2*t3+3*t2)*a[k+axis]+(t3-t2)*dy*end[component];
+    a[m+axis]+=T.MathUtils.clamp(x-a[m+axis],-.0018,.0018);
+   }
+  }
+ }
+ for(let r=start;r<rows;r++){const i=r*cols*3;a.set(a.subarray(i,i+3),i+period*3);}
+ return normals;
+}
+// Derive normals from the final, actual surface rather than the derivative
+// of an approximate polar reference. Weld the duplicate UV seam in normal
+// space and smooth the tiny triangulation variations around each ring.
+export function finalCervicalNormals(positions,indices,cols=193,rows=13){
+ const raw=new Float64Array(positions.length),out=new Float32Array(positions.length),period=cols-1;
+ for(let i=0;i<indices.length;i+=3){
+  const a=3*indices[i],b=3*indices[i+1],c=3*indices[i+2],ux=positions[b]-positions[a],uy=positions[b+1]-positions[a+1],uz=positions[b+2]-positions[a+2],vx=positions[c]-positions[a],vy=positions[c+1]-positions[a+1],vz=positions[c+2]-positions[a+2];
+  const n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];
+  for(const j of [a,b,c])for(let k=0;k<3;k++)raw[j+k]+=n[k];
+ }
+ for(let r=0;r<rows;r++){
+  const a=r*cols*3,b=(r*cols+period)*3;
+  for(let k=0;k<3;k++)raw[a+k]=raw[b+k]=raw[a+k]+raw[b+k];
+  let cx=0,cz=0;for(let i=0;i<period;i++){cx+=positions[(r*cols+i)*3]/period;cz+=positions[(r*cols+i)*3+2]/period;}
+  for(let i=0;i<period;i++){
+   const j=(r*cols+i)*3,x=positions[j]-cx,z=positions[j+2]-cz;let n=[0,0,0];
+   for(let k=-2;k<=2;k++){const a=(r*cols+(i+k+period)%period)*3,w=3-Math.abs(k);for(let d=0;d<3;d++)n[d]+=raw[a+d]*w;}
+   if(n[0]*x+n[2]*z<0)n=n.map(v=>-v);
+   const l=Math.hypot(...n);if(l>1e-12)n=n.map(v=>v/l);else{const m=Math.hypot(x,z)||1;n=[x/m,0,z/m];}
+   out.set(n,j);
+  }
+  out.set(out.subarray(a,a+3),b);
+ }
+ return out;
 }
 export function prepareAnatomicalNeck(wardrobe,id){
  const {neck,body,head,jaw}=wardrobe;for(const m of [neck,body,head,jaw])m.updateWorldMatrix(true,false);
@@ -218,19 +270,24 @@ export function prepareAnatomicalNeck(wardrobe,id){
  if(pos.count!==cols*rows)throw Error('Maillage cervical original incompatible.');
  const toNeck=new T.Matrix4().multiplyMatrices(neck.matrixWorld.clone().invert(),body.matrixWorld),bp=body.geometry.attributes.position,b=new Float32Array(bp.count*3),v=new T.Vector3();
  for(let i=0;i<bp.count;i++)v.fromBufferAttribute(bp,i).applyMatrix4(toNeck).toArray(b,i*3);
- const fit=makeDonorFit(id,base,b,wardrobe.full.array,cols,rows);
+ // Marianne: eye spacing 59 mm in body coordinates versus 59.3 mm V27.
+ // The visible neck base was 106 mm wide, almost the width of the lower face.
+ // Preserve facial proportions; correct the neck primarily, not the skull arbitrarily.
+ const proportions=id==='f'?{headScale:1.035,drop:.009,width:.92,depth:.94}:null;
+ const fit=makeDonorFit(id,base,b,wardrobe.full.array,cols,rows,proportions);
  const originalMat=neck.material,low=nearestRingSamples([body],neck,base,0,cols),high=nearestRingSamples([head,jaw],neck,base,rows-1,cols);
+ const boundaryNormals=id==='f'?fairAnatomicalJoin(fit,base,high,cols,rows):null;
  const bodyRef=sampledSkin([body],neck,p=>p.y>fit.low.y-.075&&p.y<fit.low.y-.012&&Math.abs(p.x-fit.low.center[0])<.105&&p.z>fit.low.center[1])||reliableSkin(low);
  const sampler=textureSampler(neck),sourceColors=sampler?Array.from({length:pos.count},(_,i)=>sampler(i)):null;
  // The beard and hair dominate some samples immediately below the face.
  // Measure exposed cheeks and the existing neck skin separately instead.
  const upperRef=sourceColors?reliableSkin(sourceColors.slice((rows-1)*cols).map(color=>({color})),bodyRef):reliableSkin(high,bodyRef);
  const faceRef=sampledSkin([head,jaw],neck,p=>p.y>fit.high.y+.065&&p.y<fit.high.y+.118&&Math.abs(p.x-fit.high.center[0])>.025&&Math.abs(p.x-fit.high.center[0])<.075&&p.z>fit.high.center[1]+.022)||upperRef;
- let tint=null,edgeColors=null,colAttr=null,neckMat=null,skinCalibration=null,neckColors=null;
+ let tint=null,edgeColors=null,colAttr=null,neckMat=null,skinCalibration=null,neckColors=null,faceTarget=null;
  if(bodyRef&&faceRef&&upperRef&&!Array.isArray(originalMat)){
   // Keep the character's original complexion, reducing photographic colour
   // casts instead of reproducing the face's warm baked lighting on the body.
-  const target=bodyRef.clone().lerp(faceRef,.35);
+  const target=bodyRef.clone().lerp(faceRef,id==='f' ? .12 : .35);faceTarget=target.clone();
   const gain=(from,min=.5,max=2.2)=>new T.Color(...['r','g','b'].map(k=>T.MathUtils.clamp(target[k]/Math.max(.025,from[k]),min,max)));
   tint=gain(bodyRef,.65,1.45);
   skinCalibration={lower:gain(upperRef),upper:gain(faceRef,.65,1.55),center:fit.high.center,y:fit.high.y};
@@ -238,30 +295,44 @@ export function prepareAnatomicalNeck(wardrobe,id){
   const lc=low.map(s=>bounded(s.color?.clone().multiply(tint),target));
   const hc=high.map((s,i)=>bounded(sourceColors?.[(rows-1)*cols+i]?.clone().multiply(skinCalibration.lower),target));
   edgeColors=[lc,hc];
-  const colors=new Float32Array(pos.count*3);
+  // Marianne's old neck map contains an artificial dark horizontal band.
+  // Rebuild its actual albedo from the skin at both ends. Retain only fine
+  // local luminance residuals, not the baked shadow on that old map.
+  const direct=id==='f',colors=new Float32Array(pos.count*3);
+  const luminance=c=>c?.r*.2126+c?.g*.7152+c?.b*.0722;
   for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){
-   const j=r*cols+i,c=lc[i].clone().lerp(hc[i],r/(rows-1)),src=sourceColors?.[j];
-   if(src){for(const k of ['r','g','b'])c[k]=T.MathUtils.clamp(c[k]/Math.max(.015,src[k]),.25,3.5);}
+   const j=r*cols+i,t=r/(rows-1),c=lc[i].clone().lerp(hc[i],T.MathUtils.smoothstep(t,0,1)),src=sourceColors?.[j];
+   if(direct&&src){
+    let sum=0,n=0;for(let dy=-2;dy<=2;dy++)for(let dx=-4;dx<=4;dx++){
+     const rr=T.MathUtils.clamp(r+dy,0,rows-1),ii=(i+dx+cols-1)%(cols-1),s=sourceColors[rr*cols+ii];
+     if(s){sum+=luminance(s);n++;}
+    }
+    const detail=T.MathUtils.clamp(luminance(src)/Math.max(.06,sum/Math.max(1,n)),.88,1.12);
+    c.multiplyScalar(1+(detail-1)*.23*Math.sin(Math.PI*t));
+   }else if(!direct&&src){for(const k of ['r','g','b'])c[k]=T.MathUtils.clamp(c[k]/Math.max(.015,src[k]),.25,3.5);}
    c.toArray(colors,j*3);
   }
   neckColors=colors.slice();colAttr=new T.BufferAttribute(colors,3);g.setAttribute('color',colAttr);
-  neckMat=originalMat.clone();if(!sourceColors){neckMat.map=null;neckMat.color.set(0xffffff);}neckMat.vertexColors=true;neckMat.roughness=body.material.roughness;neckMat.metalness=body.material.metalness;neckMat.needsUpdate=true;
+  neckMat=originalMat.clone();if(direct||!sourceColors){neckMat.map=null;neckMat.color.set(0xffffff);}neckMat.vertexColors=true;neckMat.roughness=body.material.roughness;neckMat.metalness=body.material.metalness;neckMat.needsUpdate=true;
  }
  const bridges=[prepareCervicalBridge(neck,[body],base,0,cols),prepareCervicalBridge(neck,[head,jaw],base,rows-1,cols)];
- const seam=prepareUpperSeam(wardrobe,base,{mapHead:fit.mapHead,shift:fit.shift,upper:[1,1]}, {y:fit.high.y,x:fit.high.center[0],z:fit.high.center[1],rx:fit.high.rx,rz:fit.high.rz},cols,rows);
- const joins=[[body,0],[head,rows-1],[jaw,rows-1]].map(([m,row])=>prepareSkinJoin(m,neck,base,row,cols,textureSampler(m),edgeColors?.[row?1:0],row?{band:.045,axial:.027,skinCalibration}:{band:.048,axial:.032,tint}));
+ const seam=prepareUpperSeam(wardrobe,base,{mapHead:fit.mapHead,transformHead:fit.transformHead,shift:fit.shift,upper:[1,1]}, {y:fit.high.y,x:fit.high.center[0],z:fit.high.center[1],rx:fit.high.rx,rz:fit.high.rz},cols,rows);
+ const joins=[[body,0],[head,rows-1],[jaw,rows-1]].map(([m,row])=>prepareSkinJoin(m,neck,base,row,cols,textureSampler(m),edgeColors?.[row?1:0],row?{band:.045,axial:.027,skinCalibration,rebuiltTexture:id==='f'&&faceTarget?rebuiltFaceTexture(m.material.map,faceTarget):null}:{band:.048,axial:.032,tint}));
  const warpBody=prepareDonorWarp(body,neck,fit.mapBody,fit.lowerY,fit.low.y+.001),warpHead=prepareDonorWarp(head,neck,fit.mapHead,fit.high.y-.036,fit.high.y+.036),warpJaw=prepareDonorWarp(jaw,neck,fit.mapHead,fit.high.y-.036,fit.high.y+.036);
  const portrait=head.parent?.parent;if(!portrait||!/^Portrait/i.test(portrait.name)||!portrait.parent||portrait.parent===neck.parent)throw Error('Hiérarchie du portrait original incompatible.');
  const parent=portrait.parent,offset=new T.Group(),origin=neck.localToWorld(new T.Vector3()),end=neck.localToWorld(new T.Vector3().fromArray(fit.shift)),localShift=parent.worldToLocal(end).sub(parent.worldToLocal(origin));
+ const localPivot=parent.worldToLocal(neck.localToWorld(new T.Vector3().fromArray(fit.pivot)));
  offset.name='Correction_cervicale_non_destructive';parent.add(offset);offset.add(portrait);
- const adjustedN=new Float32Array(baseN.length),no=new T.Vector3(),old=new T.Vector3();
- for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){const j=(r*cols+i)*3,y=fit.low.y+(fit.high.y-fit.low.y)*r/(rows-1),t=fit.target(y),theta=Math.atan2(fit.adjusted[j+2]-t.center[1],fit.adjusted[j]-t.center[0]);donorNormal(fit,y,theta,no).toArray(adjustedN,j);}
+ const adjustedN=id==='f'?finalCervicalNormals(fit.adjusted,g.index.array,cols,rows):new Float32Array(baseN.length),no=new T.Vector3(),old=new T.Vector3();
+ for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){const j=(r*cols+i)*3,y=fit.low.y+(fit.high.y-fit.low.y)*r/(rows-1),t=fit.target(y),theta=Math.atan2(fit.adjusted[j+2]-t.center[1],fit.adjusted[j]-t.center[0]);if(id==='f'){no.fromArray(adjustedN,j);if(boundaryNormals?.[i]&&r>rows-3&&no.dot(boundaryNormals[i])>.65)no.lerp(boundaryNormals[i],.28*T.MathUtils.smoothstep(r,rows-3,rows-1)).normalize();}else donorNormal(fit,y,theta,no);no.toArray(adjustedN,j);}
  function apply(strength=1){
   strength=T.MathUtils.clamp(strength,0,1);for(const j of joins)j.restore();
-  offset.position.copy(localShift).multiplyScalar(strength);warpBody(strength);warpHead(strength);warpJaw(strength);
+  const scale=T.MathUtils.lerp(1,fit.headScale,strength);offset.scale.setScalar(scale);
+  offset.position.copy(localShift).multiplyScalar(strength).addScaledVector(localPivot,1-scale);
+  warpBody(strength);warpHead(strength);warpJaw(strength);
   for(let i=0;i<base.length;i++)pos.array[i]=T.MathUtils.lerp(base[i],fit.adjusted[i],strength);
   for(let i=0;i<norm.count;i++){old.fromArray(baseN,i*3).lerp(no.fromArray(adjustedN,i*3),strength).normalize();norm.setXYZ(i,old.x,old.y,old.z);}
-  if(colAttr&&sourceColors){for(let i=0;i<neckColors.length;i++)colAttr.array[i]=T.MathUtils.lerp(1,neckColors[i],strength);colAttr.needsUpdate=true;}
+  if(colAttr&&sourceColors&&id!=='f'){for(let i=0;i<neckColors.length;i++)colAttr.array[i]=T.MathUtils.lerp(1,neckColors[i],strength);colAttr.needsUpdate=true;}
   if(strength===0)norm.array.set(baseN);pos.needsUpdate=true;norm.needsUpdate=true;neck.material=strength>0&&neckMat?neckMat:originalMat;
   g.computeBoundingBox();g.computeBoundingSphere();neck.updateWorldMatrix(true,false);offset.updateWorldMatrix(true,true);
   for(const j of joins)j.apply(strength);seam.reset(strength);if(strength>0)seam.update();for(const j of bridges)j.set(strength);
