@@ -214,6 +214,31 @@ function donorNormal(fit,y,theta,out){
  if(y>=fit.low.y)vertical.y*=fit.heightFinal/(fit.high.y-fit.low.y);
  out.crossVectors(vertical,around).normalize();if(out.lengthSq()<.1)out.set(Math.cos(theta),0,Math.sin(theta));return out;
 }
+// Fair only the last four existing cervical rows into the measured skin
+// tangent. Keep both attachment boundaries and the donor silhouette intact.
+function fairAnatomicalJoin(fit,base,high,cols,rows){
+ const a=fit.adjusted,period=cols-1,start=rows-5,top=rows-1,n=new T.Vector3(),p=new T.Vector3(),q=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),t1=new T.Vector3(),t2=new T.Vector3();
+ const normals=[];
+ for(let i=0;i<cols;i++){
+  const k=(top*cols+i)*3,source=high[i].n;
+  if(!source){normals.push(null);continue;}
+  p.fromArray(base,k);n.copy(source).normalize();t1.set(Math.abs(n.y)<.9?0:1,Math.abs(n.y)<.9?1:0,0).cross(n).normalize();t2.crossVectors(n,t1).normalize();
+  q.fromArray(fit.mapHead(p.x,p.y,p.z));u.copy(p).addScaledVector(t1,.00012);u.fromArray(fit.mapHead(u.x,u.y,u.z)).sub(q);v.copy(p).addScaledVector(t2,.00012);v.fromArray(fit.mapHead(v.x,v.y,v.z)).sub(q);u.cross(v).normalize();if(u.dot(n)<0)u.negate();
+  if(u.lengthSq()<.5){normals.push(null);continue;}normals.push(u.clone());
+  const end=ringTangent(a,top,i,cols,u),j=(start*cols+i)*3,j2=j+cols*3,dy=a[k+1]-a[j+1],d0=a[j2+1]-a[j+1];
+  if(dy<.004||d0<.0001)continue;
+  const slopes=[(a[j2]-a[j])/d0,(a[j2+2]-a[j+2])/d0];
+  for(let row=start+1;row<top;row++){
+   const m=(row*cols+i)*3,t=(a[m+1]-a[j+1])/dy,t2=t*t,t3=t2*t;
+   for(const [axis,component] of [[0,'x'],[2,'y']]){
+    const x=(2*t3-3*t2+1)*a[j+axis]+(t3-2*t2+t)*dy*slopes[axis===0?0:1]+(-2*t3+3*t2)*a[k+axis]+(t3-t2)*dy*end[component];
+    a[m+axis]+=T.MathUtils.clamp(x-a[m+axis],-.0018,.0018);
+   }
+  }
+ }
+ for(let r=start;r<rows;r++){const i=r*cols*3;a.set(a.subarray(i,i+3),i+period*3);}
+ return normals;
+}
 export function prepareAnatomicalNeck(wardrobe,id){
  const {neck,body,head,jaw}=wardrobe;for(const m of [neck,body,head,jaw])m.updateWorldMatrix(true,false);
  const g=neck.geometry,pos=g.attributes.position,norm=g.attributes.normal,base=pos.array.slice(),baseN=norm.array.slice(),cols=193,rows=13;
@@ -226,6 +251,7 @@ export function prepareAnatomicalNeck(wardrobe,id){
  const proportions=id==='f'?{headScale:1.035,drop:.009,width:.92,depth:.94}:null;
  const fit=makeDonorFit(id,base,b,wardrobe.full.array,cols,rows,proportions);
  const originalMat=neck.material,low=nearestRingSamples([body],neck,base,0,cols),high=nearestRingSamples([head,jaw],neck,base,rows-1,cols);
+ const boundaryNormals=id==='f'?fairAnatomicalJoin(fit,base,high,cols,rows):null;
  const bodyRef=sampledSkin([body],neck,p=>p.y>fit.low.y-.075&&p.y<fit.low.y-.012&&Math.abs(p.x-fit.low.center[0])<.105&&p.z>fit.low.center[1])||reliableSkin(low);
  const sampler=textureSampler(neck),sourceColors=sampler?Array.from({length:pos.count},(_,i)=>sampler(i)):null;
  // The beard and hair dominate some samples immediately below the face.
@@ -265,7 +291,7 @@ export function prepareAnatomicalNeck(wardrobe,id){
  const localPivot=parent.worldToLocal(neck.localToWorld(new T.Vector3().fromArray(fit.pivot)));
  offset.name='Correction_cervicale_non_destructive';parent.add(offset);offset.add(portrait);
  const adjustedN=new Float32Array(baseN.length),no=new T.Vector3(),old=new T.Vector3();
- for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){const j=(r*cols+i)*3,y=fit.low.y+(fit.high.y-fit.low.y)*r/(rows-1),t=fit.target(y),theta=Math.atan2(fit.adjusted[j+2]-t.center[1],fit.adjusted[j]-t.center[0]);donorNormal(fit,y,theta,no).toArray(adjustedN,j);}
+ for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){const j=(r*cols+i)*3,y=fit.low.y+(fit.high.y-fit.low.y)*r/(rows-1),t=fit.target(y),theta=Math.atan2(fit.adjusted[j+2]-t.center[1],fit.adjusted[j]-t.center[0]);donorNormal(fit,y,theta,no);if(boundaryNormals?.[i]&&r>rows-5&&no.dot(boundaryNormals[i])>.1)no.lerp(boundaryNormals[i],.80*T.MathUtils.smoothstep(r,rows-5,rows-1)).normalize();no.toArray(adjustedN,j);}
  function apply(strength=1){
   strength=T.MathUtils.clamp(strength,0,1);for(const j of joins)j.restore();
   const scale=T.MathUtils.lerp(1,fit.headScale,strength);offset.scale.setScalar(scale);
