@@ -93,3 +93,23 @@ test('le pont cervical couvre les arêtes réelles et suit exactement le maillag
  let changed=0,unchanged=0;for(let i=0;i<pos.count;i++){if(Math.abs(pos.getX(i)-before[i*3]-.008)<1e-6)changed++;if(Math.abs(pos.getX(i)-before[i*3])<1e-6)unchanged++;}
  assert.equal(changed,n*2);assert.ok(unchanged>=n*2);join.set(0);assert.equal(join.mesh.visible,false);
 });
+
+test('les intervalles manquants sont mesurés sans compter deux fois les chevauchements',async()=>{
+ const {completeCervicalRing,sampleBoundaryGaps}=await import('./atelier-163-neck-bridge-plan.js');
+ const ring=Array.from({length:8},(_,i)=>[Math.cos(i*Math.PI/4)*.05,0,Math.sin(i*Math.PI/4)*.05]);
+ const strips=[{source:0,a:0,b:1,path:[0,1]},{source:0,a:0,b:1,path:[.1,.9]},...Array.from({length:6},(_,i)=>({source:0,a:i+2,b:(i+3)%8,path:[i+2,i+3]}))];
+ const point=d=>ring[d.index],result=completeCervicalRing(strips,ring,point);
+ assert.ok(Math.abs(result.originalCoverage-7/8)<1e-8);assert.equal(result.gaps.length+result.rejected.length,1);
+ const fixed=sampleBoundaryGaps([...result.gaps,...result.rejected],[{source:0,a:1,b:2}],ring,point);
+ assert.equal(fixed.coverage,1);assert.equal(fixed.unresolved.length,0);assert.ok(fixed.maxError<1e-8);
+ const disconnected=sampleBoundaryGaps([...result.gaps,...result.rejected],[],ring,point);
+ assert.ok(disconnected.coverage<1);
+});
+test('une ouverture sans arête adjacente peut être ancrée à un triangle réel',async()=>{
+ const {sampleBoundaryGaps}=await import('./atelier-163-neck-bridge-plan.js');
+ const ring=[[0,0,0],[.01,0,0],[.01,0,.01],[0,0,.01]],triangle=[[-.002,.0003,-.002],[.014,.0003,-.002],[-.002,.0003,.014]];
+ const result=sampleBoundaryGaps([{path:[0,1]}],[],ring,d=>triangle[d.index],.0018,[],[{source:0,a:0,b:1,c:2}]);
+ assert.equal(result.unresolved.length,0);assert.equal(result.coverage,1);
+ assert.ok(result.patches.every(p=>p.a.c===2&&p.b.c===2));
+ assert.ok(Math.abs(result.maxError-.0003)<1e-8);
+});
