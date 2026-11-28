@@ -239,6 +239,31 @@ function fairAnatomicalJoin(fit,base,high,cols,rows){
  for(let r=start;r<rows;r++){const i=r*cols*3;a.set(a.subarray(i,i+3),i+period*3);}
  return normals;
 }
+// Derive normals from the final, actual surface rather than the derivative
+// of an approximate polar reference. Weld the duplicate UV seam in normal
+// space and smooth the tiny triangulation variations around each ring.
+export function finalCervicalNormals(positions,indices,cols=193,rows=13){
+ const raw=new Float64Array(positions.length),out=new Float32Array(positions.length),period=cols-1;
+ for(let i=0;i<indices.length;i+=3){
+  const a=3*indices[i],b=3*indices[i+1],c=3*indices[i+2],ux=positions[b]-positions[a],uy=positions[b+1]-positions[a+1],uz=positions[b+2]-positions[a+2],vx=positions[c]-positions[a],vy=positions[c+1]-positions[a+1],vz=positions[c+2]-positions[a+2];
+  const n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];
+  for(const j of [a,b,c])for(let k=0;k<3;k++)raw[j+k]+=n[k];
+ }
+ for(let r=0;r<rows;r++){
+  const a=r*cols*3,b=(r*cols+period)*3;
+  for(let k=0;k<3;k++)raw[a+k]=raw[b+k]=raw[a+k]+raw[b+k];
+  let cx=0,cz=0;for(let i=0;i<period;i++){cx+=positions[(r*cols+i)*3]/period;cz+=positions[(r*cols+i)*3+2]/period;}
+  for(let i=0;i<period;i++){
+   const j=(r*cols+i)*3,x=positions[j]-cx,z=positions[j+2]-cz;let n=[0,0,0];
+   for(let k=-2;k<=2;k++){const a=(r*cols+(i+k+period)%period)*3,w=3-Math.abs(k);for(let d=0;d<3;d++)n[d]+=raw[a+d]*w;}
+   if(n[0]*x+n[2]*z<0)n=n.map(v=>-v);
+   const l=Math.hypot(...n);if(l>1e-12)n=n.map(v=>v/l);else{const m=Math.hypot(x,z)||1;n=[x/m,0,z/m];}
+   out.set(n,j);
+  }
+  out.set(out.subarray(a,a+3),b);
+ }
+ return out;
+}
 export function prepareAnatomicalNeck(wardrobe,id){
  const {neck,body,head,jaw}=wardrobe;for(const m of [neck,body,head,jaw])m.updateWorldMatrix(true,false);
  const g=neck.geometry,pos=g.attributes.position,norm=g.attributes.normal,base=pos.array.slice(),baseN=norm.array.slice(),cols=193,rows=13;
@@ -270,17 +295,25 @@ export function prepareAnatomicalNeck(wardrobe,id){
   const lc=low.map(s=>bounded(s.color?.clone().multiply(tint),target));
   const hc=high.map((s,i)=>bounded(sourceColors?.[(rows-1)*cols+i]?.clone().multiply(skinCalibration.lower),target));
   edgeColors=[lc,hc];
-  // Apply the same skin reconstruction to the cervical map, not a flat painted band.
-  const rebuiltNeck=id==='f'&&originalMat.map?rebuiltFaceTexture(originalMat.map,target):null;
-  const newSampler=rebuiltNeck?textureSampler(neck,rebuiltNeck):null;
-  const colors=new Float32Array(pos.count*3);
+  // Marianne's old neck map contains an artificial dark horizontal band.
+  // Rebuild its actual albedo from the skin at both ends. Retain only fine
+  // local luminance residuals, not the baked shadow on that old map.
+  const direct=id==='f',colors=new Float32Array(pos.count*3);
+  const luminance=c=>c?.r*.2126+c?.g*.7152+c?.b*.0722;
   for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){
-   const j=r*cols+i,c=lc[i].clone().lerp(hc[i],r/(rows-1)),src=newSampler?newSampler(j):sourceColors?.[j];
-   if(src){for(const k of ['r','g','b'])c[k]=T.MathUtils.clamp(c[k]/Math.max(.015,src[k]),.25,3.5);}
+   const j=r*cols+i,t=r/(rows-1),c=lc[i].clone().lerp(hc[i],T.MathUtils.smoothstep(t,0,1)),src=sourceColors?.[j];
+   if(direct&&src){
+    let sum=0,n=0;for(let dy=-2;dy<=2;dy++)for(let dx=-4;dx<=4;dx++){
+     const rr=T.MathUtils.clamp(r+dy,0,rows-1),ii=(i+dx+cols-1)%(cols-1),s=sourceColors[rr*cols+ii];
+     if(s){sum+=luminance(s);n++;}
+    }
+    const detail=T.MathUtils.clamp(luminance(src)/Math.max(.06,sum/Math.max(1,n)),.88,1.12);
+    c.multiplyScalar(1+(detail-1)*.23*Math.sin(Math.PI*t));
+   }else if(!direct&&src){for(const k of ['r','g','b'])c[k]=T.MathUtils.clamp(c[k]/Math.max(.015,src[k]),.25,3.5);}
    c.toArray(colors,j*3);
   }
   neckColors=colors.slice();colAttr=new T.BufferAttribute(colors,3);g.setAttribute('color',colAttr);
-  neckMat=originalMat.clone();if(!sourceColors){neckMat.map=null;neckMat.color.set(0xffffff);}if(rebuiltNeck){neckMat.map=rebuiltNeck;neckMat.userData.rebuiltFaceTexture=rebuiltNeck;}neckMat.vertexColors=true;neckMat.roughness=body.material.roughness;neckMat.metalness=body.material.metalness;neckMat.needsUpdate=true;
+  neckMat=originalMat.clone();if(direct||!sourceColors){neckMat.map=null;neckMat.color.set(0xffffff);}neckMat.vertexColors=true;neckMat.roughness=body.material.roughness;neckMat.metalness=body.material.metalness;neckMat.needsUpdate=true;
  }
  const bridges=[prepareCervicalBridge(neck,[body],base,0,cols),prepareCervicalBridge(neck,[head,jaw],base,rows-1,cols)];
  const seam=prepareUpperSeam(wardrobe,base,{mapHead:fit.mapHead,transformHead:fit.transformHead,shift:fit.shift,upper:[1,1]}, {y:fit.high.y,x:fit.high.center[0],z:fit.high.center[1],rx:fit.high.rx,rz:fit.high.rz},cols,rows);
@@ -290,8 +323,8 @@ export function prepareAnatomicalNeck(wardrobe,id){
  const parent=portrait.parent,offset=new T.Group(),origin=neck.localToWorld(new T.Vector3()),end=neck.localToWorld(new T.Vector3().fromArray(fit.shift)),localShift=parent.worldToLocal(end).sub(parent.worldToLocal(origin));
  const localPivot=parent.worldToLocal(neck.localToWorld(new T.Vector3().fromArray(fit.pivot)));
  offset.name='Correction_cervicale_non_destructive';parent.add(offset);offset.add(portrait);
- const adjustedN=new Float32Array(baseN.length),no=new T.Vector3(),old=new T.Vector3();
- for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){const j=(r*cols+i)*3,y=fit.low.y+(fit.high.y-fit.low.y)*r/(rows-1),t=fit.target(y),theta=Math.atan2(fit.adjusted[j+2]-t.center[1],fit.adjusted[j]-t.center[0]);donorNormal(fit,y,theta,no);if(boundaryNormals?.[i]&&r>rows-5&&no.dot(boundaryNormals[i])>.1)no.lerp(boundaryNormals[i],.80*T.MathUtils.smoothstep(r,rows-5,rows-1)).normalize();no.toArray(adjustedN,j);}
+ const adjustedN=id==='f'?finalCervicalNormals(fit.adjusted,g.index.array,cols,rows):new Float32Array(baseN.length),no=new T.Vector3(),old=new T.Vector3();
+ for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){const j=(r*cols+i)*3,y=fit.low.y+(fit.high.y-fit.low.y)*r/(rows-1),t=fit.target(y),theta=Math.atan2(fit.adjusted[j+2]-t.center[1],fit.adjusted[j]-t.center[0]);if(id==='f'){no.fromArray(adjustedN,j);if(boundaryNormals?.[i]&&r>rows-3&&no.dot(boundaryNormals[i])>.65)no.lerp(boundaryNormals[i],.28*T.MathUtils.smoothstep(r,rows-3,rows-1)).normalize();}else donorNormal(fit,y,theta,no);no.toArray(adjustedN,j);}
  function apply(strength=1){
   strength=T.MathUtils.clamp(strength,0,1);for(const j of joins)j.restore();
   const scale=T.MathUtils.lerp(1,fit.headScale,strength);offset.scale.setScalar(scale);
@@ -299,7 +332,7 @@ export function prepareAnatomicalNeck(wardrobe,id){
   warpBody(strength);warpHead(strength);warpJaw(strength);
   for(let i=0;i<base.length;i++)pos.array[i]=T.MathUtils.lerp(base[i],fit.adjusted[i],strength);
   for(let i=0;i<norm.count;i++){old.fromArray(baseN,i*3).lerp(no.fromArray(adjustedN,i*3),strength).normalize();norm.setXYZ(i,old.x,old.y,old.z);}
-  if(colAttr&&sourceColors){for(let i=0;i<neckColors.length;i++)colAttr.array[i]=T.MathUtils.lerp(1,neckColors[i],strength);colAttr.needsUpdate=true;}
+  if(colAttr&&sourceColors&&id!=='f'){for(let i=0;i<neckColors.length;i++)colAttr.array[i]=T.MathUtils.lerp(1,neckColors[i],strength);colAttr.needsUpdate=true;}
   if(strength===0)norm.array.set(baseN);pos.needsUpdate=true;norm.needsUpdate=true;neck.material=strength>0&&neckMat?neckMat:originalMat;
   g.computeBoundingBox();g.computeBoundingSphere();neck.updateWorldMatrix(true,false);offset.updateWorldMatrix(true,true);
   for(const j of joins)j.apply(strength);seam.reset(strength);if(strength>0)seam.update();for(const j of bridges)j.set(strength);
