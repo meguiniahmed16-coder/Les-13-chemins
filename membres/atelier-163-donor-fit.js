@@ -65,7 +65,12 @@ export function makeDonorFit(id,base,bodyPositions,bodyIndices,cols=193,rows=13,
  const ex=dx*d0*H0+clamp(tx-dx*slope,-1.2,1.2)*H1,ez=dz*d0*H0+clamp(tz-dz*slope,-1.2,1.2)*H1;
  const residual=(sr-r)*(1-smooth(Math.abs(dy)/.007));
  const expected=sr+slope*Math.max(0,dy),radialWeight=1-smooth(Math.max(0,Math.abs(r-expected)-.006)/.018),verticalWeight=dy<0?1-smooth(-dy/.012):1;
- return [x+(ex+dx*residual)*radialWeight*verticalWeight,y,z+(ez+dz*residual)*radialWeight*verticalWeight];
+ // Cancel the measured residual concavity on the anterior throat, in world
+ // coordinates: zero displacement at the seam, matching first derivatives,
+ // then zero value and derivative before reaching the underside of the chin.
+ const tt=clamp(Math.max(0,dy)*headScale/.009,0,1),w2=(1-tt)*(1-tt);
+ const fair=(.0072*tt*w2+.012*tt*tt*w2)/headScale*Math.max(0,dz)**4;
+ return [x+(ex+dx*(residual+fair))*radialWeight*verticalWeight,y,z+(ez+dz*(residual+fair))*radialWeight*verticalWeight];
  }
  const adjusted=base.slice();
  for(let i=0;i<cols;i++){const a=i*3,b=((rows-1)*cols+i)*3,L=mapBody(base[a],base[a+1],base[a+2]),H=transformHead(...mapHead(base[b],base[b+1],base[b+2]));
