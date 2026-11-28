@@ -156,3 +156,12 @@ test('la reconstruction de peau préserve cheveux, lèvres rouges, zones neutres
  const a=(12*w+12)*4,b=a+4;
  assert.ok(out.pixels[a+2]>p[a+2]);assert.ok(out.pixels[b]!==out.pixels[a]);assert.equal(out.pixels[a+3],255);
 });
+
+test('les normales cervicales suivent la surface finale et ne créent pas de couture sur le bord UV',async()=>{
+ const {finalCervicalNormals}=await import('./atelier-163-corrections.js');
+ const cols=33,rows=13,p=new Float32Array(cols*rows*3),ix=[];
+ for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){const a=i*2*Math.PI/(cols-1),radius=.046+.008*(1-r/(rows-1))**2;p.set([Math.cos(a)*radius,r*.003,Math.sin(a)*radius],(r*cols+i)*3);if(r&&i){const j=r*cols+i;ix.push(j-cols-1,j-cols,j,j-cols-1,j,j-1);}}
+ const n=finalCervicalNormals(p,new Uint32Array(ix),cols,rows);
+ for(let r=0;r<rows;r++){const j=r*cols*3;assert.deepEqual(n.slice(j,j+3),n.slice(j+(cols-1)*3,j+cols*3));}
+ for(let i=0;i<p.length;i+=3){assert.ok(Math.abs(Math.hypot(...n.slice(i,i+3))-1)<1e-5);assert.ok(p[i]*n[i]+p[i+2]*n[i+2]>.035);}
+});
