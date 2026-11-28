@@ -30,3 +30,26 @@ export function installScan(a,data){
  const scan=new T.SkinnedMesh(geo,mat),old=a.garment;scan.name='Kimono original · transfert de poids';scan.position.copy(old.position);scan.quaternion.copy(old.quaternion);scan.scale.copy(old.scale);scan.frustumCulled=false;old.parent.add(scan);a.root.updateMatrixWorld(true);scan.bind(a.body.skeleton,old.bindMatrix.clone());scan.bindMode=old.bindMode;scan.visible=false;a.scan=scan;
  return scan;
 }
+
+const bodyBoneNames=['V27 Bassin','V27 Tête','V27 Bras D','V27 Avant-bras D','V27 Main D','V27 Bras G','V27 Avant-bras G','V27 Main G','V27 Cuisse D','V27 Jambe D','V27 Pied D','V27 Cuisse G','V27 Jambe G','V27 Pied G','V27 Thorax'];
+// Restore the archived original FBX silhouette, not the collision-relaxed
+// position array. Keep the body, its indices, and all its animation channels.
+export function createRestoredKimono(body,old,data){
+ if(!body?.isSkinnedMesh||!old?.isSkinnedMesh||!old.parent)throw Error('Armature du kimono incompatible.');
+ // The archived scan's joint indices refer to the V27 first fifteen bones.
+ if(bodyBoneNames.some((name,i)=>body.skeleton.bones[i]?.name!==name))throw Error('Ordre des articulations du kimono incompatible.');
+ if(data.rest.length!==4395*3||data.index.length!==24993||data.weights.length!==4395*4)throw Error('Dimensions du kimono source incompatibles.');
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.BufferAttribute(data.rest.slice(),3));
+ geo.setIndex(new T.BufferAttribute(data.index.slice(),1));
+ geo.setAttribute('skinIndex',new T.BufferAttribute(data.joints.slice(),4));
+ geo.setAttribute('skinWeight',new T.BufferAttribute(data.weights.slice(),4));
+ geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
+ const mat=new T.MeshStandardMaterial({color:new T.Color(.94,.94,.93),metalness:0,roughness:.9,side:T.DoubleSide});mat.name='Textile blanc mat — source FBX';
+ const scan=new T.SkinnedMesh(geo,mat);scan.name='Kimono source FBX sans déformation de repos';
+ scan.position.copy(old.position);scan.quaternion.copy(old.quaternion);scan.scale.copy(old.scale);scan.frustumCulled=false;
+ old.parent.add(scan);scan.updateWorldMatrix(true,false);scan.bind(body.skeleton,old.bindMatrix.clone());scan.bindMode=old.bindMode;
+ // The old mesh remains archived but invisible; its pose morphs cannot move
+ // this independent source mesh. No new body, lining, or masking triangles.
+ old.visible=false;scan.visible=true;return scan;
+}
