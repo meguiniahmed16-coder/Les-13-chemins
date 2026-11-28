@@ -165,3 +165,11 @@ test('les normales cervicales suivent la surface finale et ne créent pas de cou
  for(let r=0;r<rows;r++){const j=r*cols*3;assert.deepEqual(n.slice(j,j+3),n.slice(j+(cols-1)*3,j+cols*3));}
  for(let i=0;i<p.length;i+=3){assert.ok(Math.abs(Math.hypot(...n.slice(i,i+3))-1)<1e-5);assert.ok(p[i]*n[i]+p[i+2]*n[i+2]>.035);}
 });
+
+test('la comparaison privée ne remplace pas les proportions publiées de Marianne',async()=>{
+ const {marianneProportions}=await import('./atelier-163-corrections.js');
+ const before=marianneProportions(false),after=marianneProportions(true);
+ assert.deepEqual(before,{headScale:1.035,drop:.009,width:.92,depth:.94});
+ assert.ok(after.headScale>before.headScale&&after.drop>before.drop);
+ assert.ok(after.width<before.width&&after.depth<before.depth);
+});
