@@ -123,3 +123,24 @@ test('le point le plus proche d’une face peut se trouver sur son arête',async
  assert.ok(result.patches.every(p=>Math.abs(p.a.g)<1e-8&&Math.abs(p.b.g)<1e-8));
  assert.ok(Math.abs(result.maxError-.0005)<1e-8);
 });
+
+test('la forme cervicale V27 provient de deux références anatomiques distinctes et conserve les limites de la zone corrigée',async()=>{
+ const {DONOR_NECK}=await import('./atelier-163-donor-neck.js');
+ const {makeDonorFit}=await import('./atelier-163-donor-fit.js');
+ for(const id of ['m','f']){
+  const d=DONOR_NECK[id],cols=193,rows=13,base=new Float32Array(cols*rows*3),body=[],ix=[];
+  assert.equal(d.sections.length,41);assert.equal(d.sections[0].length,67);
+  const b=d.sections[d.baseIndex],h=d.sections.at(-1),u=d.units;
+  for(let row=0;row<rows;row++)for(let i=0;i<cols;i++){
+   const a=i*Math.PI*2/(cols-1),f=row/(rows-1),r=(b[3+Math.round(i*64/(cols-1))%64]*(1-f)+h[3+Math.round(i*64/(cols-1))%64]*f)*u;
+   base.set([Math.cos(a)*r,1.397+f*.038,-.012+f*.035+Math.sin(a)*r],(row*cols+i)*3);
+  }
+  for(let row=0;row<15;row++)for(let i=0;i<64;i++){const a=i*Math.PI*2/64,section=d.sections[Math.floor(row*d.baseIndex/14)],r=section[3+i]*u;body.push(Math.cos(a)*r,1.337+row*.0042,-.012+Math.sin(a)*r);if(row>0){const j=row*64+i,k=row*64+(i+1)%64;ix.push(j-64,k-64,k,j-64,k,j);}}
+  const saved=base.slice(),source=new Float32Array(body),fit=makeDonorFit(id,base,source,new Uint32Array(ix));
+  assert.deepEqual(base,saved);assert.equal(fit.adjusted.length,base.length);
+  assert.ok(fit.adjusted.every(Number.isFinite));assert.ok(Math.abs(fit.shift[2])<.065);
+  assert.deepEqual(fit.mapBody(.12,1.2,.05),[.12,1.2,.05]);assert.deepEqual(fit.mapHead(.02,1.52,.07),[.02,1.52,.07]);
+  for(let i=0;i<cols-1;i++){const k=i*3,a=fit.mapBody(base[k],base[k+1],base[k+2]);assert.ok(a.every((x,j)=>Math.abs(x-fit.adjusted[k+j])<1e-6));}
+  for(let row=0;row<rows;row++){const k=row*cols*3;assert.deepEqual(fit.adjusted.slice(k,k+3),fit.adjusted.slice(k+(cols-1)*3,k+cols*3));}
+ }
+});

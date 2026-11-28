@@ -15,7 +15,7 @@ export function prepareUpperSeam({neck,head,jaw},base,profile,ring,cols=193,rows
    for(let c=0;c<period;c++){
     const j=(top+c)*3,d=(p.x-base[j])**2+(p.y-base[j+1])**2+(p.z-base[j+2])**2;
     if(d>.003**2||d>=(anchors[c]?.d??Infinity))continue;
-    anchors[c]={mesh,i,d,rest:p.clone(),fixed:new T.Vector3().fromArray(warpPoint(p.x,p.y,p.z,ring,profile.upper,true)).add(new T.Vector3().fromArray(profile.shift))};
+    anchors[c]={mesh,i,d,rest:p.clone(),fixed:new T.Vector3().fromArray(profile.mapHead?profile.mapHead(p.x,p.y,p.z):warpPoint(p.x,p.y,p.z,ring,profile.upper,true)).add(new T.Vector3().fromArray(profile.shift))};
    }
   }
  }
