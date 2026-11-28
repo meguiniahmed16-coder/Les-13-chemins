@@ -113,3 +113,13 @@ test('une ouverture sans arête adjacente peut être ancrée à un triangle rée
  assert.ok(result.patches.every(p=>p.a.c===2&&p.b.c===2));
  assert.ok(Math.abs(result.maxError-.0003)<1e-8);
 });
+
+test('le point le plus proche d’une face peut se trouver sur son arête',async()=>{
+ const {sampleBoundaryGaps}=await import('./atelier-163-neck-bridge-plan.js');
+ const ring=[[0,0,0],[.01,0,0],[.01,0,.01],[0,0,.01]];
+ const tri=[[-.002,.0003,.0004],[.014,.0003,.0004],[-.002,.0003,.014]];
+ const result=sampleBoundaryGaps([{path:[0,1]}],[],ring,d=>tri[d.index],.0018,[],[{source:0,a:0,b:1,c:2}]);
+ assert.equal(result.unresolved.length,0);assert.equal(result.coverage,1);
+ assert.ok(result.patches.every(p=>Math.abs(p.a.g)<1e-8&&Math.abs(p.b.g)<1e-8));
+ assert.ok(Math.abs(result.maxError-.0005)<1e-8);
+});
