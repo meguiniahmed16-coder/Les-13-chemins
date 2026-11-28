@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {makeDonorFit} from './atelier-163-donor-fit.js';
+import {createRestoredKimono} from './atelier-kimono-source.js';
 import {rebuiltFaceTexture} from './atelier-163-face-texture.js';
 import {neckProfile,warpPoint,monotoneSegment} from './atelier-163-neck-profile.js';
 import {prepareUpperSeam} from './atelier-163-neck-motion.js';
@@ -8,7 +9,7 @@ import {prepareCervicalBridge} from './atelier-163-neck-bridge.js';
 // The source archive contains full skin (mesh 0), a second index set for visible skin
 // when clothed (mesh 15), the original garment (mesh 14) and its lining (mesh 16).
 // Never change a bone, original morph target or the full-body index.
-export async function prepareWardrobe(gltf){
+export async function prepareWardrobe(gltf,{originalKimono=null}={}){
  const p=gltf.parser,defs=p.json.meshes;
  const meshAt=async index=>{const nodeIndex=p.json.nodes.findIndex(n=>n.mesh===index);if(nodeIndex<0)throw Error('Maillage original introuvable : '+index);const node=await p.getDependency('node',nodeIndex);if(node.isMesh)return node;let found=null;node.traverse(o=>{if(!found&&o.isMesh)found=o;});return found;};
  const [body,cloth,neck,head,jaw]=await Promise.all([0,14,13,12,1].map(meshAt));
@@ -16,6 +17,12 @@ export async function prepareWardrobe(gltf){
  if(!body.geometry.index||defs[15]?.name!=='Corps V27 · peau visible'||defs[15].primitives[0].attributes.POSITION!==defs[0].primitives[0].attributes.POSITION||defs[16]?.name!=='Sous-couche textile blanche · pantalon')throw Error('Maillages anatomiques de référence incompatibles.');
  const full=body.geometry.index,covered=await p.getDependency('accessor',defs[15].primitives[0].indices);
  if(!covered?.isBufferAttribute||covered.count%3||covered.count>=full.count||covered.array.some(i=>i>=body.geometry.attributes.position.count))throw Error('Index de peau habillée invalide.');
+ if(originalKimono){
+  const restored=createRestoredKimono(body,cloth,originalKimono);
+  function setDressed(dressed){body.geometry.setIndex(full);body.visible=true;cloth.visible=false;restored.visible=dressed;neck.visible=true;}
+  // The source silhouette is exact: no rest deformation or extra trouser shell.
+  return {body,cloth:restored,lining:null,neck,head,jaw,full,covered,originalKimono:true,setDressed,ease(){}};
+ }
  // Reuse the archived lining, never a substitute garment. Its weight indices refer to
  // the original first 15 body joints, preserved by the 110-bone body skin.
  const liningSource=await p.getDependency('mesh',16);
