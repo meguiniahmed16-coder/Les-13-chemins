@@ -144,3 +144,15 @@ test('la forme cervicale V27 provient de deux références anatomiques distincte
   for(let row=0;row<rows;row++){const k=row*cols*3;assert.deepEqual(fit.adjusted.slice(k,k+3),fit.adjusted.slice(k+(cols-1)*3,k+cols*3));}
  }
 });
+
+test('la reconstruction de peau préserve cheveux, lèvres rouges, zones neutres et transparence',async()=>{
+ const {rebuildFacePixels,skinConfidence}=await import('./atelier-163-face-texture.js');
+ const w=24,h=24,p=new Uint8ClampedArray(w*h*4),hair=[82,45,25,255],lip=[160,52,54,255],eye=[240,240,239,255];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const rgb=x<3?hair:x>20?eye:y<3?lip:[228+(x%2)*8,163+(x%2)*5,108+(x%2)*4,255];p.set(rgb,(y*w+x)*4);}
+ const saved=p.slice(),out=rebuildFacePixels(p,w,h,[.79,.43,.25],3);
+ assert.deepEqual(p,saved);assert.ok(out.changed>0);
+ for(const [x,y,color] of [[1,12,hair],[10,1,lip],[22,12,eye]])assert.deepEqual(Array.from(out.pixels.slice((y*w+x)*4,(y*w+x)*4+4)),color);
+ assert.equal(skinConfidence(82/255,45/255,25/255),0);
+ const a=(12*w+12)*4,b=a+4;
+ assert.ok(out.pixels[a+2]>p[a+2]);assert.ok(out.pixels[b]!==out.pixels[a]);assert.equal(out.pixels[a+3],255);
+});
