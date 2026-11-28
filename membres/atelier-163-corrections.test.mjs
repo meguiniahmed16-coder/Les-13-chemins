@@ -14,3 +14,21 @@ function fixture(){
 }
 test('le corps et ses poids originaux sont préservés et l’index intégral revient exactement',async()=>{const f=fixture(),full=f.body.geometry.index,skeleton=f.body.skeleton,weights=f.body.geometry.attributes.skinWeight;const w=await prepareWardrobe(f);w.setDressed(true);assert.equal(f.body.geometry.index,f.covered);assert.equal(f.body.visible,true);assert.equal(f.cloth.visible,true);assert.equal(w.lining.visible,true);w.setDressed(false);assert.equal(f.body.geometry.index,full);assert.equal(f.body.visible,true);assert.equal(f.cloth.visible,false);assert.equal(w.lining.visible,false);assert.equal(f.body.skeleton,skeleton);assert.equal(f.body.geometry.attributes.skinWeight,weights);w.setDressed(true);assert.equal(f.body.geometry.index,f.covered);});
 test('les réglages sont réversibles et ne touchent pas aux poids du cou',async()=>{const f=fixture(),w=await prepareWardrobe(f),p=f.cloth.geometry.attributes.position,base=p.array.slice();w.ease(3);assert.notDeepEqual(p.array,base);w.ease(0);assert.deepEqual(p.array,base);const neck=f.neck.geometry.attributes.position,original=neck.array.slice(),weight=f.neck.geometry.attributes.skinWeight;const correct=prepareNeck(w);correct(1);assert.deepEqual(neck.array.slice(0,193*3),original.slice(0,193*3));assert.deepEqual(neck.array.slice(-193*3),original.slice(-193*3));assert.equal(f.neck.geometry.attributes.skinWeight,weight);correct(0);assert.deepEqual(neck.array,original);});
+
+test('un cou réellement décalé est redressé sans modifier les nœuds animés ni les poids',async()=>{
+ const f=fixture(),w=await prepareWardrobe(f),p=w.neck.geometry.attributes.position;
+ for(let row=0;row<13;row++)for(let i=0;i<193;i++){const t=row/12,theta=2*Math.PI*i/192;p.setXYZ(row*193+i,.07*Math.cos(theta),1.397+.038*t,-.014+.036*t+.055*Math.sin(theta));}
+ const headBone=w.body.skeleton.bones[0],portrait=new T.Group(),headRoot=new T.Group();
+ portrait.name='Portrait_Ahmed';headBone.add(portrait);portrait.add(headRoot);headRoot.add(w.head,w.jaw);
+ f.scene.updateMatrixWorld(true);
+ const base=p.array.slice(),headPosition=portrait.position.clone(),weights=w.neck.geometry.attributes.skinWeight;
+ const correct=prepareNeck(w);correct(1);
+ assert.equal(portrait.parent.name,'Correction_cervicale_non_destructive');
+ assert.equal(portrait.parent.parent,headBone);assert.equal(w.neck.geometry.attributes.skinWeight,weights);
+ assert.deepEqual(p.array.slice(0,193*3),base.slice(0,193*3));
+ assert.ok(Math.abs((p.getZ(12*193)-base[12*193*3+2])-portrait.parent.position.z)<1e-6);
+ assert.ok(portrait.parent.position.z<-.025&&portrait.parent.position.z>-.04);
+ assert.ok(Math.abs(portrait.parent.position.y-.016)<1e-6);
+ assert.deepEqual(portrait.position.toArray(),headPosition.toArray());
+ correct(0);assert.deepEqual(p.array,base);assert.equal(portrait.parent.position.length(),0);
+});
