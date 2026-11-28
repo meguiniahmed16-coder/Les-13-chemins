@@ -11,7 +11,7 @@ export function prepareSkinJoin(mesh,neck,base,row,cols,sampleColor,edgeColors){
  const band=upper ? .026 : .034,axial=upper ? .016 : .020;
  const points=Array.from({length:period},(_,i)=>new T.Vector3().fromArray(base,(row*cols+i)*3));
  const y=points.reduce((s,p)=>s+p.y,0)/period,changes=[];
- const masks=new Float32Array(pos.count),rgb=new Float32Array(pos.count*3);
+ const masks=new Uint8Array(pos.count),rgb=new Uint8Array(pos.count*3);
  let material=null;const amount={value:0};
  const validColor=c=>c&&c.r>c.b*1.02&&c.r>.075&&c.g>.035;
  for(let i=0;i<pos.count;i++){
@@ -29,18 +29,18 @@ export function prepareSkinJoin(mesh,neck,base,row,cols,sampleColor,edgeColors){
   if(weight<1e-5)continue;
   const j=near;
   changes.push({i,j,w:normalWeight,n:[norm.getX(i),norm.getY(i),norm.getZ(i)]});
-  if(edgeColors?.[j]&&source){const c=edgeColors[j];masks[i]=weight;c.toArray(rgb,i*3);}
+  if(edgeColors?.[j]&&source){const c=edgeColors[j];masks[i]=Math.round(weight*255);rgb[i*3]=Math.round(T.MathUtils.clamp(c.r*weight,0,1)*255);rgb[i*3+1]=Math.round(T.MathUtils.clamp(c.g*weight,0,1)*255);rgb[i*3+2]=Math.round(T.MathUtils.clamp(c.b*weight,0,1)*255);}
  }
  if(!Array.isArray(originalMat)&&masks.some(x=>x>0)){
-  mesh.geometry.setAttribute('neckJoinMask',new T.BufferAttribute(masks,1));
-  mesh.geometry.setAttribute('neckJoinRGB',new T.BufferAttribute(rgb,3));
+  mesh.geometry.setAttribute('neckJoinMask',new T.BufferAttribute(masks,1,true));
+  mesh.geometry.setAttribute('neckJoinRGB',new T.BufferAttribute(rgb,3,true));
   material=originalMat.clone();
   material.onBeforeCompile=shader=>{
    shader.uniforms.neckJoinStrength=amount;
    shader.vertexShader='attribute float neckJoinMask; attribute vec3 neckJoinRGB; varying float vNeckJoinMask; varying vec3 vNeckJoinRGB;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvNeckJoinMask=neckJoinMask; vNeckJoinRGB=neckJoinRGB;');
    shader.fragmentShader='uniform float neckJoinStrength; varying float vNeckJoinMask; varying vec3 vNeckJoinRGB;\n'+shader.fragmentShader;
-   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vNeckJoinRGB,clamp(vNeckJoinMask*neckJoinStrength,0.0,1.0));');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=diffuseColor.rgb*(1.0-clamp(vNeckJoinMask*neckJoinStrength,0.0,1.0))+vNeckJoinRGB*neckJoinStrength;');
   };
   material.customProgramCacheKey=()=> 'atelier163-neckjoin-v1';
  }
