@@ -21,3 +21,26 @@ export function planCervicalBridge(points,triangles,ring,tolerance=.0016){
  }
  return {strips,covered,coverage:covered.reduce((s,x)=>s+Math.min(1,x),0)/n};
 }
+
+// Measure the union of real edge intervals, not the sum of overlaps.
+// Close small remaining intervals with triangles anchored to the two actual
+// neighbouring endpoints. Large or disconnected gaps are never guessed.
+export function completeCervicalRing(strips,ring,pointFor,{maxSpan=10,maxDistance=.018}={}){
+ const n=ring.length,intervals=[];
+ for(const s of strips){const start=((s.path[0]%n)+n)%n,span=s.path.at(-1)-s.path[0];if(span<=1e-7||span>=n/2)continue;for(const delta of [-n,0,n])intervals.push({s:start+delta,e:start+span+delta,a:s.a,b:s.b,source:s.source});}
+ intervals.sort((a,b)=>a.s-b.s||b.e-a.e);
+ const union=[];
+ for(const v of intervals){const u=union.at(-1);if(!u||v.s>u.e+1e-7)union.push({s:v.s,e:v.e,left:v,right:v});else if(v.e>u.e){u.e=v.e;u.right=v;}}
+ const gaps=[],rejected=[];
+ const pathFor=(a,b)=>{const path=[a];for(let j=Math.floor(a)+1;j<b-1e-7;j++)path.push(j);path.push(b);return path;};
+ for(let i=0;i<union.length-1;i++){
+  const left=union[i],right=union[i+1],a=left.e,b=right.s;
+  if(a<0||a>=n||b-a<1e-7)continue;
+  const A={source:left.right.source,index:left.right.b},B={source:right.left.source,index:right.left.a},p=pointFor(A),q=pointFor(B),distance=Math.hypot(...p.map((x,k)=>x-q[k]));
+  const item={A,B,path:pathFor(a,b),distance,span:b-a};
+  if(b-a<=maxSpan&&distance<=maxDistance)gaps.push(item);else rejected.push(item);
+ }
+ // Every periodic gap is counted once even if it crosses the index-zero seam.
+ const uncovered=[...gaps,...rejected].reduce((s,g)=>s+g.span,0);
+ return {gaps,rejected,originalCoverage:Math.max(0,1-uncovered/n),coverage:Math.max(0,1-rejected.reduce((s,g)=>s+g.span,0)/n)};
+}
