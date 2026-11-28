@@ -7,7 +7,9 @@ export function prepareCervicalBridge(neck,sources,base,row,cols=193){
  const period=cols-1,start=row*cols,ring=Array.from({length:period},(_,i)=>Array.from(base.subarray((start+i)*3,(start+i)*3+3)));
  const y=ring.reduce((s,p)=>s+p[1],0)/period,inv=new T.Matrix4().copy(neck.matrixWorld).invert(),tmp=new T.Vector3();
  const descriptors=[],triangles=[],strips=[],boundaries=[],surfaceEdges=[],surfaceTriangles=[],matrices=new Map();
- const min=[0,1,2].map(k=>Math.min(...ring.map(p=>p[k]))-.008),max=[0,1,2].map(k=>Math.max(...ring.map(p=>p[k]))+.008);
+ const searchRadius=row>0 ? .008 : .0018;
+ const margin=row>0 ? .016 : .008;
+ const min=[0,1,2].map(k=>Math.min(...ring.map(p=>p[k]))-margin),max=[0,1,2].map(k=>Math.max(...ring.map(p=>p[k]))+margin);
  function pointFor(d){return tmp.fromBufferAttribute(d.source.geometry.attributes.position,d.index).applyMatrix4(matrices.get(d.source)).toArray();}
  function addStrip(a,b,path){const first=descriptors.length;descriptors.push(a,b);for(let j=path.length-1;j>=0;j--)descriptors.push({t:path[j]});for(let k=first+1;k<descriptors.length-1;k++)triangles.push(first,k,k+1);}
  for(const mesh of sources){
@@ -23,7 +25,7 @@ export function prepareCervicalBridge(neck,sources,base,row,cols=193){
   for(const s of plan.strips){strips.push({...s,source:mesh});addStrip({mesh,index:s.a,t:s.path[0]},{mesh,index:s.b,t:s.path.at(-1)},s.path);}
   boundaries.push(...plan.boundaries.map(e=>({...e,source:mesh})));surfaceEdges.push(...plan.surfaceEdges.map(e=>({...e,source:mesh})));
  }
- const missing=completeCervicalRing(strips,ring,pointFor),fill=sampleBoundaryGaps([...missing.gaps,...missing.rejected],boundaries,ring,pointFor,.0018,surfaceEdges,surfaceTriangles);
+ const missing=completeCervicalRing(strips,ring,pointFor),fill=sampleBoundaryGaps([...missing.gaps,...missing.rejected],boundaries,ring,pointFor,searchRadius,surfaceEdges,surfaceTriangles);
  for(const s of fill.patches){const descriptor=d=>({mesh:d.source,index:d.a,indexB:d.b,indexC:d.c,f:d.f,g:d.g??0,t:d.t});addStrip(descriptor(s.a),descriptor(s.b),s.path);}
  const coverage=strips.length?fill.coverage:0;
  if(coverage<.9||!triangles.length)return {coverage,set(){},update(){}};
