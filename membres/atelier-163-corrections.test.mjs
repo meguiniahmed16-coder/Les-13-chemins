@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {prepareWardrobe,prepareNeck} from './atelier-163-corrections.js';
+import {neckProfile,warpPoint,monotoneSegment} from './atelier-163-neck-profile.js';
 
 function fixture(){
  const scene=new T.Group(),root=new T.Group();scene.add(root);const bone=new T.Bone();root.add(bone);const skeleton=new T.Skeleton([bone]);
@@ -28,7 +29,97 @@ test('un cou réellement décalé est redressé sans modifier les nœuds animés
  assert.deepEqual(p.array.slice(0,193*3),base.slice(0,193*3));
  assert.ok(Math.abs((p.getZ(12*193)-base[12*193*3+2])-portrait.parent.position.z)<1e-6);
  assert.ok(portrait.parent.position.z<-.025&&portrait.parent.position.z>-.04);
- assert.ok(Math.abs(portrait.parent.position.y-.016)<1e-6);
+ assert.ok(Math.abs(portrait.parent.position.y-.002)<1e-6);
  assert.deepEqual(portrait.position.toArray(),headPosition.toArray());
  correct(0);assert.deepEqual(p.array,base);assert.equal(portrait.parent.position.length(),0);
+});
+
+test('la correction utilise le profil réel et ne crée pas de renflement entre les extrémités',()=>{
+ const lo={x:.0089,z:.0009,y:1.3923,rx:.05305,rz:.0483},hi={x:.0064,z:.0471,y:1.4272,rx:.0517,rz:.02915};
+ const p=neckProfile(lo,hi);assert.equal(p.shift[1],.002);assert.ok(Math.abs(p.shift[2]+.0462)<1e-6);assert.equal(p.upper[1],1.36);
+ const a=warpPoint(hi.x,hi.y,hi.z+hi.rz,hi,p.upper,true);
+ assert.ok(a[2]>hi.z+hi.rz+.01);
+ assert.deepEqual(warpPoint(hi.x,hi.y+.04,hi.z+hi.rz,hi,p.upper,true),[hi.x,hi.y+.04,hi.z+hi.rz]);
+ for(let i=0;i<=100;i++){const t=i/100,v=monotoneSegment(.049,.039,-2,2,.04,t);assert.ok(v<=.049+1e-10&&v>=.039-1e-10);}
+});
+
+test('le raccord suit la translation animée de la tête sans déplacer la base du cou',async()=>{
+ const {prepareUpperSeam}=await import('./atelier-163-neck-motion.js');
+ const root=new T.Group(),bone=new T.Bone();root.add(bone);const skeleton=new T.Skeleton([bone]),cols=193,rows=13;
+ const p=new Float32Array(cols*rows*3),w=new Float32Array(cols*rows*4),j=new Uint16Array(cols*rows*4),ix=[];
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const k=r*cols+c,a=c*Math.PI*2/(cols-1);p.set([.05*Math.cos(a),1.4+r*.003,.05*Math.sin(a)],k*3);w[k*4]=1;if(r&&c){const i=k-cols-1;ix.push(i,i+1,k,i,k,k-1);}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('skinIndex',new T.BufferAttribute(j,4));g.setAttribute('skinWeight',new T.BufferAttribute(w,4));g.setIndex(ix);g.computeVertexNormals();
+ const neck=new T.SkinnedMesh(g,new T.MeshStandardMaterial());root.add(neck);root.updateMatrixWorld(true);neck.bind(skeleton);
+ const hg=new T.BufferGeometry();hg.setAttribute('position',new T.BufferAttribute(p.slice(-cols*3),3));const head=new T.Mesh(hg,new T.MeshStandardMaterial()),jaw=new T.Mesh(hg.clone(),new T.MeshStandardMaterial());root.add(head,jaw);root.updateMatrixWorld(true);
+ const base=p.slice(),follow=prepareUpperSeam({neck,head,jaw},base,{upper:[1,1],shift:[0,0,0]},{x:0,y:1.436,z:0,rx:.05,rz:.05},cols,rows);
+ follow.reset(1);head.position.x=.008;jaw.position.x=.008;root.updateMatrixWorld(true);follow.update();
+ assert.ok(Math.abs(g.attributes.position.getX((rows-1)*cols)-base[(rows-1)*cols*3]-.008)<1e-5);
+ assert.deepEqual(p.slice(0,cols*3),base.slice(0,cols*3));
+ head.position.x=0;jaw.position.x=0;root.updateMatrixWorld(true);follow.update();
+ assert.ok(Math.abs(p[(rows-1)*cols*3]-base[(rows-1)*cols*3])<1e-5);
+});
+
+test('la peau adjacente utilise une transition locale, réversible et exclut les cheveux',async()=>{
+ const {prepareSkinJoin}=await import('./atelier-163-skin-join.js');
+ const cols=193,rows=13,positions=new Float32Array(cols*rows*3),normals=new Float32Array(cols*rows*3);
+ for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){const a=i*2*Math.PI/(cols-1),j=(r*cols+i)*3;positions.set([.05*Math.cos(a),1.4+r*.003,.05*Math.sin(a)],j);normals.set([Math.cos(a),0,Math.sin(a)],j);}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.setAttribute('normal',new T.BufferAttribute(normals,3));const neck=new T.Mesh(geo,new T.MeshStandardMaterial());
+ const skinGeo=new T.BufferGeometry();skinGeo.setAttribute('position',new T.Float32BufferAttribute([.05,1.436,0,.05,1.437,0,.05,1.50,0],3));skinGeo.setAttribute('normal',new T.Float32BufferAttribute([.8,.6,0,.8,.6,0,.8,.6,0],3));
+ const mat=new T.MeshStandardMaterial(),skin=new T.Mesh(skinGeo,mat),root=new T.Group();root.add(neck,skin);root.updateMatrixWorld(true);
+ const initial=skinGeo.attributes.normal.array.slice(),c=new T.Color(.65,.35,.2),hair=new T.Color(.03,.02,.01),edge=Array.from({length:cols},()=>c);
+ const j=prepareSkinJoin(skin,neck,positions,12,cols,i=>i===1?hair:c,edge);
+ j.apply(1);assert.equal(j.count,1);assert.notEqual(skin.material,mat);assert.ok(skinGeo.attributes.normal.getX(0)>.99);assert.ok(skinGeo.attributes.neckJoinMask.getX(0)>.99);assert.equal(skinGeo.attributes.neckJoinMask.getX(1),0);assert.equal(skinGeo.attributes.neckJoinMask.getX(2),0);
+ const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>'};skin.material.onBeforeCompile(shader);
+ assert.equal(shader.uniforms.neckJoinStrength.value,1);assert.match(shader.fragmentShader,/vNeckJoinRGB\*neckJoinStrength/);
+ j.restore();j.apply(0);assert.deepEqual(skinGeo.attributes.normal.array,initial);assert.equal(skin.material,mat);
+});
+
+test('le pont cervical couvre les arêtes réelles et suit exactement le maillage adjacent',async()=>{
+ const {planCervicalBridge}=await import('./atelier-163-neck-bridge-plan.js');
+ const {prepareCervicalBridge}=await import('./atelier-163-neck-bridge.js');
+ const n=8,cols=n+1,ring=Array.from({length:n},(_,i)=>[.05*Math.cos(i*2*Math.PI/n),0,.05*Math.sin(i*2*Math.PI/n)]),points=ring.concat(ring.map(p=>[p[0],.0104,p[2]])).map((p,i)=>[p[0],i<n ? .0004 : p[1],p[2]]),ix=[];
+ for(let i=0;i<n;i++){const j=(i+1)%n;ix.push(i,j,n+j,i,n+j,n+i);}
+ const plan=planCervicalBridge(i=>points[i],ix,ring);
+ assert.equal(plan.strips.length,n);assert.ok(plan.coverage>.999);
+ const ng=new T.BufferGeometry(),base=new Float32Array(ring.concat([ring[0]]).flat());
+ ng.setAttribute('position',new T.BufferAttribute(base,3));ng.setAttribute('normal',new T.Float32BufferAttribute(ring.concat([ring[0]]).flatMap(p=>[p[0]/.05,0,p[2]/.05]),3));ng.setAttribute('color',new T.Float32BufferAttribute(Array(cols*3).fill(.5),3));ng.setAttribute('uv',new T.Float32BufferAttribute(Array(cols*2).fill(.5),2));
+ const neck=new T.Mesh(ng,new T.MeshStandardMaterial({vertexColors:true})),sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3));sg.setIndex(ix);sg.computeVertexNormals();
+ const source=new T.Mesh(sg,new T.MeshStandardMaterial()),root=new T.Group();root.add(neck,source);root.updateMatrixWorld(true);
+ const join=prepareCervicalBridge(neck,[source],base,0,cols);assert.ok(join.coverage>.999);assert.equal(join.mesh.visible,false);
+ join.set(1);assert.equal(join.mesh.visible,true);const pos=join.mesh.geometry.attributes.position;assert.ok(pos.count>=n*4);
+ assert.ok(Array.from({length:pos.count},(_,i)=>pos.getY(i)).some(y=>Math.abs(y-.0004)<1e-6));
+ assert.ok(Array.from({length:pos.count},(_,i)=>pos.getY(i)).some(y=>Math.abs(y)<1e-6));
+ const before=pos.array.slice();source.position.x=.008;root.updateMatrixWorld(true);join.update();
+ let changed=0,unchanged=0;for(let i=0;i<pos.count;i++){if(Math.abs(pos.getX(i)-before[i*3]-.008)<1e-6)changed++;if(Math.abs(pos.getX(i)-before[i*3])<1e-6)unchanged++;}
+ assert.equal(changed,n*2);assert.ok(unchanged>=n*2);join.set(0);assert.equal(join.mesh.visible,false);
+});
+
+test('les intervalles manquants sont mesurés sans compter deux fois les chevauchements',async()=>{
+ const {completeCervicalRing,sampleBoundaryGaps}=await import('./atelier-163-neck-bridge-plan.js');
+ const ring=Array.from({length:8},(_,i)=>[Math.cos(i*Math.PI/4)*.05,0,Math.sin(i*Math.PI/4)*.05]);
+ const strips=[{source:0,a:0,b:1,path:[0,1]},{source:0,a:0,b:1,path:[.1,.9]},...Array.from({length:6},(_,i)=>({source:0,a:i+2,b:(i+3)%8,path:[i+2,i+3]}))];
+ const point=d=>ring[d.index],result=completeCervicalRing(strips,ring,point);
+ assert.ok(Math.abs(result.originalCoverage-7/8)<1e-8);assert.equal(result.gaps.length+result.rejected.length,1);
+ const fixed=sampleBoundaryGaps([...result.gaps,...result.rejected],[{source:0,a:1,b:2}],ring,point);
+ assert.equal(fixed.coverage,1);assert.equal(fixed.unresolved.length,0);assert.ok(fixed.maxError<1e-8);
+ const disconnected=sampleBoundaryGaps([...result.gaps,...result.rejected],[],ring,point);
+ assert.ok(disconnected.coverage<1);
+});
+test('une ouverture sans arête adjacente peut être ancrée à un triangle réel',async()=>{
+ const {sampleBoundaryGaps}=await import('./atelier-163-neck-bridge-plan.js');
+ const ring=[[0,0,0],[.01,0,0],[.01,0,.01],[0,0,.01]],triangle=[[-.002,.0003,-.002],[.014,.0003,-.002],[-.002,.0003,.014]];
+ const result=sampleBoundaryGaps([{path:[0,1]}],[],ring,d=>triangle[d.index],.0018,[],[{source:0,a:0,b:1,c:2}]);
+ assert.equal(result.unresolved.length,0);assert.equal(result.coverage,1);
+ assert.ok(result.patches.every(p=>p.a.c===2&&p.b.c===2));
+ assert.ok(Math.abs(result.maxError-.0003)<1e-8);
+});
+
+test('le point le plus proche d’une face peut se trouver sur son arête',async()=>{
+ const {sampleBoundaryGaps}=await import('./atelier-163-neck-bridge-plan.js');
+ const ring=[[0,0,0],[.01,0,0],[.01,0,.01],[0,0,.01]];
+ const tri=[[-.002,.0003,.0004],[.014,.0003,.0004],[-.002,.0003,.014]];
+ const result=sampleBoundaryGaps([{path:[0,1]}],[],ring,d=>tri[d.index],.0018,[],[{source:0,a:0,b:1,c:2}]);
+ assert.equal(result.unresolved.length,0);assert.equal(result.coverage,1);
+ assert.ok(result.patches.every(p=>Math.abs(p.a.g)<1e-8&&Math.abs(p.b.g)<1e-8));
+ assert.ok(Math.abs(result.maxError-.0005)<1e-8);
 });

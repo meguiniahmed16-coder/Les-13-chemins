@@ -1,4 +1,8 @@
 import * as T from 'three';
+import {neckProfile,warpPoint,monotoneSegment} from './atelier-163-neck-profile.js';
+import {prepareUpperSeam} from './atelier-163-neck-motion.js';
+import {prepareSkinJoin} from './atelier-163-skin-join.js';
+import {prepareCervicalBridge} from './atelier-163-neck-bridge.js';
 // The source archive contains full skin (mesh 0), a second index set for visible skin
 // when clothed (mesh 15), the original garment (mesh 14) and its lining (mesh 16).
 // Never change a bone, original morph target or the full-body index.
@@ -24,7 +28,9 @@ export async function prepareWardrobe(gltf){
  return {body,cloth,lining,neck,head,jaw,full,covered,setDressed,ease};
 }
 // Sample the two actual skin boundaries in the neck's local rest coordinates.
+const textureSamplers=new WeakMap();
 function textureSampler(mesh){
+ if(textureSamplers.has(mesh))return textureSamplers.get(mesh);
  const mat=Array.isArray(mesh.material)?mesh.material[0]:mesh.material;
  const tex=mat?.map,uv=mesh.geometry.attributes.uv,vc=mesh.geometry.attributes.color;
  if(!tex||!uv||typeof document==='undefined')return null;
@@ -35,9 +41,10 @@ function textureSampler(mesh){
   const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,canvas.width,canvas.height);
   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data,xy=new T.Vector2(),color=new T.Color();
   tex.updateMatrix();
-  return i=>{xy.fromBufferAttribute(uv,i);tex.transformUv(xy);const x=T.MathUtils.clamp(Math.round(xy.x*(canvas.width-1)),0,canvas.width-1),y=T.MathUtils.clamp(Math.round(xy.y*(canvas.height-1)),0,canvas.height-1),k=(y*canvas.width+x)*4;
+  const sample=i=>{xy.fromBufferAttribute(uv,i);tex.transformUv(xy);const x=T.MathUtils.clamp(Math.round(xy.x*(canvas.width-1)),0,canvas.width-1),y=T.MathUtils.clamp(Math.round(xy.y*(canvas.height-1)),0,canvas.height-1),k=(y*canvas.width+x)*4;
    color.setRGB(pixels[k]/255,pixels[k+1]/255,pixels[k+2]/255,tex.colorSpace===T.SRGBColorSpace?T.SRGBColorSpace:T.LinearSRGBColorSpace);
    if(mat.color)color.multiply(mat.color);if(mat.vertexColors&&vc){color.r*=vc.getX(i);color.g*=vc.getY(i);color.b*=vc.getZ(i);}return color.clone();};
+  textureSamplers.set(mesh,sample);return sample;
  }catch{return null;}
 }
 function nearestRingSamples(meshes,neck,points,row,cols){
@@ -70,6 +77,36 @@ function ringTangent(a,row,i,cols,normal){
  if(along.y<.25)return new T.Vector2();
  const v=new T.Vector2(along.x/along.y,along.z/along.y);if(v.length()>.9)v.setLength(.9);return v;
 }
+// Local geometry-only edit. Store only affected vertices; the rest of each
+// source mesh, all morph targets, the original indices and weights stay intact.
+function prepareWarp(mesh,neck,ring,scale,upper){
+ const p=mesh.geometry.attributes.position,n=mesh.geometry.attributes.normal;
+ if(!p||!n||(Math.abs(scale[0]-1)+Math.abs(scale[1]-1)<1e-8))return ()=>{};
+ const toNeck=new T.Matrix4().multiplyMatrices(neck.matrixWorld.clone().invert(),mesh.matrixWorld),back=toNeck.clone().invert(),normalTo=new T.Matrix3().getNormalMatrix(toNeck),normalBack=new T.Matrix3().getNormalMatrix(back);
+ const v=new T.Vector3(),nv=new T.Vector3(),q=new T.Vector3(),t1=new T.Vector3(),t2=new T.Vector3(),u=new T.Vector3(),w=new T.Vector3(),nn=new T.Vector3(),changes=[];
+ const warp=(v,out)=>out.fromArray(warpPoint(v.x,v.y,v.z,ring,scale,upper));
+ for(let i=0;i<p.count;i++){
+  v.fromBufferAttribute(p,i).applyMatrix4(toNeck);
+  if(Math.abs(v.y-ring.y)>(upper ? .032 : .070))continue;
+  warp(v,q);if(q.distanceToSquared(v)<1e-14)continue;
+  const before=[p.getX(i),p.getY(i),p.getZ(i)],beforeN=[n.getX(i),n.getY(i),n.getZ(i)];
+  nv.fromBufferAttribute(n,i).applyMatrix3(normalTo).normalize();t1.set(Math.abs(nv.y)<.9?0:1,Math.abs(nv.y)<.9?1:0,0).cross(nv).normalize();t2.crossVectors(nv,t1).normalize();
+  u.copy(v).addScaledVector(t1,.00015);warp(u,u);u.sub(q);
+  w.copy(v).addScaledVector(t2,.00015);warp(w,w);w.sub(q);
+  nn.crossVectors(u,w).normalize();if(nn.dot(nv)<0)nn.negate();nn.applyMatrix3(normalBack).normalize();
+  const after=q.applyMatrix4(back).toArray(),afterN=nn.toArray();
+  changes.push([i,before,after,beforeN,afterN]);
+ }
+ return strength=>{for(const [i,b,a,bn,an] of changes){p.setXYZ(i,...b.map((x,k)=>T.MathUtils.lerp(x,a[k],strength)));nn.fromArray(bn).lerp(new T.Vector3().fromArray(an),strength).normalize();n.setXYZ(i,nn.x,nn.y,nn.z);}p.needsUpdate=true;n.needsUpdate=true;mesh.geometry.computeBoundingBox();mesh.geometry.computeBoundingSphere();};
+}
+function reliableSkin(samples,other=null){
+ const cs=samples.map(s=>s.color).filter(Boolean).filter(c=>c.r>c.b*.98&&c.r>.075&&c.g>.035);
+ if(!cs.length)return other?.clone()||null;
+ const lum=c=>.2126*c.r+.7152*c.g+.0722*c.b;
+ cs.sort((a,b)=>lum(a)-lum(b));
+ const middle=cs.slice(Math.floor(cs.length*.25),Math.max(Math.floor(cs.length*.25)+1,Math.ceil(cs.length*.80)));
+ const c=new T.Color(0,0,0);for(const a of middle){c.r+=a.r;c.g+=a.g;c.b+=a.b;}return c.multiplyScalar(1/middle.length);
+}
 export function prepareNeck(wardrobe){
  const {neck,body,head,jaw}=wardrobe;neck.updateWorldMatrix(true,false);body.updateWorldMatrix(true,false);head.updateWorldMatrix(true,false);jaw.updateWorldMatrix(true,false);
  const g=neck.geometry,pos=g.attributes.position,norm=g.attributes.normal,base=pos.array.slice(),baseN=norm.array.slice(),cols=193,rows=13;
@@ -84,21 +121,28 @@ export function prepareNeck(wardrobe){
  let portrait=head.parent?.parent;
  const actual=portrait&&/^Portrait/i.test(portrait.name)&&portrait.parent&&portrait.parent!==neck.parent&&length>.02&&length<.07&&hi.rx>.025&&hi.rx<.11;
  if(!actual)portrait=null;
- const shift=new T.Vector3(actual?T.MathUtils.clamp((lo.x-hi.x)*.8,-.01,.01):0,actual ? .016 : 0,actual?T.MathUtils.clamp((lo.z-hi.z)*.84,-.055,.055):0);
+ const profile=actual?neckProfile(lo,hi):{shift:[0,0,0],lower:[1,1],upper:[1,1],height:length};
+ const shift=new T.Vector3().fromArray(profile.shift);
+ const seam=actual?prepareUpperSeam(wardrobe,base,profile,hi,cols,rows):null;
+ const bridges=actual?[prepareCervicalBridge(neck,[body],base,0,cols),prepareCervicalBridge(neck,[head,jaw],base,rows-1,cols)]:[];
+ const warpBody=prepareWarp(body,neck,lo,profile.lower,false),warpHead=prepareWarp(head,neck,hi,profile.upper,true),warpJaw=prepareWarp(jaw,neck,hi,profile.upper,true);
  // Keep the face and facial animations in their original hierarchy under a
  // static adjustment layer. The neck upper ring already has 100% head weights.
  let offset=null,localShift=new T.Vector3();
  if(portrait){const parent=portrait.parent;parent.updateWorldMatrix(true,false);const origin=neck.localToWorld(new T.Vector3()),worldEnd=neck.localToWorld(shift.clone());localShift=parent.worldToLocal(worldEnd).sub(parent.worldToLocal(origin));offset=new T.Group();offset.name='Correction_cervicale_non_destructive';parent.add(offset);offset.add(portrait);}
  const adjusted=base.slice(),height=length+shift.y;
- // Cubic Hermite in the cervical direction, with endpoint tangents measured
- // from the real adjoining skin. Preserve circumference, topology and weights.
+ // The adjacent surfaces and the two end rings are edited together.
+ // A monotonic Hermite curve removes the bulge and prevents a pinched
+ // middle section or overshoot. The natural head height is retained.
  if(height>.015){for(let i=0;i<cols;i++){
-  const a=i*3,b=((rows-1)*cols+i)*3,lt=ringTangent(base,0,i,cols,low[i].n),ht=ringTangent(base,rows-1,i,cols,high[i].n);
+  const a=i*3,b=((rows-1)*cols+i)*3;
+  const lower=warpPoint(base[a],base[a+1],base[a+2],lo,profile.lower,false),upper=warpPoint(base[b],base[b+1],base[b+2],hi,profile.upper,true).map((x,k)=>x+shift.getComponent(k));
+  const lt=ringTangent(base,0,i,cols,low[i].n),ht=ringTangent(base,rows-1,i,cols,high[i].n);
   for(let row=0;row<rows;row++){
-   const t=row/(rows-1),t2=t*t,t3=t2*t,j=(row*cols+i)*3,h00=2*t3-3*t2+1,h10=t3-2*t2+t,h01=-2*t3+3*t2,h11=t3-t2;
-   adjusted[j]=h00*base[a]+h10*height*lt.x+h01*(base[b]+shift.x)+h11*height*ht.x;
-   adjusted[j+1]=T.MathUtils.lerp(base[a+1],base[b+1]+shift.y,t);
-   adjusted[j+2]=h00*base[a+2]+h10*height*lt.y+h01*(base[b+2]+shift.z)+h11*height*ht.y;
+   const t=row/(rows-1),j=(row*cols+i)*3;
+   adjusted[j]=monotoneSegment(lower[0],upper[0],lt.x,ht.x,height,t);
+   adjusted[j+1]=T.MathUtils.lerp(lower[1],upper[1],t);
+   adjusted[j+2]=monotoneSegment(lower[2],upper[2],lt.y,ht.y,height,t);
   }
  }}
  // Weld the duplicated UV seam visually (positions and normals, not indices).
@@ -107,19 +151,33 @@ export function prepareNeck(wardrobe){
  // coloured band at their junction. Keep the original material for comparison.
  const originalMat=neck.material;let blendedMat=null;const colors=new Float32Array(pos.count*3);
  if(actual&&low.some(s=>s.color)&&high.some(s=>s.color)&&!Array.isArray(originalMat)){
-  const mean=s=>{const c=new T.Color(0,0,0);let n=0;for(const x of s)if(x.color){c.r+=x.color.r;c.g+=x.color.g;c.b+=x.color.b;n++;}return c.multiplyScalar(1/Math.max(n,1));};
-  const lc=mean(low),hc=mean(high);
-  for(let row=0;row<rows;row++){const t=T.MathUtils.smoothstep(row/(rows-1),0,1);for(let i=0;i<cols;i++){const a=low[i].color||lc,b=high[i].color||hc,co=a.clone().lerp(b,t);co.toArray(colors,(row*cols+i)*3);}}
-  g.setAttribute('color',new T.BufferAttribute(colors,3));blendedMat=originalMat.clone();blendedMat.map=null;blendedMat.color.set(0xffffff);blendedMat.vertexColors=true;blendedMat.needsUpdate=true;
+  const lc=reliableSkin(low),hc=reliableSkin(high,lc);
+  if(lc&&hc){
+   // Hair and beard pixels at the lower scan edge must not turn into
+   // dark bands across the cervical surface. Use robust local skin values.
+   const bounded=(sample,mean)=>{const c=sample?.clone()||mean.clone();for(const k of ['r','g','b'])c[k]=T.MathUtils.clamp(c[k],mean[k]*.86,mean[k]*1.14);return c.lerp(mean,.72);};
+   for(let row=0;row<rows;row++){const t=T.MathUtils.smoothstep(row/(rows-1),0,1);for(let i=0;i<cols;i++){const a=bounded(low[i].color,lc),b=bounded(high[i].color,hc);a.lerp(b,t).toArray(colors,(row*cols+i)*3);}}
+   g.setAttribute('color',new T.BufferAttribute(colors,3));blendedMat=originalMat.clone();blendedMat.map=null;blendedMat.color.set(0xffffff);blendedMat.vertexColors=true;blendedMat.needsUpdate=true;
+  }
  }
- return function apply(strength=1){
+ const edgeColors=row=>blendedMat?Array.from({length:cols},(_,i)=>new T.Color().fromArray(colors,(row*cols+i)*3)):null;
+ const joins=actual?[[body,0],[head,rows-1],[jaw,rows-1]].map(([mesh,row])=>prepareSkinJoin(mesh,neck,base,row,cols,textureSampler(mesh),edgeColors(row))):[];
+ function apply(strength=1){
   strength=T.MathUtils.clamp(strength,0,1);if(offset)offset.position.copy(localShift).multiplyScalar(strength);
+  for(const join of joins)join.restore();
+  warpBody(strength);warpHead(strength);warpJaw(strength);
   for(let i=0;i<base.length;i++)pos.array[i]=T.MathUtils.lerp(base[i],adjusted[i],strength);pos.needsUpdate=true;
   if(strength===0){norm.array.set(baseN);neck.material=originalMat;}
   else{g.computeVertexNormals();const n=new T.Vector3(),old=new T.Vector3();for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){const j=r*cols+i;old.fromArray(baseN,j*3).normalize();n.fromBufferAttribute(norm,j).normalize();if(n.lengthSq()<.1)n.copy(old);if(n.dot(old)<0)n.negate();
-    if(low[i].n&&r<4)n.lerp(low[i].n,.88*(1-r/4)).normalize();if(high[i].n&&r>rows-5)n.lerp(high[i].n,.88*(1-(rows-1-r)/4)).normalize();n.lerp(old,1-strength).normalize();norm.setXYZ(j,n.x,n.y,n.z);}
+    if(low[i].n&&r<3)n.lerp(low[i].n,.65*(1-r/3)).normalize();if(high[i].n&&r>rows-4)n.lerp(high[i].n,.55*(1-(rows-1-r)/3)).normalize();n.lerp(old,1-strength).normalize();norm.setXYZ(j,n.x,n.y,n.z);}
    neck.material=blendedMat||originalMat;
   }
   norm.needsUpdate=true;g.computeBoundingSphere();g.computeBoundingBox();neck.updateWorldMatrix(true,false);if(offset)offset.updateWorldMatrix(true,true);
- };
+  for(const join of joins)join.apply(strength);
+  seam?.reset(strength);
+  if(strength>0)seam?.update();
+  for(const bridge of bridges)bridge.set(strength);
+ }
+ apply.follow=()=>{seam?.update();for(const bridge of bridges)bridge.update();};
+ return apply;
 }
