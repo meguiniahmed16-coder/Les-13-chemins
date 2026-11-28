@@ -31,7 +31,7 @@ export function makeDonorFit(id,base,bodyPositions,bodyIndices,cols=193,rows=13,
  if(headScale<.9||headScale>1.15||heightFinal<.018)throw Error('Proportions cervicales hors limites.');
  const lowerY=low.y-.055,donorStart=Math.max(s[0][0],baseY-(low.y-lowerY)/u),slope=(topY-baseY)/height;
  function donorY(y){if(y>=low.y)return mix(baseY,topY,clamp((y-low.y)/height,0,1));const t=clamp((y-lowerY)/(low.y-lowerY),0,1),h=low.y-lowerY,t2=t*t,t3=t2*t;const m0=(baseY-donorStart)/h,m1=slope;return (2*t3-3*t2+1)*donorStart+(t3-2*t2+t)*h*m0+(-2*t3+3*t2)*baseY+(t3-t2)*h*m1;}
- function target(y){const section=sectionAt(s,donorY(y)),center=[low.center[0]+(section[1]-s[donor.baseIndex][1])*u*sx,low.center[1]+(section[2]-s[donor.baseIndex][2])*u*sz],r=section.slice(3);return {center,r,at(theta){const c=Math.cos(theta),q=Math.sin(theta),a=Math.atan2(q/sz,c/sx),radius=radial(r,a)*u/Math.hypot(c/sx,q/sz);return radius;}};}
+ function target(y){const section=sectionAt(s,donorY(y)),center=[low.center[0]+(section[1]-s[donor.baseIndex][1])*u*sx,low.center[1]+(section[2]-s[donor.baseIndex][2])*u*sz],r=section.slice(3);return {center,r,at(theta){const c=Math.cos(theta),q=Math.sin(theta),a=Math.atan2(q/sz,c/sx),radius=radial(r,a)*u/Math.hypot(c/sx,q/sz);return Math.max(.012,radius-(proportions?.throatInset??0)*smooth((y-low.y)/height)*Math.max(0,q)**2);}};}
  const upper=target(high.y),shift=[upper.center[0]-high.center[0],-drop,upper.center[1]-high.center[1]];
  function transformHead(x,y,z){return [x,y,z].map((v,k)=>pivot[k]+(v-pivot[k])*headScale+shift[k]);}
  if(Math.hypot(shift[0],shift[2])>.065||sx<.55||sx>1.8||sz<.55||sz>1.8)throw Error('Échelle du cou de référence hors limites.');
@@ -41,9 +41,22 @@ export function makeDonorFit(id,base,bodyPositions,bodyIndices,cols=193,rows=13,
  return [mix(x,a,w),y,mix(z,b,w)];}
  function mapBody(x,y,z){if(y<lowerY||y>low.y+.001)return [x,y,z];const from=interpolateProfiles(source,Math.min(y,low.y)),to=target(Math.min(y,low.y)),w=smooth((y-lowerY)/(low.y-lowerY));const q=deform(x,y,z,from,to,w),d=Math.hypot(q[0]-x,q[2]-z),cap=.018+.004*smooth((y-low.y+.012)/.012);return d>cap?[mix(x,q[0],cap/d),y,mix(z,q[2],cap/d)]:q;}
  function mapHead(x,y,z){const dy=y-high.y;if(Math.abs(dy)>.036)return [x,y,z];const theta=Math.atan2(z-high.center[1],x-high.center[0]),r=Math.hypot(x-high.center[0],z-high.center[1]),sr=radial(high.r,theta);
- // Preserve hair outside the actual neck circumference and the face above the lower jaw.
  const w=(1-smooth(Math.abs(dy)/.036))*(1-smooth(Math.max(0,r-sr-.003)/.026));
- return deform(x,y,z,high,{center:high.center,at:theta=>upper.at(theta)/headScale},w);}
+ if(!proportions?.continuousThroat)return deform(x,y,z,high,{center:high.center,at:theta=>upper.at(theta)/headScale},w);
+ // Extend the cervical surface into the real lower jaw using a displacement
+ // field with matched first derivatives on both sides of the old cut.
+ const dx=Math.cos(theta),dz=Math.sin(theta),L=.028;
+ const prev=target(high.y-.0015),dY=.0015*heightFinal/height;
+ const radius=upper.at(theta)/headScale,d0=radius-sr;
+ const slope=radial(proportions.skinSlopes||Array(64).fill(.4),theta);
+ const tx=(upper.center[0]-prev.center[0]+dx*(upper.at(theta)-prev.at(theta)))/dY;
+ const tz=(upper.center[1]-prev.center[1]+dz*(upper.at(theta)-prev.at(theta)))/dY;
+ const t=clamp(Math.max(0,dy)/L,0,1),t2=t*t,t3=t2*t,H0=2*t3-3*t2+1,H1=(t3-2*t2+t)*L;
+ const ex=dx*d0*H0+clamp(tx-dx*slope,-1.2,1.2)*H1,ez=dz*d0*H0+clamp(tz-dz*slope,-1.2,1.2)*H1;
+ const residual=(sr-r)*(1-smooth(Math.abs(dy)/.007));
+ const expected=sr+slope*Math.max(0,dy),radialWeight=1-smooth(Math.max(0,Math.abs(r-expected)-.006)/.018),verticalWeight=dy<0?1-smooth(-dy/.012):1;
+ return [x+(ex+dx*residual)*radialWeight*verticalWeight,y,z+(ez+dz*residual)*radialWeight*verticalWeight];
+ }
  const adjusted=base.slice();
  for(let i=0;i<cols;i++){const a=i*3,b=((rows-1)*cols+i)*3,L=mapBody(base[a],base[a+1],base[a+2]),H=transformHead(...mapHead(base[b],base[b+1],base[b+2]));
   let al=Math.atan2(L[2]-low.center[1],L[0]-low.center[0]),ah=Math.atan2(H[2]-upper.center[1],H[0]-upper.center[0]);while(ah-al>Math.PI)ah-=TAU;while(ah-al< -Math.PI)ah+=TAU;
