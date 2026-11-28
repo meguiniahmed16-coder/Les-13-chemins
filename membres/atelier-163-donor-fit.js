@@ -22,15 +22,18 @@ function blendProfile(a,b,t){return {center:a.center.map((x,k)=>mix(x,b.center[k
 function interpolateProfiles(profiles,y){let k=profiles.findIndex(p=>p.y>=y);if(k<=0)return k===0?profiles[0]:profiles.at(-1);return blendProfile(profiles[k-1],profiles[k],(y-profiles[k-1].y)/(profiles[k].y-profiles[k-1].y));}
 // A smooth coordinate map from the donor's anatomical shoulder/neck profile to
 // the original body, with no changes below the collarbone or above the jaw base.
-export function makeDonorFit(id,base,bodyPositions,bodyIndices,cols=193,rows=13){
+export function makeDonorFit(id,base,bodyPositions,bodyIndices,cols=193,rows=13,proportions=null){
  const donor=DONOR_NECK[id];if(!donor||base.length!==cols*rows*3)throw Error('Référence cervicale incompatible.');
  const low=ringAt(base,0,cols),high=ringAt(base,rows-1,cols),s=donor.sections,baseY=s[donor.baseIndex][0],topY=id==='m'?14255:s.at(-1)[0],u=donor.units;
  const height=high.y-low.y;if(!(height>.02&&height<.08))throw Error('Hauteur cervicale originale incompatible.');
- const dr=s[donor.baseIndex].slice(3),dx=dr.map((r,i)=>r*Math.cos(TAU*i/dr.length)),dz=dr.map((r,i)=>r*Math.sin(TAU*i/dr.length)),sx=low.rx/((Math.max(...dx)-Math.min(...dx))*.5*u),sz=low.rz/((Math.max(...dz)-Math.min(...dz))*.5*u);
+ const dr=s[donor.baseIndex].slice(3),dx=dr.map((r,i)=>r*Math.cos(TAU*i/dr.length)),dz=dr.map((r,i)=>r*Math.sin(TAU*i/dr.length)),sx=low.rx/((Math.max(...dx)-Math.min(...dx))*.5*u)*(proportions?.width??1),sz=low.rz/((Math.max(...dz)-Math.min(...dz))*.5*u)*(proportions?.depth??1);
+ const headScale=proportions?.headScale??1,drop=proportions?.drop??0,pivot=[high.center[0],high.y,high.center[1]],heightFinal=height-drop;
+ if(headScale<.9||headScale>1.15||heightFinal<.018)throw Error('Proportions cervicales hors limites.');
  const lowerY=low.y-.055,donorStart=Math.max(s[0][0],baseY-(low.y-lowerY)/u),slope=(topY-baseY)/height;
  function donorY(y){if(y>=low.y)return mix(baseY,topY,clamp((y-low.y)/height,0,1));const t=clamp((y-lowerY)/(low.y-lowerY),0,1),h=low.y-lowerY,t2=t*t,t3=t2*t;const m0=(baseY-donorStart)/h,m1=slope;return (2*t3-3*t2+1)*donorStart+(t3-2*t2+t)*h*m0+(-2*t3+3*t2)*baseY+(t3-t2)*h*m1;}
  function target(y){const section=sectionAt(s,donorY(y)),center=[low.center[0]+(section[1]-s[donor.baseIndex][1])*u*sx,low.center[1]+(section[2]-s[donor.baseIndex][2])*u*sz],r=section.slice(3);return {center,r,at(theta){const c=Math.cos(theta),q=Math.sin(theta),a=Math.atan2(q/sz,c/sx),radius=radial(r,a)*u/Math.hypot(c/sx,q/sz);return radius;}};}
- const upper=target(high.y),shift=[upper.center[0]-high.center[0],0,upper.center[1]-high.center[1]];
+ const upper=target(high.y),shift=[upper.center[0]-high.center[0],-drop,upper.center[1]-high.center[1]];
+ function transformHead(x,y,z){return [x,y,z].map((v,k)=>pivot[k]+(v-pivot[k])*headScale+shift[k]);}
  if(Math.hypot(shift[0],shift[2])>.065||sx<.55||sx>1.8||sz<.55||sz>1.8)throw Error('Échelle du cou de référence hors limites.');
  const source=[];for(let i=0;i<14;i++){const y=mix(lowerY,low.y,i/14),profile=cutProfile(bodyPositions,bodyIndices,y);if(profile)source.push({...profile,y});}source.push(low);
  function deform(x,y,z,from,to,w){if(w<=0)return [x,y,z];const dx=x-from.center[0],dz=z-from.center[1],theta=Math.atan2(dz,dx),r=Math.hypot(dx,dz),sr=Math.max(.0001,radial(from.r,theta)),tr=to.at(theta);
@@ -40,9 +43,9 @@ export function makeDonorFit(id,base,bodyPositions,bodyIndices,cols=193,rows=13)
  function mapHead(x,y,z){const dy=y-high.y;if(Math.abs(dy)>.036)return [x,y,z];const theta=Math.atan2(z-high.center[1],x-high.center[0]),r=Math.hypot(x-high.center[0],z-high.center[1]),sr=radial(high.r,theta);
  // Preserve hair outside the actual neck circumference and the face above the lower jaw.
  const w=(1-smooth(Math.abs(dy)/.036))*(1-smooth(Math.max(0,r-sr-.003)/.026));
- return deform(x,y,z,high,{center:high.center,at:upper.at},w);}
+ return deform(x,y,z,high,{center:high.center,at:theta=>upper.at(theta)/headScale},w);}
  const adjusted=base.slice();
- for(let i=0;i<cols;i++){const a=i*3,b=((rows-1)*cols+i)*3,L=mapBody(base[a],base[a+1],base[a+2]),H=mapHead(base[b],base[b+1],base[b+2]).map((v,k)=>v+shift[k]);
+ for(let i=0;i<cols;i++){const a=i*3,b=((rows-1)*cols+i)*3,L=mapBody(base[a],base[a+1],base[a+2]),H=transformHead(...mapHead(base[b],base[b+1],base[b+2]));
   let al=Math.atan2(L[2]-low.center[1],L[0]-low.center[0]),ah=Math.atan2(H[2]-upper.center[1],H[0]-upper.center[0]);while(ah-al>Math.PI)ah-=TAU;while(ah-al< -Math.PI)ah+=TAU;
   for(let row=0;row<rows;row++){const t=row/(rows-1),y=mix(low.y,high.y,t),p=target(y),theta=mix(al,ah,t),r=p.at(theta),j=(row*cols+i)*3;adjusted[j]=p.center[0]+Math.cos(theta)*r;adjusted[j+1]=mix(L[1],H[1],t);adjusted[j+2]=p.center[1]+Math.sin(theta)*r;
    if(row===0)adjusted.set(L,j);if(row===rows-1)adjusted.set(H,j);
@@ -50,5 +53,5 @@ export function makeDonorFit(id,base,bodyPositions,bodyIndices,cols=193,rows=13)
  }
  // Exact duplicated UV border, never a physical opening.
  for(let r=0;r<rows;r++){const j=r*cols*3;adjusted.set(adjusted.subarray(j,j+3),j+(cols-1)*3);}
- return {adjusted,shift,mapBody,mapHead,low,high,lowerY,sx,sz,target};
+ return {adjusted,shift,mapBody,mapHead,transformHead,pivot,headScale,drop,heightFinal,low,high,lowerY,sx,sz,target};
 }
