@@ -33,10 +33,10 @@ export function prepareSkinJoin(mesh,neck,base,row,cols,sampleColor,edgeColors,o
   // Exclude hair, beard and dark texture details. Do not paint them as skin.
   if(source&&!validColor(source))continue;
   const weight=1-smooth01(dist/band);
-  const normalWeight=1-smooth01(dist/axial);
+  const normalWeight=options.commonSurface?1-smooth01(Math.max(0,dist-.002)/.018):1-smooth01(dist/axial);
   if(weight<1e-5)continue;
   const j=near;
-  changes.push({i,j,w:normalWeight,n:[norm.getX(i),norm.getY(i),norm.getZ(i)]});
+  changes.push({i,j,w:normalWeight,dist,n:[norm.getX(i),norm.getY(i),norm.getZ(i)]});
   if(edgeColors?.[j]&&source){const c=edgeColors[j];masks[i]=Math.round(weight*255);rgb[i*3]=Math.round(T.MathUtils.clamp(c.r*weight,0,1)*255);rgb[i*3+1]=Math.round(T.MathUtils.clamp(c.g*weight,0,1)*255);rgb[i*3+2]=Math.round(T.MathUtils.clamp(c.b*weight,0,1)*255);}
  }
  if(!Array.isArray(originalMat)&&(masks.some(x=>x>0)||options.tint||cal)){
@@ -88,7 +88,7 @@ export function prepareSkinJoin(mesh,neck,base,row,cols,sampleColor,edgeColors,o
    target.fromBufferAttribute(source,row*cols+a.j).applyMatrix3(normalToMesh).normalize();
    normal.fromBufferAttribute(norm,a.i).normalize();
    // Don't invert a real surface normal (e.g. a hair surface near the nape).
-   if(normal.dot(target)<.12)continue;
+   if(normal.dot(target)<(options.commonSurface&&a.dist<.0025?-.20:.12))continue;
    normal.lerp(target,strength*a.w).normalize();
    norm.setXYZ(a.i,normal.x,normal.y,normal.z);
   }
