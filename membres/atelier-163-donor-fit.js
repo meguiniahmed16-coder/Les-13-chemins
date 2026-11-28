@@ -26,7 +26,7 @@ export function makeDonorFit(id,base,bodyPositions,bodyIndices,cols=193,rows=13)
  const donor=DONOR_NECK[id];if(!donor||base.length!==cols*rows*3)throw Error('Référence cervicale incompatible.');
  const low=ringAt(base,0,cols),high=ringAt(base,rows-1,cols),s=donor.sections,baseY=s[donor.baseIndex][0],topY=s.at(-1)[0],u=donor.units;
  const height=high.y-low.y;if(!(height>.02&&height<.08))throw Error('Hauteur cervicale originale incompatible.');
- const dr=s[donor.baseIndex].slice(3),sx=low.rx/((radial(dr,0)+radial(dr,Math.PI))*.5*u),sz=low.rz/((radial(dr,Math.PI/2)+radial(dr,3*Math.PI/2))*.5*u);
+ const dr=s[donor.baseIndex].slice(3),dx=dr.map((r,i)=>r*Math.cos(TAU*i/dr.length)),dz=dr.map((r,i)=>r*Math.sin(TAU*i/dr.length)),sx=low.rx/((Math.max(...dx)-Math.min(...dx))*.5*u),sz=low.rz/((Math.max(...dz)-Math.min(...dz))*.5*u);
  const lowerY=low.y-.055,donorStart=Math.max(s[0][0],baseY-(low.y-lowerY)/u),slope=(topY-baseY)/height;
  function donorY(y){if(y>=low.y)return mix(baseY,topY,clamp((y-low.y)/height,0,1));const t=clamp((y-lowerY)/(low.y-lowerY),0,1),h=low.y-lowerY,t2=t*t,t3=t2*t;const m0=(baseY-donorStart)/h,m1=slope;return (2*t3-3*t2+1)*donorStart+(t3-2*t2+t)*h*m0+(-2*t3+3*t2)*baseY+(t3-t2)*h*m1;}
  function target(y){const section=sectionAt(s,donorY(y)),center=[low.center[0]+(section[1]-s[donor.baseIndex][1])*u*sx,low.center[1]+(section[2]-s[donor.baseIndex][2])*u*sz],r=section.slice(3);return {center,r,at(theta){const c=Math.cos(theta),q=Math.sin(theta),a=Math.atan2(q/sz,c/sx),radius=radial(r,a)*u/Math.hypot(c/sx,q/sz);return radius;}};}
