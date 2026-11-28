@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {prepareWardrobe,prepareNeck} from './atelier-163-corrections.js';
+import {neckProfile,warpPoint,monotoneSegment} from './atelier-163-neck-profile.js';
 
 function fixture(){
  const scene=new T.Group(),root=new T.Group();scene.add(root);const bone=new T.Bone();root.add(bone);const skeleton=new T.Skeleton([bone]);
@@ -28,7 +29,16 @@ test('un cou réellement décalé est redressé sans modifier les nœuds animés
  assert.deepEqual(p.array.slice(0,193*3),base.slice(0,193*3));
  assert.ok(Math.abs((p.getZ(12*193)-base[12*193*3+2])-portrait.parent.position.z)<1e-6);
  assert.ok(portrait.parent.position.z<-.025&&portrait.parent.position.z>-.04);
- assert.ok(Math.abs(portrait.parent.position.y-.016)<1e-6);
+ assert.ok(Math.abs(portrait.parent.position.y-.002)<1e-6);
  assert.deepEqual(portrait.position.toArray(),headPosition.toArray());
  correct(0);assert.deepEqual(p.array,base);assert.equal(portrait.parent.position.length(),0);
+});
+
+test('la correction utilise le profil réel et ne crée pas de renflement entre les extrémités',()=>{
+ const lo={x:.0089,z:.0009,y:1.3923,rx:.05305,rz:.0483},hi={x:.0064,z:.0471,y:1.4272,rx:.0517,rz:.02915};
+ const p=neckProfile(lo,hi);assert.equal(p.shift[1],.002);assert.ok(Math.abs(p.shift[2]+.0462)<1e-6);assert.equal(p.upper[1],1.36);
+ const a=warpPoint(hi.x,hi.y,hi.z+hi.rz,hi,p.upper,true);
+ assert.ok(a[2]>hi.z+hi.rz+.01);
+ assert.deepEqual(warpPoint(hi.x,hi.y+.04,hi.z+hi.rz,hi,p.upper,true),[hi.x,hi.y+.04,hi.z+hi.rz]);
+ for(let i=0;i<=100;i++){const t=i/100,v=monotoneSegment(.049,.039,-2,2,.04,t);assert.ok(v<=.049+1e-10&&v>=.039-1e-10);}
 });
