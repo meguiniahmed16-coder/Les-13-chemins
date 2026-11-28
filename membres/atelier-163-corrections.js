@@ -264,7 +264,11 @@ export function finalCervicalNormals(positions,indices,cols=193,rows=13){
  }
  return out;
 }
-export function prepareAnatomicalNeck(wardrobe,id){
+// The alternative is available only in the author's comparison view.
+export function marianneProportions(inspection=false){
+ return inspection?{headScale:1.08,drop:.015,width:.83,depth:.88}:{headScale:1.035,drop:.009,width:.92,depth:.94};
+}
+export function prepareAnatomicalNeck(wardrobe,id,options={}){
  const {neck,body,head,jaw}=wardrobe;for(const m of [neck,body,head,jaw])m.updateWorldMatrix(true,false);
  const g=neck.geometry,pos=g.attributes.position,norm=g.attributes.normal,base=pos.array.slice(),baseN=norm.array.slice(),cols=193,rows=13;
  if(pos.count!==cols*rows)throw Error('Maillage cervical original incompatible.');
@@ -273,7 +277,7 @@ export function prepareAnatomicalNeck(wardrobe,id){
  // Marianne: eye spacing 59 mm in body coordinates versus 59.3 mm V27.
  // The visible neck base was 106 mm wide, almost the width of the lower face.
  // Preserve facial proportions; correct the neck primarily, not the skull arbitrarily.
- const proportions=id==='f'?{headScale:1.035,drop:.009,width:.92,depth:.94}:null;
+ const proportions=id==='f'?marianneProportions(options.comparison===true):null;
  const fit=makeDonorFit(id,base,b,wardrobe.full.array,cols,rows,proportions);
  const originalMat=neck.material,low=nearestRingSamples([body],neck,base,0,cols),high=nearestRingSamples([head,jaw],neck,base,rows-1,cols);
  const boundaryNormals=id==='f'?fairAnatomicalJoin(fit,base,high,cols,rows):null;
