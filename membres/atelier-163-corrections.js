@@ -285,6 +285,7 @@ export function prepareAnatomicalNeck(wardrobe,id,options={}){
  // The visible neck base was 106 mm wide, almost the width of the lower face.
  // Preserve facial proportions; correct the neck primarily, not the skull arbitrarily.
  const proportions=id==='f'?marianneProportions(options.comparison===true):null;
+ if(proportions?.continuousThroat&&options.nape===true)proportions.napeFairing=true;
  const fit=makeDonorFit(id,base,b,wardrobe.full.array,cols,rows,proportions);
  const originalMat=neck.material,low=nearestRingSamples([body],neck,base,0,cols),high=nearestRingSamples([head,jaw],neck,base,rows-1,cols);
  const continuous=id==='f'&&options.comparison===true;
