@@ -28,6 +28,7 @@ export function planCervicalBridge(points,triangles,ring,tolerance=.0016){
 export function completeCervicalRing(strips,ring,pointFor,{maxSpan=10,maxDistance=.018}={}){
  const n=ring.length,intervals=[];
  for(const s of strips){const start=((s.path[0]%n)+n)%n,span=s.path.at(-1)-s.path[0];if(span<=1e-7||span>=n/2)continue;for(const delta of [-n,0,n])intervals.push({s:start+delta,e:start+span+delta,a:s.a,b:s.b,source:s.source});}
+ if(!intervals.length)return {gaps:[],rejected:[],originalCoverage:0,coverage:0};
  intervals.sort((a,b)=>a.s-b.s||b.e-a.e);
  const union=[];
  for(const v of intervals){const u=union.at(-1);if(!u||v.s>u.e+1e-7)union.push({s:v.s,e:v.e,left:v,right:v});else if(v.e>u.e){u.e=v.e;u.right=v;}}
