@@ -19,7 +19,7 @@ export function planCervicalBridge(points,triangles,ring,tolerance=.0016){
   for(let j=0;j<path.length-1;j++){const k=Math.floor((path[j]+path[j+1])*.5)%n;covered[k]+=path[j+1]-path[j];}
   strips.push({a,b,path});
  }
- return {strips,covered,coverage:covered.reduce((s,x)=>s+Math.min(1,x),0)/n};
+ return {strips,covered,boundaries:[...edges.values()].filter(e=>e.count===1).map(({a,b})=>({a,b})),coverage:covered.reduce((s,x)=>s+Math.min(1,x),0)/n};
 }
 
 // Measure the union of real edge intervals, not the sum of overlaps.
@@ -44,4 +44,23 @@ export function completeCervicalRing(strips,ring,pointFor,{maxSpan=10,maxDistanc
  // Every periodic gap is counted once even if it crosses the index-zero seam.
  const uncovered=[...gaps,...rejected].reduce((s,g)=>s+g.span,0);
  return {gaps,rejected,originalCoverage:Math.max(0,1-uncovered/n),coverage:Math.max(0,1-rejected.reduce((s,g)=>s+g.span,0)/n)};
+}
+
+// Resolve gaps from nearby *real* edges, sampled with a bounded spatial error.
+// Every anchor is an exact linear combination of two original vertices.
+export function sampleBoundaryGaps(intervals,boundaries,ring,pointFor,maxError=.0018){
+ const n=ring.length,edges=boundaries.map(e=>({...e,p:pointFor({source:e.source,index:e.a}),q:pointFor({source:e.source,index:e.b})}));
+ const at=t=>{const v=((t%n)+n)%n,i=Math.floor(v),f=v-i;return ring[i].map((x,k)=>x*(1-f)+ring[(i+1)%n][k]*f);};
+ function anchor(t){const p=at(t);let best=null,d2=maxError*maxError;
+  for(const e of edges){const v=e.q.map((x,k)=>x-e.p[k]),w=p.map((x,k)=>x-e.p[k]),l=v.reduce((s,x)=>s+x*x,0);if(l<1e-16)continue;
+   const a=Math.max(0,Math.min(1,v.reduce((s,x,k)=>s+x*w[k],0)/l)),d=w.reduce((s,x,k)=>s+(x-a*v[k])**2,0);
+   if(d<=d2){d2=d;best={source:e.source,a:e.a,b:e.b,f:a,t,error:Math.sqrt(d)};}
+  }return best;
+ }
+ const patches=[],unresolved=[];
+ for(const gap of intervals){const start=gap.path[0],end=gap.path.at(-1),steps=Math.max(1,Math.ceil((end-start)*2));const samples=[];
+  for(let i=0;i<=steps;i++){const t=start+(end-start)*i/steps,s=anchor(t);samples.push(s);}
+  for(let i=0;i<steps;i++){const a=samples[i],b=samples[i+1];if(!a||!b){unresolved.push({span:(end-start)/steps,t:start+(end-start)*i/steps});continue;}patches.push({a,b,path:[a.t,b.t]});}
+ }
+ return {patches,unresolved,coverage:Math.max(0,1-unresolved.reduce((s,x)=>s+x.span,0)/n),maxError:Math.max(0,...patches.flatMap(p=>[p.a.error,p.b.error]))};
 }
