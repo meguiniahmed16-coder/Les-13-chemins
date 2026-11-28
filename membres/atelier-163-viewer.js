@@ -6,7 +6,7 @@ import {prepareWardrobe,prepareAnatomicalNeck} from './atelier-163-corrections.j
 const $=id=>document.getElementById(id),status=$('viewStatus'),stage=$('stage');
 const set=s=>status.textContent=s;
 const mode=new URLSearchParams(location.search).get('inspection'),inspection=mode==='avant'||mode==='apres';
-const revision='M-20261128-C2';if(inspection)document.body.dataset.inspection=mode;
+const revision='M-20261128-C7';if(inspection)document.body.dataset.inspection=mode;
 let neutralMaterial=null;
 let renderer,scene,camera,controls,root,mixer,busy=false,seq=0,current=null,raf=0;
 const loader=new GLTFLoader(),clock=new T.Clock(),keys=new Set();
@@ -62,7 +62,7 @@ $('clips').onchange=()=>{if(!current)return;restorePose();if($('clips').value!==
 $('bones').onchange=()=>{for(const x of ['rx','ry','rz'])$(x).value='0';};
 for(const x of ['rx','ry','rz'])$(x).oninput=()=>{if(!current||$('bones').value==='')return;mixer.stopAllAction();$('clips').value='';const i=Number($('bones').value);current.bones[i].quaternion.copy(current.rest[i]).multiply(new T.Quaternion().setFromEuler(new T.Euler(...['rx','ry','rz'].map(k=>T.MathUtils.degToRad(Number($(k).value))))));};
 $('center').onclick=()=>center('full');
-if(inspection){$('compareTools').hidden=false;$('compareVersion').textContent=revision;$('compareBefore').setAttribute('aria-current',mode==='avant'?'page':'false');$('compareAfter').setAttribute('aria-current',mode==='apres'?'page':'false');$('compareFace').onclick=()=>center('full');$('compareSide').onclick=()=>center('side');$('compareMaterial').onclick=()=>{const neutral=scene.overrideMaterial===null;scene.overrideMaterial=neutral?neutralMaterial:null;$('compareMaterial').textContent=neutral?'Afficher les textures':'Afficher le relief seul';};}
+if(inspection){$('compareTools').hidden=false;$('compareVersion').textContent=revision;$('compareBefore').setAttribute('aria-current',mode==='avant'?'page':'false');$('compareAfter').setAttribute('aria-current',mode==='apres'?'page':'false');$('compareFace').onclick=()=>center('full');$('compareSide').onclick=()=>center('side');$('compareMotion').onclick=()=>{if(!current||busy)return;const clip=current.clips.find(c=>c.name==='Cervicales · Rotation du regard');if(!clip)return;restorePose();mixer.clipAction(clip).reset().play();};$('compareRest').onclick=()=>{if(!current||busy)return;restorePose();center('full');};$('compareMaterial').onclick=()=>{const neutral=scene.overrideMaterial===null;scene.overrideMaterial=neutral?neutralMaterial:null;$('compareMaterial').textContent=neutral?'Afficher les textures':'Afficher le relief seul';};}
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>center(b.dataset.view);
 $('wardrobe').onclick=()=>{if(!current||busy)return;const p=prefs[current.id];p.dressed=!p.dressed;syncWardrobe();};
 $('neckStrength').oninput=()=>{if(!current||busy)return;const p=prefs[current.id];p.neck=Number($('neckStrength').value);current.neckCorrection(p.neck);$('neckValue').textContent=Math.round(p.neck*100)+' %';};
