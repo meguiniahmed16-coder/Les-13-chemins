@@ -184,3 +184,14 @@ test('la variante d’inspection utilise un raccord cervical continu sans affect
  for(let i=0;i<64;i++){const theta=i*2*Math.PI/64;for(let t=.1;t<1;t+=.1){const q=f.target(f.low.y+(f.high.y-f.low.y)*t);assert.ok(Math.abs(q.at(theta)-(a.at(theta)*(1-t)+b.at(theta)*t))<1e-8);}}
  assert.ok(f.adjusted.every(Number.isFinite));assert.equal(marianneProportions(false).continuousThroat,undefined);
 });
+
+test('la C7 est appliquée à Marianne entière dans l’atelier et le comparateur conserve le cadrage intégral',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const viewer=await readFile(new URL('./atelier-163-viewer.js',import.meta.url),'utf8');
+ const html=await readFile(new URL('./atelier-163.html',import.meta.url),'utf8');
+ assert.ok(viewer.includes("comparison:id==='f'&&mode!=='avant'"));
+ assert.ok(viewer.includes('renderer.clippingPlanes=[]'));
+ assert.ok(!viewer.includes('renderer.clippingPlanes=[new T.Plane'));
+ for(const id of ["compareBack","compareNape","compareNeck","compareWardrobe"]) {assert.ok(viewer.includes(id));assert.ok(html.includes(`id="${id}"`));}
+ assert.ok(html.includes('data-view="nape"'));
+});
