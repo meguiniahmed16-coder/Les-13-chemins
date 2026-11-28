@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {makeDonorFit} from './atelier-163-donor-fit.js';
+import {rebuiltFaceTexture} from './atelier-163-face-texture.js';
 import {neckProfile,warpPoint,monotoneSegment} from './atelier-163-neck-profile.js';
 import {prepareUpperSeam} from './atelier-163-neck-motion.js';
 import {prepareSkinJoin} from './atelier-163-skin-join.js';
@@ -231,11 +232,11 @@ export function prepareAnatomicalNeck(wardrobe,id){
  // Measure exposed cheeks and the existing neck skin separately instead.
  const upperRef=sourceColors?reliableSkin(sourceColors.slice((rows-1)*cols).map(color=>({color})),bodyRef):reliableSkin(high,bodyRef);
  const faceRef=sampledSkin([head,jaw],neck,p=>p.y>fit.high.y+.065&&p.y<fit.high.y+.118&&Math.abs(p.x-fit.high.center[0])>.025&&Math.abs(p.x-fit.high.center[0])<.075&&p.z>fit.high.center[1]+.022)||upperRef;
- let tint=null,edgeColors=null,colAttr=null,neckMat=null,skinCalibration=null,neckColors=null;
+ let tint=null,edgeColors=null,colAttr=null,neckMat=null,skinCalibration=null,neckColors=null,faceTarget=null;
  if(bodyRef&&faceRef&&upperRef&&!Array.isArray(originalMat)){
   // Keep the character's original complexion, reducing photographic colour
   // casts instead of reproducing the face's warm baked lighting on the body.
-  const target=bodyRef.clone().lerp(faceRef,.35);
+  const target=bodyRef.clone().lerp(faceRef,id==='f' ? .12 : .35);faceTarget=target.clone();
   const gain=(from,min=.5,max=2.2)=>new T.Color(...['r','g','b'].map(k=>T.MathUtils.clamp(target[k]/Math.max(.025,from[k]),min,max)));
   tint=gain(bodyRef,.65,1.45);
   skinCalibration={lower:gain(upperRef),upper:gain(faceRef,.65,1.55),center:fit.high.center,y:fit.high.y};
@@ -254,7 +255,7 @@ export function prepareAnatomicalNeck(wardrobe,id){
  }
  const bridges=[prepareCervicalBridge(neck,[body],base,0,cols),prepareCervicalBridge(neck,[head,jaw],base,rows-1,cols)];
  const seam=prepareUpperSeam(wardrobe,base,{mapHead:fit.mapHead,transformHead:fit.transformHead,shift:fit.shift,upper:[1,1]}, {y:fit.high.y,x:fit.high.center[0],z:fit.high.center[1],rx:fit.high.rx,rz:fit.high.rz},cols,rows);
- const joins=[[body,0],[head,rows-1],[jaw,rows-1]].map(([m,row])=>prepareSkinJoin(m,neck,base,row,cols,textureSampler(m),edgeColors?.[row?1:0],row?{band:.045,axial:.027,skinCalibration}:{band:.048,axial:.032,tint}));
+ const joins=[[body,0],[head,rows-1],[jaw,rows-1]].map(([m,row])=>prepareSkinJoin(m,neck,base,row,cols,textureSampler(m),edgeColors?.[row?1:0],row?{band:.045,axial:.027,skinCalibration,rebuiltTexture:id==='f'&&faceTarget?rebuiltFaceTexture(m.material.map,faceTarget):null}:{band:.048,axial:.032,tint}));
  const warpBody=prepareDonorWarp(body,neck,fit.mapBody,fit.lowerY,fit.low.y+.001),warpHead=prepareDonorWarp(head,neck,fit.mapHead,fit.high.y-.036,fit.high.y+.036),warpJaw=prepareDonorWarp(jaw,neck,fit.mapHead,fit.high.y-.036,fit.high.y+.036);
  const portrait=head.parent?.parent;if(!portrait||!/^Portrait/i.test(portrait.name)||!portrait.parent||portrait.parent===neck.parent)throw Error('Hiérarchie du portrait original incompatible.');
  const parent=portrait.parent,offset=new T.Group(),origin=neck.localToWorld(new T.Vector3()),end=neck.localToWorld(new T.Vector3().fromArray(fit.shift)),localShift=parent.worldToLocal(end).sub(parent.worldToLocal(origin));
