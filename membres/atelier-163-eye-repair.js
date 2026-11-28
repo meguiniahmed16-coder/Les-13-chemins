@@ -48,3 +48,62 @@ export function innerLidWall(lid,globe){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(tex,2));geo.setIndex(faces);geo.computeVertexNormals();tmp.material.dispose();
  return {geometry:geo,sourceIds,depth:Math.max(...base.map((p,i)=>p[2]-end[i][2]))};
 }
+// Transfer the original rig and relative morph deltas using the subdivision
+// barycentric weights. Keep the original mesh object and animation bindings.
+export function transferFaceAttributes(source,target,weights,{normalMorphs=false}={}){
+ if(weights.length!==target.attributes.position.count)throw Error('Correspondance faciale incompatible.');
+ const joint=source.attributes.skinIndex,weight=source.attributes.skinWeight;
+ if(!joint||!weight)throw Error('Articulation faciale absente.');
+ const j=new Uint16Array(weights.length*4),w=new Float32Array(weights.length*4);
+ for(let i=0;i<weights.length;i++){
+  const sums=new Map();
+  for(const [a,f] of weights[i])for(let k=0;k<4;k++){const b=joint.array[a*4+k],v=weight.array[a*4+k]*f;if(v>0)sums.set(b,(sums.get(b)||0)+v);}
+  const pairs=[...sums].sort((a,b)=>b[1]-a[1]).slice(0,4),total=pairs.reduce((s,p)=>s+p[1],0);
+  if(!Number.isFinite(total)||total<=0)throw Error('Poids faciaux invalides.');
+  for(let k=0;k<pairs.length;k++){j[4*i+k]=pairs[k][0];w[4*i+k]=pairs[k][1]/total;}
+ }
+ target.setAttribute('skinIndex',new T.BufferAttribute(j,4));
+ target.setAttribute('skinWeight',new T.BufferAttribute(w,4));
+ for(const name of normalMorphs?['position','normal']:['position']){
+  if(!source.morphAttributes[name]?.length)continue;
+  target.morphAttributes[name]=source.morphAttributes[name].map(a=>{
+   const data=new Float32Array(weights.length*3);for(let i=0;i<weights.length;i++)for(const [k,f] of weights[i])for(let d=0;d<3;d++)data[3*i+d]+=a.array[3*k+d]*f;
+   const attr=new T.BufferAttribute(data,3);attr.name=a.name;return attr;
+  });
+ }
+ target.morphTargetsRelative=source.morphTargetsRelative;
+ return target;
+}
+
+export function installMarianneEyes({head,lids,eyes},reference){
+ if(lids.length!==2||eyes.length!==2)throw Error('Portrait oculaire incomplet.');
+ const variants=[],walls=[];
+ // Prepare both sides before committing any change.
+ for(let i=0;i<2;i++){
+  const lid=lids[i],eye=eyes[i],sign=i===0?-1:1;
+  if(!lid.isSkinnedMesh||!eye.isSkinnedMesh||!lid.parent||!eye.parent)throw Error('Armature oculaire incompatible.');
+  const old=eye.geometry;
+  const repair=repairEyeCap(lid,eye,head,reference,sign);
+  if(repair.stats.remainingBoundaryLoops!==0)throw Error('Globe non refermé.');
+  transferFaceAttributes(old,repair.geometry,repair.weights);
+  const wall=innerLidWall(lid,repair.geometry),weights=wall.sourceIds.map(j=>[[j,1]]);
+  transferFaceAttributes(lid.geometry,wall.geometry,weights);
+  const mesh=new T.SkinnedMesh(wall.geometry,lid.material);
+  mesh.name='Commissure palpébrale interne '+(i===0?'D':'G');
+  mesh.position.copy(lid.position);mesh.quaternion.copy(lid.quaternion);mesh.scale.copy(lid.scale);
+  mesh.frustumCulled=false;mesh.bind(lid.skeleton,lid.bindMatrix.clone());mesh.bindMode=lid.bindMode;
+  variants.push({eye,old,repair,mesh,lid,wall});
+ }
+ for(const a of variants){
+  const {eye,repair,mesh,lid}=a;
+  const morph=eye.morphTargetInfluences?.slice()||[],dict={...eye.morphTargetDictionary};
+  eye.geometry=repair.geometry;eye.morphTargetInfluences=morph;eye.morphTargetDictionary=dict;
+  lid.parent.add(mesh);mesh.updateWorldMatrix(true,false);
+  mesh.morphTargetInfluences=lid.morphTargetInfluences?.slice()||[];
+  mesh.morphTargetDictionary={...lid.morphTargetDictionary};
+  walls.push({mesh,lid});
+ }
+ return {stats:variants.map(a=>({...a.repair.stats,wallDepth:a.wall.depth})),follow(){
+  for(const {mesh,lid} of walls)for(let i=0;i<(lid.morphTargetInfluences?.length||0);i++)mesh.morphTargetInfluences[i]=lid.morphTargetInfluences[i];
+ },disposeOriginals(){for(const a of variants)a.old.dispose();}};
+}
