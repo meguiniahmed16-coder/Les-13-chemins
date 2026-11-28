@@ -24,7 +24,7 @@ function interpolateProfiles(profiles,y){let k=profiles.findIndex(p=>p.y>=y);if(
 // the original body, with no changes below the collarbone or above the jaw base.
 export function makeDonorFit(id,base,bodyPositions,bodyIndices,cols=193,rows=13){
  const donor=DONOR_NECK[id];if(!donor||base.length!==cols*rows*3)throw Error('Référence cervicale incompatible.');
- const low=ringAt(base,0,cols),high=ringAt(base,rows-1,cols),s=donor.sections,baseY=s[donor.baseIndex][0],topY=s.at(-1)[0],u=donor.units;
+ const low=ringAt(base,0,cols),high=ringAt(base,rows-1,cols),s=donor.sections,baseY=s[donor.baseIndex][0],topY=id==='m'?14255:s.at(-1)[0],u=donor.units;
  const height=high.y-low.y;if(!(height>.02&&height<.08))throw Error('Hauteur cervicale originale incompatible.');
  const dr=s[donor.baseIndex].slice(3),dx=dr.map((r,i)=>r*Math.cos(TAU*i/dr.length)),dz=dr.map((r,i)=>r*Math.sin(TAU*i/dr.length)),sx=low.rx/((Math.max(...dx)-Math.min(...dx))*.5*u),sz=low.rz/((Math.max(...dz)-Math.min(...dz))*.5*u);
  const lowerY=low.y-.055,donorStart=Math.max(s[0][0],baseY-(low.y-lowerY)/u),slope=(topY-baseY)/height;
@@ -36,7 +36,7 @@ export function makeDonorFit(id,base,bodyPositions,bodyIndices,cols=193,rows=13)
  function deform(x,y,z,from,to,w){if(w<=0)return [x,y,z];const dx=x-from.center[0],dz=z-from.center[1],theta=Math.atan2(dz,dx),r=Math.hypot(dx,dz),sr=Math.max(.0001,radial(from.r,theta)),tr=to.at(theta);
  const a=to.center[0]+dx*tr/sr,b=to.center[1]+dz*tr/sr;
  return [mix(x,a,w),y,mix(z,b,w)];}
- function mapBody(x,y,z){if(y<lowerY||y>low.y+.001)return [x,y,z];const from=interpolateProfiles(source,Math.min(y,low.y)),to=target(Math.min(y,low.y)),w=smooth((y-lowerY)/(low.y-lowerY));return deform(x,y,z,from,to,w);}
+ function mapBody(x,y,z){if(y<lowerY||y>low.y+.001)return [x,y,z];const from=interpolateProfiles(source,Math.min(y,low.y)),to=target(Math.min(y,low.y)),w=smooth((y-lowerY)/(low.y-lowerY));const q=deform(x,y,z,from,to,w),d=Math.hypot(q[0]-x,q[2]-z),cap=.018+.004*smooth((y-low.y+.012)/.012);return d>cap?[mix(x,q[0],cap/d),y,mix(z,q[2],cap/d)]:q;}
  function mapHead(x,y,z){const dy=y-high.y;if(Math.abs(dy)>.036)return [x,y,z];const theta=Math.atan2(z-high.center[1],x-high.center[0]),r=Math.hypot(x-high.center[0],z-high.center[1]),sr=radial(high.r,theta);
  // Preserve hair outside the actual neck circumference and the face above the lower jaw.
  const w=(1-smooth(Math.abs(dy)/.036))*(1-smooth(Math.max(0,r-sr-.003)/.026));
