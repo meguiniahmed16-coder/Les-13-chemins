@@ -42,3 +42,19 @@ test('la correction utilise le profil réel et ne crée pas de renflement entre 
  assert.deepEqual(warpPoint(hi.x,hi.y+.04,hi.z+hi.rz,hi,p.upper,true),[hi.x,hi.y+.04,hi.z+hi.rz]);
  for(let i=0;i<=100;i++){const t=i/100,v=monotoneSegment(.049,.039,-2,2,.04,t);assert.ok(v<=.049+1e-10&&v>=.039-1e-10);}
 });
+
+test('le raccord suit la translation animée de la tête sans déplacer la base du cou',async()=>{
+ const {prepareUpperSeam}=await import('./atelier-163-neck-motion.js');
+ const root=new T.Group(),bone=new T.Bone();root.add(bone);const skeleton=new T.Skeleton([bone]),cols=193,rows=13;
+ const p=new Float32Array(cols*rows*3),w=new Float32Array(cols*rows*4),j=new Uint16Array(cols*rows*4),ix=[];
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const k=r*cols+c,a=c*Math.PI*2/(cols-1);p.set([.05*Math.cos(a),1.4+r*.003,.05*Math.sin(a)],k*3);w[k*4]=1;if(r&&c){const i=k-cols-1;ix.push(i,i+1,k,i,k,k-1);}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('skinIndex',new T.BufferAttribute(j,4));g.setAttribute('skinWeight',new T.BufferAttribute(w,4));g.setIndex(ix);g.computeVertexNormals();
+ const neck=new T.SkinnedMesh(g,new T.MeshStandardMaterial());root.add(neck);root.updateMatrixWorld(true);neck.bind(skeleton);
+ const hg=new T.BufferGeometry();hg.setAttribute('position',new T.BufferAttribute(p.slice(-cols*3),3));const head=new T.Mesh(hg,new T.MeshStandardMaterial()),jaw=new T.Mesh(hg.clone(),new T.MeshStandardMaterial());root.add(head,jaw);root.updateMatrixWorld(true);
+ const base=p.slice(),follow=prepareUpperSeam({neck,head,jaw},base,{upper:[1,1],shift:[0,0,0]},{x:0,y:1.436,z:0,rx:.05,rz:.05},cols,rows);
+ follow.reset(1);head.position.x=.008;jaw.position.x=.008;root.updateMatrixWorld(true);follow.update();
+ assert.ok(Math.abs(g.attributes.position.getX((rows-1)*cols)-base[(rows-1)*cols*3]-.008)<1e-5);
+ assert.deepEqual(p.slice(0,cols*3),base.slice(0,cols*3));
+ head.position.x=0;jaw.position.x=0;root.updateMatrixWorld(true);follow.update();
+ assert.ok(Math.abs(p[(rows-1)*cols*3]-base[(rows-1)*cols*3])<1e-5);
+});
