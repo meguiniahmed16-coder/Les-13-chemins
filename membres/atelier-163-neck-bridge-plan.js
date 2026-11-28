@@ -57,12 +57,22 @@ export function sampleBoundaryGaps(intervals,boundaries,ring,pointFor,maxError=.
    if(d<=d2){d2=d;best={source:e.source,a:e.a,b:e.b,f:a,t,error:Math.sqrt(d)};}
   }
   if(!best){for(const e of faces){
+   const dx=p[0],dy=p[1],dz=p[2];
+   // Reject triangles farther than the search radius using their AABB.
+   if(dx<Math.min(e.p[0],e.q[0],e.r[0])-maxError||dx>Math.max(e.p[0],e.q[0],e.r[0])+maxError||dy<Math.min(e.p[1],e.q[1],e.r[1])-maxError||dy>Math.max(e.p[1],e.q[1],e.r[1])+maxError||dz<Math.min(e.p[2],e.q[2],e.r[2])-maxError||dz>Math.max(e.p[2],e.q[2],e.r[2])+maxError)continue;
    const u=e.q.map((x,k)=>x-e.p[k]),v=e.r.map((x,k)=>x-e.p[k]),w=p.map((x,k)=>x-e.p[k]);
    const dot=(a,b)=>a.reduce((s,x,k)=>s+x*b[k],0),uu=dot(u,u),uv=dot(u,v),vv=dot(v,v),wu=dot(w,u),wv=dot(w,v),den=uu*vv-uv*uv;
-   if(den<1e-22)continue;const f=(wu*vv-wv*uv)/den,g=(wv*uu-wu*uv)/den;
-   if(f<0||g<0||f+g>1)continue;
-   const d=w.reduce((s,x,k)=>s+(x-f*u[k]-g*v[k])**2,0);
-   if(d<=d2){d2=d;best={source:e.source,a:e.a,b:e.b,c:e.c,f,g,t,error:Math.sqrt(d)};}
+   function consider(f,g){
+    const d=w.reduce((s,x,k)=>s+(x-f*u[k]-g*v[k])**2,0);
+    if(d<=d2){d2=d;best={source:e.source,a:e.a,b:e.b,c:e.c,f,g,t,error:Math.sqrt(d)};}
+   }
+   // A plane projection alone misses the closest point when it lies
+   // outside the face. Check all three finite edges as well.
+   if(den>1e-22){const f=(wu*vv-wv*uv)/den,g=(wv*uu-wu*uv)/den;if(f>=0&&g>=0&&f+g<=1)consider(f,g);}
+   const clamp=x=>Math.max(0,Math.min(1,x));
+   if(uu>1e-20)consider(clamp(wu/uu),0);
+   if(vv>1e-20)consider(0,clamp(wv/vv));
+   const d=v.map((x,k)=>x-u[k]),z=w.map((x,k)=>x-u[k]),dd=dot(d,d);if(dd>1e-20){const q=clamp(dot(z,d)/dd);consider(1-q,q);}
   }}
   return best;
  }
