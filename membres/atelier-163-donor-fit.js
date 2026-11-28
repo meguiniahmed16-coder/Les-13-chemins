@@ -70,7 +70,12 @@ export function makeDonorFit(id,base,bodyPositions,bodyIndices,cols=193,rows=13,
  // then zero value and derivative before reaching the underside of the chin.
  const tt=clamp(Math.max(0,dy)*headScale/.009,0,1),w2=(1-tt)*(1-tt);
  const fair=(.0072*tt*w2+.012*tt*tt*w2)/headScale*Math.max(0,dz)**4;
- return [x+(ex+dx*(residual+fair))*radialWeight*verticalWeight,y,z+(ez+dz*(residual+fair))*radialWeight*verticalWeight];
+ // Posterior correction is based on the measured sagittal notch at
+ // y=1413..1423 mm in the C7 neck. The initial derivative matches the
+ // cervical segment; displacement and derivative vanish before the hairline.
+ const tn=clamp(Math.max(0,dy)*headScale/.019,0,1);
+ const nape=proportions.napeFairing?( .015*tn+.038*tn*tn)*Math.pow(1-tn,4)/headScale*Math.pow(Math.max(0,-dz),4):0;
+ return [x+(ex+dx*(residual+fair+nape))*radialWeight*verticalWeight,y,z+(ez+dz*(residual+fair+nape))*radialWeight*verticalWeight];
  }
  const adjusted=base.slice();
  for(let i=0;i<cols;i++){const a=i*3,b=((rows-1)*cols+i)*3,L=mapBody(base[a],base[a+1],base[a+2]),H=transformHead(...mapHead(base[b],base[b+1],base[b+2]));
