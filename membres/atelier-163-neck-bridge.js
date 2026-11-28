@@ -1,29 +1,31 @@
 import * as T from 'three';
-import {planCervicalBridge} from './atelier-163-neck-bridge-plan.js';
+import {planCervicalBridge,completeCervicalRing,sampleBoundaryGaps} from './atelier-163-neck-bridge-plan.js';
 
 // Fill only the sub-millimetre slit between the existing boundaries.
 // Both ends of every triangle follow the real skinned surfaces each frame.
 export function prepareCervicalBridge(neck,sources,base,row,cols=193){
  const period=cols-1,start=row*cols,ring=Array.from({length:period},(_,i)=>Array.from(base.subarray((start+i)*3,(start+i)*3+3)));
  const y=ring.reduce((s,p)=>s+p[1],0)/period,inv=new T.Matrix4().copy(neck.matrixWorld).invert(),tmp=new T.Vector3();
- const descriptors=[],triangles=[],arcs=new Float32Array(period);
+ const descriptors=[],triangles=[],strips=[],boundaries=[],surfaceEdges=[],surfaceTriangles=[],matrices=new Map();
+ const min=[0,1,2].map(k=>Math.min(...ring.map(p=>p[k]))-.008),max=[0,1,2].map(k=>Math.max(...ring.map(p=>p[k]))+.008);
+ function pointFor(d){return tmp.fromBufferAttribute(d.source.geometry.attributes.position,d.index).applyMatrix4(matrices.get(d.source)).toArray();}
+ function addStrip(a,b,path){const first=descriptors.length;descriptors.push(a,b);for(let j=path.length-1;j>=0;j--)descriptors.push({t:path[j]});for(let k=first+1;k<descriptors.length-1;k++)triangles.push(first,k,k+1);}
  for(const mesh of sources){
   const p=mesh.geometry.attributes.position,ix=mesh.geometry.index?.array;
   if(!ix||!p)continue;
-  const mat=new T.Matrix4().multiplyMatrices(inv,mesh.matrixWorld),ys=new Float32Array(p.count),el=mat.elements;
+  const mat=new T.Matrix4().multiplyMatrices(inv,mesh.matrixWorld),ys=new Float32Array(p.count),el=mat.elements;matrices.set(mesh,mat);
   for(let i=0;i<p.count;i++)ys[i]=el[1]*p.getX(i)+el[5]*p.getY(i)+el[9]*p.getZ(i)+el[13];
   const cropped=[];
-  for(let k=0;k<ix.length;k+=3){const a=ix[k],b=ix[k+1],c=ix[k+2];if(Number(Math.abs(ys[a]-y)<.0033)+Number(Math.abs(ys[b]-y)<.0033)+Number(Math.abs(ys[c]-y)<.0033)>=2)cropped.push(a,b,c);}
-  const plan=planCervicalBridge(i=>tmp.fromBufferAttribute(p,i).applyMatrix4(mat).toArray(),cropped,ring);
-  for(let i=0;i<period;i++)arcs[i]+=plan.covered[i];
-  for(const s of plan.strips){
-   const first=descriptors.length;
-   descriptors.push({mesh,index:s.a,t:s.path[0]},{mesh,index:s.b,t:s.path.at(-1)});
-   for(let j=s.path.length-1;j>=0;j--)descriptors.push({t:s.path[j]});
-   for(let k=first+1;k<descriptors.length-1;k++)triangles.push(first,k,k+1);
+  for(let k=0;k<ix.length;k+=3){const a=ix[k],b=ix[k+1],c=ix[k+2];if(Number(Math.abs(ys[a]-y)<.0033)+Number(Math.abs(ys[b]-y)<.0033)+Number(Math.abs(ys[c]-y)<.0033)>=2)cropped.push(a,b,c);
+   if(row>0&&Math.min(ys[a],ys[b],ys[c])<=max[1]&&Math.max(ys[a],ys[b],ys[c])>=min[1]){const vs=[a,b,c].map(index=>pointFor({source:mesh,index}));if([0,2].every(j=>Math.min(...vs.map(v=>v[j]))<=max[j]&&Math.max(...vs.map(v=>v[j]))>=min[j]))surfaceTriangles.push({source:mesh,a,b,c});}
   }
+  const plan=planCervicalBridge(i=>tmp.fromBufferAttribute(p,i).applyMatrix4(mat).toArray(),cropped,ring);
+  for(const s of plan.strips){strips.push({...s,source:mesh});addStrip({mesh,index:s.a,t:s.path[0]},{mesh,index:s.b,t:s.path.at(-1)},s.path);}
+  boundaries.push(...plan.boundaries.map(e=>({...e,source:mesh})));surfaceEdges.push(...plan.surfaceEdges.map(e=>({...e,source:mesh})));
  }
- const coverage=arcs.reduce((s,x)=>s+Math.min(1,x),0)/period;
+ const missing=completeCervicalRing(strips,ring,pointFor),fill=sampleBoundaryGaps([...missing.gaps,...missing.rejected],boundaries,ring,pointFor,.0018,surfaceEdges,surfaceTriangles);
+ for(const s of fill.patches){const descriptor=d=>({mesh:d.source,index:d.a,indexB:d.b,indexC:d.c,f:d.f,g:d.g??0,t:d.t});addStrip(descriptor(s.a),descriptor(s.b),s.path);}
+ const coverage=strips.length?fill.coverage:0;
  if(coverage<.9||!triangles.length)return {coverage,set(){},update(){}};
  const geometry=new T.BufferGeometry(),positions=new Float32Array(descriptors.length*3),normals=new Float32Array(positions.length),colors=new Float32Array(positions.length),uvs=new Float32Array(descriptors.length*2),indices=new Uint32Array(triangles);
  geometry.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));
@@ -55,7 +57,7 @@ export function prepareCervicalBridge(neck,sources,base,row,cols=193){
   for(let i=0;i<descriptors.length;i++){
    const d=descriptors[i],[u,v,f]=endpoints(d.t);
    n.copy(rn[u]).lerp(rn[v],f).normalize();
-   if(d.mesh){let cm=cache.get(d.mesh);if(!cm)cache.set(d.mesh,cm=new Map());let value=cm.get(d.index);if(!value){value=d.mesh.getVertexPosition(d.index,new T.Vector3()).applyMatrix4(d.mesh.matrixWorld).applyMatrix4(inv);cm.set(d.index,value);}a.copy(value);}
+   if(d.mesh){let cm=cache.get(d.mesh);if(!cm)cache.set(d.mesh,cm=new Map());const get=index=>{let value=cm.get(index);if(!value){value=d.mesh.getVertexPosition(index,new T.Vector3()).applyMatrix4(d.mesh.matrixWorld).applyMatrix4(inv);cm.set(index,value);}return value;};a.copy(get(d.index));if(d.indexB!==undefined){a.multiplyScalar(1-d.f-d.g).addScaledVector(get(d.indexB),d.f);if(d.indexC!==undefined)a.addScaledVector(get(d.indexC),d.g);}}
    else a.copy(rp[u]).lerp(rp[v],f);
    a.toArray(positions,i*3);n.toArray(normals,i*3);
    if(co){color.fromBufferAttribute(co,start+u);color2.fromBufferAttribute(co,start+v);color.lerp(color2,f);}else color.set(1,1,1);color.toArray(colors,i*3);
@@ -67,5 +69,5 @@ export function prepareCervicalBridge(neck,sources,base,row,cols=193){
   for(const name of ['position','normal','color','uv'])geometry.attributes[name].needsUpdate=true;
   geometry.index.needsUpdate=true;
  }
- return {coverage,mesh:bridge,set,update};
+ return {coverage,unresolved:fill.unresolved.length,maxAnchorError:fill.maxError,mesh:bridge,set,update};
 }
