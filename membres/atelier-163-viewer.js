@@ -3,15 +3,16 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {models,hashes,spec,CHUNK,digest} from './atelier-163-archive.mjs';
 import {prepareWardrobe,prepareAnatomicalNeck} from './atelier-163-corrections.js';
+import {loadScan} from './atelier-kimono-source.js';
 const $=id=>document.getElementById(id),status=$('viewStatus'),stage=$('stage');
 const set=s=>status.textContent=s;
 const mode=new URLSearchParams(location.search).get('inspection'),inspection=mode==='avant'||mode==='apres';
-const revision='M-20261128-C8';if(inspection)document.body.dataset.inspection=mode;
+const revision='M-20261128-C9';if(inspection)document.body.dataset.inspection=mode;
 let neutralMaterial=null;
 let renderer,scene,camera,controls,root,mixer,busy=false,seq=0,current=null,raf=0;
 const loader=new GLTFLoader(),clock=new T.Clock(),keys=new Set();
-const prefs={m:{dressed:true,neck:1,ease:3},f:{dressed:true,neck:1,ease:3}};
-async function request(path){for(let n=0;n<3;n++){try{const r=await fetch('/api/intro-private/atelier-163/'+path,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(65000)});if(r.status===401||r.status===403)throw Object.assign(Error('Session auteur nécessaire.'),{fatal:true});if(!r.ok)throw Error('Ressource privée indisponible : '+r.status);return r;}catch(e){if(e.fatal||n===2)throw e;}}}
+const prefs={m:{dressed:true,neck:1,ease:3},f:{dressed:true,neck:1,ease:0}};
+async function request(path,base='atelier-163'){for(let n=0;n<3;n++){try{const r=await fetch('/api/intro-private/'+base+'/'+path,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(65000)});if(r.status===401||r.status===403)throw Object.assign(Error('Session auteur nécessaire.'),{fatal:true});if(!r.ok)throw Error('Ressource privée indisponible : '+r.status);return r;}catch(e){if(e.fatal||n===2)throw e;}}}
 async function original(id){
  const m=models[id],manifest=await (await request(id+'/manifest')).json();
  if(!manifest.ready||manifest.present?.length!==hashes[id].length||!manifest.present.every(x=>x===true))throw Error('Archive incomplète : '+m.name);
@@ -43,20 +44,20 @@ function init(){
 function release(){if(!root)return;mixer?.stopAllAction();mixer?.uncacheRoot(root.children[0]);mixer=null;const mats=new Set(),geos=new Set(),textures=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);if(m.userData?.rebuiltFaceTexture)textures.add(m.userData.rebuiltFaceTexture);}});scene.remove(root);for(const x of textures)x.dispose();for(const x of mats)x.dispose();for(const x of geos)x.dispose();root=null;renderer.renderLists.dispose();}
 function center(view='full'){if(!root||!current)return;
 const box=inspection&&current.inspectionFrame?current.inspectionFrame.clone():new T.Box3().setFromObject(root),c=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());let distance=Math.max(size.y/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2))),size.x/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2))*camera.aspect))*1.18;let direction=new T.Vector3(0,.02,1);if(view==='side')direction.set(1,0,0);if(view==='back')direction.set(0,0,-1);if(view==='neck'||view==='nape'){if(view==='nape')direction.set(0,0,-1);const neckBox=new T.Box3().setFromObject(current.wardrobe.neck);if(!neckBox.isEmpty()){neckBox.getCenter(c);c.y+=.035;distance=Math.max(.44,.35/Math.max(.45,camera.aspect));}}controls.target.copy(c);camera.position.copy(c).addScaledVector(direction.normalize(),Math.max(.28,distance));controls.update();}
-function syncWardrobe(){if(!current)return;const p=prefs[current.id];current.wardrobe.setDressed(p.dressed);$('wardrobe').textContent=p.dressed?'Retirer les vêtements':'Remettre les vêtements';$('wardrobe').setAttribute('aria-pressed',String(!p.dressed));$('wardrobe').disabled=false;$('neckStrength').value=String(p.neck);$('clothEase').value=String(p.ease);$('neckValue').textContent=Math.round(p.neck*100)+' %';$('easeValue').textContent=p.ease+' mm';}
+function syncWardrobe(){if(!current)return;const p=prefs[current.id];current.wardrobe.setDressed(p.dressed);$('wardrobe').textContent=p.dressed?'Retirer les vêtements':'Remettre les vêtements';$('wardrobe').setAttribute('aria-pressed',String(!p.dressed));$('wardrobe').disabled=false;$('neckStrength').value=String(p.neck);$('clothEase').value=String(p.ease);$('clothEase').disabled=!!current.wardrobe.originalKimono;$('neckValue').textContent=Math.round(p.neck*100)+' %';$('easeValue').textContent=current.wardrobe.originalKimono?'Source intacte':p.ease+' mm';}
 function restorePose(){if(!current)return;mixer?.stopAllAction();for(const r of current.restNodes){r.o.position.copy(r.p);r.o.quaternion.copy(r.q);r.o.scale.copy(r.s);if(r.m)r.o.morphTargetInfluences.splice(0,r.m.length,...r.m);}current.model.updateMatrixWorld(true);}
 async function select(id){if(busy)return;busy=true;const token=++seq;for(const b of document.querySelectorAll('[data-actor]'))b.disabled=true;
  try{if(!renderer)init();$('wardrobe').disabled=true;release();current=null;$('modelInfo').textContent='';$('clips').replaceChildren();$('bones').replaceChildren();set('Vérification de '+models[id].name+'…');const gltf=await original(id);if(token!==seq)return;
  const model=gltf.scene;model.updateMatrixWorld(true);const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());
  if(!Number.isFinite(size.y)||size.y<=0)throw Error('Dimensions GLB invalides.');
- root=new T.Group();if(inspection)root.visible=false;const fit=new T.Group();fit.add(model);fit.scale.setScalar(1.75/size.y);fit.position.set(-c.x*fit.scale.x,-box.min.y*fit.scale.y,-c.z*fit.scale.z);root.add(fit);scene.add(root);
+ root=new T.Group();root.visible=false;const fit=new T.Group();fit.add(model);fit.scale.setScalar(1.75/size.y);fit.position.set(-c.x*fit.scale.x,-box.min.y*fit.scale.y,-c.z*fit.scale.z);root.add(fit);scene.add(root);
  const boneSet=new Set();model.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;for(const b of o.skeleton.bones)boneSet.add(b);}});
- const bones=[...boneSet];set('Adaptation de la référence anatomique V27 et harmonisation de la peau…');const wardrobe=await prepareWardrobe(gltf);root.updateMatrixWorld(true);
+ const bones=[...boneSet];set('Adaptation de la référence anatomique V27 et harmonisation de la peau…');const originalKimono=id==='f'?await loadScan(id,path=>request(path,'atelier-v22')):null;const wardrobe=await prepareWardrobe(gltf,{originalKimono});root.updateMatrixWorld(true);
  // Use the original entire body in both comparison views; no clipping plane.
  renderer.clippingPlanes=[];const inspectionFrame=inspection?new T.Box3().setFromObject(root):null;
  const neckCorrection=prepareAnatomicalNeck(wardrobe,id,{comparison:id==='f'&&mode!=='avant'});wardrobe.ease(prefs[id].ease);neckCorrection(prefs[id].neck);const restNodes=[];model.traverse(o=>{if(o.name==='Correction_cervicale_non_destructive')return;restNodes.push({o,p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone(),m:o.morphTargetInfluences?.slice()});});current={id,model,bones,rest:bones.map(b=>b.quaternion.clone()),restNodes,clips:gltf.animations,wardrobe,neckCorrection,inspectionFrame};syncWardrobe();root.visible=true;$('bones').add(new Option('Choisir une articulation',''));bones.forEach((b,i)=>$('bones').add(new Option(b.name||'Os '+(i+1),String(i))));
  mixer=new T.AnimationMixer(model);$('clips').add(new Option('Pose originale',''));for(let i=0;i<gltf.animations.length;i++)$('clips').add(new Option(gltf.animations[i].name||'Animation '+(i+1),String(i)));
- $('modelInfo').textContent=models[id].name+' · '+bones.length+' os liés aux maillages · '+gltf.animations.length+' animation(s) intégrée(s).';center();set(inspection?(mode==='apres'?'Marianne · APRÈS · correction sur le corps entier':'Marianne · AVANT · proportions publiées')+' · '+revision:'Atelier '+revision+' · modèles originaux chargés.');for(const b of document.querySelectorAll('[data-actor]'))b.setAttribute('aria-pressed',String(b.dataset.actor===id));
+ $('modelInfo').textContent=models[id].name+' · '+bones.length+' os liés aux maillages · '+gltf.animations.length+' animation(s) intégrée(s).';center();set(inspection?(mode==='apres'?'Marianne · APRÈS · correction sur le corps entier':'Marianne · AVANT · proportions publiées')+' · '+revision:'Atelier '+revision+' · '+(id==='f'?'kimono FBX original restauré, collisions non masquées.':'modèle original chargé.'));for(const b of document.querySelectorAll('[data-actor]'))b.setAttribute('aria-pressed',String(b.dataset.actor===id));
  }catch(e){set(e.message||String(e));release();current=null;$('wardrobe').disabled=true;}finally{busy=false;for(const b of document.querySelectorAll('[data-actor]'))b.disabled=false;}}
 $('clips').onchange=()=>{if(!current)return;restorePose();if($('clips').value!=='')mixer.clipAction(current.clips[Number($('clips').value)]).reset().play();};
 $('bones').onchange=()=>{for(const x of ['rx','ry','rz'])$(x).value='0';};
@@ -66,7 +67,7 @@ if(inspection){$('compareTools').hidden=false;$('compareVersion').textContent=re
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>center(b.dataset.view);
 $('wardrobe').onclick=()=>{if(!current||busy)return;const p=prefs[current.id];p.dressed=!p.dressed;syncWardrobe();};
 $('neckStrength').oninput=()=>{if(!current||busy)return;const p=prefs[current.id];p.neck=Number($('neckStrength').value);current.neckCorrection(p.neck);$('neckValue').textContent=Math.round(p.neck*100)+' %';};
-$('clothEase').oninput=()=>{if(!current||busy)return;const p=prefs[current.id];p.ease=Number($('clothEase').value);current.wardrobe.ease(p.ease);$('easeValue').textContent=p.ease+' mm';};
+$('clothEase').oninput=()=>{if(!current||busy||current.wardrobe.originalKimono)return;const p=prefs[current.id];p.ease=Number($('clothEase').value);current.wardrobe.ease(p.ease);$('easeValue').textContent=p.ease+' mm';};
 $('reset').onclick=()=>{if(!current)return;restorePose();$('clips').value='';for(const x of ['rx','ry','rz'])$(x).value='0';root.position.set(0,0,0);center();};
 for(const b of document.querySelectorAll('[data-actor]'))b.onclick=()=>select(b.dataset.actor);
 for(const b of document.querySelectorAll('[data-dir]')){b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.dir);});for(const evt of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(evt,()=>keys.delete(b.dataset.dir));}
