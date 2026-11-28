@@ -195,3 +195,21 @@ test('la C7 est appliquée à Marianne entière dans l’atelier et le comparate
  for(const id of ["compareBack","compareNape","compareNeck","compareWardrobe"]) {assert.ok(viewer.includes(id));assert.ok(html.includes(`id="${id}"`));}
  assert.ok(html.includes('data-view="nape"'));
 });
+
+test('le vêtement FBX restauré conserve exactement le corps et ne reçoit aucun morph de collision',async()=>{
+ const f=fixture(),full=f.body.geometry.index,bodyPos=f.body.geometry.attributes.position,bodyBefore=bodyPos.array.slice(),oldPos=f.cloth.geometry.attributes.position.array.slice();
+ const names=['V27 Bassin','V27 Tête','V27 Bras D','V27 Avant-bras D','V27 Main D','V27 Bras G','V27 Avant-bras G','V27 Main G','V27 Cuisse D','V27 Jambe D','V27 Pied D','V27 Cuisse G','V27 Jambe G','V27 Pied G','V27 Thorax'];
+ const bones=names.map(name=>{const b=new T.Bone();b.name=name.replace(/ /g,'_');f.body.parent.add(b);return b;});
+ f.scene.updateMatrixWorld(true);const skeleton=new T.Skeleton(bones);f.body.bind(skeleton);f.cloth.bind(skeleton);
+ const rest=new Float32Array(4395*3),position=rest.slice(),joints=new Uint16Array(4395*4),weights=new Float32Array(4395*4),index=new Uint32Array(24993);
+ for(let i=0;i<4395;i++){rest.set([Math.sin(i)*.15,.5+i*.0001,Math.cos(i)*.15],i*3);weights[i*4]=1;}
+ position.set(rest);position[1]+=.057;for(let i=0;i<index.length;i++)index[i]=i%4395;
+ const w=await prepareWardrobe(f,{originalKimono:{rest,position,joints,weights,index}});
+ assert.equal(w.originalKimono,true);assert.equal(w.lining,null);assert.notEqual(w.cloth,f.cloth);assert.equal(w.cloth.skeleton,skeleton);
+ assert.deepEqual(w.cloth.geometry.attributes.position.array,rest);
+ assert.deepEqual(w.cloth.geometry.index.array,index);
+ assert.equal(Object.keys(w.cloth.geometry.morphAttributes).length,0);
+ w.ease(9);assert.deepEqual(w.cloth.geometry.attributes.position.array,rest);
+ for(const dressed of [true,false,true]){w.setDressed(dressed);assert.equal(f.body.geometry.index,full);assert.equal(f.body.geometry.attributes.position,bodyPos);assert.deepEqual(bodyPos.array,bodyBefore);assert.equal(f.cloth.visible,false);assert.equal(w.cloth.visible,dressed);}
+ assert.deepEqual(f.cloth.geometry.attributes.position.array,oldPos);
+});
