@@ -31,10 +31,10 @@ export async function prepareWardrobe(gltf){
 }
 // Sample the two actual skin boundaries in the neck's local rest coordinates.
 const textureSamplers=new WeakMap();
-function textureSampler(mesh){
- if(textureSamplers.has(mesh))return textureSamplers.get(mesh);
+function textureSampler(mesh,override=null){
+ if(!override&&textureSamplers.has(mesh))return textureSamplers.get(mesh);
  const mat=Array.isArray(mesh.material)?mesh.material[0]:mesh.material;
- const tex=mat?.map,uv=mesh.geometry.attributes.uv,vc=mesh.geometry.attributes.color;
+ const tex=override||mat?.map,uv=mesh.geometry.attributes.uv,vc=mesh.geometry.attributes.color;
  if(!tex||!uv||typeof document==='undefined')return null;
  try{
   const im=tex.image;if(!im?.width||!im?.height)return null;
@@ -46,7 +46,7 @@ function textureSampler(mesh){
   const sample=i=>{xy.fromBufferAttribute(uv,i);tex.transformUv(xy);const x=T.MathUtils.clamp(Math.round(xy.x*(canvas.width-1)),0,canvas.width-1),y=T.MathUtils.clamp(Math.round(xy.y*(canvas.height-1)),0,canvas.height-1),k=(y*canvas.width+x)*4;
    color.setRGB(pixels[k]/255,pixels[k+1]/255,pixels[k+2]/255,tex.colorSpace===T.SRGBColorSpace?T.SRGBColorSpace:T.LinearSRGBColorSpace);
    if(mat.color)color.multiply(mat.color);if(mat.vertexColors&&vc){color.r*=vc.getX(i);color.g*=vc.getY(i);color.b*=vc.getZ(i);}return color.clone();};
-  textureSamplers.set(mesh,sample);return sample;
+  if(!override)textureSamplers.set(mesh,sample);return sample;
  }catch{return null;}
 }
 function nearestRingSamples(meshes,neck,points,row,cols){
@@ -244,14 +244,17 @@ export function prepareAnatomicalNeck(wardrobe,id){
   const lc=low.map(s=>bounded(s.color?.clone().multiply(tint),target));
   const hc=high.map((s,i)=>bounded(sourceColors?.[(rows-1)*cols+i]?.clone().multiply(skinCalibration.lower),target));
   edgeColors=[lc,hc];
+  // Apply the same skin reconstruction to the cervical map, not a flat painted band.
+  const rebuiltNeck=id==='f'&&originalMat.map?rebuiltFaceTexture(originalMat.map,target):null;
+  const newSampler=rebuiltNeck?textureSampler(neck,rebuiltNeck):null;
   const colors=new Float32Array(pos.count*3);
   for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){
-   const j=r*cols+i,c=lc[i].clone().lerp(hc[i],r/(rows-1)),src=sourceColors?.[j];
+   const j=r*cols+i,c=lc[i].clone().lerp(hc[i],r/(rows-1)),src=newSampler?newSampler(j):sourceColors?.[j];
    if(src){for(const k of ['r','g','b'])c[k]=T.MathUtils.clamp(c[k]/Math.max(.015,src[k]),.25,3.5);}
    c.toArray(colors,j*3);
   }
   neckColors=colors.slice();colAttr=new T.BufferAttribute(colors,3);g.setAttribute('color',colAttr);
-  neckMat=originalMat.clone();if(!sourceColors){neckMat.map=null;neckMat.color.set(0xffffff);}neckMat.vertexColors=true;neckMat.roughness=body.material.roughness;neckMat.metalness=body.material.metalness;neckMat.needsUpdate=true;
+  neckMat=originalMat.clone();if(!sourceColors){neckMat.map=null;neckMat.color.set(0xffffff);}if(rebuiltNeck){neckMat.map=rebuiltNeck;neckMat.userData.rebuiltFaceTexture=rebuiltNeck;}neckMat.vertexColors=true;neckMat.roughness=body.material.roughness;neckMat.metalness=body.material.metalness;neckMat.needsUpdate=true;
  }
  const bridges=[prepareCervicalBridge(neck,[body],base,0,cols),prepareCervicalBridge(neck,[head,jaw],base,rows-1,cols)];
  const seam=prepareUpperSeam(wardrobe,base,{mapHead:fit.mapHead,transformHead:fit.transformHead,shift:fit.shift,upper:[1,1]}, {y:fit.high.y,x:fit.high.center[0],z:fit.high.center[1],rx:fit.high.rx,rz:fit.high.rz},cols,rows);
