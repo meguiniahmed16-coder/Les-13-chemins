@@ -11,7 +11,7 @@ export function prepareSkinJoin(mesh,neck,base,row,cols,sampleColor,edgeColors,o
  const band=options.band??(upper ? .026 : .034),axial=options.axial??(upper ? .016 : .020);
  const points=Array.from({length:period},(_,i)=>new T.Vector3().fromArray(base,(row*cols+i)*3));
  const y=points.reduce((s,p)=>s+p.y,0)/period,changes=[];
- const masks=new Uint8Array(pos.count),rgb=new Uint8Array(pos.count*3),cal=options.skinCalibration;
+ const masks=new Uint8Array(pos.count),rgb=new Uint8Array(pos.count*3),cal=options.skinCalibration,rebuilt=options.rebuiltTexture;
  const skinWeight=cal?new Uint8Array(pos.count):null,skinHeight=cal?new Uint8Array(pos.count):null;
  const ramp=(a,b,x)=>smooth01((x-a)/(b-a));
  let material=null;const amount={value:0};
@@ -21,7 +21,8 @@ export function prepareSkinJoin(mesh,neck,base,row,cols,sampleColor,edgeColors,o
   if(cal){const dy=v.y-cal.y,dx=Math.abs(v.x-cal.center[0]),dz=v.z-cal.center[1];
    const lower=ramp(-.012,-.002,dy)*(1-ramp(.04,.075,dy))*(1-ramp(.075,.125,dx))*(1-ramp(.080,.13,Math.abs(dz)));
    const face=ramp(.025,.065,dy)*(1-ramp(.18,.225,dy))*(1-ramp(.07,.12,dx))*ramp(-.01,.035,dz);
-   skinWeight[i]=Math.round(255*Math.max(lower,face));skinHeight[i]=Math.round(255*ramp(.028,.09,dy));
+   const rebuiltWeight=ramp(-.015,-.004,dy)*(1-ramp(.205,.245,dy))*(1-ramp(.087,.115,dx))*ramp(-.055,-.012,dz);
+   skinWeight[i]=Math.round(255*(rebuilt?Math.max(lower,rebuiltWeight):Math.max(lower,face)));skinHeight[i]=Math.round(255*ramp(.028,.09,dy));
   }
   if(Math.abs(v.y-y)>band)continue;
   let distance=Infinity,near=0;
@@ -56,7 +57,13 @@ export function prepareSkinJoin(mesh,neck,base,row,cols,sampleColor,edgeColors,o
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSkinWeight=skinCalibWeight; vSkinHeight=skinCalibHeight;');
     shader.fragmentShader='uniform vec3 skinGainLower; uniform vec3 skinGainUpper; varying float vSkinWeight; varying float vSkinHeight;\n'+shader.fragmentShader;
    }
-   const calibration=cal?`
+   if(rebuilt){shader.uniforms.rebuiltFaceAlbedo={value:rebuilt};shader.fragmentShader='uniform sampler2D rebuiltFaceAlbedo;\n'+shader.fragmentShader;}
+   const calibration=rebuilt?`
+    #ifdef USE_MAP
+     vec3 rebuiltSkin=texture2D(rebuiltFaceAlbedo,vMapUv).rgb;
+     diffuseColor.rgb=mix(diffuseColor.rgb,rebuiltSkin,clamp(vSkinWeight*neckJoinStrength,0.0,1.0));
+    #endif
+   `:cal?`
     vec3 skinPixel=diffuseColor.rgb;
     float skinLum=dot(skinPixel,vec3(.2126,.7152,.0722));
     float skinLike=smoothstep(.14,.28,(skinPixel.r-skinPixel.g)/max(.001,skinPixel.r))*smoothstep(.12,.28,(skinPixel.g-skinPixel.b)/max(.001,skinPixel.g))*smoothstep(.12,.26,skinLum);
@@ -64,7 +71,8 @@ export function prepareSkinJoin(mesh,neck,base,row,cols,sampleColor,edgeColors,o
    `:'';
    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+calibration+'\ndiffuseColor.rgb=diffuseColor.rgb*(1.0-clamp(vNeckJoinMask*neckJoinStrength,0.0,1.0))+vNeckJoinRGB*neckJoinStrength;');
   };
-  material.customProgramCacheKey=()=>cal?'atelier163-skin-calibration-v2':'atelier163-neckjoin-v1';
+  material.customProgramCacheKey=()=>rebuilt?'atelier163-face-albedo-v1':cal?'atelier163-skin-calibration-v2':'atelier163-neckjoin-v1';
+  if(rebuilt)material.userData.rebuiltFaceTexture=rebuilt;
  }
  function restore(){
   for(const a of changes)norm.setXYZ(a.i,...a.n);
