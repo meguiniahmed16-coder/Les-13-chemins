@@ -4,11 +4,11 @@ import {smooth01} from './atelier-163-neck-profile.js';
 // Find the adjacent part of each original skin surface. Keep the original
 // texture, index, bones and morphs. Only the narrow strip at the join is
 // affected, and only when the correction slider is nonzero.
-export function prepareSkinJoin(mesh,neck,base,row,cols,sampleColor,edgeColors){
+export function prepareSkinJoin(mesh,neck,base,row,cols,sampleColor,edgeColors,options={}){
  const pos=mesh.geometry.attributes.position,norm=mesh.geometry.attributes.normal;
  const originalMat=mesh.material,meshToNeck=new T.Matrix4().multiplyMatrices(neck.matrixWorld.clone().invert(),mesh.matrixWorld),normalToMesh=new T.Matrix3().getNormalMatrix(meshToNeck.clone().invert());
  const v=new T.Vector3(),q=new T.Vector3(),target=new T.Vector3(),normal=new T.Vector3(),period=cols-1,upper=row>0;
- const band=upper ? .026 : .034,axial=upper ? .016 : .020;
+ const band=options.band??(upper ? .026 : .034),axial=options.axial??(upper ? .016 : .020);
  const points=Array.from({length:period},(_,i)=>new T.Vector3().fromArray(base,(row*cols+i)*3));
  const y=points.reduce((s,p)=>s+p.y,0)/period,changes=[];
  const masks=new Uint8Array(pos.count),rgb=new Uint8Array(pos.count*3);
@@ -31,10 +31,12 @@ export function prepareSkinJoin(mesh,neck,base,row,cols,sampleColor,edgeColors){
   changes.push({i,j,w:normalWeight,n:[norm.getX(i),norm.getY(i),norm.getZ(i)]});
   if(edgeColors?.[j]&&source){const c=edgeColors[j];masks[i]=Math.round(weight*255);rgb[i*3]=Math.round(T.MathUtils.clamp(c.r*weight,0,1)*255);rgb[i*3+1]=Math.round(T.MathUtils.clamp(c.g*weight,0,1)*255);rgb[i*3+2]=Math.round(T.MathUtils.clamp(c.b*weight,0,1)*255);}
  }
- if(!Array.isArray(originalMat)&&masks.some(x=>x>0)){
+ if(!Array.isArray(originalMat)&&(masks.some(x=>x>0)||options.tint)){
+  material=originalMat.clone();
+ }
+ if(material&&masks.some(x=>x>0)){
   mesh.geometry.setAttribute('neckJoinMask',new T.BufferAttribute(masks,1,true));
   mesh.geometry.setAttribute('neckJoinRGB',new T.BufferAttribute(rgb,3,true));
-  material=originalMat.clone();
   material.onBeforeCompile=shader=>{
    shader.uniforms.neckJoinStrength=amount;
    shader.vertexShader='attribute float neckJoinMask; attribute vec3 neckJoinRGB; varying float vNeckJoinMask; varying vec3 vNeckJoinRGB;\n'+shader.vertexShader;
@@ -50,7 +52,7 @@ export function prepareSkinJoin(mesh,neck,base,row,cols,sampleColor,edgeColors){
  }
  function apply(strength){
   amount.value=strength;
-  if(material)mesh.material=strength>0?material:originalMat;
+  if(material){mesh.material=strength>0?material:originalMat;if(options.tint&&material.color)material.color.copy(originalMat.color).multiply(new T.Color(1,1,1).lerp(options.tint,strength));}
   if(strength<=0)return;
   const source=neck.geometry.attributes.normal;
   for(const a of changes){
