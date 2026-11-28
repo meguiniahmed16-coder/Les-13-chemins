@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {models,hashes,spec,CHUNK,digest} from './atelier-163-archive.mjs';
-import {prepareWardrobe,prepareNeck} from './atelier-163-corrections.js';
+import {prepareWardrobe,prepareAnatomicalNeck} from './atelier-163-corrections.js';
 const $=id=>document.getElementById(id),status=$('viewStatus'),stage=$('stage');
 const set=s=>status.textContent=s;
 let renderer,scene,camera,controls,root,mixer,busy=false,seq=0,current=null,raf=0;
@@ -47,9 +47,9 @@ async function select(id){if(busy)return;busy=true;const token=++seq;for(const b
  if(!Number.isFinite(size.y)||size.y<=0)throw Error('Dimensions GLB invalides.');
  root=new T.Group();const fit=new T.Group();fit.add(model);fit.scale.setScalar(1.75/size.y);fit.position.set(-c.x*fit.scale.x,-box.min.y*fit.scale.y,-c.z*fit.scale.z);root.add(fit);scene.add(root);
  const boneSet=new Set();model.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;for(const b of o.skeleton.bones)boneSet.add(b);}});
- const bones=[...boneSet];set('Préparation des raccords et du vêtement original…');const wardrobe=await prepareWardrobe(gltf),neckCorrection=prepareNeck(wardrobe);wardrobe.ease(prefs[id].ease);neckCorrection(prefs[id].neck);const restNodes=[];model.traverse(o=>{if(o.name==='Correction_cervicale_non_destructive')return;restNodes.push({o,p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone(),m:o.morphTargetInfluences?.slice()});});current={id,model,bones,rest:bones.map(b=>b.quaternion.clone()),restNodes,clips:gltf.animations,wardrobe,neckCorrection};syncWardrobe();$('bones').add(new Option('Choisir une articulation',''));bones.forEach((b,i)=>$('bones').add(new Option(b.name||'Os '+(i+1),String(i))));
+ const bones=[...boneSet];set('Adaptation de la référence anatomique V27 et harmonisation de la peau…');const wardrobe=await prepareWardrobe(gltf),neckCorrection=prepareAnatomicalNeck(wardrobe,id);wardrobe.ease(prefs[id].ease);neckCorrection(prefs[id].neck);const restNodes=[];model.traverse(o=>{if(o.name==='Correction_cervicale_non_destructive')return;restNodes.push({o,p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone(),m:o.morphTargetInfluences?.slice()});});current={id,model,bones,rest:bones.map(b=>b.quaternion.clone()),restNodes,clips:gltf.animations,wardrobe,neckCorrection};syncWardrobe();$('bones').add(new Option('Choisir une articulation',''));bones.forEach((b,i)=>$('bones').add(new Option(b.name||'Os '+(i+1),String(i))));
  mixer=new T.AnimationMixer(model);$('clips').add(new Option('Pose originale',''));for(let i=0;i<gltf.animations.length;i++)$('clips').add(new Option(gltf.animations[i].name||'Animation '+(i+1),String(i)));
- $('modelInfo').textContent=models[id].name+' · '+bones.length+' os liés aux maillages · '+gltf.animations.length+' animation(s) intégrée(s).';center();set('Modèle original chargé · continuité cervicale, contrôle visuel requis.');for(const b of document.querySelectorAll('[data-actor]'))b.setAttribute('aria-pressed',String(b.dataset.actor===id));
+ $('modelInfo').textContent=models[id].name+' · '+bones.length+' os liés aux maillages · '+gltf.animations.length+' animation(s) intégrée(s).';center();set('Modèle original chargé · référence anatomique V27 et teintes de peau harmonisées.');for(const b of document.querySelectorAll('[data-actor]'))b.setAttribute('aria-pressed',String(b.dataset.actor===id));
  }catch(e){set(e.message||String(e));release();current=null;$('wardrobe').disabled=true;}finally{busy=false;for(const b of document.querySelectorAll('[data-actor]'))b.disabled=false;}}
 $('clips').onchange=()=>{if(!current)return;restorePose();if($('clips').value!=='')mixer.clipAction(current.clips[Number($('clips').value)]).reset().play();};
 $('bones').onchange=()=>{for(const x of ['rx','ry','rz'])$(x).value='0';};
