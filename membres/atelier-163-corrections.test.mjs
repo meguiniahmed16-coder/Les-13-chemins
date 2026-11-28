@@ -213,3 +213,29 @@ test('le vêtement FBX restauré conserve exactement le corps et ne reçoit aucu
  for(const dressed of [true,false,true]){w.setDressed(dressed);assert.equal(f.body.geometry.index,full);assert.equal(f.body.geometry.attributes.position,bodyPos);assert.deepEqual(bodyPos.array,bodyBefore);assert.equal(f.cloth.visible,false);assert.equal(w.cloth.visible,dressed);}
  assert.deepEqual(f.cloth.geometry.attributes.position.array,oldPos);
 });
+
+test('la subdivision faciale conserve les poids normalisés et les morphes de regard',async()=>{
+ const {transferFaceAttributes}=await import('./atelier-163-eye-repair.js');
+ const source=new T.BufferGeometry();source.setAttribute('position',new T.Float32BufferAttribute([0,0,0,1,0,0],3));
+ source.setAttribute('skinIndex',new T.Uint16BufferAttribute([2,0,0,0,5,0,0,0],4));
+ source.setAttribute('skinWeight',new T.Float32BufferAttribute([1,0,0,0,1,0,0,0],4));
+ source.morphTargetsRelative=true;source.morphAttributes.position=[new T.Float32BufferAttribute([.1,0,0,.2,0,0],3)];
+ source.morphAttributes.position[0].name='RegardG';
+ const target=new T.BufferGeometry();target.setAttribute('position',new T.Float32BufferAttribute([.5,0,0],3));
+ transferFaceAttributes(source,target,[[[0,.5],[1,.5]]]);
+ assert.equal(target.morphTargetsRelative,true);assert.equal(target.morphAttributes.position[0].name,'RegardG');
+ assert.ok(Math.abs(target.morphAttributes.position[0].getX(0)-.15)<1e-6);
+ assert.deepEqual(Array.from(target.attributes.skinIndex.array).slice(0,2),[2,5]);
+ assert.deepEqual(Array.from(target.attributes.skinWeight.array).slice(0,2),[.5,.5]);
+});
+test('la frontière extérieure des paupières reste attachée au visage lors du clignement',async()=>{
+ const {anchorLidOuter,borderLoops}=await import('./atelier-163-eye-repair.js');
+ const g=new T.BufferGeometry(),p=[],ix=[],j=[],w=[];
+ const n=12;for(let row=0;row<3;row++)for(let i=0;i<n;i++){const a=2*Math.PI*i/n,r=.03+row*.015;p.push(r*Math.cos(a),.45*r*Math.sin(a),.2);j.push(1,0,0,0);w.push(1,0,0,0);}
+ for(let row=0;row<2;row++)for(let i=0;i<n;i++){const k=(i+1)%n,a=row*n+i,b=row*n+k,c=(row+1)*n+i,d=(row+1)*n+k;ix.push(a,c,b,b,c,d);}
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(j,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(w,4));g.setIndex(ix);g.computeVertexNormals();
+ g.morphTargetsRelative=true;g.morphAttributes.position=[new T.Float32BufferAttribute(Array(p.length).fill(.01),3)];
+ const a=new T.Bone(),b=new T.Bone();a.name='Tête_V18_raccordée';b.name='Paupiere';a.add(b);const s=new T.Skeleton([a,b]),mesh=new T.SkinnedMesh(g,new T.MeshStandardMaterial());mesh.bind(s);
+ assert.equal(borderLoops(g).length,2);const r=anchorLidOuter(mesh);assert.equal(r.outer,n);assert.equal(r.inner,n);
+ for(let i=0;i<n;i++){assert.equal(g.attributes.skinIndex.getX(i),1);assert.equal(g.attributes.skinWeight.getX(i),1);assert.equal(g.attributes.skinIndex.getX(i+2*n),0);assert.equal(g.attributes.skinWeight.getX(i+2*n),1);assert.equal(g.morphAttributes.position[0].getX(i+2*n),0);}
+});
