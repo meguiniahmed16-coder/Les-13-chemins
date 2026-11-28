@@ -2,6 +2,7 @@ import * as T from 'three';
 import {neckProfile,warpPoint,monotoneSegment} from './atelier-163-neck-profile.js';
 import {prepareUpperSeam} from './atelier-163-neck-motion.js';
 import {prepareSkinJoin} from './atelier-163-skin-join.js';
+import {prepareCervicalBridge} from './atelier-163-neck-bridge.js';
 // The source archive contains full skin (mesh 0), a second index set for visible skin
 // when clothed (mesh 15), the original garment (mesh 14) and its lining (mesh 16).
 // Never change a bone, original morph target or the full-body index.
@@ -123,6 +124,7 @@ export function prepareNeck(wardrobe){
  const profile=actual?neckProfile(lo,hi):{shift:[0,0,0],lower:[1,1],upper:[1,1],height:length};
  const shift=new T.Vector3().fromArray(profile.shift);
  const seam=actual?prepareUpperSeam(wardrobe,base,profile,hi,cols,rows):null;
+ const bridges=actual?[prepareCervicalBridge(neck,[body],base,0,cols),prepareCervicalBridge(neck,[head,jaw],base,rows-1,cols)]:[];
  const warpBody=prepareWarp(body,neck,lo,profile.lower,false),warpHead=prepareWarp(head,neck,hi,profile.upper,true),warpJaw=prepareWarp(jaw,neck,hi,profile.upper,true);
  // Keep the face and facial animations in their original hierarchy under a
  // static adjustment layer. The neck upper ring already has 100% head weights.
@@ -173,7 +175,9 @@ export function prepareNeck(wardrobe){
   norm.needsUpdate=true;g.computeBoundingSphere();g.computeBoundingBox();neck.updateWorldMatrix(true,false);if(offset)offset.updateWorldMatrix(true,true);
   for(const join of joins)join.apply(strength);
   seam?.reset(strength);
+  if(strength>0)seam?.update();
+  for(const bridge of bridges)bridge.set(strength);
  }
- apply.follow=()=>seam?.update();
+ apply.follow=()=>{seam?.update();for(const bridge of bridges)bridge.update();};
  return apply;
 }
