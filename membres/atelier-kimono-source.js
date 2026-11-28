@@ -37,7 +37,7 @@ const bodyBoneNames=['V27 Bassin','V27 Tête','V27 Bras D','V27 Avant-bras D','V
 export function createRestoredKimono(body,old,data){
  if(!body?.isSkinnedMesh||!old?.isSkinnedMesh||!old.parent)throw Error('Armature du kimono incompatible.');
  // The archived scan's joint indices refer to the V27 first fifteen bones.
- if(bodyBoneNames.some((name,i)=>body.skeleton.bones[i]?.name!==name))throw Error('Ordre des articulations du kimono incompatible.');
+ if(bodyBoneNames.some((name,i)=>body.skeleton.bones[i]?.name.replace(/_/g,' ')!==name))throw Error('Ordre des articulations du kimono incompatible.');
  if(data.rest.length!==4395*3||data.index.length!==24993||data.weights.length!==4395*4)throw Error('Dimensions du kimono source incompatibles.');
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.BufferAttribute(data.rest.slice(),3));
