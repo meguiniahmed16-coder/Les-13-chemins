@@ -31,7 +31,17 @@ export function makeDonorFit(id,base,bodyPositions,bodyIndices,cols=193,rows=13,
  if(headScale<.9||headScale>1.15||heightFinal<.018)throw Error('Proportions cervicales hors limites.');
  const lowerY=low.y-.055,donorStart=Math.max(s[0][0],baseY-(low.y-lowerY)/u),slope=(topY-baseY)/height;
  function donorY(y){if(y>=low.y)return mix(baseY,topY,clamp((y-low.y)/height,0,1));const t=clamp((y-lowerY)/(low.y-lowerY),0,1),h=low.y-lowerY,t2=t*t,t3=t2*t;const m0=(baseY-donorStart)/h,m1=slope;return (2*t3-3*t2+1)*donorStart+(t3-2*t2+t)*h*m0+(-2*t3+3*t2)*baseY+(t3-t2)*h*m1;}
- function target(y){const section=sectionAt(s,donorY(y)),center=[low.center[0]+(section[1]-s[donor.baseIndex][1])*u*sx,low.center[1]+(section[2]-s[donor.baseIndex][2])*u*sz],r=section.slice(3);return {center,r,at(theta){const c=Math.cos(theta),q=Math.sin(theta),a=Math.atan2(q/sz,c/sx),radius=radial(r,a)*u/Math.hypot(c/sx,q/sz);return Math.max(.012,radius-(proportions?.throatInset??0)*smooth((y-low.y)/height)*Math.max(0,q)**2);}};}
+ function targetRaw(y){const section=sectionAt(s,donorY(y)),center=[low.center[0]+(section[1]-s[donor.baseIndex][1])*u*sx,low.center[1]+(section[2]-s[donor.baseIndex][2])*u*sz],r=section.slice(3);return {center,r,at(theta){const c=Math.cos(theta),q=Math.sin(theta),a=Math.atan2(q/sz,c/sx),radius=radial(r,a)*u/Math.hypot(c/sx,q/sz);return Math.max(.012,radius-(proportions?.throatInset??0)*smooth((y-low.y)/height)*Math.max(0,q)**2);}};}
+ // Use a single continuously sloping surface through the old cut. The donor
+ // profile controls both ends; its irregular intermediate curvature must not
+ // create a separate raised band over the short cervical segment.
+ const begin=targetRaw(low.y),finish=targetRaw(high.y);
+ function target(y){
+  const raw=targetRaw(y);if(!proportions?.continuousThroat)return raw;
+  const t=clamp((y-low.y)/height,-.75,1),blend=y>=low.y?1:smooth((y-low.y+.018)/.018);
+  const center=raw.center.map((v,k)=>mix(v,mix(begin.center[k],finish.center[k],t),blend));
+  return {center,r:raw.r,at(theta){return Math.max(.012,mix(raw.at(theta),mix(begin.at(theta),finish.at(theta),t),blend));}};
+ }
  const upper=target(high.y),shift=[upper.center[0]-high.center[0],-drop,upper.center[1]-high.center[1]];
  function transformHead(x,y,z){return [x,y,z].map((v,k)=>pivot[k]+(v-pivot[k])*headScale+shift[k]);}
  if(Math.hypot(shift[0],shift[2])>.065||sx<.55||sx>1.8||sz<.55||sz>1.8)throw Error('Échelle du cou de référence hors limites.');
