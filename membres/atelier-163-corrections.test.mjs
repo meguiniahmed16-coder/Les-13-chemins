@@ -73,3 +73,23 @@ test('la peau adjacente utilise une transition locale, réversible et exclut les
  assert.equal(shader.uniforms.neckJoinStrength.value,1);assert.match(shader.fragmentShader,/vNeckJoinRGB\*neckJoinStrength/);
  j.restore();j.apply(0);assert.deepEqual(skinGeo.attributes.normal.array,initial);assert.equal(skin.material,mat);
 });
+
+test('le pont cervical couvre les arêtes réelles et suit exactement le maillage adjacent',async()=>{
+ const {planCervicalBridge}=await import('./atelier-163-neck-bridge-plan.js');
+ const {prepareCervicalBridge}=await import('./atelier-163-neck-bridge.js');
+ const n=8,cols=n+1,ring=Array.from({length:n},(_,i)=>[.05*Math.cos(i*2*Math.PI/n),0,.05*Math.sin(i*2*Math.PI/n)]),points=ring.concat(ring.map(p=>[p[0],.0104,p[2]])).map((p,i)=>[p[0],i<n ? .0004 : p[1],p[2]]),ix=[];
+ for(let i=0;i<n;i++){const j=(i+1)%n;ix.push(i,j,n+j,i,n+j,n+i);}
+ const plan=planCervicalBridge(i=>points[i],ix,ring);
+ assert.equal(plan.strips.length,n);assert.ok(plan.coverage>.999);
+ const ng=new T.BufferGeometry(),base=new Float32Array(ring.concat([ring[0]]).flat());
+ ng.setAttribute('position',new T.BufferAttribute(base,3));ng.setAttribute('normal',new T.Float32BufferAttribute(ring.concat([ring[0]]).flatMap(p=>[p[0]/.05,0,p[2]/.05]),3));ng.setAttribute('color',new T.Float32BufferAttribute(Array(cols*3).fill(.5),3));ng.setAttribute('uv',new T.Float32BufferAttribute(Array(cols*2).fill(.5),2));
+ const neck=new T.Mesh(ng,new T.MeshStandardMaterial({vertexColors:true})),sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3));sg.setIndex(ix);sg.computeVertexNormals();
+ const source=new T.Mesh(sg,new T.MeshStandardMaterial()),root=new T.Group();root.add(neck,source);root.updateMatrixWorld(true);
+ const join=prepareCervicalBridge(neck,[source],base,0,cols);assert.ok(join.coverage>.999);assert.equal(join.mesh.visible,false);
+ join.set(1);assert.equal(join.mesh.visible,true);const pos=join.mesh.geometry.attributes.position;assert.ok(pos.count>=n*4);
+ assert.ok(Array.from({length:pos.count},(_,i)=>pos.getY(i)).some(y=>Math.abs(y-.0004)<1e-6));
+ assert.ok(Array.from({length:pos.count},(_,i)=>pos.getY(i)).some(y=>Math.abs(y)<1e-6));
+ const before=pos.array.slice();source.position.x=.008;root.updateMatrixWorld(true);join.update();
+ let changed=0,unchanged=0;for(let i=0;i<pos.count;i++){if(Math.abs(pos.getX(i)-before[i*3]-.008)<1e-6)changed++;if(Math.abs(pos.getX(i)-before[i*3])<1e-6)unchanged++;}
+ assert.equal(changed,n*2);assert.ok(unchanged>=n*2);join.set(0);assert.equal(join.mesh.visible,false);
+});
