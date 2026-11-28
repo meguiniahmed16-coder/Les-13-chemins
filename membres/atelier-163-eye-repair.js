@@ -1,0 +1,50 @@
+import * as T from 'three';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+export function borderLoops(geo){const e=new Map(),ix=geo.index.array;for(let i=0;i<ix.length;i+=3){const a=[ix[i],ix[i+1],ix[i+2]];for(let k=0;k<3;k++){const x=a[k],y=a[(k+1)%3],key=Math.min(x,y)+','+Math.max(x,y);e.set(key,(e.get(key)||0)+1);}}const adj=new Map();for(const [key,n] of e)if(n===1){const [a,b]=key.split(',').map(Number);if(!adj.has(a))adj.set(a,[]);if(!adj.has(b))adj.set(b,[]);adj.get(a).push(b);adj.get(b).push(a);}const loops=[],seen=new Set();for(const a of adj.keys()){if(seen.has(a))continue;const loop=[];let b=a;while(!seen.has(b)){seen.add(b);loop.push(b);const next=adj.get(b).find(v=>!seen.has(v));if(next===undefined)break;b=next;}loops.push(loop);}return loops;}
+export function eyeRim(lid){const p=lid.geometry.attributes.position,loops=borderLoops(lid.geometry),span=a=>Math.max(...a.map(i=>p.getX(i)))-Math.min(...a.map(i=>p.getX(i)));loops.sort((a,b)=>span(a)-span(b));if(loops.length!==2)throw Error('Anneaux de paupière incompatibles');return loops[0].map(i=>[p.getX(i),p.getY(i),p.getZ(i)]);}
+export function repairEyeCap(lid,oldEye,head,reference,sign,{advance=.019,cornerLift=.005}={}){
+ const rim=eyeRim(lid),lo=[0,1,2].map(k=>Math.min(...rim.map(p=>p[k]))),hi=[0,1,2].map(k=>Math.max(...rim.map(p=>p[k]))),W=hi[0]-lo[0],cx=(hi[0]+lo[0])/2,cy=(hi[1]+lo[1])/2;
+ function cut(x){const pts=[];for(let i=0;i<rim.length;i++){const a=rim[i],b=rim[(i+1)%rim.length];if((a[0]<x)===(b[0]<x))continue;const t=(x-a[0])/(b[0]-a[0]);pts.push([mix(a[1],b[1],t),mix(a[2],b[2],t)]);}pts.sort((a,b)=>a[0]-b[0]);return pts.length>=2?[pts[0],pts.at(-1)]:null;}
+ function closest(x,y){let dist=Infinity,p=null;for(let i=0;i<rim.length;i++){const a=rim[i],b=rim[(i+1)%rim.length],dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((x-a[0])*dx+(y-a[1])*dy)/Math.max(1e-12,dx*dx+dy*dy),0,1),q=a.map((v,k)=>mix(v,b[k],t)),d=Math.hypot(x-q[0],y-q[1]);if(d<dist){dist=d;p=q;}}return {dist,p};}
+ const N=121,x0=cx-W*.72,y0=cy-W*.72,step=1.44*W/(N-1),surface=new Float32Array(N*N).fill(-10);
+ for(const m of [lid,head]){const p=m.geometry.attributes.position,ix=m.geometry.index.array;for(let k=0;k<ix.length;k+=3){const a=ix[k],b=ix[k+1],c=ix[k+2],ax=(p.getX(a)-x0)/step,ay=(p.getY(a)-y0)/step,bx=(p.getX(b)-x0)/step,by=(p.getY(b)-y0)/step,cx=(p.getX(c)-x0)/step,cy=(p.getY(c)-y0)/step,za=p.getZ(a),zb=p.getZ(b),zc=p.getZ(c);if(Math.max(ax,bx,cx)<0||Math.min(ax,bx,cx)>=N||Math.max(ay,by,cy)<0||Math.min(ay,by,cy)>=N||Math.max(za,zb,zc)<.12)continue;const d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(d)<1e-9)continue;for(let y=Math.max(0,Math.floor(Math.min(ay,by,cy)));y<=Math.min(N-1,Math.ceil(Math.max(ay,by,cy)));y++)for(let x=Math.max(0,Math.floor(Math.min(ax,bx,cx)));x<=Math.min(N-1,Math.ceil(Math.max(ax,bx,cx)));x++){const u=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/d,v=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/d,w=1-u-v;if(u<-.001||v<-.001||w<-.001)continue;surface[y*N+x]=Math.max(surface[y*N+x],u*za+v*zb+w*zc);}}}
+ function skin(x,y){const a=Math.round((x-x0)/step),b=Math.round((y-y0)/step);if(a<0||b<0||a>=N||b>=N)return -10;return surface[b*N+a];}
+ const g0=oldEye.geometry,base=g0.attributes.position,uv0=g0.attributes.uv,pts=Array.from({length:base.count},(_,i)=>[base.getX(i),base.getY(i),base.getZ(i)]),uv=Array.from({length:base.count},(_,i)=>[uv0.getX(i),uv0.getY(i)]),weights=pts.map((_,i)=>[[i,1]]);let faces=Array.from(g0.index.array),loops=borderLoops(g0);
+ if(loops.length!==1)throw Error('Globe source incompatible');
+ for(let pass=0;pass<2;pass++){const edge=new Map(),out=[];function mid(a,b){const k=Math.min(a,b)+','+Math.max(a,b);if(edge.has(k))return edge.get(k);const i=pts.length;pts.push(pts[a].map((v,k)=>(v+pts[b][k])/2));uv.push(uv[a].map((v,k)=>(v+uv[b][k])/2));const s=new Map();for(const v of [a,b])for(const [j,w] of weights[v])s.set(j,(s.get(j)||0)+.5*w);weights.push([...s]);edge.set(k,i);return i;}for(let i=0;i<faces.length;i+=3){const a=faces[i],b=faces[i+1],c=faces[i+2],d=mid(a,b),e=mid(b,c),f=mid(c,a);out.push(a,d,f,d,b,e,f,e,c,d,e,f);}faces=out;}
+ let count=0;const orig=pts.map(p=>p.slice());
+ for(const p of pts){const [x,y,z]=p,e=cut(x),q=closest(x,y),inside=e&&y>=e[0][0]&&y<=e[1][0],corner=smooth((Math.abs(x-cx)/(.5*W)-.60)/.33);let target=z+advance;
+ if(inside){const t=clamp((y-e[0][0])/Math.max(1e-7,e[1][0]-e[0][0]),0,1),depth=mix(e[0][1],e[1][1],t);target+=corner*cornerLift;target=Math.min(target,depth+.0018);if(corner>.05)target=Math.max(target,Math.min(depth-.0015,z+advance+cornerLift));}
+ else{const zSkin=skin(x,y),cap=q.p[2]-.0015-.18*q.dist;target+=corner*cornerLift*(1-smooth(q.dist/.010));target=Math.min(target,cap);if(zSkin>-.1)target=Math.min(target,zSkin-.0015);}
+ if(target<z-.003)target=z-.003;p[2]=target;if(Math.abs(target-z-advance)>.0005)count++;}
+ const anterior=pts.length;
+ // The original eye has an open posterior contour. Close that actual contour
+ // with the measured MakeHuman depth, retaining its front surface and texture.
+ const tmp=new T.BufferGeometry();tmp.setAttribute('position',new T.Float32BufferAttribute(pts.flat(),3));tmp.setIndex(faces);const ring=borderLoops(tmp)[0];if(!ring||ring.length<12)throw Error('Bord postérieur absent');
+ const native=[];for(let i=0;i<reference.position.length;i+=3)if(Math.sign(reference.position[i])===sign)native.push(Array.from(reference.position.subarray(i,i+3)));const dims=[0,1,2].map(k=>Math.max(...native.map(p=>p[k]))-Math.min(...native.map(p=>p[k]))),center=ring.reduce((s,i)=>s.map((v,k)=>v+pts[i][k]/ring.length),[0,0,0]),depth=W*1.15*dims[2]/dims[0],backZ=Math.max(...pts.map(p=>p[2]))-depth;
+ // Stitch the real open boundary to a smooth posterior dome. No visible front
+ // vertices or UV islands are replaced by the donor.
+ let prev=ring.slice();
+ for(let j=1;j<=8;j++){const a=j/9*Math.PI/2,next=[];for(let k=0;k<ring.length;k++){const i=ring[k],p=pts[i];next.push(pts.length);pts.push([center[0]+(p[0]-center[0])*Math.cos(a),center[1]+(p[1]-center[1])*Math.cos(a),mix(p[2],backZ,Math.sin(a))]);uv.push(uv[i].slice());weights.push(weights[i].map(a=>a.slice()));}
+ for(let k=0;k<ring.length;k++){const t=(k+1)%ring.length;faces.push(prev[k],next[t],next[k],prev[k],prev[t],next[t]);}prev=next;}
+ const last=pts.length;pts.push([center[0],center[1],backZ]);uv.push(uv[ring[0]].slice());weights.push(weights[ring[0]].map(a=>a.slice()));for(let k=0;k<prev.length;k++)faces.push(prev[k],prev[(k+1)%prev.length],last);
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts.flat(),3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv.flat(),2));geo.setIndex(faces);geo.computeVertexNormals();geo.computeBoundingSphere();
+ return {geometry:geo,weights,stats:{originalVertices:base.count,anteriorVertices:anterior,closedVertices:pts.length,triangles:faces.length/3,cornerCorrections:count,remainingBoundaryLoops:borderLoops(geo).length,advance}};
+}
+
+export function innerLidIds(lid){const g=lid.geometry,p=g.attributes.position,loops=borderLoops(g),span=a=>Math.max(...a.map(i=>p.getX(i)))-Math.min(...a.map(i=>p.getX(i)));loops.sort((a,b)=>span(a)-span(b));return loops[0];}
+export function innerLidWall(lid,globe){
+ const p=lid.geometry.attributes.position,uv=lid.geometry.attributes.uv,ids=innerLidIds(lid),n=ids.length,pos=[],tex=[],faces=[],base=[],end=[],sourceIds=[];
+ const a=new T.Vector3(),ray=new T.Raycaster(),tmp=new T.Mesh(globe,new T.MeshBasicMaterial({side:T.DoubleSide}));tmp.updateMatrixWorld(true);
+ const cx=ids.reduce((s,i)=>s+p.getX(i)/n,0),cy=ids.reduce((s,i)=>s+p.getY(i)/n,0);
+ for(const i of ids){
+ const x=p.getX(i),y=p.getY(i),z=p.getZ(i),dx=(cx-x),dy=(cy-y),q=[x,y,z],target=[x+dx*.018,y+dy*.018,z-.006];
+ ray.set(new T.Vector3(target[0],target[1],z+.12),new T.Vector3(0,0,-1));const hit=ray.intersectObject(tmp,false)[0];
+ if(hit)target[2]=Math.min(z-.0012,hit.point.z-.001);else target[2]=z-.012;
+ base.push(q);end.push(target);
+ }
+ for(let row=0;row<4;row++){const t=row/3;for(let i=0;i<n;i++){pos.push(...base[i].map((v,k)=>mix(v,end[i][k],t)));tex.push(uv.getX(ids[i]),uv.getY(ids[i]));sourceIds.push(ids[i]);}}
+ for(let row=1;row<4;row++)for(let i=0;i<n;i++){const j=(i+1)%n,a=(row-1)*n+i,b=(row-1)*n+j,c=row*n+i,d=row*n+j;faces.push(a,b,d,a,d,c);}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(tex,2));geo.setIndex(faces);geo.computeVertexNormals();tmp.material.dispose();
+ return {geometry:geo,sourceIds,depth:Math.max(...base.map((p,i)=>p[2]-end[i][2]))};
+}
