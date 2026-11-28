@@ -165,3 +165,22 @@ test('les normales cervicales suivent la surface finale et ne créent pas de cou
  for(let r=0;r<rows;r++){const j=r*cols*3;assert.deepEqual(n.slice(j,j+3),n.slice(j+(cols-1)*3,j+cols*3));}
  for(let i=0;i<p.length;i+=3){assert.ok(Math.abs(Math.hypot(...n.slice(i,i+3))-1)<1e-5);assert.ok(p[i]*n[i]+p[i+2]*n[i+2]>.035);}
 });
+
+test('la comparaison privée ne remplace pas les proportions publiées de Marianne',async()=>{
+ const {marianneProportions}=await import('./atelier-163-corrections.js');
+ const before=marianneProportions(false),after=marianneProportions(true);
+ assert.deepEqual(before,{headScale:1.035,drop:.009,width:.92,depth:.94});
+ assert.ok(after.headScale>before.headScale&&after.drop>before.drop);
+ assert.ok(after.width<before.width&&after.depth<before.depth);
+});
+
+test('la variante d’inspection utilise un raccord cervical continu sans affecter la version publiée',async()=>{
+ const {marianneProportions}=await import('./atelier-163-corrections.js');
+ const {makeDonorFit}=await import('./atelier-163-donor-fit.js');
+ const p=marianneProportions(true),cols=193,rows=13,base=new Float32Array(cols*rows*3);
+ for(let row=0;row<rows;row++)for(let i=0;i<cols;i++){const theta=i*2*Math.PI/(cols-1),t=row/(rows-1);base.set([Math.cos(theta)*(.053-.008*t),1.392+.035*t,.047*t+Math.sin(theta)*(.050-.020*t)],(row*cols+i)*3);}
+ const f=makeDonorFit('f',base,new Float32Array(),new Uint32Array(),cols,rows,p);
+ const a=f.target(f.low.y),b=f.target(f.high.y);
+ for(let i=0;i<64;i++){const theta=i*2*Math.PI/64;for(let t=.1;t<1;t+=.1){const q=f.target(f.low.y+(f.high.y-f.low.y)*t);assert.ok(Math.abs(q.at(theta)-(a.at(theta)*(1-t)+b.at(theta)*t))<1e-8);}}
+ assert.ok(f.adjusted.every(Number.isFinite));assert.equal(marianneProportions(false).continuousThroat,undefined);
+});
