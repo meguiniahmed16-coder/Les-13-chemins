@@ -4,10 +4,13 @@ import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {models,hashes,spec,CHUNK,digest} from './atelier-163-archive.mjs';
 import {prepareWardrobe,prepareAnatomicalNeck} from './atelier-163-corrections.js';
 import {loadScan} from './atelier-kimono-source.js';
+import {installMarianneEyes} from './atelier-163-eye-repair.js';
+import {prepareFaceEdge} from './atelier-163-face-edge.js';
+import {resource} from './studio-assets.js';
 const $=id=>document.getElementById(id),status=$('viewStatus'),stage=$('stage');
 const set=s=>status.textContent=s;
 const mode=new URLSearchParams(location.search).get('inspection'),inspection=mode==='avant'||mode==='apres';
-const revision='M-20261128-C9';if(inspection)document.body.dataset.inspection=mode;
+const revision='M-20261128-C10-travail';if(inspection)document.body.dataset.inspection=mode;
 let neutralMaterial=null;
 let renderer,scene,camera,controls,root,mixer,busy=false,seq=0,current=null,raf=0;
 const loader=new GLTFLoader(),clock=new T.Clock(),keys=new Set();
@@ -38,7 +41,7 @@ function init(){
  const floor=new T.GridHelper(14,28,0xb5c4bb,0xc9d3cc);scene.add(floor);if(inspection){neutralMaterial=new T.MeshStandardMaterial({color:0xb9a99a,roughness:.95,side:T.DoubleSide});}
  function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();}
  new ResizeObserver(resize).observe(stage);resize();
- function frame(){raf=requestAnimationFrame(frame);const dt=Math.min(.05,clock.getDelta());mixer?.update(dt);if(root&&keys.size){const dx=(keys.has('right')?1:0)-(keys.has('left')?1:0),dz=(keys.has('back')?1:0)-(keys.has('forward')?1:0);if(dx||dz){root.position.x+=dx*dt*.8;root.position.z+=dz*dt*.8;controls.target.x+=dx*dt*.8;controls.target.z+=dz*dt*.8;camera.position.x+=dx*dt*.8;camera.position.z+=dz*dt*.8;}}if(current&&root&&current.neckCorrection.follow){root.updateMatrixWorld(true);current.neckCorrection.follow();}controls.update();renderer.render(scene,camera);}
+ function frame(){raf=requestAnimationFrame(frame);const dt=Math.min(.05,clock.getDelta());mixer?.update(dt);if(root&&keys.size){const dx=(keys.has('right')?1:0)-(keys.has('left')?1:0),dz=(keys.has('back')?1:0)-(keys.has('forward')?1:0);if(dx||dz){root.position.x+=dx*dt*.8;root.position.z+=dz*dt*.8;controls.target.x+=dx*dt*.8;controls.target.z+=dz*dt*.8;camera.position.x+=dx*dt*.8;camera.position.z+=dz*dt*.8;}}if(current&&root&&current.neckCorrection.follow){root.updateMatrixWorld(true);current.neckCorrection.follow();current.faceCorrection?.follow();}controls.update();renderer.render(scene,camera);}
  frame();
 }
 function release(){if(!root)return;mixer?.stopAllAction();mixer?.uncacheRoot(root.children[0]);mixer=null;const mats=new Set(),geos=new Set(),textures=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);if(m.userData?.rebuiltFaceTexture)textures.add(m.userData.rebuiltFaceTexture);}});scene.remove(root);for(const x of textures)x.dispose();for(const x of mats)x.dispose();for(const x of geos)x.dispose();root=null;renderer.renderLists.dispose();}
@@ -55,9 +58,16 @@ async function select(id){if(busy)return;busy=true;const token=++seq;for(const b
  const bones=[...boneSet];set('Adaptation de la référence anatomique V27 et harmonisation de la peau…');const originalKimono=id==='f'?await loadScan(id,path=>request(path,'atelier-v22')):null;const wardrobe=await prepareWardrobe(gltf,{originalKimono});root.updateMatrixWorld(true);
  // Use the original entire body in both comparison views; no clipping plane.
  renderer.clippingPlanes=[];const inspectionFrame=inspection?new T.Box3().setFromObject(root):null;
- const neckCorrection=prepareAnatomicalNeck(wardrobe,id,{comparison:id==='f'&&mode!=='avant'});wardrobe.ease(prefs[id].ease);neckCorrection(prefs[id].neck);const restNodes=[];model.traverse(o=>{if(o.name==='Correction_cervicale_non_destructive')return;restNodes.push({o,p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone(),m:o.morphTargetInfluences?.slice()});});current={id,model,bones,rest:bones.map(b=>b.quaternion.clone()),restNodes,clips:gltf.animations,wardrobe,neckCorrection,inspectionFrame};syncWardrobe();root.visible=true;$('bones').add(new Option('Choisir une articulation',''));bones.forEach((b,i)=>$('bones').add(new Option(b.name||'Os '+(i+1),String(i))));
+ const neckCorrection=prepareAnatomicalNeck(wardrobe,id,{comparison:id==='f'&&mode!=='avant',nape:id==='f'&&mode!=='avant'});wardrobe.ease(prefs[id].ease);neckCorrection(prefs[id].neck);
+ let faceCorrection=null;if(id==='f'&&mode!=='avant'){
+  const meshAt=async i=>{const n=gltf.parser.json.nodes.findIndex(o=>o.mesh===i);if(n<0)throw Error('Maillage facial manquant '+i);const o=await gltf.parser.getDependency('node',n);if(!o.isMesh)throw Error('Maillage facial incompatible '+i);return o;};
+  set('Réparation des globes et des contours du visage…');const [mouth,rightLid,leftLid,rightEye,leftEye,base]=await Promise.all([2,3,4,5,6].map(meshAt).concat(resource('female-base')));
+  for(const [patch,band] of [[mouth,.055],[rightLid,.045],[leftLid,.045]])prepareFaceEdge(patch,[wardrobe.jaw,wardrobe.head],{band}).apply(true);
+  faceCorrection=installMarianneEyes({head:wardrobe.head,lids:[rightLid,leftLid],eyes:[rightEye,leftEye]},{position:base.eyesNative});faceCorrection.disposeOriginals();
+ }
+ const restNodes=[];model.traverse(o=>{if(o.name==='Correction_cervicale_non_destructive')return;restNodes.push({o,p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone(),m:o.morphTargetInfluences?.slice()});});current={id,model,bones,rest:bones.map(b=>b.quaternion.clone()),restNodes,clips:gltf.animations,wardrobe,neckCorrection,faceCorrection,inspectionFrame};syncWardrobe();root.visible=true;$('bones').add(new Option('Choisir une articulation',''));bones.forEach((b,i)=>$('bones').add(new Option(b.name||'Os '+(i+1),String(i))));
  mixer=new T.AnimationMixer(model);$('clips').add(new Option('Pose originale',''));for(let i=0;i<gltf.animations.length;i++)$('clips').add(new Option(gltf.animations[i].name||'Animation '+(i+1),String(i)));
- $('modelInfo').textContent=models[id].name+' · '+bones.length+' os liés aux maillages · '+gltf.animations.length+' animation(s) intégrée(s).';center();set(inspection?(mode==='apres'?'Marianne · APRÈS · correction sur le corps entier':'Marianne · AVANT · proportions publiées')+' · '+revision:'Atelier '+revision+' · '+(id==='f'?'kimono FBX original restauré, collisions non masquées.':'modèle original chargé.'));for(const b of document.querySelectorAll('[data-actor]'))b.setAttribute('aria-pressed',String(b.dataset.actor===id));
+ $('modelInfo').textContent=models[id].name+' · '+bones.length+' os liés aux maillages · '+gltf.animations.length+' animation(s) intégrée(s).';center();set(inspection?(mode==='apres'?'Marianne · APRÈS · variante de travail visage et nuque':'Marianne · AVANT · proportions publiées')+' · '+revision:'Atelier '+revision+' · '+(id==='f'?'variante de travail : yeux et contours, kimono source conservé.':'modèle original chargé.'));for(const b of document.querySelectorAll('[data-actor]'))b.setAttribute('aria-pressed',String(b.dataset.actor===id));
  }catch(e){set(e.message||String(e));release();current=null;$('wardrobe').disabled=true;}finally{busy=false;for(const b of document.querySelectorAll('[data-actor]'))b.disabled=false;}}
 $('clips').onchange=()=>{if(!current)return;restorePose();if($('clips').value!=='')mixer.clipAction(current.clips[Number($('clips').value)]).reset().play();};
 $('bones').onchange=()=>{for(const x of ['rx','ry','rz'])$(x).value='0';};
