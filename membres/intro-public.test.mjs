@@ -39,3 +39,25 @@ test('public cinematic audio serves exact archived lines only; no synthesis or a
  assert.equal(clip.voiceProvider,'cartesia');assert.equal(clip.size,3);
  await assert.rejects(()=>publicRequest('speech',{body:{purpose:'cinema',strict:true,gender,text:'Donnée privée'}}));
 });
+
+test('legacy audio can be recovered only for the exact approved line and established voice',async()=>{
+ const gender='femme',voiceId='studio-rose',line='…on commence ?',known='Tu es libre d’explorer, de construire, de rencontrer, d’imaginer…';
+ const key=(text,voice=voiceId)=>cinematicAudioKey(JSON.stringify({purpose:'cinema',strict:true,voiceId:voice,gender,text}));
+ const meta={provider:'cartesia',type:'audio/wav'},data=new Uint8Array([1,2,3]).buffer;
+ const entries=new Map([
+  [key(known),{...meta,speaker:'Marianne',text:known,voiceId}],
+  [key(line),meta],
+  [key(line,'another-voice'),meta],
+  [key('Regarde, on peut changer de personnage. En voici un autre.'),{...meta,text:'Réponse personnelle'}],
+  [key('Une rencontre n’est pas un miroir… C’est un espace où l’on se dépose, sans masque, ou presque.'),{...meta,provider:'azure'}],
+  ['0'.repeat(64),meta]
+ ]);
+ const store={list:async()=>({blobs:[...entries.keys()].map(key=>({key}))}),getMetadata:async key=>({metadata:entries.get(key)}),getWithMetadata:async key=>({metadata:entries.get(key),data})};
+ const opts={storeFactory:()=>store,indexFactory:buildPublicCinemaIndex};
+ const manifest=await buildPublicCinemaIndex(store);
+ assert.deepEqual(manifest.recordings,{['femme|'+known]:key(known),['femme|'+line]:key(line)});
+ for(const id of entries.keys()){
+  const response=await servePublicCinemaRecording(new Request('https://example.org/?key='+id),opts);
+  assert.equal(response.status,[key(known),key(line)].includes(id)?200:404);
+ }
+});

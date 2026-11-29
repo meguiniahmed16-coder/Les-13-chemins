@@ -105,18 +105,40 @@ function publishedCue(metadata,key){
  const expected=cinematicAudioKey(JSON.stringify({purpose:'cinema',strict:true,voiceId:metadata.voiceId,gender,text:metadata.text}));
  return expected===key?{gender,text:metadata.text,voiceId:metadata.voiceId}:null;
 }
+// Early author-approved recordings only stored the provider and media type.
+// Their generation key still identifies the exact script, speaker and voice.
+function legacyAudio(meta){
+ return meta&&providers.has(meta.provider)&&audioTypes.has(meta.type)&&
+  !('speaker' in meta)&&!('voiceId' in meta)&&!('text' in meta);
+}
 export async function buildPublicCinemaIndex(store){
  const {blobs}=await store.list();
  const validKeys=blobs.filter(b=>/^[a-f0-9]{64}$/.test(b.key)).slice(0,400);
- const groups={homme:new Map(),femme:new Map()};
+ const groups={homme:new Map(),femme:new Map()},legacy=new Map();
  for(let i=0;i<validKeys.length;i+=16){
-  const batch=await Promise.all(validKeys.slice(i,i+16).map(async({key})=>{const entry=await store.getMetadata(key);return {key,cue:publishedCue(entry?.metadata,key)};}));
-  for(const {key,cue} of batch){if(!cue)continue;const group=groups[cue.gender];if(!group.has(cue.voiceId))group.set(cue.voiceId,new Map());group.get(cue.voiceId).set(cue.gender+'|'+cue.text,key);}
+  const batch=await Promise.all(validKeys.slice(i,i+16).map(async({key})=>({key,meta:(await store.getMetadata(key))?.metadata})));
+  for(const {key,meta} of batch){
+   if(legacyAudio(meta)){legacy.set(key,meta.provider);continue;}
+   const cue=publishedCue(meta,key);
+   if(!cue)continue;
+   const group=groups[cue.gender];
+   if(!group.has(cue.voiceId))group.set(cue.voiceId,{clips:new Map(),providers:new Set()});
+   const voice=group.get(cue.voiceId);
+   voice.clips.set(cue.gender+'|'+cue.text,key);voice.providers.add(meta.provider);
+  }
  }
  const recordings={};
  for(const gender of ['homme','femme']){
-  const selected=[...groups[gender].entries()].sort((a,b)=>b[1].size-a[1].size||a[0].localeCompare(b[0]))[0]?.[1];
-  if(selected)Object.assign(recordings,Object.fromEntries(selected));
+  const selected=[...groups[gender].entries()].sort((a,b)=>b[1].clips.size-a[1].clips.size||a[0].localeCompare(b[0]))[0];
+  if(!selected)continue;
+  const [voiceId,voice]=selected;
+  Object.assign(recordings,Object.fromEntries(voice.clips));
+  for(const line of fixedCinemaLines){
+   if(!line.startsWith(gender+'|')||recordings[line])continue;
+   const text=line.slice(gender.length+1);
+   const expected=cinematicAudioKey(JSON.stringify({purpose:'cinema',strict:true,voiceId,gender,text}));
+   if(voice.providers.has(legacy.get(expected)))recordings[line]=expected;
+  }
  }
  return {voices:publicCinemaVoices,recordings};
 }
@@ -126,19 +148,26 @@ export async function servePublicCinemaRecording(request,{storeFactory=cinemaSto
  const url=new URL(request.url),key=url.searchParams.get('key');
  try{
   const store=storeFactory();
+  function index(){
+   if(indexFactory)return indexFactory(store);
+   if(!publicCinemaIndex||Date.now()>=publicCinemaIndexUntil){
+    publicCinemaIndexUntil=Date.now()+300000;
+    publicCinemaIndex=buildPublicCinemaIndex(store).catch(error=>{publicCinemaIndex=null;throw error;});
+   }
+   return publicCinemaIndex;
+  }
   if(key!==null){
    if(!/^[a-f0-9]{64}$/.test(key))return new Response(null,{status:404});
-   const metadata=await store.getMetadata(key);
-   if(!publishedCue(metadata?.metadata,key))return new Response(null,{status:404});
+   const meta=(await store.getMetadata(key))?.metadata;
+   const legacy=legacyAudio(meta)&&Object.values((await index()).recordings).includes(key);
+   if(!publishedCue(meta,key)&&!legacy)return new Response(null,{status:404});
    const entry=await store.getWithMetadata(key,{type:'arrayBuffer'});
-   if(!validRecording(entry)||!publishedCue(entry.metadata,key))return new Response(null,{status:404});
+   if(!validRecording(entry))return new Response(null,{status:404});
+   const sameLegacy=legacy&&legacyAudio(entry.metadata)&&entry.metadata.provider===meta.provider&&entry.metadata.type===meta.type;
+   if(!sameLegacy&&!publishedCue(entry.metadata,key))return new Response(null,{status:404});
    return new Response(entry.data,{headers:{...publicCinemaHeaders,'content-type':entry.metadata.type,'x-voice-provider':entry.metadata.provider}});
   }
-  if(indexFactory)return Response.json(await indexFactory(store),{headers:publicCinemaHeaders});
-  if(!publicCinemaIndex||Date.now()>=publicCinemaIndexUntil){
-   publicCinemaIndexUntil=Date.now()+300000;publicCinemaIndex=buildPublicCinemaIndex(store).catch(error=>{publicCinemaIndex=null;throw error;});
-  }
-  return Response.json(await publicCinemaIndex,{headers:publicCinemaHeaders});
+  return Response.json(await index(),{headers:publicCinemaHeaders});
  }catch{return Response.json({error:'Les voix enregistrées sont momentanément indisponibles.'},{status:503,headers:{'cache-control':'no-store'}});}
 }
 
