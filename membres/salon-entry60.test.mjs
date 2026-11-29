@@ -129,7 +129,7 @@ test('Ahmed seul : modèle privé exact pour auteur, aucune commande native ou i
  assert.match(ahmed,/view.setAttribute\('ahmed-original',''\)/);
  assert.match(salon,/ahmed=solo/);assert.match(salon,/portrait=original/);
  assert.match(salon,/if\(!scene.originalLook\('m'\)\)throw/);
- assert.match(members,/scene.cinemaArrival\|\|scene.originalAhmed/);
+ assert.match(members,/else if\(scene.originalAhmed\)/);
  assert.match(scene,/soloAhmed\?id==='m'/);
  assert.match(scene,/if\(soloAhmed\)\{animateBody\(actors.m/);
  assert.match(html,/body\.ahmed-solo #stage>:not\(#scene\):not\(#loading\)/);

@@ -14,12 +14,13 @@ export function introFinaleFrame(elapsedMs,{width=1280,height=720}={}){
  fov=Math.max(fov,Math.atan(span/(2*maxDistance*aspect*.87))*360/Math.PI);
  const tangent=Math.tan(fov*Math.PI/360);
  const distance=Math.max(4.35,span/(2*tangent*aspect*.87),2.15/(2*tangent*usable*.90));
- const angle=Math.PI-.12+.24*turn,targetY=1.075+tangent*distance*(top-bottom)/height;
+ const lift=ease((elapsed-7200)/3400),altitude=lift*(.61+.035*Math.sin(time*3));
+ const angle=Math.PI-.12+.24*turn,targetY=1.075+altitude+tangent*distance*(top-bottom)/height;
  return {
   elapsedMs:elapsed,time,phase:elapsed<5000?'garden':elapsed<7000?'opening':'wings',wings,
   wingPhase:time*.92,wingPower:.07+.05*ease((elapsed-7000)/1200),
-  actors:{m:{x:-.90,z:3.48,yaw:Math.PI-.04},f:{x:.94,z:3.76,yaw:Math.PI+.07}},
-  camera:{fov,position:[Math.sin(angle)*distance,targetY+.40,3.62+Math.cos(angle)*distance],target:[0,targetY,3.62]},
+  actors:{m:{x:-.90,z:3.48+.65*lift,altitude,yaw:Math.PI-.04},f:{x:.94,z:3.76+.65*lift,altitude,yaw:Math.PI+.07}},
+  camera:{fov,position:[Math.sin(angle)*distance,targetY+.40,3.62+.65*lift+Math.cos(angle)*distance],target:[0,targetY,3.62+.65*lift]},
   reservedTop:top,viewport:{width,height}
  };
 }

@@ -1,8 +1,8 @@
+import {attachAccueilActor} from '../duo-accueil.js';
 import {perform} from './reference-performance.js';
 import {defaultMotion,wardrobeMotion} from './live-body.js';
 import {attachFemaleHead,loadFemaleReference} from './female-reference.js';
 import {attachCinemaAhmed} from './cinema-ahmed.js';
-import {publicCinemaAsset} from '../intro-public.js';
 import {addBoundVisemes} from './reference-groom.js';
 // Clothes and invited characters use the local V27 skeleton sampled in the original salon.
 // The two original dressed figures stay in memory so returning to the duo is instantaneous.
@@ -13,7 +13,7 @@ export function createMemberBridge(scene){
   let template,poses;const originalMotion=new Map();
   function clearFace(actor){actor.referenceFace?.detach();actor.referenceFace=null;}
   function face(actor,look){
-    if(actor.id!=='f'||!template||!actor.parts.length)return;
+    if(actor.accueil?.active||actor.id!=='f'||!template||!actor.parts.length)return;
     actor.referenceFace=attachFemaleHead(actor,template,look);actor.referenceFace.follow(true);
   }
   function getPoses(){
@@ -24,14 +24,14 @@ export function createMemberBridge(scene){
   }
   function restore(actor){
     clearFace(actor);actor.salonLook=null;actor.motion?.release();actor.live=false;actor.motion=originalMotion.get(actor);actor.conversationPose=null;actor.stamp='';
-    if(actor.parts===originals.get(actor)){actor.cinemaAhmed?.restore();return;}
+    if(actor.parts===originals.get(actor)){actor.cinemaAhmed?.restore();actor.accueil?.restore();return;}
     for(const part of actor.parts){
       part.obj.removeFromParent();part.obj.geometry.dispose();
       part.obj.material.map.dispose();part.obj.material.dispose();
     }
     actor.parts=originals.get(actor);
     for(const part of actor.parts)part.obj.visible=true;
-    actor.cinemaAhmed?.restore();
+    actor.cinemaAhmed?.restore();actor.accueil?.restore();
     actor.stamp='';
     scene.animateBody(actor,0,null);
   }
@@ -73,7 +73,7 @@ export function createMemberBridge(scene){
       }
     }
     restore(actor);
-    actor.cinemaAhmed?.hide();
+    actor.cinemaAhmed?.hide();actor.accueil?.hide();
     for(const part of originals.get(actor))part.obj.visible=false;
     for(const part of parts)actor.body.add(part.obj);
     actor.parts=parts;actor.motion=wardrobeMotion(figure,parts);actor.stamp='';
@@ -136,10 +136,12 @@ export function createMemberBridge(scene){
       const [reference,rig,bytes]=await Promise.all([loadFemaleReference(),getPoses(),fetch('/membres/v27/attaches-v27.bin?v=appui2').then(r=>{if(!r.ok)throw Error('Attaches du duo indisponibles.');return r.arrayBuffer();})]);
       template=reference;const weights=scene.unzip(new Uint8Array(bytes));
       for(const a of Object.values(actors)){if(!a.parts.length)continue;const motion=defaultMotion(a,weights,rig[a.id].rest);originalMotion.set(a,motion);a.motion=motion;face(a);}
-      if(scene.cinemaArrival||scene.originalAhmed){
+      if(scene.cinemaArrival){
+        await attachAccueilActor(actors.m);
+        await attachAccueilActor(actors.f);
+      }else if(scene.originalAhmed){
         globalThis.window?.salonArrival?.progress('ahmed','Retrouvons Ahmed Marie dans La Croisée des Âmes…');
-        const publicGuest=scene.cinemaArrival&&new URLSearchParams(globalThis.location?.search||'').get('guestCinema')==='1';
-        const original=await attachCinemaAhmed(actors.m,scene.originalAhmed?{fetcher:(url,options)=>fetch(url.replace('/api/intro-private/','/api/membres/portrait-ahmed/'),options)}:publicGuest?{fetcher:(url,options)=>fetch(publicCinemaAsset(url),options)}:undefined);
+        const original=await attachCinemaAhmed(actors.m,{fetcher:(url,options)=>fetch(url.replace('/api/intro-private/','/api/membres/portrait-ahmed/'),options)});
         originals.set(actors.m,original.parts);originalMotion.set(actors.m,original.motion);
       }},
     async enableDialogue(channels,read,valid=()=>true){

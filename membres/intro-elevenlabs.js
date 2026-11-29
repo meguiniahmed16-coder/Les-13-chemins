@@ -6,6 +6,7 @@ import {selectIntroVoices} from './elevenlabs-voices.js?v=eleven72';
 
 export function createIntroElevenLabs({
  request=voiceRequest,
+ recordedClip=null,
  playerFactory=createRemoteSpeech,
  onState=()=>{},
  onError=()=>{},
@@ -46,9 +47,13 @@ export function createIntroElevenLabs({
  async function getClip(id,text){
   const key=clipKey(id,text);
   if(recordings.has(key))return recordings.get(key);
-  if(unavailable)throw Error(unavailable);
   if(pending.has(key))return pending.get(key);
   const task=(async()=>{
+   if(recordedClip){
+    const recording=await recordedClip(id,text).catch(()=>null);
+    if(recording?.size){recordings.set(key,recording);return recording;}
+   }
+   if(unavailable)throw Error(unavailable);
    const selected=await prepare(),gender=id==='f'?'femme':'homme';
    const clip=await request('speech',{body:{text,gender,voiceId:selected[id],strict:true,purpose:'cinema'}});
    if(clip?.voiceProvider!=='elevenlabs'&&clip?.voiceProvider!=='azure'&&clip?.voiceProvider!=='cartesia')throw Error('Le service vocal a refusé cette réplique : aucune voix de substitution ne sera utilisée.');

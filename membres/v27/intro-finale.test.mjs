@@ -6,6 +6,8 @@ import {createIntroFinale,introFinaleFrame,INTRO_FINALE_DURATION} from './intro-
 
 test('the real garden demonstration unfolds wings at five seconds and holds the final frame for the promotion',()=>{
  assert.equal(introFinaleFrame(4500).wings,0);assert.equal(introFinaleFrame(6000).wings,.5);assert.equal(introFinaleFrame(7000).wings,1);
+ for(const actor of Object.values(introFinaleFrame(5000).actors))assert.equal(actor.altitude,0);
+ for(const actor of Object.values(introFinaleFrame(11000).actors))assert.ok(actor.altitude>.5);
  assert.deepEqual(introFinaleFrame(13000),introFinaleFrame(20000));assert.equal(INTRO_FINALE_DURATION,13000);
  for(const t of [0,2500,6000,9000,13000])assert.deepEqual(introFinaleFrame(t),introFinaleFrame(t));
 });
@@ -43,7 +45,7 @@ test('front and three-quarter framing leaves the fixed introduction bubble above
    cam.position.fromArray(frame.camera.position);cam.lookAt(new T.Vector3().fromArray(frame.camera.target));cam.updateMatrixWorld(true);
    // Source heads sit between 1.55m and 1.86m; include padding beyond the face.
    for(const actor of Object.values(frame.actors))for(const x of [-.20,.20])for(const y of [1.55,1.90]){
-    const p=new T.Vector3(actor.x+x,y,actor.z).project(cam),screenY=(.5-p.y*.5)*height;
+    const p=new T.Vector3(actor.x+x,y+actor.altitude,actor.z).project(cam),screenY=(.5-p.y*.5)*height;
     assert.ok(p.z>-1&&p.z<1);assert.ok(screenY>=Math.min(108,height*.45),`${width}×${height}, ${t}ms: head at ${screenY}px`);
     assert.ok(screenY<height-65,`${width}×${height}, ${t}ms: face overlaps bottom demonstration`);
    }
