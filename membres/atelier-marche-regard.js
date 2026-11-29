@@ -73,7 +73,7 @@ export function startMotionWorkshop() {
     <div class="rangee" aria-label="Cadrage"><button data-shot="body">Corps</button><button data-shot="face">Visage</button><button data-shot="eyes">Yeux</button></div>
     <div class="rangee"><button id="blink">Cligner</button><button id="gaze">Tester le regard</button></div><p id="note" role="status">Joystick pour marcher · Glisser pour tourner · Pincer pour zoomer</p></section>`;
   const zone=$('cameraZone'),stick=$('stick'),knob=$('knob'),load=$('loading'),progress=$('progress'),note=$('note');
-  let renderer,camera,scene,orbit,active,actorId='f',controller,serial=0,ready=false,frameId=0,shot='face',pointer=null;
+  let renderer,camera,scene,orbit,active,actorId='f',controller,serial=0,ready=false,frameId=0,shot='body',pointer=null;
   let vx=0,vy=0,walkWeight=0,faceMode=null,nextBlink=4,clock=0,last=0;
   const keys=new Set(),front=new THREE.Vector3(),right=new THREE.Vector3(),step=new THREE.Vector3(),anchor=new THREE.Vector3(),lastAnchor=new THREE.Vector3(),actualSize=new THREE.Vector3();
   const setControls=enabled=>{document.querySelectorAll('[data-shot],#blink,#gaze,#jumpView,#stick').forEach(b=>b.disabled=!enabled);};
@@ -93,8 +93,8 @@ export function startMotionWorkshop() {
     renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;
     scene=new THREE.Scene();scene.background=new THREE.Color(0xe4e8e2);
     camera=new THREE.PerspectiveCamera(35,1,.007,160);orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.enablePan=false;orbit.minDistance=.055;orbit.maxDistance=8;
-    const hemi=new THREE.HemisphereLight(0xfff8ed,0xcbd2cd,1.85);scene.add(hemi);const sun=new THREE.DirectionalLight(0xfff9f1,2);sun.position.set(-3,4,5);scene.add(sun);
-    const fill=new THREE.DirectionalLight(0xf2f7ff,.68);fill.position.set(4,2,-2);scene.add(fill);
+    const hemi=new THREE.HemisphereLight(0xfffaf2,0xd3d6d0,1.85);scene.add(hemi);const sun=new THREE.DirectionalLight(0xfff9f1,1.02);sun.position.set(-3,4,5);scene.add(sun);
+    const fill=new THREE.DirectionalLight(0xf2f7ff,.32);fill.position.set(4,2,-2);scene.add(fill);
     const floor=new THREE.GridHelper(80,160,0x83988b,0xb5c3b7);floor.position.y=-.004;scene.add(floor);
     zone.prepend(renderer.domElement);
     const resize=()=>{const w=zone.clientWidth,h=zone.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();if(ready)frameShot(shot);};
@@ -105,8 +105,8 @@ export function startMotionWorkshop() {
   function pivot() {return active.group.localToWorld(anchor.copy(active.anchors[shot]));}
   function frameShot(kind) {
     if(!active)return;shot=kind;active.group.updateMatrixWorld(true);
-    const p=pivot();const h=kind==='body'?1.91:kind==='face'?.39:.115;
-    const width=kind==='body'?.95:kind==='face'?.32:.158;
+    const p=pivot();const h=kind==='body'?1.91:kind==='face'?active.eyeWidth*2.9:active.eyeWidth*.49;
+    const width=kind==='body'?.95:kind==='face'?active.eyeWidth*2.25:active.eyeWidth*1.18;
     const d=Math.max(h,width/camera.aspect)/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
     const yaw=active.group.rotation.y;orbit.target.copy(p);camera.position.copy(p).addScaledVector(front.set(Math.sin(yaw),.012,Math.cos(yaw)).normalize(),d);orbit.update();lastAnchor.copy(p);
     document.querySelectorAll('[data-shot]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shot===kind)));
@@ -155,7 +155,7 @@ export function startMotionWorkshop() {
       const mixer=new THREE.AnimationMixer(model),gait=gltf.animations.find(c=>c.name==='Marche atelier'),test=gltf.animations.find(c=>c.name.includes('regard et clignement'));
       if(!gait||!test)throw Error('Animations du personnage absentes.');
       scene.add(group);model.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;});
-      active={group,model,mixer,walk:mixer.clipAction(gait).play(),eyes:mixer.clipAction(test),anchors:{body:new THREE.Vector3(0,.85,0),eyes,face:head}};
+      active={group,model,mixer,eyeWidth:eyeBox.max.x-eyeBox.min.x,walk:mixer.clipAction(gait).play(),eyes:mixer.clipAction(test),anchors:{body:new THREE.Vector3(0,.85,0),eyes,face:head}};
       active.walk.setEffectiveWeight(0);ready=true;setControls(true);load.hidden=true;frameShot(shot);face('test');
     }catch(e){if(run!==serial||signal.aborted)return;release();progress.hidden=true;$('message').textContent=e.message||'Le modèle ne s’est pas chargé.';recovery(e);}
   }

@@ -1,23 +1,23 @@
 // Versions mobiles des deux modèles de l’atelier privé.
 export const models = {
   "f": {
-    "id": "20261129T130857Z-02aa99e3b03e",
+    "id": "20261129T131623Z-26b46dd56f53",
     "name": "Marianne",
-    "sha": "aeb1a85e59c2046f60ea7915594d62a4dcfe58eae54c696a9b56f7b4d66cacb0",
-    "bytes": 16842312,
+    "sha": "8b6ac9ef39705c827946fd8555a34340b1e8a89bc2e4dc542f75dd1e68a8769d",
+    "bytes": 18272560,
     "offset": 50,
-    "compressed": 10194114,
-    "packedBytes": 10194252,
-    "packedSha": "02aa99e3b03e65c2b34a19003b013306aa9ca5b2082c3e7be82b3217cebed0d6"
+    "compressed": 10807695,
+    "packedBytes": 10807833,
+    "packedSha": "26b46dd56f530cec0f5e84fb5d5b4e8fd0b14d1370d99cd1ce92b464952395df"
   },
   "m": {
-    "id": "20261129T130901Z-e9a9ba7871a5",
+    "id": "20261129T131627Z-c11b0fa7c3f2",
     "name": "Ahmed",
-    "sha": "ad354c498144af3811dca24c047799230fbc56b513972f8900977ab0382095a2",
-    "bytes": 10950372,
+    "sha": "101ee6ae28537acc3778ca8a3c8e7211dcda18664df5f0a0d6d9fe8f6e57987f",
+    "bytes": 12415628,
     "offset": 47,
-    "compressed": 6756008,
-    "packedBytes": 6756140,
-    "packedSha": "e9a9ba7871a5c51fa8201effe68e225767a4ffc707a2cea6520c00b685723e18"
+    "compressed": 7371498,
+    "packedBytes": 7371630,
+    "packedSha": "c11b0fa7c3f2c2b352591a0d46d3852b8b284a677f1d2fe4fe089bd98cebb24d"
   }
 };
