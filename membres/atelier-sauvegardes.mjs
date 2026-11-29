@@ -23,6 +23,33 @@ function valid(m,id) {
     m.blocks.length>0 && m.blocks.every(b=>hashPattern.test(b.hash)&&Number.isSafeInteger(b.bytes)&&b.bytes>0) &&
     m.blocks.reduce((n,b)=>n+b.bytes,0)===m.bytes;
 }
+const downloadScript = `
+document.querySelectorAll('li a').forEach(link=>link.addEventListener('click',async event=>{
+  if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  if(link.dataset.busy)return;
+  link.dataset.busy='1';
+  const info=link.parentElement.querySelector('small'),original=info.textContent;
+  try{
+    const get=async url=>{const r=await fetch(url,{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r};
+    const meta=await(await get(link.href+'?manifeste=1')).json();
+    const chunks=[];let size=0;
+    for(let i=0;i<meta.blocks.length;i++){
+      info.textContent='Téléchargement '+(i+1)+' / '+meta.blocks.length;
+      const data=await(await get(link.href+'?bloc='+i)).arrayBuffer();
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('');
+      if(hash!==meta.blocks[i].hash||data.byteLength!==meta.blocks[i].bytes)throw Error('Fragment incomplet');
+      chunks.push(data);size+=data.byteLength;
+    }
+    if(size!==meta.bytes)throw Error('Taille incomplète');
+    const object=URL.createObjectURL(new Blob(chunks,{type:meta.filename.endsWith('.zip')?'application/zip':'application/json'}));
+    const a=document.createElement('a');a.href=object;a.download=meta.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(object),60000);
+    info.textContent=original+' · Fichier vérifié';
+  }catch(e){info.textContent='Téléchargement interrompu. '+e.message+'. Tu peux réessayer.'}
+  finally{delete link.dataset.busy}
+}));
+`;
+
 async function page(bucket,before) {
   const items=[];
   let cursor;
@@ -48,14 +75,24 @@ async function page(bucket,before) {
     const time=id.slice(9,11)+':'+id.slice(11,13);
     return '<li><a href="'+base+'/'+id+'">'+esc(title||('Sauvegarde du '+date+' à '+time+' UTC'))+'</a><small>'+date+' · '+time+' UTC</small></li>';
   }).join('');
-  return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sauvegardes de l’atelier privé</title><style>body{color:#1e302e;background:#f4f5ef;font:17px system-ui;margin:2rem auto;padding:0 1rem;max-width:42rem}a{color:#145649}li{margin:1.1rem 0}small{display:block;color:#52615a}h1{font-size:1.65rem}</style><a href="/membres/atelier-163.html">Retour à l’atelier</a><h1>Sauvegardes de l’atelier privé</h1>'+(rows?'<ul>'+rows+'</ul>':'<p>Aucune sauvegarde disponible.</p>')+older+'</html>',{headers:{...headers,'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}});
+  return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sauvegardes de l’atelier privé</title><style>body{color:#1e302e;background:#f4f5ef;font:17px system-ui;margin:2rem auto;padding:0 1rem;max-width:42rem}a{color:#145649}li{margin:1.1rem 0}small{display:block;color:#52615a}h1{font-size:1.65rem}</style><a href="/membres/atelier-163.html">Retour à l’atelier</a><h1>Sauvegardes de l’atelier privé</h1>'+(rows?'<ul>'+rows+'</ul>':'<p>Aucune sauvegarde disponible.</p>')+older+'<script src="'+base+'/telecharger.js" defer></script></html>',{headers:{...headers,'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"}});
 }
-async function openDownload(bucket,id) {
+async function openDownload(bucket,id,query) {
   if(!idPattern.test(id))return missing();
   const obj=await bucket.get(prefix+'versions/'+id+'.json');
   if(!obj)return missing();
   const m=await obj.json();
   if(!valid(m,id))return new Response('Archive invalide.',{status:503,headers});
+  if(query.get('manifeste')==='1')return Response.json(m,{headers});
+  if(query.has('bloc')){
+    const key=query.get('bloc');
+    if(!/^(0|[1-9]\d*)$/.test(key))return missing();
+    const b=m.blocks[Number(key)];
+    if(!b)return missing();
+    const blob=await bucket.get(prefix+'blocs/'+b.hash);
+    if(!blob||blob.size!==b.bytes)return new Response(null,{status:503,headers});
+    return new Response(blob.body,{headers:{...headers,'content-type':'application/octet-stream','content-length':String(b.bytes)}});
+  }
   let part=0,reader=null;
   const stream=new ReadableStream({
     async pull(controller) {
@@ -80,6 +117,7 @@ async function openDownload(bucket,id) {
 }
 export async function serveBackups(request,bucket,path) {
   if(request.method!=='GET')return new Response(null,{status:405,headers});
+  if(path===base+'/telecharger.js')return new Response(downloadScript,{headers:{...headers,'content-type':'application/javascript; charset=utf-8'}});
   if(path===base||path===base+'/')return page(bucket,new URL(request.url).searchParams.get('avant'));
-  return openDownload(bucket,path.slice(base.length+1));
+  return openDownload(bucket,path.slice(base.length+1),new URL(request.url).searchParams);
 }
