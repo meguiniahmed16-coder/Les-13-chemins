@@ -894,7 +894,7 @@ function speakCinematicCue(id,text){
  if(!cinematicVoiceEnabled||document.hidden||!['m','f'].includes(id)||!text)return;
  void cinematicVoices.speak(id,text);
 }
-function stopSpeech(){stopCinematicVoice();speech=null;currentSpeaker=null;bubbleLayout=null;bubble.hidden=true;bubble.style.visibility='hidden';bubble.classList.remove('narration');bubble.replaceChildren();for(const p of people)p.speak?.(0,0,0);}
+function stopSpeech(){stopCinematicVoice();$('intro-voice-alert').hidden=true;speech=null;currentSpeaker=null;bubbleLayout=null;bubble.hidden=true;bubble.style.visibility='hidden';bubble.classList.remove('narration');bubble.replaceChildren();for(const p of people)p.speak?.(0,0,0);}
 function setCue(id,text,offset=0){
  stopSpeech();if(!id||!text){bubble.hidden=true;return;}
  const actor=speakerActor(id);currentSpeaker=id;
