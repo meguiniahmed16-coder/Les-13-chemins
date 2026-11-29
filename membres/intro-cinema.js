@@ -1,6 +1,8 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {dressAhmed,createMarianne} from './intro-wardrobe.js';
+import {dialogueEnregistre} from './duo-repliques.js';
+import {loadAccueilActor} from './duo-accueil.js';
+import {prepareAccueilOutfit} from './intro-wardrobe.js';
 import {INTRO_FILM,filmPosition,createFilmPlayback} from './intro-film.js';
 import {planSpeechBubble} from './intro-bubbles.js';
 import {dojoBlocking,dojoDirectedCamera,DOJO_DURATIONS} from './intro-dojo-director.js';
@@ -10,13 +12,11 @@ import {mountIntroArrival,arrivalFrame,PROMOTION} from './intro-arrival.js';
 import {INTRO_INVITATION_DIALOGUE} from './intro-invitation.js';
 import {createIntroSound} from './intro-sound.js';
 import {createIntroElevenLabs} from './intro-elevenlabs.js?v=eleven72';
-import {isGuestCinema,publicCinemaAsset,completeGuestCinema,createPublicCinemaRequest} from './intro-public.js';
-import {unzipSync,strFromU8} from 'three/examples/jsm/libs/fflate.module.js';
+import {isGuestCinema,completeGuestCinema,createPublicCinemaRequest} from './intro-public.js';
 
 const $=id=>document.getElementById(id);
 const salonEntryMode=new URLSearchParams(location.search).get('salon')==='1';
 const publicGuestMode=isGuestCinema(location.search);
-const cinematicAsset=url=>publicGuestMode?publicCinemaAsset(url):url;
 const originalIntroKey='croisee-salon-introduction-originale-v34';
 if(salonEntryMode)document.documentElement.classList.add('salon-entry-mode');
 function finishSalonEntry(shortGuide=false){
@@ -495,21 +495,6 @@ async function binary(url,key,{expected=0,cache=false}={}){
  }
  throw last;
 }
-function withoutOptionalMorphs(buffer){
- const bytes=new Uint8Array(buffer),v=new DataView(buffer),n=v.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+n)));
- for(const m of j.meshes||[]){delete m.weights;if(m.extras?.targetNames)delete m.extras.targetNames;for(const p of m.primitives||[])delete p.targets;}
- for(const node of j.nodes||[])delete node.weights;delete j.animations;
- const json=new TextEncoder().encode(JSON.stringify(j)),pad=(json.length+3)&~3,tail=bytes.subarray(20+n),out=new Uint8Array(20+pad+tail.length),h=new DataView(out.buffer);
- h.setUint32(0,0x46546c67,true);h.setUint32(4,2,true);h.setUint32(8,out.length,true);h.setUint32(12,pad,true);h.setUint32(16,0x4e4f534a,true);out.fill(32,20,20+pad);out.set(json,20);out.set(tail,20+pad);return out.buffer;
-}
-async function decodeAhmed(buffer){
- try{return await loader.parseAsync(buffer,'');}
- catch(error){
-  remember('Expressions du visage',error.message||error);
-  // Keep the exact same original character, arms, textures and clothes; only omit optional mouth targets if the graphics driver cannot read them.
-  return await loader.parseAsync(withoutOptionalMorphs(buffer),'');
- }
-}
 function setPending(on){pending=on;if(on)introSound.pause();$('skip').disabled=!authorized||(stage==='garden'&&!publicGuestMode);$('scene-wait').hidden=!on;}
 const whiteFloor=new T.Group();
 const seamlessFloor=new T.Mesh(new T.PlaneGeometry(180,180),new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}));
@@ -627,155 +612,15 @@ function prepareDojo(){
  })().catch(e=>{dojoTask=null;throw e});
  return dojoTask;
 }
-function bytesTo(type,input){return new type(input.buffer.slice(input.byteOffset,input.byteOffset+input.byteLength))}
-
-// A fitted, neutral inner layer covers the waist on the original body surface.
- // Rest-pose coordinates follow the same vertices in standing and seated poses.
-function coverMarianneWaist(actor){
- const part=actor.parts.find(p=>p.name==='body')||actor.parts.find(p=>/^(corps|skin)$/i.test(p.name));
- if(!part){remember('Tenue de Marianne','Corps de référence introuvable');return;}
- const g=part.obj.geometry,mat=part.obj.material;
- let min=Infinity,max=-Infinity;
- for(let k=1;k<part.base.length;k+=3){min=Math.min(min,part.base[k]);max=Math.max(max,part.base[k]);}
- const height=max-min;
- if(!Number.isFinite(height)||height<.5)return;
- const lo=min+height*.505,hi=min+height*.647,half=height*.081;
- const rest=part.base.slice();g.setAttribute('introRest',new T.BufferAttribute(rest,3));
- const previous=mat.onBeforeCompile.bind(mat),key=mat.customProgramCacheKey.bind(mat);
- mat.onBeforeCompile=(shader,renderer)=>{
-  previous(shader,renderer);
-  shader.vertexShader='attribute vec3 introRest; varying vec3 introClothingRest;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nintroClothingRest=introRest;');
-  shader.fragmentShader='varying vec3 introClothingRest;\n'+shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat waistBand=step('+lo.toFixed(6)+',introClothingRest.y)*step(introClothingRest.y,'+hi.toFixed(6)+')*step(abs(introClothingRest.x),'+half.toFixed(6)+');\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.0,1.0,1.0),waistBand); diffuseColor.a=mix(diffuseColor.a,1.0,waistBand);');
- };
- const oldKey=key();mat.customProgramCacheKey=()=>oldKey+'-intro-waist-'+lo.toFixed(5)+'-'+hi.toFixed(5);mat.needsUpdate=true;
-}
-
-
-async function loadAhmed(){
- const total=10671740,unit=1048576,chunks=new Array(11);
- async function group(g){
-  const first=g*3,last=Math.min(chunks.length,first+3),size=Math.min(total-first*unit,3*unit);
-  try{
-   const data=new Uint8Array(await binary(cinematicAsset('/api/intro-private/ahmedfast/'+String(g).padStart(3,'0')),'ahmed',{expected:size,cache:true}));
-   for(let i=first;i<last;i++)chunks[i]=data.subarray((i-first)*unit,Math.min(data.length,(i-first+1)*unit));
-  }catch(e){
-   remember('Téléchargement groupé',e.message||e);
-   // An older hosting release can still provide the same verified model through the original fragment URL.
-   for(let i=first;i<last;i++)if(!chunks[i])chunks[i]=new Uint8Array(await binary(cinematicAsset('/api/intro-private/ahmedv3/'+String(i).padStart(3,'0')),'ahmed',{expected:Math.min(unit,total-i*unit),cache:true}));
-  }
-  setProgress('ahmed',.92*chunks.reduce((n,c)=>n+(c?.byteLength||0),0)/total);
- }
- showBootStage('Préparation des personnages…');
- // Limit concurrency on mobile networks; each request carries at most 3 MiB.
- for(let g=0;g<4;g+=2)await Promise.all([group(g),group(g+1)]);
- const all=new Uint8Array(total);let at=0;for(const c of chunks){all.set(c,at);at+=c.byteLength;}
- if(at!==total)throw Error('Le modèle d’Ahmed est incomplet.');
- if(globalThis.crypto?.subtle){
-  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',all)),b=>b.toString(16).padStart(2,'0')).join('');
-  if(hash!=='66040c78a23c862dd39090802129eabab252638f1d1e863836a1e71f37f53192'){downloadCache.clear();throw Error('Le modèle original d’Ahmed doit être retéléchargé.');}
- }
- showBootStage('Assemblage du personnage d’Ahmed…');
- const asset=await decodeAhmed(all.buffer);
- const root=new T.Group(),body=asset.scene;root.add(body);root.name='Ahmed Marie';root.position.set(-.78,.0206,.42);root.rotation.y=Math.PI;scene.add(root);
- const bones=new Map(),mouth=[];
- const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
- let pants;
- body.traverse(o=>{
-  if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;if(/^Pantalon[\s_]*blanc/i.test(o.name))pants=o;}
-  if(o.isBone){const name=normalize(o.name).replace(/^v27/,'');bones.set(name,{o,p:o.position.clone(),q:o.quaternion.clone()});}
-  if(o.morphTargetDictionary?.Ouvrir!==undefined)mouth.push(o);
- });
-
- const jointOrder=['bassin','tete','brasd','avantbrasd','maind','brasg','avantbrasg','maing','cuissed','jambed','piedd','cuisseg','jambeg','piedg','thorax'];
- // GLTFLoader can uniquify names on some builds. The skin's verified joint order is the reliable source.
- let rig;pants?.skeleton?.bones?.length===15&&(rig=pants.skeleton);
- if(!rig)body.traverse(o=>{if(!rig&&o.isSkinnedMesh&&o.skeleton?.bones.length===15)rig=o.skeleton;});
- if(rig)jointOrder.forEach((name,i)=>{const o=rig.bones[i];bones.set(name,{o,p:o.position.clone(),q:o.quaternion.clone()});});
- const canSit=jointOrder.every(n=>bones.has(n));if(!canSit)remember('Articulations','Animation assise indisponible, modèle original conservé.');
-
- const rotX=(a)=>new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),a);
- const set=(n,p,q)=>{const x=bones.get(n);if(!x)return;x.o.position.copy(p);x.o.quaternion.copy(x.q);if(q)x.o.quaternion.premultiply(q);};
- const spin=(v,center,q)=>v.clone().sub(center).applyQuaternion(q).add(center);
- const instance={id:'m',root,body,parts:[],sit:0,pants,mouth,headBone:bones.get('tete')?.o||null,
-  pose(value,gesture=null){
-   this.sit=value;if(!canSit)return;const t=T.MathUtils.clamp(value,0,1),drop=new T.Vector3(0,-.295*t,0);
-   for(const [n,x] of bones)set(n,x.p.clone().add(drop));
-   if(t){
-    for(const [side,sgn] of [['d',-1],['g',1]]){
-     const thigh=bones.get('cuisse'+side),shin=bones.get('jambe'+side),foot=bones.get('pied'+side);
-     const hip=new T.Vector3(sgn*.105,.865,-.015),knee=new T.Vector3(sgn*.095,.438,.008),ankle=new T.Vector3(sgn*.106,.055,.015);
-     const thighRot=rotX(-1.30*t),shinRot=rotX(.10*t);
-     const newKnee=spin(knee,hip,thighRot).add(drop),newAnkle=spin(ankle,knee,shinRot).sub(knee).add(newKnee);
-     set('cuisse'+side,spin(thigh.p,hip,thighRot).add(drop),thighRot);
-     set('jambe'+side,spin(shin.p,knee,shinRot).sub(knee).add(newKnee),shinRot);
-     set('pied'+side,foot.p.clone().sub(ankle).add(newAnkle));
-     // Forearms rotate at the elbow, with the palms coming to rest near the thighs.
-     const upper=bones.get('bras'+side),fore=bones.get('avantbras'+side),hand=bones.get('main'+side);
-     const elbow=upper.p.clone().lerp(fore.p,.53),bend=rotX(-.76*t);
-     set('avantbras'+side,spin(fore.p,elbow,bend).add(drop),bend);
-     set('main'+side,spin(hand.p,elbow,bend).add(drop),bend);
-    }
-   }
-   if(gesture){
-    const {time,energy,emphasis,kind,gaze,blink}=gesture;
-    const qEuler=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'XYZ'));
-    const apply=(names,pivot,q)=>{for(const n of names){const o=bones.get(n)?.o;if(!o)continue;o.position.copy(spin(o.position,pivot,q));o.quaternion.premultiply(q);}};
-    for(const [side,sign] of [['d',-1],['g',1]]){
-     const upper=bones.get('bras'+side)?.o,fore=bones.get('avantbras'+side)?.o,hand=bones.get('main'+side)?.o;
-     if(!upper||!fore||!hand)continue;
-     const phase=side==='d'?0:1.5,active=side==='d'?1:.58;
-     const wave=Math.sin(time*.86+phase),soft=Math.sin(time*1.47+phase*.7);
-     const accent=energy*emphasis*active,invitation=kind==='invite'?accent:0;
-     const shoulder=upper.position.clone().add(new T.Vector3(0,.085,-.015));
-     const swing=qEuler(-.028*wave-.095*accent,-sign*(.018*soft+.05*invitation),sign*(.020*wave+.038*accent));
-     apply(['bras'+side,'avantbras'+side,'main'+side],shoulder,swing);
-     const elbow=upper.position.clone().lerp(fore.position,.56);
-     const flex=qEuler(-.050*soft-(kind==='invite'?.27:.13)*accent,sign*.035*accent,sign*.024*wave);
-     apply(['avantbras'+side,'main'+side],elbow,flex);
-     hand.quaternion.multiply(qEuler(.025*wave,sign*.025*soft,sign*.025*accent));
-    }
-    if(gesture.gait&&t<.015){
-     for(const [side,sign] of [['d',-1],['g',1]]){
-      const thigh=bones.get('cuisse'+side)?.o,shin=bones.get('jambe'+side)?.o,foot=bones.get('pied'+side)?.o;
-      if(!thigh||!shin||!foot)continue;
-      const hip=thigh.position.clone().lerp(bones.get('bassin').o.position,.50);
-      const wave=Math.sin(gesture.gait.phase*Math.PI*2+(sign>0?Math.PI:0));
-      const q=qEuler(.22*wave*gesture.gait.strength,0,0);
-      apply(['cuisse'+side,'jambe'+side,'pied'+side],hip,q);
-      const lift=Math.max(0,wave)*.035*gesture.gait.strength;
-      foot.position.y+=lift;
-     }
-    }
-    const chest=bones.get('thorax')?.o,head=bones.get('tete')?.o;
-    if(chest){chest.position.y+=.0035*Math.sin(time*1.35);chest.quaternion.multiply(qEuler(.009*Math.sin(time*1.35),.015*gaze,0));}
-    if(head){head.quaternion.multiply(qEuler(.025*Math.sin(time*.72)+.035*emphasis*energy,gesture.headYaw??(.085*gaze),.018*Math.sin(time*.48)));head.position.y+=.0025*Math.sin(time*1.35);}
-    for(const o of mouth){const i=o.morphTargetDictionary?.Cligner;if(i!==undefined)o.morphTargetInfluences[i]=blink;}
-   }
-   root.updateMatrixWorld(true);
-  },
-  speak(open,wide=0){
-   for(const o of mouth){
-    const d=o.morphTargetDictionary,w=o.morphTargetInfluences;
-    w[d.Ouvrir]=open;if(d.Decouvrir!==undefined)w[d.Decouvrir]=wide*.18;
-    if(d.SourireG!==undefined)w[d.SourireG]=wide*.07;
-    if(d.SourireD!==undefined)w[d.SourireD]=wide*.07;
-   }
-  }
- };
- const garments=[];body.traverse(o=>{if(o.isSkinnedMesh&&/^(Haut|Pantalon|Chaussures)[\s_]*blanc/i.test(o.name))garments.push(o);});
- const garmentParent=garments[0]?.parent;
- try{await dressAhmed(instance,rig?.bones,garmentParent,garments);}catch(e){root.removeFromParent();throw e;}
- setProgress('ahmed',1);return instance;
-}
-
-async function loadMarianne(){
- const root=new T.Group(),body=new T.Group();root.add(body);root.name='Marianne';root.scale.setScalar(1.04);root.position.set(.9,0,.42);root.rotation.y=Math.PI;
- const actor=await createMarianne(root,body);scene.add(root);setProgress('people',1);return actor;
+async function loadCastMember(id,key){
+ const actor=await loadAccueilActor(id,ratio=>setProgress(key,ratio));
+ scene.add(actor.root);
+ return actor;
 }
 async function loadPeople(){
  // Do not inflate two large 3D models at the same time on a phone. Retain each successful stage for retry.
- if(!assetAhmed)assetAhmed=await loadAhmed();
- if(!assetMarianne){showBootStage('Assemblage du personnage de Marianne…');assetMarianne=await loadMarianne();}
+ if(!assetAhmed)assetAhmed=await loadCastMember('m','ahmed');
+ if(!assetMarianne){showBootStage('Assemblage du personnage de Marianne…');assetMarianne=await loadCastMember('f','people');}
  people=[assetAhmed,assetMarianne];downloadCache.clear();
 }
 
@@ -784,7 +629,9 @@ function prepareSeats(){seatsReady=people.length===2&&people.every(p=>p.wardrobe
 async function prepareDojoPerformance(){
  await prepareDojo();
  if(stage==='garden')return;
- dojoWardrobe??=createDojoWardrobe(people,{scene,center:dojo.userData.introFloorBounds.getCenter(new T.Vector3()),floorY:dojo.userData.introFloorBounds.max.y});
+ dojoWardrobe??=createDojoWardrobe(people,{scene,
+  capture:actor=>({activate(){actor.variant?.hide();actor.variant=null;actor.surface.forEach(o=>o.visible=true);}}),
+  prepareAppearance:prepareAccueilOutfit,center:dojo.userData.introFloorBounds.getCenter(new T.Vector3()),floorY:dojo.userData.introFloorBounds.max.y});
  await dojoWardrobe.prepare();
 }
 async function preloadNext(){try{await prepareSeats();prepareFilm();}catch(e){remember('Préchargement assises',e.message);}try{await prepareDojoPerformance();}catch(e){remember('Préchargement dojo',e.message);}}
@@ -894,59 +741,6 @@ function advanceMovement(now){
  if(u===1)movement=null;
 }
 
-// A quiet actor keeps breathing, looking and moving even when the other actor speaks.
-// The female meshes do not share Ahmed's skeleton: deform their existing posed vertices
-// coherently, using the same elbow pivots for the visible skin and the outfit.
-function prepareArmMotion(person){
- const bodyPart=person.parts.find(p=>/^(body|corps|skin)$/i.test(p.name));if(!bodyPart)return null;
- const rest=bodyPart.reference,posed=bodyPart.mesh.geometry.attributes.position.array;
- let top=0,extent=0;for(let k=0;k<rest.length;k+=3){top=Math.max(top,rest[k+1]);extent=Math.max(extent,Math.abs(rest[k]));}
- if(top<.5||extent<.12)return null;
- const pivots={},parts=[];
- for(const sign of [-1,1]){
-  const nearest=[];const goalY=top*.61,goalX=extent*.83;
-  for(let k=0;k<rest.length;k+=3){if(sign*rest[k]<=0)continue;const d=(Math.abs(rest[k])-goalX)**2+(rest[k+1]-goalY)**2+(rest[k+2]-.015)**2;nearest.push([d,k]);}
-  nearest.sort((a,b)=>a[0]-b[0]);const a=nearest.slice(0,20),v=new T.Vector3();
-  for(const [,k] of a)v.add(new T.Vector3(posed[k],posed[k+1],posed[k+2]));pivots[sign]=v.multiplyScalar(1/Math.max(1,a.length));
- }
- for(const part of person.parts){
-  if(/hair|brow|lash|eye|teeth|tongue|visage|cheveu/i.test(part.name))continue;
-  const g=part.mesh.geometry,attr=g.attributes.position,norm=g.attributes.normal,a=attr.array,r=part.reference,indices=[],weights=[],sides=[];
-  const base=a.slice(),normalBase=norm?.array.slice();
-  for(let k=0;k<r.length;k+=3){
-   const x=Math.abs(r[k]),y=r[k+1];
-   const sideWeight=T.MathUtils.smoothstep(x,extent*.57,extent*.78);
-   const low=T.MathUtils.smoothstep(y,top*.39,top*.44),high=1-T.MathUtils.smoothstep(y,top*.61,top*.725);
-   const w=sideWeight*low*high;if(w<.012)continue;
-   indices.push(k);weights.push(w);sides.push(r[k]<0?-1:1);
-  }
-  if(indices.length)parts.push({attr,norm,indices,weights,sides,base,normalBase});
- }
- return {parts,pivots,stamp:person.stamp};
-}
-const armVector=new T.Vector3(),armNormal=new T.Vector3();
-function moveMarianneArms(person,g){
- if(!person.armCache||person.armCache.stamp!==person.stamp)person.armCache=prepareArmMotion(person);
- const cache=person.armCache;if(!cache)return;
- const transforms={};
- for(const sign of [-1,1]){
-  const phase=sign===-1?.9:2.1,accent=g.energy*g.emphasis*(sign===-1?1:.7);
-  const x=.045*Math.sin(g.time*1.15+phase)-(g.kind==='invite'?.23:.12)*accent;
-  transforms[sign]=new T.Quaternion().setFromEuler(new T.Euler(x,sign*.045*accent,sign*(.018*Math.sin(g.time*.7+phase)+.035*accent)));
- }
- for(const p of cache.parts){
-  for(let i=0;i<p.indices.length;i++){
-   const k=p.indices[i],sign=p.sides[i],w=p.weights[i],pivot=cache.pivots[sign],q=transforms[sign];
-   armVector.fromArray(p.base,k).sub(pivot).applyQuaternion(q).add(pivot);
-   const a=p.attr.array;a[k]=T.MathUtils.lerp(p.base[k],armVector.x,w);a[k+1]=T.MathUtils.lerp(p.base[k+1],armVector.y,w);a[k+2]=T.MathUtils.lerp(p.base[k+2],armVector.z,w);
-   if(p.norm&&p.normalBase){armNormal.fromArray(p.normalBase,k).applyQuaternion(q);const n=p.norm.array;n[k]=T.MathUtils.lerp(p.normalBase[k],armNormal.x,w);n[k+1]=T.MathUtils.lerp(p.normalBase[k+1],armNormal.y,w);n[k+2]=T.MathUtils.lerp(p.normalBase[k+2],armNormal.z,w);}
-  }
-  p.attr.needsUpdate=true;if(p.norm)p.norm.needsUpdate=true;
- }
- const sway=.012*Math.sin(g.time*.8)+.012*g.gaze;
- person.body.rotation.z=sway;person.body.rotation.x=.009*Math.sin(g.time*1.2);person.body.rotation.y=(g.headYaw||0)*.32;
- const pivot=person.sit?.64:.86;person.body.position.x=pivot*Math.sin(sway);person.body.position.y=.0028*Math.sin(g.time*1.3);
-}
 function shotElapsed(now=performance.now()){return Math.max(0,(shotPaused?pausedAt:now)-shotStart);}
 function speakerActor(id){return people.find(p=>p.id===id);}
 // Authored co-speech gestures: preparation, stroke, hold, recovery.
@@ -1053,6 +847,7 @@ function showVoiceSelection(list){
  if(selectionPaused)automatic(false);
 }
 const cinematicVoices=createIntroElevenLabs({
+ recordedClip:dialogueEnregistre,
  ...(publicGuestMode?{request:createPublicCinemaRequest(),preferenceKey:'croisee-cinema-public-voix-v35'}:{}),
  onNeedsSelection:showVoiceSelection,
  onState:({energy=0,playing=false,loading=false,finished=false}={})=>{
@@ -1403,8 +1198,8 @@ function cameraFrame(line,elapsed,aspect,actors=people,azimuth=angle){
  }else{
   const a=actorHead(actors[0]),b=actorHead(actors[1]),center=a.clone().add(b).multiplyScalar(.5);
   const wide=line.shot==='wide',exchange=line.shot==='exchange';
-  const width=Math.max(exchange?1.02:1.40,Math.abs(a.x-b.x)*.5+(exchange?.31:.42));
-  const dist=Math.max(wide?3.55:exchange?2.25:3.15,width/htan)*(1-.06*push);
+  const width=Math.max(exchange?1.02:1.40,Math.abs(a.x-b.x)*.5+(exchange?.39:.55));
+  const dist=Math.max(wide?3.55:exchange?2.25:3.15,width/htan)*(1-.035*push);
   const theta=wide?2.97+.12*push:Math.PI-.055+.04*push;
   shotAim.copy(center);shotAim.y=wide?.92:center.y-(exchange?.24:.22);
   shotEye.set(shotAim.x+Math.sin(theta)*dist,shotAim.y+.33,shotAim.z+Math.cos(theta)*dist);

@@ -332,3 +332,30 @@ export async function prepareIntroAppearance(actor,figure,{look=figure.appearanc
   group.removeFromParent();throw error;
  }
 }
+
+// Keep the cinema portrait and neck on the same rig throughout the dojo outfit demonstration.
+export async function prepareAccueilOutfit(actor,figure){
+ const rig=(await poses())[actor.id];figure.pose(rig.rest);
+ const group=new T.Group();group.visible=false;actor.root.add(group);
+ const parts=[];
+ for(const m of figure.meshes){
+  if(!m.binding&&m.name!=='body')continue;
+  const part=partMesh(m,group,false);
+  if(m.name==='body'){
+   const faces=[];const cutoff=actor.id==='f'?1.385:1.40;
+   for(let k=0;k<m.faces.length;k+=3){
+    const tri=m.faces.subarray(k,k+3);
+    if(tri.every(i=>part.base[3*i+1]<cutoff))faces.push(...tri);
+   }
+   part.obj.geometry.setIndex(faces);
+  }
+  parts.push(part);
+ }
+ const variant={
+  activate(){actor.variant?.hide();actor.variant=variant;actor.surface.forEach(o=>o.visible=false);group.visible=true;},
+  hide(){group.visible=false;},
+  pose(matrices){figure.pose(matrices);for(const part of parts)updatePart(part);},
+  dispose(){group.removeFromParent();for(const part of parts){part.obj.geometry.dispose();part.obj.material.map.dispose();part.obj.material.dispose();}}
+ };
+ return variant;
+}

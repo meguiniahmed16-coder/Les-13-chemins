@@ -239,7 +239,7 @@ function unwear(a){
 }
 
 function animateBody(a,blend,seat,dt=0){
- if(a.cinemaAhmed?.active){a.motionSeat=seat;a.cinemaAhmed.animate(blend,seat,dt);return;}
+ if((a.accueil||a.cinemaAhmed)?.active){a.motionSeat=seat;(a.accueil||a.cinemaAhmed).animate(blend,seat,dt);return;}
  a.motionSeat=seat;if(livePose(a,seat,blend))return;
  a.phase=(a.phase+dt*(1.02+blend*.1))%1;const p=a.phase*8,lo=Math.floor(p),hi=(lo+1)%8,f=p-lo;
  const sittingPose=seat?seat.pose:0;const tag=seat?'seat'+sittingPose+Math.round(a.sit*42):blend>.01?'walk'+Math.floor(p*12)+'/'+Math.round(blend*25):'idle';if(a.stamp===tag)return;a.stamp=tag;
@@ -1320,7 +1320,7 @@ function startLanding(){
  air.landing={target,other};air.mode='landing';air.queued=null;air.figure=null;air.pulse=0;air.boost=air.down=false;air.v=0;refreshFlight();hint();
 }
 function glidingLimbs(a,altitude,neckTilt){
- if(a.cinemaAhmed?.active){a.cinemaAhmed.glide(altitude,neckTilt);return;}
+ if((a.accueil||a.cinemaAhmed)?.active){(a.accueil||a.cinemaAhmed).glide(altitude,neckTilt);return;}
  // The standing mesh already has relaxed shoulders, elbows and hands.
  const amount=Math.round(eased(altitude/1.5)*24)/24,tilt=Math.round(neckTilt*180)/180;
  const stamp='flight/'+amount+'/'+tilt;if(a.stamp===stamp)return;
@@ -1530,7 +1530,7 @@ const member=createMemberBridge({
 });
 function headCenter(actor){
  const center=new T.Vector3(0,.144,.032);
- if(actor.cinemaAhmed?.active)return actor.cinemaAhmed.headPosition(center);
+ if((actor.accueil||actor.cinemaAhmed)?.active)return (actor.accueil||actor.cinemaAhmed).headPosition(center);
  if(actor.referenceFace)return actor.referenceFace.group.localToWorld(center);
  const eyes=actor.parts.find(p=>p.name==='eyesNative');
  if(!eyes)return actor.root.localToWorld(center.set(0,actor.sit>.5?1.15:1.54,0));
@@ -1802,9 +1802,9 @@ if(cinemaArrival){
     const level=frame.voice?.speaker===id?Math.min(1,frame.voice.energy*45):0,jaw=level>.025?Math.min(.28,.02+.23*level):0,spread=level>.025?Math.min(.48,.06+.36*level):.16;
     actor.root.position.set(pose.x,0,pose.z);actor.root.rotation.set(0,pose.yaw,0);
     actor.conversationPose=pose.expression;
-    if(actor.cinemaAhmed?.active){
-     actor.cinemaAhmed.animate(0,null,0,frame.time);
-     actor.cinemaAhmed.talk({jaw,spread},frame.time);
+    if((actor.accueil||actor.cinemaAhmed)?.active){
+     (actor.accueil||actor.cinemaAhmed).animate(0,null,0,frame.time);
+     (actor.accueil||actor.cinemaAhmed).talk({jaw,spread},frame.time);
     }else if(actor.motion){
      const solver=actor.solver??=new SalonMotion(undefined,{angle:0});solver.femaleHands=actor.id==='f';
      actor.motion.apply(solver.sampleSalonPose(null,0,frame.time,pose.expression,actor.root.scale.y));
@@ -1858,14 +1858,14 @@ if(cinemaArrival){
   apply(frame){
    for(const id of ['m','f']){
     const a=actors[id],p=frame.actors[id];
-    a.root.position.set(centerX+p.x,0,p.z);a.root.rotation.set(0,p.yaw,0);
+    a.root.position.set(centerX+p.x,p.altitude,p.z);a.root.rotation.set(0,p.yaw,0);
     a.angel.pivot.position.set(0,.97,0);a.angel.pivot.rotation.set(0,0,0);a.angel.lean=0;
-    a.shadow.position.y=.03;a.shadow.scale.set(1,1,1);
+    a.shadow.position.y=.03-p.altitude/a.root.scale.y;a.shadow.scale.setScalar(1/(1+p.altitude*.5));
     poseWings(a,frame.wings,frame.wingPhase+(id==='f'?-.24:0),frame.wingPower);
-    if(a.cinemaAhmed?.active){
+    if((a.accueil||a.cinemaAhmed)?.active){
      const speaking=frame.time>=2&&frame.time<8;
      a.conversationPose=speaking?{gesture:{left:.06,right:.10,reach:20,height:-18,forward:18,palm:.12,nod:.018*Math.sin(frame.time*2)},look:0}:null;
-     a.cinemaAhmed.animate(0,null,0,frame.time);a.cinemaAhmed.talk({jaw:speaking?.035*(1+Math.sin(frame.time*12)):0,spread:.20},frame.time);
+     (a.accueil||a.cinemaAhmed).animate(0,null,0,frame.time);(a.accueil||a.cinemaAhmed).talk({jaw:speaking?.035*(1+Math.sin(frame.time*12)):0,spread:.20},frame.time);
     }
    }
    air.spread=frame.wings;air.time=frame.time;

@@ -79,8 +79,8 @@ test('reference blocking: opening pullback and orbit before furniture, guide app
 });
 
 test('seating uses the live wardrobe solver, not the old sofa mesh deltas',()=>{
- assert.match(source,/await dressAhmed\(instance,rig\?\.bones/);
- assert.match(source,/await createMarianne\(root,body\)/);
+ assert.match(source,/await loadCastMember\('m','ahmed'\)/);
+ assert.match(source,/await loadCastMember\('f','people'\)/);
  assert.match(source,/introArms:arms/);
  assert.match(source,/person\.root\.position\.lerpVectors\(from,standing\.pos,walk\);/);
  assert.doesNotMatch(source,/\/membres\/v27\/assises\.bin/);

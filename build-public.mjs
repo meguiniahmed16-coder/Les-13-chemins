@@ -3,6 +3,7 @@ import {buildSalonVoices} from './scripts/build-salon-voices.mjs';
 import {buildSalonAssets} from './scripts/build-salon-assets.mjs';
 import {buildIncarnations} from './scripts/build-incarnations.mjs';
 import {buildMakehuman} from './scripts/build-makehuman.mjs';
+import {buildAccueilDuo} from './scripts/build-duo-accueil.mjs';
 import {buildIntroOriginalAssets} from './scripts/build-intro-original-assets.mjs';
 import { copyFile, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
@@ -312,6 +313,7 @@ await buildMakehuman(root,output);
   if(stderr.trim())console.error(stderr.trim());
 }
 await buildIntroOriginalAssets(root,output);
+await buildAccueilDuo(root,output);
 await buildSalonVoices(root,output);
 const terms=await readFile(join(root,termsFile.slice(1)),'utf8');
 const termsPage='conditions-de-vente.html';
