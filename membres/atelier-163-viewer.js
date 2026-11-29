@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {startMotionWorkshop} from './atelier-marche-regard.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {models,hashes,spec,CHUNK,digest} from './atelier-163-archive.mjs';
@@ -73,4 +74,5 @@ for(const b of document.querySelectorAll('[data-actor]'))b.onclick=()=>select(b.
 for(const b of document.querySelectorAll('[data-dir]')){b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.dir);});for(const evt of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(evt,()=>keys.delete(b.dataset.dir));}
 document.addEventListener('visibilitychange',()=>keys.clear());
 async function start(){try{const r=await fetch('/api/membres/me?auteur=1',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok||!(await r.json()).author){set('Connexion auteur requise.');$('login').hidden=false;return;}$('tools').hidden=false;await select('f');}catch(e){set(e.message||String(e));}}
-start();
+if(new URLSearchParams(location.search).get('mode')==='marche') startMotionWorkshop();
+else start();
