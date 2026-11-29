@@ -4,9 +4,10 @@ export default async function handler(request){
  const url=new URL(request.url);
  const lab=/^\/api\/intro-private\/atelier-v22\/(state|manifest|model\/(?:ahmed|marianne)\/\d{3}\/[012]|refonte(?:-v[56])?\/(?:ahmed|marianne)|kimono-source\/(?:ahmed|marianne))$/.exec(url.pathname);
  const rig=/^\/api\/intro-private\/atelier-163\/([mf])\/(manifest|\d{3})$/.exec(url.pathname);
+ const backups=/^\/api\/intro-private\/atelier-163\/sauvegardes(?:\/(?:telecharger\.js|\d{8}T\d{6}Z-[a-f0-9]{12,64})?)?$/.test(url.pathname);
  const rigPut=!!rig&&rig[2]!=='manifest'&&request.method==='PUT';
  const put=lab?.[1]==='state'&&request.method==='PUT';
- if(url.origin!==site||(!put&&!rigPut&&request.method!=='GET')||(!lab&&!rig&&!/^\/api\/intro-private\/(white|dojo|ahmed|ahmedv3|ahmedfast)\/\d{3}$/.test(url.pathname)))return new Response(null,{status:403});
+ if(url.origin!==site||(!put&&!rigPut&&request.method!=='GET')||(!lab&&!rig&&!backups&&!/^\/api\/intro-private\/(white|dojo|ahmed|ahmedv3|ahmedfast)\/\d{3}$/.test(url.pathname)))return new Response(null,{status:403});
  if(put&&(request.headers.get('origin')!==site||Number(request.headers.get('content-length')||0)>65536))return new Response(null,{status:403});
  if(rigPut&&(request.headers.get('origin')!==site||request.headers.get('content-type')!=='application/octet-stream'||Number(request.headers.get('content-length')||0)>2097152))return new Response(null,{status:403});
  const cookie=(request.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>/^__Host-am_site_admin=/.test(x)).join('; ');
@@ -20,10 +21,11 @@ export default async function handler(request){
    body=buffer.subarray(0,used);
   }
   if(put&&new TextEncoder().encode(body).length>65536)return new Response(null,{status:413});
-  const response=await fetch(target+url.pathname,{method:request.method,body,headers:{cookie,origin:site,...(put?{'content-type':'application/json'}:rigPut?{'content-type':'application/octet-stream'}:{})},redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(55000)});
+  const response=await fetch(target+url.pathname+(backups?url.search:''),{method:request.method,body,headers:{cookie,origin:site,...(put?{'content-type':'application/json'}:rigPut?{'content-type':'application/octet-stream'}:{})},redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(55000)});
   const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'};
   if(response.headers.has('content-type'))headers['content-type']=response.headers.get('content-type');
   if(response.headers.has('content-length'))headers['content-length']=response.headers.get('content-length');
+  if(backups)for(const name of ['content-disposition','etag','content-security-policy'])if(response.headers.has(name))headers[name]=response.headers.get(name);
   return new Response(response.body,{status:response.status,headers});
  }catch{return Response.json({error:'Téléchargement interrompu.'},{status:503,headers:{'cache-control':'no-store'}})}
 }
