@@ -1,3 +1,4 @@
+import {prepareSpeech} from './atelier-repliques.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
@@ -54,29 +55,29 @@ const style=`
 body.marche{margin:0;color:#eaf0ec;background:#172825;font:16px system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;min-height:310px}
 .marche header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center;padding:.45rem .75rem;background:#1e302b}.marche header strong{font-size:1rem}.marche a{color:#d7e5dc}.marche header a{font-size:.85rem}
 .marche #cameraZone{flex:1;min-height:130px;position:relative;overflow:hidden;background:#dce3dc}.marche canvas{display:block;width:100%;height:100%;touch-action:none}
-.marche #mobileTools{padding:.45rem max(.65rem,env(safe-area-inset-right)) max(.5rem,env(safe-area-inset-bottom));display:grid;gap:.4rem}
+.marche #mobileTools{padding:.45rem max(.65rem,env(safe-area-inset-right)) max(.5rem,env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:.4rem}
 .marche .rangee{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}.marche button{min-height:40px;border:1px solid #678075;border-radius:8px;color:#f5f7f4;background:#2c4038;padding:.4rem .62rem;cursor:pointer;font:500 .94rem system-ui}
 .marche button[aria-pressed=true]{color:#193529;background:#d6e9d9}.marche button:disabled{opacity:.53}.marche #jumpView{margin-left:auto}
 .marche #stick{position:absolute;left:max(15px,env(safe-area-inset-left));bottom:14px;width:94px;height:94px;border-radius:50%;touch-action:none;user-select:none;background:rgba(29,52,43,.57);box-shadow:inset 0 0 0 1px #ffffffe0;display:grid;place-items:center;padding:0;z-index:2}
 .marche #stick:before,.marche #stick:after{content:'';position:absolute;background:#ffffff85;pointer-events:none}.marche #stick:before{width:1px;height:80%}.marche #stick:after{height:1px;width:80%}
 .marche #knob{width:38px;height:38px;background:#e2eee5;box-shadow:0 2px 5px #1533277d;border-radius:50%;pointer-events:none;z-index:1}
 .marche #note{font-size:.84rem;color:#cbd9ce;min-height:1.1em;margin:0}
-.marche #loading{position:absolute;top:35%;left:50%;transform:translateX(-50%);text-align:center;background:#f3f5f1f0;color:#22352c;padding:.7rem;border-radius:10px;min-width:min(290px,86vw)}.marche #loading a{color:#234c35}.marche progress{width:90%;max-width:17rem;accent-color:#426d52}
+.marche .voices{flex-wrap:nowrap;min-width:0}.marche #takes{flex:1 1 0;width:0;min-width:0;max-width:29rem;min-height:40px;font:inherit}.marche .voices button{flex:none}.marche #loading{position:absolute;top:35%;left:50%;transform:translateX(-50%);text-align:center;background:#f3f5f1f0;color:#22352c;padding:.7rem;border-radius:10px;min-width:min(290px,86vw)}.marche #loading a{color:#234c35}.marche progress{width:90%;max-width:17rem;accent-color:#426d52}
 @media(max-height:470px) and (orientation:landscape){.marche #mobileTools{display:flex;flex-wrap:wrap;align-items:center;padding:.25rem}.marche header{padding:.2rem .65rem}.marche button{min-height:32px}.marche #stick{width:76px;height:76px}.marche #note{display:none}}
 `;
 export function startMotionWorkshop() {
-  document.body.className='marche';document.title='Marche et regard · Atelier Ahmed et Marianne';
+  document.body.className='marche';document.title='Marche, regard et voix · Atelier Ahmed et Marianne';
   const css=document.createElement('style');css.textContent=style;document.head.append(css);
   document.body.innerHTML=`<header><strong>Atelier · Marianne et Ahmed</strong><a href="/membres/atelier-163.html">Articulations et réglages</a></header>
     <div id="cameraZone"><button id="stick" aria-label="Joystick de marche" title="Marcher"><span id="knob"></span></button><div id="loading" role="status"><span id="message">Vérification de la session auteur…</span><br><progress id="progress"></progress><div id="recovery"></div></div></div>
     <section id="mobileTools" aria-label="Commandes de l’atelier"><div class="rangee"><button data-person="f">Marianne</button><button data-person="m">Ahmed</button><button id="jumpView">Recentrer</button></div>
     <div class="rangee" aria-label="Cadrage"><button data-shot="body">Corps</button><button data-shot="face">Visage</button><button data-shot="eyes">Yeux</button></div>
-    <div class="rangee"><button id="blink">Cligner</button><button id="gaze">Tester le regard</button></div><p id="note" role="status">Joystick pour marcher · Glisser pour tourner · Pincer pour zoomer</p></section>`;
+    <div class="rangee"><button id="blink">Cligner</button><button id="gaze">Tester le regard</button></div><div class="rangee voices"><select id="takes" aria-label="Réplique à écouter"></select><button id="speak" disabled>Écouter</button></div><p id="note" role="status">Joystick pour marcher · Glisser pour tourner · Pincer pour zoomer</p></section>`;
   const zone=$('cameraZone'),stick=$('stick'),knob=$('knob'),load=$('loading'),progress=$('progress'),note=$('note');
   let renderer,camera,scene,orbit,active,actorId='f',controller,serial=0,ready=false,frameId=0,shot='body',pointer=null;
   let vx=0,vy=0,walkWeight=0,faceMode=null,nextBlink=4,clock=0,last=0;
   const keys=new Set(),front=new THREE.Vector3(),right=new THREE.Vector3(),step=new THREE.Vector3(),anchor=new THREE.Vector3(),lastAnchor=new THREE.Vector3(),actualSize=new THREE.Vector3();
-  const setControls=enabled=>{document.querySelectorAll('[data-shot],#blink,#gaze,#jumpView,#stick').forEach(b=>b.disabled=!enabled);};
+  const setControls=enabled=>{document.querySelectorAll('[data-shot],#blink,#gaze,#jumpView,#stick,#takes,#speak').forEach(b=>b.disabled=!enabled);};
   function stopStick(){vx=vy=0;pointer=null;keys.clear();knob.style.transform='';}
   function moveStick(e) {
     const b=stick.getBoundingClientRect(),x=(e.clientX-b.left-b.width/2)/(b.width*.43),y=(e.clientY-b.top-b.height/2)/(b.height*.43),d=Math.max(1,Math.hypot(x,y));
@@ -131,12 +132,12 @@ export function startMotionWorkshop() {
     }
     walkWeight=THREE.MathUtils.damp(walkWeight,speed?1:0,14,dt);active.walk.enabled=true;active.walk.setEffectiveWeight(walkWeight<.002?0:walkWeight);active.walk.setEffectiveTimeScale(.6+.4*speed);
     if(!faceMode&&clock>nextBlink)face('blink');
-    active.mixer.update(dt);
+    active.mixer.update(dt);active.speech.update();
     if((faceMode==='blink'&&active.eyes.time>=5.82)||(faceMode==='test'&&!active.eyes.isRunning())){active.eyes.stop();faceMode=null;nextBlink=clock+3.8;note.textContent='Joystick pour marcher · Glisser pour tourner · Pincer pour zoomer';}
     const p=pivot();step.copy(p).sub(lastAnchor);orbit.target.add(step);camera.position.add(step);lastAnchor.copy(p);
     orbit.update();renderer.render(scene,camera);
   }
-  function release(){if(!active)return;active.mixer.stopAllAction();active.mixer.uncacheRoot(active.model);scene.remove(active.group);dispose(active.model);active=null;renderer.renderLists.dispose();}
+  function release(){if(!active)return;active.speech.dispose();$('speak').textContent='Écouter';$('takes').replaceChildren();active.mixer.stopAllAction();active.mixer.uncacheRoot(active.model);scene.remove(active.group);dispose(active.model);active=null;renderer.renderLists.dispose();}
   async function select(id) {
     const run=++serial;controller?.abort();controller=new AbortController();const signal=controller.signal;
     actorId=id;stopStick();ready=false;faceMode=null;walkWeight=0;setControls(false);release();load.hidden=false;progress.hidden=false;progress.value=0;$('recovery').replaceChildren();
@@ -154,14 +155,29 @@ export function startMotionWorkshop() {
       const eyes=eyeBox.getCenter(new THREE.Vector3());eyes.z=eyeBox.max.z;const head=eyes.clone();head.y-=.024;head.z-=.045;
       const mixer=new THREE.AnimationMixer(model),gait=gltf.animations.find(c=>c.name==='Marche atelier'),test=gltf.animations.find(c=>c.name.includes('regard et clignement'));
       if(!gait||!test)throw Error('Animations du personnage absentes.');
+      const speech=await prepareSpeech(gltf);
+      if(run!==serial){speech.dispose();dispose(model);return;}
+      $('takes').replaceChildren(...speech.clips.map((c,i)=>new Option(c.text,i)));
+      const updateSpeak=()=>{$('speak').textContent=speech.media.paused?'Écouter':'Arrêter';};
+      speech.media.addEventListener('playing',updateSpeak);speech.media.addEventListener('pause',updateSpeak);
       scene.add(group);model.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;});
-      active={group,model,mixer,eyeWidth:eyeBox.max.x-eyeBox.min.x,walk:mixer.clipAction(gait).play(),eyes:mixer.clipAction(test),anchors:{body:new THREE.Vector3(0,.85,0),eyes,face:head}};
+      active={group,model,mixer,speech,eyeWidth:eyeBox.max.x-eyeBox.min.x,walk:mixer.clipAction(gait).play(),eyes:mixer.clipAction(test),anchors:{body:new THREE.Vector3(0,.85,0),eyes,face:head}};
       active.walk.setEffectiveWeight(0);ready=true;setControls(true);load.hidden=true;frameShot(shot);face('test');
     }catch(e){if(run!==serial||signal.aborted)return;release();progress.hidden=true;$('message').textContent=e.message||'Le modèle ne s’est pas chargé.';recovery(e);}
   }
   function recovery(e){const a=document.createElement(e.message?.includes('auteur')?'a':'button');if(a.tagName==='A'){a.href='/membre.html?auteur=atelier#avatar';a.textContent='Se connecter comme auteur';}else{a.textContent='Réessayer';a.onclick=start;}$('recovery').replaceChildren(a);}
   document.querySelectorAll('[data-shot]').forEach(b=>b.onclick=()=>frameShot(b.dataset.shot));document.querySelectorAll('[data-person]').forEach(b=>{b.disabled=true;b.onclick=()=>{if(!ready||actorId!==b.dataset.person)select(b.dataset.person);};});
+  $('takes').onchange=()=>{active?.speech.stop();};
+  $('speak').onclick=async()=>{
+    if(!ready||!active)return;
+    const speech=active.speech;
+    if(!speech.media.paused){speech.stop();return;}
+    frameShot('face');
+    try{await speech.play(Number($('takes').value));}
+    catch(e){if(active?.speech===speech&&e.name!=='AbortError'){speech.stop();note.textContent='La lecture a été interrompue. Touche Écouter pour reprendre.';}}
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)active?.speech.stop();});
   $('jumpView').onclick=()=>frameShot(shot);$('blink').onclick=()=>face('blink');$('gaze').onclick=()=>face('test');setControls(false);
   async function start(){try{progress.hidden=false;$('recovery').replaceChildren();const r=await read('/api/membres/me?auteur=1');if(!(await r.json()).author)throw Error('Connexion auteur requise.');document.querySelectorAll('[data-person]').forEach(b=>b.disabled=false);await select(actorId);}catch(e){progress.hidden=true;$('message').textContent=e.message;recovery(e);}}
-  window.addEventListener('pagehide',()=>{controller?.abort();cancelAnimationFrame(frameId);stopStick();},{once:true});window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});start();
+  window.addEventListener('pagehide',()=>{controller?.abort();cancelAnimationFrame(frameId);stopStick();active?.speech.stop();},{once:true});window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});start();
 }
