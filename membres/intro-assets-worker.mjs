@@ -1,3 +1,4 @@
+import {serveBackups,preserveRecipe} from './atelier-sauvegardes.mjs';
 import {models as rigModels,spec as rigSpec,CHUNK as rigChunk,digest as rigDigest,verified as rigVerified,hashes as rigHashes} from './atelier-163-archive.mjs';
 // Private original 3D assets, streamed from existing R2 storage to authenticated author only.
 // No public static asset and no separate login.
@@ -20,7 +21,14 @@ async function serveAtelier(request,env,match){
   const body=await request.text();if(new TextEncoder().encode(body).length>65536)return new Response(null,{status:413,headers:noStore});
   let data;try{data=JSON.parse(body);}catch{return new Response(null,{status:400,headers:noStore});}
   if(!data||data.version!==1||typeof data.actors!=='object'||typeof data.notes!=='string')return new Response(null,{status:400,headers:noStore});
-  await env.STUDIO.put(atelierState,JSON.stringify(data),{httpMetadata:{contentType:'application/json'}});
+  const serialized=JSON.stringify(data);
+  const previous=await env.STUDIO.get(atelierState);
+  const previousText=previous?await previous.text():null;
+  if(previousText!==serialized){
+   if(previousText!==null)await preserveRecipe(env.STUDIO,previousText);
+   await preserveRecipe(env.STUDIO,serialized);
+  }
+  await env.STUDIO.put(atelierState,serialized,{httpMetadata:{contentType:'application/json'}});
   return Response.json({ok:true},{headers:noStore});
  }
  if(request.method!=='GET')return new Response(null,{status:405,headers:noStore});
@@ -78,11 +86,12 @@ async function serveRig(request,env,id,part){
 const noStore={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'};
 export default {async fetch(request,env){
  const u=new URL(request.url);
+ const backups=/^\/api\/intro-private\/atelier-163\/sauvegardes(?:\/[^/]*)?$/.test(u.pathname);
  const rig=/^\/api\/intro-private\/atelier-163\/([mf])\/(manifest|\d{3})$/.exec(u.pathname);
  const lab=/^\/api\/intro-private\/atelier-v22\/(state|manifest|model\/(ahmed|marianne)\/(\d{3})\/([012])|refonte\/(ahmed|marianne)|refonte-v5\/(ahmed|marianne)|refonte-v6\/(ahmed|marianne)|kimono-source\/(ahmed|marianne))$/.exec(u.pathname);
  if(request.method!=='GET'&&!((lab?.[1]==='state'||(rig&&rig[2]!=='manifest'))&&request.method==='PUT'))return new Response(null,{status:405});
  const match=u.pathname.match(/^\/api\/intro-private\/(white|dojo|ahmed|ahmedv3|ahmedfast)\/(\d{3})$/);
- if(!match&&!lab&&!rig)return new Response(null,{status:404});
+ if(!match&&!lab&&!rig&&!backups)return new Response(null,{status:404});
  const conf=match?names[match[1]]:null,part=match?Number(match[2]):0;
  if(conf&&part>=conf.count)return new Response(null,{status:404});
  const cookie=(request.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>/^__Host-am_site_admin=/.test(x));
@@ -90,6 +99,7 @@ export default {async fetch(request,env){
  try{
   const check=await env.ADMIN.fetch(new Request('https://ahmed-marie-double.meguiniahmed16.workers.dev/web-admin/auth/session',{headers:{cookie,origin},redirect:'manual'}));
   if(!check.ok||(await check.json()).ok!==true)return Response.json({error:'Session auteur requise.'},{status:401,headers:noStore});
+  if(backups)return await serveBackups(request,env.STUDIO,u.pathname);
   if(rig)return await serveRig(request,env,rig[1],rig[2]);
   if(lab)return await serveAtelier(request,env,lab);
   if(conf.group){
