@@ -24,7 +24,7 @@ body { margin: 0; background: var(--papier); color: var(--encre); }
 .parcours .lire { display: inline-block; background: #214c3a; color: #fffaf0; border-radius: .3rem; padding: .7rem 1.15rem; text-decoration: none; }
 .parcours .lire:hover { background: #153c2e; }
 .extrait, .ailleurs, .correspondance { padding: clamp(30px,5vw,58px) 0; border-top: 1px solid var(--filet); }
-.extrait { scroll-margin-top: 20px; }
+.extrait { scroll-margin-top: var(--site-nav-offset, 180px); }
 .extrait h2 { margin-top: .25em; }
 .extrait blockquote { max-width: 45rem; font-size: clamp(1.18rem,2.3vw,1.55rem); line-height: 1.57; margin: .95em 0; padding-left: clamp(16px,2.9vw,32px); border-left: 2px solid #ab8052; }
 .extrait blockquote p + p { margin-top: .75em; }
