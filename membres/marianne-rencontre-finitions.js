@@ -95,23 +95,47 @@ async function replaceHair(root) {
  mesh.frustumCulled=false;
  const bun=root.getObjectByName('portrait-18');
  bun.parent.add(mesh);
- for(const number of [12,18,19])root.getObjectByName('portrait-'+number).traverse(part=>{
+ for(const number of [12,17,18,19])root.getObjectByName('portrait-'+number).traverse(part=>{
   if(!part.isMesh)return;
   if(/^(?:Frange|Fibres|Chevelure|Cheveux|Mèches)/.test(part.material.name)){
    part.visible=false;
    return;
   }
-  if(number!==12 || !part.material.userData.mixed)return;
+  if(number!==12 && number!==17)return;
   const skin=part.material;
   const original=skin.onBeforeCompile;
   const cacheKey=skin.customProgramCacheKey();
   skin.onBeforeCompile=shader=>{
    original(shader);
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-    float scanLuma=dot(diffuseColor.rgb,vec3(.21,.72,.07));
-    if(portraitPoint.y>.076 || ((portraitPoint.y>.036 || (portraitPoint.y>-.034 && abs(portraitPoint.x)>.048)) && scanLuma<.22))discard;`);
+    float crown=smoothstep(.042,.063,portraitPoint.y);
+    float rear=smoothstep(-.034,-.017,portraitPoint.y)*(1.-smoothstep(-.085,-.043,portraitPoint.z));
+    float roots=max(crown,rear);
+   `).replace('#include <lights_fragment_begin>',`#include <lights_fragment_begin>
+    reflectedLight.directDiffuse*=1.-.6*roots;
+   `).replace('#include <roughnessmap_fragment>',`
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.052,.022,.013),roots);
+    #include <roughnessmap_fragment>
+   `).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    reflectedLight.indirectSpecular*=1.-.91*roots;
+    reflectedLight.directSpecular*=1.-.89*roots;
+    reflectedLight.directDiffuse*=1.-.55*roots;
+    reflectedLight.indirectDiffuse*=1.-.50*roots;`);
   };
-  skin.customProgramCacheKey=()=>cacheKey+'-sans-cheveux-cuits';
+  skin.customProgramCacheKey=()=>cacheKey+'-sous-couche-chignon';
+  if(number===17){skin.needsUpdate=true;return;}
+  const geometry=part.geometry.clone();
+  part.geometry=geometry;
+  const positions=geometry.attributes.position;
+  for(let i=0;i<positions.count;i++){
+   const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);
+   const crown=smooth(y,1.571,1.593);
+   const rear=smooth(y,1.495,1.519)*(1-smooth(z,.028,.072));
+   const inset=.09*Math.max(crown,rear);
+   positions.setXYZ(i,MathUtils.lerp(x,.004,inset),MathUtils.lerp(y,1.531,inset),MathUtils.lerp(z,.033,inset));
+  }
+  positions.needsUpdate=true;
+  geometry.computeBoundingSphere();
   skin.needsUpdate=true;
  });
 }
@@ -125,12 +149,18 @@ function refineChinAndNeck(root) {
   const position=geometry.attributes.position;
   for(let i=0;i<position.count;i++){
    const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
-   const chinHeight=(y-1.438)/.011;
-   const chinWidth=(x-.008)/.027;
-   const chin=Math.exp(-.5*(chinHeight**2+chinWidth**2))
-    *band(y,1.422,1.449,.007)*smooth(z,.060,.100);
+   const eyeHeight=y-1.5307627;
+   const eyeDepth=z-.1197509;
+   const chinHeight=1000*((x-.0040146)*-.0752184+eyeHeight*.9971626-eyeDepth*.0029681);
+   const chinFront=1000*((x-.0040146)*-.0394288+eyeDepth*.9992224);
+   // HM08 profile, registered at the eye line and at the underside of the lip.
+   const chin=band(chinHeight,-102,-87,7)*smooth(chinFront,-23,-3)
+    *(1-smooth(Math.abs(x-.008),.017,.045));
+   const support=band(chinHeight,-100,-84,5)*smooth(chinFront,-24,-7)
+    *band(Math.abs(x-.008),.015,.030,.011);
    const neck=band(y,1.387,1.425,.014)*band(z,-.037,.016,.020)*smooth(Math.abs(x-.008),.032,.053);
-   if(chin||neck)position.setXYZ(i,x-Math.sign(x-.008)*.0026*neck,y-.0035*chin,z+.014*chin);
+   if(chin||neck||support)position.setXYZ(i,x-Math.sign(x-.008)*.0026*neck,
+    y+.0007*chin,z+.0025*chin+.0013*support);
   }
   position.needsUpdate=true;
  });
