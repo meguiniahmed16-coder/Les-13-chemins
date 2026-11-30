@@ -1,0 +1,18 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marianne · La Rencontre</title><style>
+*{box-sizing:border-box} body{margin:0;background:#f8f4ee;color:#2b2724;font-family:system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:24px} h1{font-family:Georgia,serif;font-weight:400;margin:0 0 5px;font-size:clamp(30px,5vw,54px)}
+header p{margin:0 0 16px;color:#6c5648} .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+#scene{height:clamp(370px,64vh,620px);border-radius:14px;overflow:hidden;background:#ece5db}
+#stage{position:relative} #stick{position:absolute;left:14px;bottom:14px;border-radius:50%;width:94px;height:94px;display:grid;place-items:center;touch-action:none;background:#492d2ab8;border:1px solid #fff8} #stick span{display:block;width:29px;height:29px;border-radius:50%;background:#f9e9d7;pointer-events:none} aside{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start} figure{margin:0} figure img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+figcaption{font-size:13px;margin-top:4px} .controls{display:flex;gap:12px 16px;align-items:center;flex-wrap:wrap;padding-top:14px}
+label{display:inline-flex;align-items:center;gap:6px} input{accent-color:#713c31} select,button{font:inherit;border:1px solid #a48a78;border-radius:7px;padding:.5em;background:#fffaf3;color:inherit}
+button{background:#713c31;color:white} button:disabled{opacity:.5} [role=status]{font-size:13px;color:#6c5648}
+@media(max-width:650px){main{padding:14px} .layout{grid-template-columns:1fr} aside{max-width:420px} #scene{height:52vh;min-height:340px}}
+</style></head><body><main><header><h1>Marianne · La Rencontre</h1><p>Joystick ou flèches pour faire marcher Marianne.</p></header>
+<div class="layout"><div><div id="stage"><div id="scene" aria-label="Marianne en 3D"></div><button id="stick" type="button" aria-label="Joystick de déplacement"><span></span></button></div>
+<div class="controls"><button id="reset" type="button">Recentrer</button><label>Angle <input id="angle" type="range" min="-3.14" max="3.14" step=".01" value=".30"></label>
+<label>Cadrage <select id="size"><option value="face">Portrait</option><option value="body">Plein pied</option></select></label>
+<label><input id="expression" type="checkbox"> Essai de bouche</label>
+<span role="status">Préparation</span></div></div>
+</div></main><script type="module" src="/membres/marianne-rencontre-jeu-bundle.js?v=1"></script></body></html>

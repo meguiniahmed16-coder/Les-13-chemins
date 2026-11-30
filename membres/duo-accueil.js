@@ -14,7 +14,7 @@ function restPoses() {
   return r.json();
  }).catch(e=>{restPromise=null;throw e;});
 }
-export async function loadAccueilActor(id,onProgress=()=>{},signal) {
+export async function loadAccueilActor(id,onProgress=()=>{},signal, sculpt) {
  const label=id==='f'?'Marianne':'Ahmed',path='/assets/duo-accueil/'+files[id];
  const [response,poses]=await Promise.all([fetch(path,{signal}),restPoses()]);
  if(!response.ok)throw Error('Le modèle de '+label+' est indisponible.');
@@ -26,6 +26,7 @@ export async function loadAccueilActor(id,onProgress=()=>{},signal) {
  const asset=await new GLTFLoader().parseAsync(bytes,'');
  const root=new T.Group(),body=asset.scene;
  root.name=label;root.scale.setScalar(id==='m'?1.075:1.04);root.add(body);
+ sculpt?.(body);
  fitPortraitNeck(body,id);
  if (id === 'f') {
   blendMarianneEar(body);
