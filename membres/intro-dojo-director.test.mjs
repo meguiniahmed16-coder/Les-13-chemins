@@ -235,3 +235,21 @@ test('the original dojo walls never block the subjects during the directed camer
   }
  }
 });
+
+test('both standing actors keep their knees nearly straight through the whole idle breath',()=>{
+ for(const scale of [1.075,1.04]){
+  const solver=new SalonMotion(()=>{},{angle:0},undefined,()=>.42);
+  for(let t=0;t<=10;t+=.25){
+   const matrices=solver.sampleSalonPose(null,0,t,{},scale);
+   for(const [side,thigh] of [[-1,8],[1,11]]){
+    const joint=(x,y,z,index)=>new T.Vector3(x,y,z).applyMatrix4(new T.Matrix4().fromArray(matrices,index*16));
+    const hip=joint(side*.091,.858,-.021,thigh);
+    const knee=joint(side*.124664,.472046,-.024319,thigh+1);
+    const ankle=joint(side*.157455,.078552,-.018594,thigh+2);
+    const flexion=180-T.MathUtils.radToDeg(hip.sub(knee).angleTo(ankle.clone().sub(knee)));
+    assert.ok(flexion<9,'Standing knee flexion: '+flexion);
+    assert.ok(Math.abs(ankle.y-.0785)<.001,'The standing foot keeps its support height');
+   }
+  }
+ }
+});
