@@ -3,8 +3,8 @@ import {loadStudio} from './studio-model.js?v=incarnations33';
 import {referenceStudio} from './studio-look.js?v=incarnations33';
 
 const outfit = {
- veste:'mh2501',
- haut:'mh1800',
+ veste:'mh629',
+ haut:'mh2909',
  bas:'mh1655',
  souliers:'mh1743'
 };
@@ -19,7 +19,16 @@ export async function dressAhmedDemenagement(actor) {
  for(const part of clothing.parts){
   const material=part.obj.material;
   const group=part.source.group;
-  if(group==='vestes')material.color.set(0xafa580);
+  if(group==='vestes'){
+   material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+     float weave=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+     float shade=.61+.65*smoothstep(.008,.28,weave);
+     diffuseColor.rgb=vec3(.235,.205,.108)*shade;`);
+   };
+   material.customProgramCacheKey=()=> 'veste-vaneau-olive';
+   material.needsUpdate=true;
+  }
   if(group==='hauts')material.color.set(0x56564c);
   if(group==='pantalons')material.color.set(0x66665b);
  }
