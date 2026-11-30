@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {SalonMotion} from './salon-v27-motion.js';
 
-const files = {m:'ahmed-e984a42b.bin',f:'rose-6c79cba2.bin'};
+const files = {m:'ahmed-2c58f966.bin',f:'rose-d396a16a.bin'};
 let restPromise;
 function restPoses() {
  return restPromise ??= fetch('/membres/v27/poses.json').then(async r=>{
@@ -11,7 +11,7 @@ function restPoses() {
  }).catch(e=>{restPromise=null;throw e;});
 }
 export async function loadAccueilActor(id,onProgress=()=>{}) {
- const label=id==='f'?'Rose':'Ahmed',path='/assets/duo-accueil/'+files[id];
+ const label=id==='f'?'Marianne':'Ahmed',path='/assets/duo-accueil/'+files[id];
  const [response,poses]=await Promise.all([fetch(path),restPoses()]);
  if(!response.ok)throw Error('Le modèle de '+label+' est indisponible.');
  const total=Number(response.headers.get('content-length'));let received=0;
@@ -57,9 +57,9 @@ export async function loadAccueilActor(id,onProgress=()=>{}) {
   else apply(solver.sampleSalonPose(sit>0?actor.introSeat:null,sit,t,exp,scale));
   actor.gaze=T.MathUtils.clamp((g.headYaw||0)*.7,-.34,.34);
  };
- actor.speak=(open=0,wide=0,blink=0)=>{
+ actor.speak=(open=0,wide=0,blink=0,mouth=null)=>{
   const gaze=actor.gaze||0;
-  const values={Ouvrir:Math.min(1,open*1.5),Rond:open*.4,Decouvrir:wide*.37,SourireG:wide*.16,SourireD:wide*.16,Cligner:blink,RegardG:Math.max(gaze,0),RegardD:Math.max(-gaze,0)};
+  const values={Ouvrir:open,Rond:mouth?.round||0,Pincer:mouth?.seal||0,Decouvrir:mouth?.teeth??wide*.30,SourireG:wide*.48,SourireD:wide*.48,Cligner:blink,RegardG:Math.max(gaze,0),RegardD:Math.max(-gaze,0)};
   for(const obj of facial)for(const [name,index] of Object.entries(obj.morphTargetDictionary))obj.morphTargetInfluences[index]=values[name]||0;
  };
  onProgress(1);return actor;
@@ -83,7 +83,7 @@ export async function attachAccueilActor(host) {
   },
   talk(p={},clock=performance.now()/1000){
    const t=(clock+(host.id==='f'?2.6:1.65))%5.1;
-   model.speak(p.jaw||0,p.spread||0,p.blink??(t<.16?Math.sin(t*Math.PI/.16):0));
+   model.speak(p.jaw||0,p.spread||0,p.blink??(t<.16?Math.sin(t*Math.PI/.16):0),p);
   },
   glide(altitude,tilt){model.body.rotation.x=T.MathUtils.clamp(tilt,-.22,.22);},
  };

@@ -36,10 +36,10 @@ export function createIntroFinale(adapter){
    try{adapter.begin();return api.sample(0);}
    catch(error){active=false;throw error;}
   },
-  sample(elapsedMs){
+  sample(elapsedMs,voice={}){
    if(!active)return {active:false,finished,...(last||{})};
    const frame=introFinaleFrame(elapsedMs,adapter.viewport());
-   adapter.apply(frame);last={...frame,faces:adapter.faces?.()||[]};
+   frame.voice=voice;adapter.apply(frame);last={...frame,faces:adapter.faces?.()||[]};
    return {active:true,finished:false,...last};
   },
   finish(){

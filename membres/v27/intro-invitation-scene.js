@@ -123,7 +123,7 @@ export function createIntroInvitationScene(adapter){
   sample(elapsedMs,voice={}){
    if(!active)return {active:false,finished,...(last||{})};
    const frame=introInvitationFrame(elapsedMs,adapter.viewport());
-   frame.voice={speaker:['m','f'].includes(voice.speaker)?voice.speaker:null,energy:Math.max(0,Math.min(1,Number(voice.energy)||0))};
+   frame.voice={speaker:['m','f'].includes(voice.speaker)?voice.speaker:null,mouth:voice.mouth||null};
    adapter.apply(frame);last={...frame,faces:adapter.faces?.()||[]};
    return {active:true,finished:false,...last};
   },
