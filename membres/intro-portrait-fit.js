@@ -13,8 +13,8 @@ export function fitAhmedNeck(root) {
    visited.add(position);
    const normal = mesh.geometry.attributes.normal;
    const displacement = (x, y, z) =>
-    -.004 * band(y, 1.393, 1.435, .028)
-    * smooth(x, .025, .052) * band(z, -.054, .002, .040);
+    -.010 * band(y, 1.399, 1.433, .026)
+    * smooth(x, .029, .057) * band(z, -.057, .007, .036);
    const n = new Vector3(), h = .0001;
    for (let i = 0; i < position.count; i++) {
     const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
@@ -52,10 +52,16 @@ export function blendMarianneEar(root) {
  for (let i = 0; i < position.count; i++) {
   const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
   // Marianne's anatomical right is the negative X side. Keep the concha and lobe.
+  // Overlap the exposed edge between the temple skin and the front scan.
+  const earJoinZ = .051 + .08 * (y - 1.493) + (x > 0 ? .004 : 0);
+  const overlap = smooth(Math.abs(x), .042, .063) * band(y, 1.475, 1.506, .019)
+   * (1 - smooth(Math.abs(z - earJoinZ), .002, .014));
+  position.setZ(i, z + .004 * overlap);
   const radius = Math.hypot((z - .036) / .027, (y - 1.505) / .033);
   const weight = .65 * (1 - smooth(x, -.042, -.026)) * band(radius, 1.03, 1.68, .21);
   if (weight && neighbors[i].size) samples.push({i, weight});
  }
+ position.needsUpdate = true;
  const previous = new Vector3(), target = new Vector3(), sum = new Vector3();
  for (const attribute of [normal, color]) {
   for (let pass = 0; pass < 5; pass++) {

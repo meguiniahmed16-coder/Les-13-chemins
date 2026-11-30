@@ -154,5 +154,16 @@ test('the invitation uses the original travelling stride while the actor advance
   assert.equal(person.gait.footwork,undefined);
   assert.equal(person.gait.strength,1);
   assert.ok(Math.abs((person.gait.cycles-cycles)*.65*1.10-person.root.position.distanceTo(start))<1e-9);
+  move(5000+delay);
+  assert.equal(person.partnerFocus,0);
+  move(5740+delay);
+  const earlyFocus=person.partnerFocus;
+  assert.ok(earlyFocus>0&&earlyFocus<.5&&person.sit>0&&person.sit<.5);
+  move(6270+delay);
+  assert.ok(person.partnerFocus>earlyFocus&&person.partnerFocus<1&&person.sit<1);
+  move(6950+delay);
+  assert.equal(person.partnerFocus,1);
+  assert.ok(person.sit<1);
+
  }
 });

@@ -20,13 +20,13 @@ export function createGazeMotion(id) {
  const speed = id === 'm' ? 1 : 1.12;
  let clock = 0, blinkStart = id === 'm' ? 2.83 : 1.67, index = id === 'm' ? 0 : 3;
  const intervals = [4.32, 3.17, 5.64, 3.87, 4.91, 2.76, 5.17];
- return (yaw, pitch, seconds, seated = false) => {
+ return (yaw, pitch, seconds, seated = 0) => {
   const dt = Math.max(0, Math.min(.12, seconds));
   clock += dt;
   const target = clamp(yaw, .92), vertical = clamp(pitch, .32);
   const axis = eye(target, 53 * speed, dt), height = elevation(vertical, 48 * speed, dt);
   const head = skull(target * .82, 10.5 * speed, dt), headPitch = nod(vertical * .58, 9 * speed, dt);
-  const torso = chest(target * (seated ? .15 : .23), 5.8 * speed, dt);
+  const torso = chest(target * (.23 - .08 * seated), 5.8 * speed, dt);
   const blinkAge = clock - blinkStart;
   const blink = blinkAge <= 0 || blinkAge >= .22 ? 0 :
    (blinkAge < .065 ? .5 - .5 * Math.cos(Math.PI * blinkAge / .065) :
