@@ -19,7 +19,7 @@ function portraitReflections() {
 }
 
 export async function preparePortraitMaterials(root,person) {
-  const origin=person==="f"?"vec3(.00405,1.54932,.13375)":"vec3(-.00233,1.59494,.06810)";
+  const origin=person==="f"?"vec3(.00405,1.53032,.11975)":"vec3(-.00233,1.57794,.06410)";
   let brushedHair=null;
   if(person==="f")root.traverse(o=>{const material=o.material;if(material?.name==="Cheveux relevés · tempes et arrière")brushedHair=material.map;});
   const surfaces=[];
@@ -30,33 +30,8 @@ export async function preparePortraitMaterials(root,person) {
     for(const mat of (Array.isArray(object.material)?object.material:[object.material])){
       if(seen.has(mat))continue;
       seen.add(mat);
-      if (mat.userData.portraitSurface || mat.userData.socket || mat.sheen > 0) surfaces.push(mat);
+      if (mat.userData.portraitSurface || mat.sheen > 0 || /iris du portrait/.test(mat.name)) surfaces.push(mat);
       if(mat.alphaTest>0)mat.alphaToCoverage=true;
-      if(mat.userData.socket){
-        const s=mat.userData.socket;
-        const vec=a=>"vec3("+a.map(x=>Number(x).toFixed(7)).join(",")+")";
-        mat.customProgramCacheKey=()=>"socket-v2-"+person+"-"+s.center[0]+"-"+s.white;
-        mat.onBeforeCompile=shader=>{
-          shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 orbitPoint;")
-          .replace("#include <begin_vertex>",`#include <begin_vertex>
-             vec3 orbitDelta=(position-${vec(s.origin)})*1000.;
-             orbitPoint=vec2((dot(orbitDelta,${vec(s.axis)})-${s.center[0].toFixed(5)})/${s.half.toFixed(5)},dot(orbitDelta,${vec(s.up)})-${s.center[1].toFixed(5)});`.replace(/--/g,"+"));
-          shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 orbitPoint;")
-          .replace("#include <color_fragment>",`#include <color_fragment>
-            float arch=pow(max(.0,1.-orbitPoint.x*orbitPoint.x),.68);
-            float topDistance=max(.0,${s.height.toFixed(4)}*arch-orbitPoint.y);
-            float bottomDistance=max(.0,orbitPoint.y+${s.lower.toFixed(4)}*arch);
-            float overhang=exp(-topDistance/2.8);
-            float edge=exp(-bottomDistance/1.11);
-            diffuseColor.rgb*=1.-.49*overhang-.13*edge;
-            ${s.white?`float corner=smoothstep(.28,1.03,abs(orbitPoint.x));diffuseColor.rgb*=mix(vec3(.86,.86,.85),vec3(.82,.57,.54),corner);`:""}
-          `).replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
-            reflectedLight.directSpecular*=.14;
-            #ifdef USE_CLEARCOAT
-              clearcoatSpecularDirect*=.08;
-            #endif`);
-        };
-      }
       if(mat.userData.portraitSurface!=="skin")continue;
       const mix=mat.userData.mixed?"smoothstep(.1,.34,diffuseColor.r)":"1.0";
       mat.customProgramCacheKey=()=>"portrait-scan-v2-"+person+"-"+mix;
@@ -101,7 +76,7 @@ export async function preparePortraitMaterials(root,person) {
   if (!map) return;
   for (const material of surfaces) {
     material.envMap = map;
-    material.envMapIntensity = material.userData.socket ? .62 : .28;
+    material.envMapIntensity = /iris du portrait/.test(material.name) ? .46 : .28;
     material.needsUpdate = true;
   }
 }
