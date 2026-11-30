@@ -291,7 +291,12 @@ function roomPose(t){
  }));
  const drive=Math.max(feet[0].weight,feet[1].weight),step=2*Math.PI*((authoredFootwork?.phase??(steering?stick.phase:room.t/1.10))-.30),beat=Math.cos(step),sub=Math.cos(2*step);
  const clock=t/1000,breath=Math.sin(clock*1.64),bend=Math.sin(Math.PI*s),back=seat?.gap||42;
- const hip=[drive*(1.04*beat+.12*Math.sin(2*step))+.32*breath*(1-drive),83.8+drive*(.64*sub-.12)+.24*breath*(1-drive),-2.1];
+ // Standing support height is set by thigh + shin length above the planted ankle.
+ // Fade into the lower travel posture as the step takes weight.
+ const upright=1-phase(0,.80,authoredFootwork?.activity??drive);
+ const standingHeight=86.00+.018*breath;
+ const movingHeight=83.8+drive*(.64*sub-.12)+.24*breath*(1-drive);
+ const hip=[drive*(1.04*beat+.12*Math.sin(2*step))+.32*breath*(1-drive),movingHeight+(standingHeight-movingHeight)*upright,-2.1];
  if(authoredFootwork?.hipShift)for(let axis=0;axis<3;axis++)hip[axis]+=authoredFootwork.hipShift[axis];
  // First flex at the hips, keep both feet loaded, then transfer weight onto the cushion.
  hip[1]+=( (seat?.height||40)+8.65-hip[1])*s;
@@ -301,6 +306,16 @@ function roomPose(t){
  const seatedPitch=introArms?.025:kind==='penchee'?.23:kind==='appui'&&table ? .40 : kind==='genou'?-.055:sofa?.018:armrest?-.040:-.08;
  const pitch=.018+drive*(.024+.009*sub)+.52*bend+seatedPitch*settle+(gesture?.pitch||0)*emphasis;
  const lowerR=oriented(.038*beat*drive+.025*legSide*settle+(gesture?.yaw||0)*emphasis,pitch,-.021*beat*drive+.014*bend+.025*legSide*settle-lean*.78);
+ // A turning foot can remain behind the pelvis after the other one has landed.
+ // Limit pelvis height by both actual ankle targets so neither planted sole lifts.
+ if(!u && (authoredFootwork || !walking)){
+  for(const leg of [limbs[2],limbs[3]]){
+   const ankle=feet[leg.side<0?0:1].point,offset=rotateV(lowerR,minus(leg.a,hipPivot));
+   const dx=hip[0]+offset[0]-ankle[0],dz=hip[2]+offset[2]-ankle[2];
+   const reach=leg.l1+leg.l2-.045;
+   hip[1]=Math.min(hip[1],ankle[1]+Math.sqrt(Math.max(0,reach*reach-dx*dx-dz*dz))-offset[1]);
+  }
+ }
  const torso=transformAt(lowerR,hipPivot,hip);
  const rib=[0,109,-3.3],neck=[0,140,-3.3],chest=matrixProduct(lowerR,oriented(-.080*beat*drive-.045*legSide*settle+(armrest?armrest.side*.37*settle:0),-.125*bend+(sofa?.012:.055)*settle,.024*beat*drive-.010*legSide*settle-lean*.72));
  const upper=transformAt(chest,rib,place(torso,rib)),bones=life.bones;

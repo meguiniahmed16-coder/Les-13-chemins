@@ -354,11 +354,22 @@ test('Ahmed caches clothing without moving or posing the live private rig, then 
   underwear.activate();
   const legs=actor.parts.find(part=>part.introSkinSupplement);
   assert.ok(legs&&legs.obj.geometry.index.count>1000,'The private model receives the missing lower legs');
-  for(const vertex of new Set(legs.obj.geometry.index.array)){
-   assert.ok(legs.source.v[3*vertex+1]<8500,'The added geometry stays below the covered waist');
-   let lowerWeight=0;
-   for(let k=0;k<4;k++){const bone=legs.source.rig[8*vertex+k];if(bone===0||(bone>=8&&bone<=13))lowerWeight+=legs.source.rig[8*vertex+4+k];}
-   assert.ok(lowerWeight>220,'No duplicate private hands or face');
+  // The fixture has only a box for its private skin. The supplement must
+  // reach the pelvis as well as the calves, and preserve native hands and head.
+  const source=legs.source,indices=legs.obj.geometry.index.array;
+  const heights=[...new Set(indices)].map(vertex=>source.v[3*vertex+1]);
+  assert.ok(Math.min(...heights)<2500&&Math.max(...heights)>8500,'Calves and pelvis are present');
+  function reserved(vertex){
+   let head=0,hand=0;
+   for(let k=0;k<4;k++){
+    const bone=source.rig[8*vertex+k],weight=source.rig[8*vertex+4+k];
+    if(bone===1)head+=weight;
+    if(bone===4||bone===7)hand+=weight;
+   }
+   return head>128||hand>128;
+  }
+  for(let i=0;i<indices.length;i+=3){
+   assert.ok(![indices[i],indices[i+1],indices[i+2]].every(reserved),'No duplicate private hands or face');
   }
   assert.equal(actor.introRig.skin,skin);assert.equal(actor.introRig.bones,bones);
   assert.equal(actor.parts.filter(part=>part.source.binding).length,3,'Top, opaque underwear and shoes appear as one complete set');

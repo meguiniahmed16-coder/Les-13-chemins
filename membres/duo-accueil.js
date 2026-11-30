@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {SalonMotion} from './salon-v27-motion.js';
 
-const files = {m:'ahmed-2c58f966.bin',f:'rose-d396a16a.bin'};
+const files = {m:'ahmed-3d8ca455.bin',f:'rose-f0bec2e8.bin'};
 let restPromise;
 function restPoses() {
  return restPromise ??= fetch('/membres/v27/poses.json').then(async r=>{
@@ -24,6 +24,14 @@ export async function loadAccueilActor(id,onProgress=()=>{}) {
  root.name=label;root.scale.setScalar(id==='m'?1.075:1.04);root.add(body);
  const rig=await Promise.all(Array.from({length:15},(_,i)=>asset.parser.getDependency('node',i)));
  const inverse=rig.map((_,i)=>new T.Matrix4().fromArray(poses[id].rest,i*16).invert());
+ // The facial joints use actor-local metres and the authored skin weights.
+ const face=asset.parser.json.asset.extras.faceRig;
+ const [jaw,lowerLip,tongueTip,...cheeks]=await Promise.all(
+  [face.jaw,face.lowerLip,face.tongueTip,...face.cheeks].map(i=>asset.parser.getDependency('node',i))
+ );
+ const jawAxis=new T.Vector3(...face.axis),up=new T.Vector3(...face.up),forward=new T.Vector3(...face.forward);
+ const jawRest=jaw.position.clone(),lipRest=lowerLip.position.clone(),tongueRest=tongueTip.position.clone();
+ const cheekRest=cheeks.map(b=>b.position.clone());
  const facial=[],surface=[];
  body.traverse(obj=>{
   if(!obj.isMesh)return;obj.castShadow=true;obj.frustumCulled=false;
@@ -59,7 +67,14 @@ export async function loadAccueilActor(id,onProgress=()=>{}) {
  };
  actor.speak=(open=0,wide=0,blink=0,mouth=null)=>{
   const gaze=actor.gaze||0;
-  const values={Ouvrir:open,Rond:mouth?.round||0,Pincer:mouth?.seal||0,Decouvrir:mouth?.teeth??wide*.30,SourireG:wide*.48,SourireD:wide*.48,Cligner:blink,RegardG:Math.max(gaze,0),RegardD:Math.max(-gaze,0)};
+  jaw.quaternion.setFromAxisAngle(jawAxis,open*.285);
+  jaw.position.copy(jawRest).addScaledVector(forward,.0025*open*open);
+  lowerLip.position.copy(lipRest).addScaledVector(up,.0038*(mouth?.contact||0)).addScaledVector(forward,-.0025*(mouth?.contact||0));
+  tongueTip.position.copy(tongueRest).addScaledVector(up,.011*(mouth?.tongue||0)).addScaledVector(forward,.003*(mouth?.tongue||0));
+  for(let i=0;i<cheeks.length;i++){
+   cheeks[i].position.copy(cheekRest[i]).addScaledVector(up,.0024*wide).addScaledVector(forward,.0016*(mouth?.round||0));
+  }
+  const values={Ouvrir:open,Rond:mouth?.round||0,Pincer:mouth?.seal||0,Decouvrir:mouth?.teeth??wide*.30,SourireG:wide*.76,SourireD:wide*.76,Cligner:blink,RegardG:Math.max(gaze,0),RegardD:Math.max(-gaze,0)};
   for(const obj of facial)for(const [name,index] of Object.entries(obj.morphTargetDictionary))obj.morphTargetInfluences[index]=values[name]||0;
  };
  onProgress(1);return actor;

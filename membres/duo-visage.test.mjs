@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile, readdir} from 'node:fs/promises';
+import {gunzipSync, gzipSync} from 'node:zlib';
+import {Vector3} from 'three';
+import {loadAccueilActor} from './duo-accueil.js';
+
+// Keep the real positions, skin, morph targets and hierarchy. A headless loader
+// can evaluate their deformation without a browser image decoder.
+async function geometryResponse(name) {
+ const dir=new URL('../assets-source/duo-accueil/'+name+'/',import.meta.url);
+ const parts=(await readdir(dir)).filter(p=>p.endsWith('.gzpart')).sort();
+ const source=gunzipSync(Buffer.concat(await Promise.all(parts.map(p=>readFile(new URL(p,dir))))));
+ const jsonEnd=20+source.readUInt32LE(12);
+ const model=JSON.parse(source.subarray(20,jsonEnd));
+ delete model.images;delete model.textures;delete model.materials;
+ for(const mesh of model.meshes)for(const primitive of mesh.primitives)delete primitive.material;
+ const json=Buffer.from(JSON.stringify(model));
+ const padded=Buffer.alloc(Math.ceil(json.length/4)*4,0x20);
+ json.copy(padded);
+ const header=Buffer.from(source.subarray(0,20));
+ header.writeUInt32LE(20+padded.length+source.length-jsonEnd,8);
+ header.writeUInt32LE(padded.length,12);
+ return new Response(gzipSync(Buffer.concat([header,padded,source.subarray(jsonEnd)])));
+}
+
+function toothPoints(mesh) {
+ const positions=mesh.geometry.attributes.position;
+ let front=0;
+ for(let i=1;i<positions.count;i++)if(positions.getZ(i)>positions.getZ(front))front=i;
+ return [0,front,positions.count-1].map(index=>mesh.getVertexPosition(index,new Vector3()).applyMatrix4(mesh.matrixWorld));
+}
+
+test('both published actors have the same facial joints and a hinged lower dental arch',async t=>{
+ const poses=await readFile(new URL('./v27/poses.json',import.meta.url));
+ t.mock.method(globalThis,'fetch',async url=>{
+  if(url.endsWith('/poses.json'))return new Response(poses);
+  const match=/\/(ahmed|rose)-[a-f0-9]+\.bin$/.exec(url);
+  assert.ok(match,url);return geometryResponse(match[1]);
+ });
+ let firstSkeleton;
+ for(const id of ['m','f']){
+  const actor=await loadAccueilActor(id);
+  actor.pose(0,{time:2.5});
+  const lower=actor.body.getObjectByName('portrait-8');
+  const upper=actor.body.getObjectByName('portrait-9');
+  const bones=lower.skeleton.bones.map(b=>b.name).sort();
+  assert.equal(bones.length,54);
+  if(firstSkeleton)assert.deepEqual(bones,firstSkeleton);
+  firstSkeleton=bones;
+  const closed=toothPoints(lower),fixed=toothPoints(upper);
+  actor.speak(.72,.2,0,{round:.3});actor.root.updateMatrixWorld(true);
+  const open=toothPoints(lower),still=toothPoints(upper);
+  assert.ok(open[1].y<closed[1].y-.006,'The front incisors descend as the jaw opens');
+  for(let i=0;i<closed.length;i++){
+   assert.ok(fixed[i].distanceTo(still[i])<.00005,'The upper arch stays on the skull');
+   assert.ok(open[i].distanceTo(closed[i])>.003,'The lower arch moves with the jaw');
+   assert.ok(Math.abs(open[i].distanceTo(open[0])-closed[i].distanceTo(closed[0]))<.00005,'The teeth move as a rigid arch');
+  }
+  actor.speak();actor.root.updateMatrixWorld(true);
+  assert.ok(toothPoints(lower).every((p,i)=>p.distanceTo(closed[i])<.00005),'The relaxed bite is repeatable');
+ }
+});
