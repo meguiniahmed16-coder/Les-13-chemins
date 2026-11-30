@@ -5,6 +5,20 @@ const band = (value, low, high, fade) =>
  smooth(value, low - fade, low) * (1 - smooth(value, high, high + fade));
 
 export function fitAhmedNeck(root) {
+ const neck = root.getObjectByName('nuque-13')?.geometry;
+ if (neck) {
+  const {position, skinIndex, skinWeight} = neck.attributes;
+  for (let i = 0; i < position.count; i++) {
+   const y = position.getY(i), z = position.getZ(i);
+   // Match the collar's half chest influence, then follow the head fully
+   // at the jaw. Use the same progression across each height of the neck.
+   if (y < 1.385 || y > 1.419 || z < -.089) continue;
+   const head = .5 + .5 * smooth(y, 1.385, 1.419);
+   skinIndex.setXYZW(i, 1, 14, 0, 0);
+   skinWeight.setXYZW(i, head, 1 - head, 0, 0);
+  }
+  skinIndex.needsUpdate = skinWeight.needsUpdate = true;
+ }
  const visited = new Set();
  for (const name of ['corps-0', 'nuque-13', 'portrait-1', 'portrait-12']) {
   root.getObjectByName(name)?.traverse(mesh => {
@@ -24,7 +38,10 @@ export function fitAhmedNeck(root) {
    for (let i = 0; i < position.count; i++) {
     const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
     const dx = displacement(x, y, z);
-    if (!dx) continue;
+    // Fade the collar indentation smoothly into the front neck line.
+    const dz = .003 * band(y, 1.383, 1.394, .012)
+     * smooth(z, .004, .024) * (1 - smooth(Math.abs(x - .003), .013, .047));
+    if (!dx && !dz) continue;
     const sx = 1 + (displacement(x + h, y, z) - displacement(x - h, y, z)) / (2 * h);
     const sy = (displacement(x, y + h, z) - displacement(x, y - h, z)) / (2 * h);
     const sz = (displacement(x, y, z + h) - displacement(x, y, z - h)) / (2 * h);
@@ -33,7 +50,7 @@ export function fitAhmedNeck(root) {
     n.y -= sy * n.x;
     n.z -= sz * n.x;
     n.normalize();
-    position.setX(i, x + dx);
+    position.setXYZ(i, x + dx, y, z + dz);
     normal.setXYZ(i, n.x, n.y, n.z);
    }
    position.needsUpdate = normal.needsUpdate = true;
