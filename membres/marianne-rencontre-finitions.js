@@ -145,12 +145,21 @@ function addDress(robe) {
   const y=MathUtils.lerp(profile[0][0],profile.at(-1)[0],i/rings);
   const upper=profile.findIndex(row=>row[0]>=y), low=profile[Math.max(0,upper-1)],high=profile[upper];
   const blend=high===low?0:(y-low[0])/(high[0]-low[0]);
-  const [width,depth,center]=high.slice(1).map((value,k)=>MathUtils.lerp(low[k+1],value,blend));
+  const before=profile[Math.max(0,upper-2)],after=profile[Math.min(profile.length-1,upper+1)];
+  const interval=high[0]-low[0];
+  const [width,depth,center]=high.slice(1).map((value,index)=>{
+   const k=index+1,t=blend,t2=t*t,t3=t2*t;
+   if(!interval)return value;
+   const tangentLow=(high[k]-before[k])/(high[0]-before[0])*interval;
+   const tangentHigh=(after[k]-low[k])/(after[0]-low[0])*interval;
+   return (2*t3-3*t2+1)*low[k]+(t3-2*t2+t)*tangentLow
+    +(-2*t3+3*t2)*value+(t3-t2)*tangentHigh;
+  });
   const chest=smooth(y,1.01,1.24);
   for(let j=0;j<segments;j++){
    const theta=j/segments*2*Math.PI;
    const front=Math.cos(theta),side=Math.sin(theta);
-   const neckline=front>.4 ? .041*front*smooth(y,1.22,1.30) : 0;
+   const neckline=.049*smooth(front,.18,.97)*smooth(y,1.22,1.30);
    points.push(width*side,y-neckline,center+depth*front);
    const leg=.33*(1-smooth(y,.72,.94));
    joints.push(0,14,side<0?8:11,0);
@@ -183,7 +192,7 @@ function fitMaternityCostume(root) {
   const y=ids.reduce((sum,k)=>sum+position.getY(k),0)/3;
   const x=ids.reduce((sum,k)=>sum+position.getX(k),0)/3;
   const z=ids.reduce((sum,k)=>sum+position.getZ(k),0)/3;
-  if(y>.76 && !(z>.058 && Math.abs(x)<.075+.044*(1-smooth(y,1.02,1.35))))kept.push(...ids);
+  if(y>.76 && !(z>.058 && Math.abs(x)<.109+.032*(1-smooth(y,1.02,1.35))))kept.push(...ids);
  }
  geometry.setIndex(kept);
  for(let i=0;i<position.count;i++){
