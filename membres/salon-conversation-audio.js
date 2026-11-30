@@ -387,7 +387,7 @@ export function createRemoteSpeech({onEnergy, onStatus, dependencies} = {}) {
       for (let i = from; i < to; i++) sum += samples[i] ** 2;
     }
     const count = (to - from) * job.channels.length;
-    return {fraction, energy: count ? Math.sqrt(sum / count) : 0};
+    return {fraction, seconds:elapsed, energy: count ? Math.sqrt(sum / count) : 0};
   }
 
   function stop() { if (current) settle(current, abortError()); }

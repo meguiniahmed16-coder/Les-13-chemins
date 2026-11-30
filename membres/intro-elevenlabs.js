@@ -1,5 +1,6 @@
 // Original cinematic: use the authenticated ElevenLabs account, never Android TTS.
 // The server keeps its API key and permanently records the fixed cinematic clips.
+import {prepareMouthTrack,sampleMouth} from './duo-articulation.js';
 import {voiceRequest} from './salon-conversation.js?v=eleven68&rev=rencontres1';
 import {createRemoteSpeech} from './salon-conversation-audio.js?v=eleven68';
 import {selectIntroVoices} from './elevenlabs-voices.js?v=eleven72';
@@ -93,6 +94,9 @@ export function createIntroElevenLabs({
   try{
    const clip=await getClip(id,text);
    if(token!==generation||disposed)return;
+   const track=await prepareMouthTrack(clip,text);
+   if(token!==generation||disposed)return;
+   active.track=track;
    playing=true;onState({playing:true,energy:0,loading:false});
    await ensurePlayer().play(clip);
    finished=token===generation&&playing;
@@ -102,9 +106,10 @@ export function createIntroElevenLabs({
    if(token===generation){playing=false;energy=0;onState({playing:false,energy:0,loading:false,finished});}
   }
  }
- function pause(){if(active){player?.stop();playing=false;energy=0;onState({playing:false,energy:0});}}
+ function pause(){if(active){generation++;playing=false;player?.stop();energy=0;onState({playing:false,energy:0});}}
  function resume(){if(active&&!playing)void speak(active.id,active.text);}
  function dispose(){stop();disposed=true;player?.dispose();recordings.clear();pending.clear();}
  return {unlock,prepare,assign,prefetch,warmup,speak,stop,pause,resume,dispose,
+  mouth(id){return playing&&active?.id===id?sampleMouth(active.track,player?.position?.()):null;},
   get energy(){return energy;},get playing(){return playing;},get voices(){return voices;}};
 }

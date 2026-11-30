@@ -39,7 +39,7 @@ const introSound=createIntroSound({onProblem:message=>remember('Son de la ciném
 const dojoDemo=mountDojoDemo(canvasHost);
 const promotionMode=new URLSearchParams(location.search).get('mode')==='promotion';
 if(promotionMode)document.body.classList.add('promotion');
-const arrivalPlayer=mountIntroArrival({host:canvasHost,frame:$('garden-frame'),bubble,publicGuest:publicGuestMode,onProblem:message=>remember('Arrivée',message),voiceEnergy:()=>cinematicVoiceEnergy,onDialogue:(id,text)=>{if(id&&text)speakCinematicCue(id,text);else stopCinematicVoice();},onComplete:()=>{stopCinematicVoice();introSound.stop();finishSalonEntry();}});
+const arrivalPlayer=mountIntroArrival({host:canvasHost,frame:$('garden-frame'),bubble,publicGuest:publicGuestMode,onProblem:message=>remember('Arrivée',message),voiceMouth:id=>cinematicVoices.mouth(id),onDialogue:(id,text)=>{if(id&&text)speakCinematicCue(id,text);else stopCinematicVoice();},onComplete:()=>{stopCinematicVoice();introSound.stop();finishSalonEntry();}});
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));
 renderer.outputColorSpace=T.SRGBColorSpace;
@@ -906,11 +906,20 @@ function setCue(id,text,offset=0){
  speech={id,text:p.textContent,start:offset,duration:Math.max(1400,text.length*58)};
  speakCinematicCue(id,p.textContent);
 }
+function updateSpeakerMouth(person,blink){
+ const audible=!shotPaused&&cinematicVoiceEnabled&&currentSpeaker===person.id&&voiceEndedAt===null;
+ const mouth=audible?cinematicVoices.mouth(person.id):null;
+ person.speak?.(mouth?.jaw||0,mouth?.spread||0,blink,mouth);
+}
 function updateActing(now){
  const line=lines[step];if(!line||!started||!ready||stage==='garden')return;
  const elapsed=shotElapsed(now),t=elapsed/1000,duration=line.ms/1000;
  if(line.secondary&&!secondCue&&((voiceEndedAt!==null&&elapsed>=voiceEndedAt+dialoguePause(line))||(voiceEndedAt===null&&!voicePending&&elapsed>=line.secondary.at))){secondCue=true;setCue(line.secondary.speaker,line.secondary.text,elapsed);}
- if(now-lastMotion<50&&!people.some(p=>p.gait?.footwork))return;lastMotion=now;
+ if(now-lastMotion<50&&!people.some(p=>p.gait?.footwork)){
+  for(const p of people)updateSpeakerMouth(p,p.cinemaBlink||0);
+  return;
+ }
+ lastMotion=now;
  for(const p of people){
   const speaking=currentSpeaker===p.id&&voiceEndedAt===null,energy=speaking?1:0;
   const localTime=(stage==='dojo'?elapsed/1000:now/1000)+(p.id==='f'?2.6:0);
@@ -930,18 +939,8 @@ function updateActing(now){
   const poseGesture=p.dojoPerformance?.poseGesture||conversationGesture({id:p.id,speaking,text:speech?.text||'',kind,time:cinematicVoiceEnabled?voiceTime:cueTime,listenerTime:cueTime,duration:Math.max(.75,duration-(speech?.start||0)/1000),seated:p.sit>.5,seed:line.id,enabled:!moving&&(!cinematicVoiceEnabled||voiceGestureStart!==null)});
   const g={time:localTime,energy,emphasis,kind,gaze,headYaw,blink,gait:p.gait,poseGesture};
   try{p.pose(p.sit,g);}catch(e){if(!p.motionWarning){remember('Animation des gestes',e.message||e);p.motionWarning=true;}}
-  let jaw=0,wide=0;
-  if(speaking&&speech&&speech.id===p.id){
-   const st=elapsed-speech.start;
-   if(st>=0&&!shotPaused&&cinematicVoiceEnabled){
-    // Real ElevenLabs audio amplitude drives lip movement: no invented
-    // syllables or synthetic Android voice when the provider is unavailable.
-    const level=Math.max(0,Math.min(1,cinematicVoiceEnergy*45));
-    jaw=level>.025?Math.min(.28,.02+.23*level):0;
-    wide=level>.025?Math.min(.48,.06+.36*level):0;
-   }
-  }
-  p.speak?.(jaw,wide,blink);
+  p.cinemaBlink=blink;
+  updateSpeakerMouth(p,blink);
  }
 }
 const headPoint=new T.Vector3();

@@ -1799,12 +1799,13 @@ if(cinemaArrival){
   apply(frame){
    for(const id of ['m','f']){
     const actor=actors[id],pose=frame.actors[id];
-    const level=frame.voice?.speaker===id?Math.min(1,frame.voice.energy*45):0,jaw=level>.025?Math.min(.28,.02+.23*level):0,spread=level>.025?Math.min(.48,.06+.36*level):.16;
+    const mouth=frame.voice?.speaker===id?frame.voice.mouth:null;
+    const {jaw=0,spread=0}=mouth||{};
     actor.root.position.set(pose.x,0,pose.z);actor.root.rotation.set(0,pose.yaw,0);
     actor.conversationPose=pose.expression;
     if((actor.accueil||actor.cinemaAhmed)?.active){
      (actor.accueil||actor.cinemaAhmed).animate(0,null,0,frame.time);
-     (actor.accueil||actor.cinemaAhmed).talk({jaw,spread},frame.time);
+     (actor.accueil||actor.cinemaAhmed).talk(mouth||{},frame.time);
     }else if(actor.motion){
      const solver=actor.solver??=new SalonMotion(undefined,{angle:0});solver.femaleHands=actor.id==='f';
      actor.motion.apply(solver.sampleSalonPose(null,0,frame.time,pose.expression,actor.root.scale.y));
@@ -1863,9 +1864,10 @@ if(cinemaArrival){
     a.shadow.position.y=.03-p.altitude/a.root.scale.y;a.shadow.scale.setScalar(1/(1+p.altitude*.5));
     poseWings(a,frame.wings,frame.wingPhase+(id==='f'?-.24:0),frame.wingPower);
     if((a.accueil||a.cinemaAhmed)?.active){
-     const speaking=frame.time>=2&&frame.time<8;
+     const mouth=frame.voice?.speaker===id?frame.voice.mouth:null;
+     const speaking=Boolean(mouth);
      a.conversationPose=speaking?{gesture:{left:.06,right:.10,reach:20,height:-18,forward:18,palm:.12,nod:.018*Math.sin(frame.time*2)},look:0}:null;
-     (a.accueil||a.cinemaAhmed).animate(0,null,0,frame.time);(a.accueil||a.cinemaAhmed).talk({jaw:speaking?.035*(1+Math.sin(frame.time*12)):0,spread:.20},frame.time);
+     (a.accueil||a.cinemaAhmed).animate(0,null,0,frame.time);(a.accueil||a.cinemaAhmed).talk(mouth||{},frame.time);
     }
    }
    air.spread=frame.wings;air.time=frame.time;
