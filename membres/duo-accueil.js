@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {SalonMotion} from './salon-v27-motion.js';
 
-const files = {m:'ahmed-3d8ca455.bin',f:'rose-f0bec2e8.bin'};
+const files = {m:'ahmed-98d28083.bin',f:'rose-042cf197.bin'};
 let restPromise;
 function restPoses() {
  return restPromise ??= fetch('/membres/v27/poses.json').then(async r=>{
@@ -67,14 +67,14 @@ export async function loadAccueilActor(id,onProgress=()=>{}) {
  };
  actor.speak=(open=0,wide=0,blink=0,mouth=null)=>{
   const gaze=actor.gaze||0;
-  jaw.quaternion.setFromAxisAngle(jawAxis,open*.285);
+  jaw.quaternion.setFromAxisAngle(jawAxis,open*.245);
   jaw.position.copy(jawRest).addScaledVector(forward,.0025*open*open);
   lowerLip.position.copy(lipRest).addScaledVector(up,.0038*(mouth?.contact||0)).addScaledVector(forward,-.0025*(mouth?.contact||0));
   tongueTip.position.copy(tongueRest).addScaledVector(up,.011*(mouth?.tongue||0)).addScaledVector(forward,.003*(mouth?.tongue||0));
   for(let i=0;i<cheeks.length;i++){
    cheeks[i].position.copy(cheekRest[i]).addScaledVector(up,.0024*wide).addScaledVector(forward,.0016*(mouth?.round||0));
   }
-  const values={Ouvrir:open,Rond:mouth?.round||0,Pincer:mouth?.seal||0,Decouvrir:mouth?.teeth??wide*.30,SourireG:wide*.76,SourireD:wide*.76,Cligner:blink,RegardG:Math.max(gaze,0),RegardD:Math.max(-gaze,0)};
+  const values={Ouvrir:open*.91,Rond:mouth?.round||0,Pincer:mouth?.seal||0,Decouvrir:mouth?.teeth??wide*.30,SourireG:wide*.76,SourireD:wide*.76,Cligner:blink,RegardG:Math.max(gaze,0),RegardD:Math.max(-gaze,0)};
   for(const obj of facial)for(const [name,index] of Object.entries(obj.morphTargetDictionary))obj.morphTargetInfluences[index]=values[name]||0;
  };
  onProgress(1);return actor;
