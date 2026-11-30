@@ -724,7 +724,8 @@ function updateInvitation(now){
   person.root.position.lerpVectors(from,standing.pos,walk);
   person.root.rotation.y=angleMix(angleMix(yaw,walkYaw,turn),standing.yaw,face);
   person.root.rotation.y=angleMix(person.root.rotation.y,to.yaw,sit);
-  const nextHeading=t<4280?walkYaw:standing.yaw;
+  const nextHeading=angleMix(walkYaw,standing.yaw,T.MathUtils.smoothstep(t,4100,4700));
+  person.partnerFocus=T.MathUtils.smoothstep(t,5190,6900);
   person.travelLook=T.MathUtils.clamp(turnDelta(person.root.rotation.y,nextHeading),-.54,.54);
   const strength=T.MathUtils.smoothstep(t,1900,2300)*(1-T.MathUtils.smoothstep(t,4200,4650));
   const cycleDistance=.65*1.10*person.root.scale.y;
@@ -934,7 +935,7 @@ function updateActing(now){
    p.reactionUntil=p.actingTime+(p.id==='m'?.08:.29);
    p.watchingScreen=watching;
   }
-  const target=watching?room.userData?.screenFocus:partner?.previewHead?.getWorldPosition?.(new T.Vector3());
+  const target=watching?room?.userData?.screenFocus:partner?.previewHead?.getWorldPosition?.(new T.Vector3());
   const origin=p.previewHead?.getWorldPosition?.(new T.Vector3());
   const moving=line.invitation&&invitationMotion&&!invitationMotion.complete&&elapsed>=(p.id==='m'?1350:2600);
   const lookTarget=target||partner?.root.position;
@@ -942,7 +943,9 @@ function updateActing(now){
   let pitch=origin&&target?Math.atan2(origin.y-target.y,Math.hypot(origin.x-target.x,origin.z-target.z)):0;
   const cueTime=Math.max(0,(elapsed-(speech?.start||0))/1000);
   if(moving){
-   headYaw=p.travelLook||0;pitch=.07;
+   const focus=p.partnerFocus||0;
+   headYaw=angleMix(p.travelLook||0,headYaw,focus);
+   pitch=T.MathUtils.lerp(.07,pitch,focus);
   }else if(!watching&&!p.dojoPerformance){
    // The listener holds eye contact. The speaker occasionally looks away
    // to form a thought, then meets the partner's eyes again.

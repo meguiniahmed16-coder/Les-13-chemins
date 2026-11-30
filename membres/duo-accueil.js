@@ -77,7 +77,7 @@ export async function loadAccueilActor(id,onProgress=()=>{},signal) {
  actor.pose=(sit,g={})=>{
   g??={};actor.sit=sit;
   const attention=g.attention;
-  if(attention)actor.attention=followGaze(attention.yaw,attention.pitch,attention.dt,sit>.5);
+  if(attention)actor.attention=followGaze(attention.yaw,attention.pitch,attention.dt,sit);
   const exp={gesture:g.poseGesture,look:g.headYaw||0,attention:attention?actor.attention:null},scale=root.scale.y,t=g.time||0;
   if(g.gait?.footwork)apply(solver.sampleFootworkPose(g.gait.footwork,t,exp,scale));
   else if(g.gait?.strength>.001&&sit<.01){solver.expression=exp;solver.travelPose(g.gait.phase,g.gait.strength,0);apply(solver.bones());}
