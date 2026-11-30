@@ -72,12 +72,32 @@ export function fitKimono(body, robe, rig, extraLapRoom = false) {
   lap.name = 'Aisance des pans en position assise';
   shapes.push(lap);
  }
+ if (!extraLapRoom) {
+  const offsets = new Float32Array(3 * pos.count);
+  const {skinIndex, skinWeight} = geo.attributes;
+  for (let i = 0; i < pos.count; i++) {
+   const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+   let forearm = 0;
+   for (let j = 0; j < 4; j++) {
+    const bone = skinIndex.getComponent(i, j);
+    if (bone === 3 || bone === 6) forearm += skinWeight.getComponent(i, j);
+   }
+   // Ease in at the elbow and fade before the cuff to retain wrist clearance.
+   const taper = .14 * forearm * ease(Math.abs(x), .185, .24)
+    * ease(y, .85, .94) * (1 - ease(y, 1.02, 1.16));
+   offsets[3*i] = (Math.sign(x) * .237 - x) * taper;
+   offsets[3*i+2] = (-.046 - z) * taper;
+  }
+  const sleeveFit = new BufferAttribute(offsets, 3);
+  sleeveFit.name = 'Ajustement des manches en position assise';
+  shapes.push(sleeveFit);
+ }
  geo.morphTargetsRelative = true;
  geo.morphAttributes.position = shapes;
  robe.updateMorphTargets();
  const here = new Vector3(), axis = new Vector3(), delta = new Vector3();
  return (dt, sit) => {
-  if (extraLapRoom) robe.morphTargetInfluences[regions.length] = ease(sit, .06, .85);
+  robe.morphTargetInfluences[regions.length] = ease(sit, .06, .85);
   regions.forEach((region, i) => {
    here.copy(region.rest).applyMatrix4(region.bone.matrixWorld);
    if (!region.previous) region.previous = here.clone();

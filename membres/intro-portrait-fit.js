@@ -71,3 +71,19 @@ export function blendMarianneEar(root) {
   attribute.needsUpdate = true;
  }
 }
+
+export function fitMarianneTempleHair(root) {
+ root.getObjectByName('portrait-19')?.traverse(mesh => {
+  if (mesh.material?.name !== 'Mèches fines devant l’oreille') return;
+  const {position} = mesh.geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+   const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+   // Draw the lower edge of the temple cards back toward the head.
+   const edge = smooth(Math.abs(x), .055, .081) * band(y, 1.507, 1.544, .019)
+    * band(z, .018, .068, .022);
+   position.setX(i, x - Math.sign(x) * .004 * edge);
+   position.setZ(i, z - .003 * edge);
+  }
+  position.needsUpdate = true;
+ });
+}
