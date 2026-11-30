@@ -29,7 +29,7 @@ export async function dressAhmedDemenagement(actor) {
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
      float weave=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
      float shade=.61+.65*smoothstep(.008,.28,weave);
-     diffuseColor.rgb=vec3(.235,.205,.108)*shade;`);
+     diffuseColor.rgb=vec3(.185,.152,.083)*shade;`);
    };
    material.customProgramCacheKey=()=> 'veste-vaneau-olive';
    material.needsUpdate=true;
@@ -57,7 +57,8 @@ export async function dressAhmedDemenagement(actor) {
    const back=(1-smooth(z,-.073,-.035))*(1-smooth(Math.abs(x),.038,.083))*smooth(y,1.371,1.418);
    const front=trunk*smooth(z,.051,.103)*(1-smooth(Math.abs(x),.095,.16));
    const side=trunk*smooth(Math.abs(x),.106,.153);
-   if(back||front||side)clearance.push([i,Math.sign(x)*.010*side,.015*front-.011*back]);
+   const upperSleeve=smooth(Math.abs(x),.168,.23)*smooth(y,1.11,1.24)*(1-smooth(y,1.34,1.42));
+   if(back||front||side||upperSleeve)clearance.push([i,Math.sign(x)*(.010*side-.018*upperSleeve),.015*front-.011*back]);
   }
   const pose=clothing.pose;
   clothing.pose=matrices=>{
@@ -85,6 +86,25 @@ function tidyRearHair(body) {
     z+.025*rear*(1-MathUtils.smoothstep(z,-.099,-.029)));
   }
   positions.needsUpdate=true;
+  if(!mesh.material.userData.mixed)return;
+  const material=mesh.material.clone();
+  const prior=mesh.material.onBeforeCompile;
+  const cacheKey=mesh.material.customProgramCacheKey();
+  material.onBeforeCompile=shader=>{
+   prior(shader);
+   shader.vertexShader='varying vec3 scanPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\nscanPoint=position;');
+   shader.fragmentShader='varying vec3 scanPoint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    float crown=smoothstep(1.589,1.611,scanPoint.y);
+    float side=smoothstep(.060,.085,abs(scanPoint.x))
+     *smoothstep(1.477,1.548,scanPoint.y)*(1.-smoothstep(.008,.050,scanPoint.z));
+    float back=smoothstep(1.459,1.521,scanPoint.y)*(1.-smoothstep(-.060,-.022,scanPoint.z));
+    float curls=max(crown,max(side,back));
+    outgoingLight*=mix(vec3(1.),vec3(.43,.34,.26),curls);
+    #include <opaque_fragment>`);
+  };
+  material.customProgramCacheKey=()=>cacheKey+'-boucles-chatain';
+  mesh.material=material;
  });
 }
 
@@ -108,18 +128,23 @@ export function harmoniseAhmedDemenagement(body) {
      *smoothstep(-.139,-.104,portraitPoint.y);
     vec3 neutralSkin=shadeLuma*vec3(1.39,.916,.652);
     diffuseColor.rgb=mix(diffuseColor.rgb,neutralSkin,.64*aroundEar*toneSkin);
+    float chinStubble=smoothstep(-.133,-.117,portraitPoint.y)
+     *(1.-smoothstep(-.102,-.082,portraitPoint.y))
+     *smoothstep(.009,.032,portraitPoint.z);
+    float grey=(1.-smoothstep(.018,.095,diffuseColor.r-diffuseColor.b))
+     *smoothstep(.11,.28,shadeLuma);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.30,.182)*(.60+.69*shadeLuma),.58*chinStubble*grey);
     #include <roughnessmap_fragment>`);
    if(name==='portrait-12'){
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
      if(portraitPoint.y<-.101 && portraitPoint.z<-.110 && abs(portraitPoint.x)<.043)discard;
-     float curlPigment=max(smoothstep(.031,.066,portraitPoint.y),
+     float curlPigment=max(smoothstep(.033,.060,portraitPoint.y),
+
       smoothstep(.050,.081,abs(portraitPoint.x))*(1.-smoothstep(-.029,.025,portraitPoint.z))*smoothstep(-.035,.019,portraitPoint.y));
-     diffuseColor.rgb*=mix(vec3(1.),vec3(.46,.37,.31),curlPigment);
      float rearHair=(1.-smoothstep(-.097,-.040,portraitPoint.z))*smoothstep(-.098,-.026,portraitPoint.y);
-     diffuseColor.rgb*=mix(vec3(1.),vec3(.31,.32,.35),rearHair);
      #include <roughnessmap_fragment>`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-      reflectedLight.directSpecular*=1.-.69*rearHair;
-      reflectedLight.indirectSpecular*=1.-.74*rearHair;`);
+      reflectedLight.directSpecular*=1.-.82*max(rearHair,curlPigment);
+      reflectedLight.indirectSpecular*=1.-.87*max(rearHair,curlPigment);`);
    }
   };
   if(name==='nuque-13'){

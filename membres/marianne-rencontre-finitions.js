@@ -119,11 +119,11 @@ async function replaceHair(root) {
  hair.scale.setScalar(.257);
  // The imported FBX faces +X, while the animated actor faces +Z.
  hair.rotation.y=-Math.PI/2;
- hair.position.set(-.003,1.549,.030);
+ hair.position.set(-.003,1.547,.030);
  hair.updateMatrix();
  hair.traverse(mesh=>{
   if(!mesh.isMesh)return;
-  const material=new MeshStandardMaterial({color:0x533420,roughness:.88,side:DoubleSide});
+  const material=new MeshStandardMaterial({color:0x674322,roughness:.86,side:DoubleSide});
   material.onBeforeCompile=shader=>{
    shader.uniforms.headPlacement={value:hair.matrix.clone()};
    shader.vertexShader='uniform mat4 headPlacement; varying vec3 strandPoint;\n'+
@@ -138,7 +138,7 @@ async function replaceHair(root) {
     vec3 p=strandPoint;
     float fibre=sin(1620.*(p.x+.36*p.z)+5.5*sin(93.*p.y+31.*p.z));
     float lockTone=sin(114.*p.x+44.*p.z+2.4*sin(44.*p.y));
-    diffuseColor.rgb*=1.+.047*fibre+.085*lockTone;`);
+    diffuseColor.rgb*=1.+.013*fibre+.083*lockTone;`);
   };
   material.customProgramCacheKey=()=> 'fbx-marianne-front-degage';
   mesh.material=material;
@@ -195,7 +195,7 @@ async function replaceHair(root) {
     float oldDye=max(smoothstep(.010,.026,portraitPoint.y),max(temples,sideSkin*darkPigment));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.36,.245),max(oldDye,forehead));
     float scalpCover=max(rear,smoothstep(-.013,.012,portraitPoint.y)*(1.-smoothstep(-.079,-.018,portraitPoint.z)));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.057,.025,.016),scalpCover);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.109,.051,.022),scalpCover);
     #include <roughnessmap_fragment>`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     reflectedLight.indirectSpecular*=1.-.80*max(baseline,scalpCover);
     reflectedLight.directSpecular*=1.-.75*max(baseline,scalpCover);`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
@@ -303,7 +303,7 @@ function addDress(robe) {
   for(let j=0;j<segments;j++){
    const theta=j/segments*2*Math.PI;
    const front=Math.cos(theta),side=Math.sin(theta);
-   const neckline=.049*smooth(front,.18,.97)*smooth(y,1.22,1.30);
+   const neckline=.067*smooth(front,.26,.98)*smooth(y,1.22,1.30);
    points.push(width*side,y-neckline,center+depth*front+breastVolume(y,side,front));
    const leg=.33*(1-smooth(y,.72,.94));
    joints.push(0,14,side<0?8:11,0);
