@@ -125,29 +125,29 @@ function refineChinAndNeck(root) {
   const position=geometry.attributes.position;
   for(let i=0;i<position.count;i++){
    const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
-   const chin=band(y,1.428,1.447,.013)*smooth(z,.065,.108)*(1-smooth(Math.abs(x-.009),.020,.043));
+   const chinHeight=(y-1.438)/.011;
+   const chinWidth=(x-.008)/.027;
+   const chin=Math.exp(-.5*(chinHeight**2+chinWidth**2))
+    *band(y,1.422,1.449,.007)*smooth(z,.060,.100);
    const neck=band(y,1.387,1.425,.014)*band(z,-.037,.016,.020)*smooth(Math.abs(x-.008),.032,.053);
-   if(chin||neck)position.setXYZ(i,x-Math.sign(x-.008)*.0026*neck,y-.0018*chin,z+.0055*chin);
+   if(chin||neck)position.setXYZ(i,x-Math.sign(x-.008)*.0026*neck,y-.0035*chin,z+.014*chin);
   }
   position.needsUpdate=true;
  });
 }
 
-function addDress(robe) {
- const profile=[
+const dressProfile=[
   [.72,.205,.153,-.003],[.80,.197,.153,-.001],[.90,.181,.160,.018],
   [1.00,.173,.225,.059],[1.08,.159,.238,.066],[1.15,.140,.194,.043],
   [1.22,.147,.153,.024],[1.30,.137,.145,.019]
  ];
- const points=[],indices=[],joints=[],weights=[];
- const segments=56,rings=55;
- for(let i=0;i<=rings;i++){
-  const y=MathUtils.lerp(profile[0][0],profile.at(-1)[0],i/rings);
+function dressSection(y) {
+ const profile=dressProfile;
   const upper=profile.findIndex(row=>row[0]>=y), low=profile[Math.max(0,upper-1)],high=profile[upper];
   const blend=high===low?0:(y-low[0])/(high[0]-low[0]);
   const before=profile[Math.max(0,upper-2)],after=profile[Math.min(profile.length-1,upper+1)];
   const interval=high[0]-low[0];
-  const [width,depth,center]=high.slice(1).map((value,index)=>{
+  return high.slice(1).map((value,index)=>{
    const k=index+1,t=blend,t2=t*t,t3=t2*t;
    if(!interval)return value;
    const tangentLow=(high[k]-before[k])/(high[0]-before[0])*interval;
@@ -155,12 +155,25 @@ function addDress(robe) {
    return (2*t3-3*t2+1)*low[k]+(t3-2*t2+t)*tangentLow
     +(-2*t3+3*t2)*value+(t3-t2)*tangentHigh;
   });
+}
+
+function breastVolume(y,side,front){
+ return .036*band(y,1.241,1.288,.058)*smooth(front,.26,.87)
+  *(.64+.36*Math.exp(-.5*((Math.abs(side)-.43)/.22)**2));
+}
+
+function addDress(robe) {
+ const points=[],indices=[],joints=[],weights=[];
+ const segments=56,rings=55;
+ for(let i=0;i<=rings;i++){
+  const y=MathUtils.lerp(dressProfile[0][0],dressProfile.at(-1)[0],i/rings);
+  const [width,depth,center]=dressSection(y);
   const chest=smooth(y,1.01,1.24);
   for(let j=0;j<segments;j++){
    const theta=j/segments*2*Math.PI;
    const front=Math.cos(theta),side=Math.sin(theta);
    const neckline=.049*smooth(front,.18,.97)*smooth(y,1.22,1.30);
-   points.push(width*side,y-neckline,center+depth*front);
+   points.push(width*side,y-neckline,center+depth*front+breastVolume(y,side,front));
    const leg=.33*(1-smooth(y,.72,.94));
    joints.push(0,14,side<0?8:11,0);
    weights.push((1-chest)*(1-leg),chest*(1-leg),leg,0);
@@ -192,14 +205,22 @@ function fitMaternityCostume(root) {
   const y=ids.reduce((sum,k)=>sum+position.getY(k),0)/3;
   const x=ids.reduce((sum,k)=>sum+position.getX(k),0)/3;
   const z=ids.reduce((sum,k)=>sum+position.getZ(k),0)/3;
-  if(y>.76 && !(z>.058 && Math.abs(x)<.109+.032*(1-smooth(y,1.02,1.35))))kept.push(...ids);
+  const opening=.128+.024*(1-smooth(y,1.02,1.35));
+  if(y>.76 && !(z>.040 && Math.abs(x)<opening))kept.push(...ids);
  }
  geometry.setIndex(kept);
  for(let i=0;i<position.count;i++){
   const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
-  const drape=band(y,.88,1.12,.14)*smooth(z,.023,.118)*(1-smooth(Math.abs(x),.087,.205));
-  position.setX(i,x+Math.sign(x)*.022*drape);
-  position.setZ(i,z+.061*drape);
+  if(y<.75||y>1.34)continue;
+  const [width,depth,center]=dressSection(MathUtils.clamp(y,.72,1.30));
+  const lateral=x/width,front=(z-center)/depth;
+  const angle=Math.atan2(lateral,front);
+  const side=Math.sin(angle),forward=Math.cos(angle);
+  const outerX=(width+.016)*side;
+  const outerZ=center+(depth+.016)*forward+breastVolume(y,side,forward);
+  const fade=1-smooth(y,1.282,1.34);
+  if(Math.abs(x)<Math.abs(outerX))position.setX(i,MathUtils.lerp(x,outerX,fade));
+  if((outerZ-z)*forward>0)position.setZ(i,MathUtils.lerp(z,outerZ,fade));
  }
  position.needsUpdate=true;
  geometry.computeVertexNormals();
