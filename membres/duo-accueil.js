@@ -31,6 +31,11 @@ export async function loadAccueilActor(id,onProgress=()=>{}) {
  const [jaw,lowerLip,tongueTip,...cheeks]=await Promise.all(
   [face.jaw,face.lowerLip,face.tongueTip,...face.cheeks].map(i=>asset.parser.getDependency('node',i))
  );
+ const eyeJoints=await Promise.all(['Globe oculaire D','Globe oculaire G'].map(name=>{
+  const node=asset.parser.json.nodes.findIndex(entry=>entry.name===name);
+  return asset.parser.getDependency('node',node);
+ }));
+ const eyeRotation=new T.Quaternion(),eyeElevation=new T.Quaternion();
  const jawAxis=new T.Vector3(...face.axis),up=new T.Vector3(...face.up),forward=new T.Vector3(...face.forward);
  const jawRest=jaw.position.clone(),lipRest=lowerLip.position.clone(),tongueRest=tongueTip.position.clone();
  const cheekRest=cheeks.map(b=>b.position.clone());
@@ -81,6 +86,11 @@ export async function loadAccueilActor(id,onProgress=()=>{}) {
  actor.speak=(open=0,wide=0,blink=0,mouth=null)=>{
   const gaze=actor.gaze||0, warmth=actor.warmth||0, eyePitch=actor.gazePitch||0;
   const lids=blink+(1-blink)*Math.max(0,eyePitch)*.18;
+  // Sclera and iris share one optical centre. Translating the iris alone
+  // let the white surface cut across the pupil at three-quarter angles.
+  eyeRotation.setFromAxisAngle(up,gaze*(id==='f'?.31:.43));
+  eyeRotation.multiply(eyeElevation.setFromAxisAngle(jawAxis,eyePitch*(id==='f'?.15:.21)));
+  for(const eye of eyeJoints)eye.quaternion.copy(eyeRotation);
   jaw.quaternion.setFromAxisAngle(jawAxis,open*.245);
   jaw.position.copy(jawRest).addScaledVector(forward,.0025*open*open);
   lowerLip.position.copy(lipRest).addScaledVector(up,.0038*(mouth?.contact||0)).addScaledVector(forward,-.0025*(mouth?.contact||0));
@@ -88,7 +98,7 @@ export async function loadAccueilActor(id,onProgress=()=>{}) {
   for(let i=0;i<cheeks.length;i++){
    cheeks[i].position.copy(cheekRest[i]).addScaledVector(up,.0024*wide).addScaledVector(forward,.0016*(mouth?.round||0));
   }
-  const values={Ouvrir:open*.91,Rond:mouth?.round||0,Pincer:mouth?.seal||0,Decouvrir:mouth?.teeth??wide*.30,SourireG:wide*.76+warmth,SourireD:wide*.76+warmth*.83,Cligner:lids,RegardG:Math.max(gaze,0),RegardD:Math.max(-gaze,0),RegardBas:Math.max(actor.gazePitch||0,0),RegardHaut:Math.max(-(actor.gazePitch||0),0)};
+  const values={Ouvrir:open*.91,Rond:mouth?.round||0,Pincer:mouth?.seal||0,Decouvrir:mouth?.teeth??wide*.30,SourireG:wide*.76+warmth,SourireD:wide*.76+warmth*.83,Cligner:lids};
   for(const obj of facial)for(const [name,index] of Object.entries(obj.morphTargetDictionary))obj.morphTargetInfluences[index]=values[name]||0;
  };
  onProgress(1);return actor;

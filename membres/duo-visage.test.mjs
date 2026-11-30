@@ -31,6 +31,19 @@ function toothPoints(mesh) {
  return [0,front,positions.count-1].map(index=>mesh.getVertexPosition(index,new Vector3()).applyMatrix4(mesh.matrixWorld));
 }
 
+function assertRigidEyes(actor){
+ const group=actor.body.getObjectByName('portrait-5'),[white,iris]=group.children.filter(o=>o.isMesh);
+ const points=()=>[white,iris].map(mesh=>mesh.getVertexPosition(0,new Vector3()).applyMatrix4(mesh.matrixWorld));
+ const before=points();
+ for(let i=0;i<40;i++)actor.pose(0,{time:2.5,attention:{yaw:.65,pitch:.06,dt:1/60}});
+ actor.speak();actor.root.updateMatrixWorld(true);
+ const after=points();
+ assert.ok(Math.abs(before[0].distanceTo(before[1])-after[0].distanceTo(after[1]))<.00002,'The iris stays on the same globe during a glance');
+ const globe=iris.skeleton.bones.find(b=>b.name.includes('Globe_oculaire_D'));
+ assert.ok(globe && Math.abs(globe.quaternion.y)>.015,'The optical joint turns');
+ actor.pose(0,{time:2.5});actor.speak();actor.root.updateMatrixWorld(true);
+}
+
 function assertContinuousLipSurface(actor){
  const lips=actor.body.getObjectByName('portrait-2');
  function surface(open){
@@ -58,6 +71,7 @@ test('both published actors have the same facial joints and a hinged lower denta
  for(const id of ['m','f']){
   const actor=await loadAccueilActor(id);
   actor.pose(0,{time:2.5});
+  assertRigidEyes(actor);
   const lower=actor.body.getObjectByName('portrait-8');
   const upper=actor.body.getObjectByName('portrait-9');
   const bones=lower.skeleton.bones.map(b=>b.name).sort();
