@@ -40,17 +40,17 @@ const upAxis=new T.Vector3(0,1,0);
 // foot. The support footprint stays in world space while the pelvis turns.
 // Coordinates remain in the leg solver's centimetres until the actor root
 // applies its original scale, so both bodies keep their measured sole height.
-function plantedTurn(yaw,angle,progress){
- const direction=Math.sign(angle)||1,firstSide=direction,p=clamp(progress,0,1),step=Math.min(4,Math.floor(p*5)),u=p===1?1:p*5-step;
+export function plantedTurn(yaw,angle,progress,advances=4){
+ const direction=Math.sign(angle)||1,firstSide=direction,p=clamp(progress,0,1),steps=advances+1,step=Math.min(advances,Math.floor(p*steps)),u=p===1?1:p*steps-step;
  const footprint=(side,heading,widen=0)=>new T.Vector3(side*(8.65+widen),7.85,-1).applyAxisAngle(upAxis,heading);
  const feet=[-1,1].map(side=>({side,world:footprint(side,yaw),heading:yaw,roll:0,planted:true}));
  for(let n=0;n<step;n++){
   const side=firstSide*(n%2?-1:1),foot=feet[side<0?0:1];
-  foot.heading=yaw+angle*Math.min((n+1)/4,1);foot.world.copy(footprint(side,foot.heading));
+  foot.heading=yaw+angle*Math.min((n+1)/advances,1);foot.world.copy(footprint(side,foot.heading));
  }
  const swingSide=firstSide*(step%2?-1:1),swing=feet[swingSide<0?0:1],support=feet[swingSide<0?1:0];
  const liftPhase=clamp((u-.14)/.72,0,1),travel=smooth(liftPhase),lift=Math.sin(Math.PI*liftPhase)**2;
- const target=yaw+angle*Math.min((step+1)/4,1),bodyYaw=lerp(yaw+angle*Math.min(step/4,1),target,travel);
+ const target=yaw+angle*Math.min((step+1)/advances,1),bodyYaw=lerp(yaw+angle*Math.min(step/advances,1),target,travel);
  swing.heading=lerp(swing.heading,target,travel);
  swing.world.copy(footprint(swingSide,swing.heading,2.0*lift));swing.world.y+=3.8*lift;
  swing.roll=.06*Math.sin(2*Math.PI*liftPhase)*Math.sin(Math.PI*liftPhase);

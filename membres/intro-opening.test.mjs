@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Group,Scene,Object3D,Vector3} from 'three';
+import {Group,Scene,Object3D,Vector3,MathUtils} from 'three';
+import {createGazeMotion} from './duo-regard.js';
 const source=readFileSync(new URL('./intro-cinema.js',import.meta.url),'utf8');
 const start=source.indexOf('const lines=')+'const lines='.length;
 const shots=JSON.parse(source.slice(start,source.indexOf(';\nconst dojoStart',start)));
@@ -116,4 +117,44 @@ test('cinematic co-speech: independent listening, unilateral strokes and return 
   if(g.left>.15||g.right>.15){sides.add(g.left>g.right?'left':'right');targets.add([g.reach,g.height,g.forward,g.palm].join('/'));}
  }
  assert.equal(sides.size,2);assert.ok(targets.size>=3);
+});
+
+test('the eyes acquire a new fixation before the neck and shoulders at different frame rates',()=>{
+ for(const id of ['m','f']){
+  const samples=[];
+  for(const fps of [24,60]){
+   const follow=createGazeMotion(id),dt=1/fps;
+   let peak=0,early,state;
+   for(let i=0;i<fps*2;i++){
+    state=follow(.65,.12,dt,true);
+    peak=Math.max(peak,state.eyeYaw);
+    if(i===Math.floor(fps*.10))early=state;
+   }
+   assert.ok(early.eyeYaw*.49>early.neckYaw && early.neckYaw>early.chestYaw);
+   assert.ok(state.eyeYaw<peak*.55);
+   assert.ok(Math.abs(state.neckYaw+state.chestYaw+state.eyeYaw*.49-.65)<.0001);
+   assert.ok(state.eyePitch>0 && state.neckPitch>0);
+   samples.push(state.neckYaw);
+  }
+  assert.ok(Math.abs(samples[0]-samples[1])<.001);
+ }
+});
+test('each supporting foot stays at one world position on the approach to the chairs',()=>{
+ const src=source.slice(source.indexOf('function approachChair('),source.indexOf('function updateInvitation('));
+ const sample=new Function('T',src+';return approachChair;')({MathUtils});
+ for(const first of [-1,1]){
+  let prior,previous=-1;
+  for(let i=0;i<=240;i++){
+   const result=sample(74,i/240,first);
+   assert.ok(result.walk>=previous);previous=result.walk;
+   assert.ok(result.footwork.feet.some(f=>f.planted));
+   const feet=result.footwork.feet.map(f=>({planted:f.planted,z:f.point[2]+74*result.walk,y:f.point[1]}));
+   feet.forEach((f,j)=>{
+    if(f.planted){assert.ok(Math.abs(f.y-7.85)<1e-9);if(prior?.[j].planted)assert.ok(Math.abs(f.z-prior[j].z)<1e-8);}
+   });
+   prior=feet;
+  }
+  assert.equal(previous,1);
+  assert.ok(prior.every(f=>f.planted&&Math.abs(f.z-73)<1e-8));
+ }
 });

@@ -1,8 +1,10 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {fitKimono} from './duo-kimono.js';
+import {createGazeMotion} from './duo-regard.js';
 import {SalonMotion} from './salon-v27-motion.js';
 
-const files = {m:'ahmed-98d28083.bin',f:'rose-042cf197.bin'};
+const files = {m:'ahmed-2d60e3f9.bin',f:'rose-3bb035a4.bin'};
 let restPromise;
 function restPoses() {
  return restPromise ??= fetch('/membres/v27/poses.json').then(async r=>{
@@ -56,17 +58,29 @@ export async function loadAccueilActor(id,onProgress=()=>{}) {
   }
   actor.variant?.pose(matrices);root.updateMatrixWorld(true);
  }
+ const followGaze=createGazeMotion(id);
+ const drape=fitKimono(body.getObjectByName('corps-0'),body.getObjectByName('kimono-14'),rig);
  actor.wardrobe={apply};
  actor.pose=(sit,g={})=>{
   g??={};actor.sit=sit;
-  const exp={gesture:g.poseGesture,look:g.headYaw||0},scale=root.scale.y,t=g.time||0;
+  const attention=g.attention;
+  if(attention)actor.attention=followGaze(attention.yaw,attention.pitch,attention.dt,sit>.5);
+  const exp={gesture:g.poseGesture,look:g.headYaw||0,attention:attention?actor.attention:null},scale=root.scale.y,t=g.time||0;
   if(g.gait?.footwork)apply(solver.sampleFootworkPose(g.gait.footwork,t,exp,scale));
   else if(g.gait?.strength>.001&&sit<.01){solver.expression=exp;solver.travelPose(g.gait.phase,g.gait.strength,0);apply(solver.bones());}
   else apply(solver.sampleSalonPose(sit>0?actor.introSeat:null,sit,t,exp,scale));
-  actor.gaze=T.MathUtils.clamp((g.headYaw||0)*.7,-.34,.34);
+  drape(attention?.dt||0,sit);
+  actor.gaze=attention?actor.attention.eyeYaw:T.MathUtils.clamp((g.headYaw||0)*.7,-.34,.34);
+  const nod=g.poseGesture?.nod||0;
+  actor.gazePitch=attention?T.MathUtils.clamp(actor.attention.eyePitch-nod*2.6,-.85,.85):0;
+  if(attention){
+   const warmth=g.kind==='complice'?.14:0;
+   actor.warmth=T.MathUtils.damp(actor.warmth||0,warmth,4,attention.dt);
+  }
  };
  actor.speak=(open=0,wide=0,blink=0,mouth=null)=>{
-  const gaze=actor.gaze||0;
+  const gaze=actor.gaze||0, warmth=actor.warmth||0, eyePitch=actor.gazePitch||0;
+  const lids=blink+(1-blink)*Math.max(0,eyePitch)*.18;
   jaw.quaternion.setFromAxisAngle(jawAxis,open*.245);
   jaw.position.copy(jawRest).addScaledVector(forward,.0025*open*open);
   lowerLip.position.copy(lipRest).addScaledVector(up,.0038*(mouth?.contact||0)).addScaledVector(forward,-.0025*(mouth?.contact||0));
@@ -74,7 +88,7 @@ export async function loadAccueilActor(id,onProgress=()=>{}) {
   for(let i=0;i<cheeks.length;i++){
    cheeks[i].position.copy(cheekRest[i]).addScaledVector(up,.0024*wide).addScaledVector(forward,.0016*(mouth?.round||0));
   }
-  const values={Ouvrir:open*.91,Rond:mouth?.round||0,Pincer:mouth?.seal||0,Decouvrir:mouth?.teeth??wide*.30,SourireG:wide*.76,SourireD:wide*.76,Cligner:blink,RegardG:Math.max(gaze,0),RegardD:Math.max(-gaze,0)};
+  const values={Ouvrir:open*.91,Rond:mouth?.round||0,Pincer:mouth?.seal||0,Decouvrir:mouth?.teeth??wide*.30,SourireG:wide*.76+warmth,SourireD:wide*.76+warmth*.83,Cligner:lids,RegardG:Math.max(gaze,0),RegardD:Math.max(-gaze,0),RegardBas:Math.max(actor.gazePitch||0,0),RegardHaut:Math.max(-(actor.gazePitch||0),0)};
   for(const obj of facial)for(const [name,index] of Object.entries(obj.morphTargetDictionary))obj.morphTargetInfluences[index]=values[name]||0;
  };
  onProgress(1);return actor;
@@ -86,19 +100,19 @@ export async function attachAccueilActor(host) {
  for(const part of host.parts)part.obj.visible=false;
  host.referenceFace?.detach();host.referenceFace=null;
  host.body.add(model.body);model.root=host.root;
- let phase=0;
+ let phase=0,previousClock=null;
  const controller={
   get active(){return model.body.visible;},
   hide(){model.body.visible=false;},
   restore(){host.referenceFace?.detach();host.referenceFace=null;host.parts.forEach(p=>p.obj.visible=false);model.body.visible=true;model.body.rotation.x=0;},
   headPosition(out){return model.previewHead.getWorldPosition(out);},
   animate(blend,seat,dt=0,clock=performance.now()/1000){
+   const elapsed=previousClock===null?0:Math.max(0,clock-previousClock);previousClock=clock;
    phase=(phase+dt)%1;model.introSeat=seat?.source||seat;
-   model.pose(host.sit||0,{time:clock,gait:{phase,strength:blend},poseGesture:host.conversationPose?.gesture,headYaw:host.conversationPose?.look});
+   model.pose(host.sit||0,{time:clock,gait:{phase,strength:blend},poseGesture:host.conversationPose?.gesture,attention:{yaw:host.conversationPose?.look||0,pitch:0,dt:elapsed}});
   },
   talk(p={},clock=performance.now()/1000){
-   const t=(clock+(host.id==='f'?2.6:1.65))%5.1;
-   model.speak(p.jaw||0,p.spread||0,p.blink??(t<.16?Math.sin(t*Math.PI/.16):0),p);
+   model.speak(p.jaw||0,p.spread||0,p.blink??model.attention?.blink??0,p);
   },
   glide(altitude,tilt){model.body.rotation.x=T.MathUtils.clamp(tilt,-.22,.22);},
  };
