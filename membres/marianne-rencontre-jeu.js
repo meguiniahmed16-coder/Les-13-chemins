@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {fitAhmedDemenagement,dressAhmedDemenagement} from './ahmed-demenagement.js';
+import {harmoniseAhmedDemenagement,dressAhmedDemenagement} from './ahmed-demenagement.js';
 import {loadAccueilActor} from './duo-accueil.js';
 import {finishMarianneRencontre} from './marianne-rencontre-finitions.js';
 import {sculptMarianneRencontre} from './marianne-rencontre-sculpt.js';
@@ -73,8 +73,9 @@ try {
   try {
    if(id==='m'&&!ahmed){
     status.textContent='Ahmed se prépare…';
-    pendingAhmed??=loadAccueilActor('m',()=>{},undefined,fitAhmedDemenagement).then(model=>{
-     dressAhmedDemenagement(model.body);
+    pendingAhmed??=loadAccueilActor('m').then(async model=>{
+     await dressAhmedDemenagement(model);
+     harmoniseAhmedDemenagement(model.body);
      return model;
     }).catch(error=>{pendingAhmed=null;throw error;});
     ahmed=await pendingAhmed;

@@ -334,7 +334,7 @@ export async function prepareIntroAppearance(actor,figure,{look=figure.appearanc
 }
 
 // Keep the cinema portrait and neck on the same rig throughout the dojo outfit demonstration.
-export async function prepareAccueilOutfit(actor,figure){
+export async function prepareAccueilOutfit(actor,figure,{handsOnly=false}={}){
  const rig=(await poses())[actor.id];figure.pose(rig.rest);
  const group=new T.Group();group.visible=false;actor.root.add(group);
  const parts=[];
@@ -345,13 +345,24 @@ export async function prepareAccueilOutfit(actor,figure){
    const faces=[];const cutoff=actor.id==='f'?1.385:1.40;
    for(let k=0;k<m.faces.length;k+=3){
     const tri=m.faces.subarray(k,k+3);
-    if(tri.every(i=>part.base[3*i+1]<cutoff))faces.push(...tri);
+    if(tri.every(i=>{
+     if(part.base[3*i+1]>=cutoff)return false;
+     if(!handsOnly)return true;
+     if(Math.abs(part.base[3*i])<.19)return false;
+     let handWeight=0;
+     for(let j=0;j<4;j++){
+      const bone=m.rig[8*i+j];
+      if(bone===4||bone===7)handWeight+=m.rig[8*i+4+j];
+     }
+     return handWeight>95;
+    }))faces.push(...tri);
    }
    part.obj.geometry.setIndex(faces);
   }
   parts.push(part);
  }
  const variant={
+  parts,
   activate(){actor.variant?.hide();actor.variant=variant;actor.surface.forEach(o=>o.visible=false);group.visible=true;},
   hide(){group.visible=false;},
   pose(matrices){figure.pose(matrices);for(const part of parts)updatePart(part);},

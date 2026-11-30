@@ -1,7 +1,5 @@
-import {BufferAttribute,BufferGeometry,DataTexture,DoubleSide,LinearFilter,LinearMipmapLinearFilter,
- MathUtils,Mesh,MeshStandardMaterial,SkinnedMesh,SRGBColorSpace,Vector3} from 'three';
-import {loadMakehumanGroom} from './makehuman-groom.js';
-import {makehumanHair} from './makehuman-catalog.js';
+import {BufferAttribute,BufferGeometry,DoubleSide,MathUtils,MeshStandardMaterial,SkinnedMesh,Vector3} from 'three';
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const smooth = MathUtils.smoothstep;
 const band = (value, start, end, fade) =>
@@ -69,32 +67,17 @@ function rebuildRightEar(root) {
 }
 
 async function replaceHair(root) {
- const record=makehumanHair(22);
- const hair=await loadMakehumanGroom(record,{face:{hairTone:0}},'femme');
- const geometry=new BufferGeometry();
- const positions=Float32Array.from(hair.position,value=>value*.0001);
- // One uniform scale and translation align the authored groom to the portrait.
- for(let i=0;i<positions.length;i+=3){
-  positions[i]=positions[i]*.98+.004;
-  positions[i+1]=(positions[i+1]-1.56)*.98+1.554;
-  positions[i+2]=positions[i+2]*.98+.026;
- }
- geometry.setAttribute('position',new BufferAttribute(positions,3));
- geometry.setAttribute('normal',new BufferAttribute(hair.normal,3,true));
- geometry.setAttribute('uv',new BufferAttribute(hair.uv,2,true));
- geometry.setIndex(new BufferAttribute(hair.faces,1));
- const texture=new DataTexture(new Uint8Array(hair.image.data),hair.image.width,hair.image.height);
- texture.colorSpace=SRGBColorSpace;
- texture.generateMipmaps=true;
- texture.minFilter=LinearMipmapLinearFilter;
- texture.magFilter=LinearFilter;
- texture.needsUpdate=true;
- const material=new MeshStandardMaterial({map:texture,roughness:.93,alphaTest:hair.alphaCutoff,side:DoubleSide});
- const mesh=new Mesh(geometry,material);
- mesh.name='Chignon tressé MakeHuman · Elvaerwyn';
- mesh.frustumCulled=false;
- const bun=root.getObjectByName('portrait-18');
- bun.parent.add(mesh);
+ const {scene:hair}=await new GLTFLoader().loadAsync('/assets/board/marianne-demenagement-coiffure.glb');
+ hair.name='Coiffure déménagement · FBX fourni';
+ hair.scale.setScalar(.205);
+ hair.rotation.y=Math.PI;
+ hair.position.set(.004,1.579,.021);
+ hair.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  mesh.material=new MeshStandardMaterial({color:0x42271d,roughness:.83,side:DoubleSide});
+  mesh.frustumCulled=false;
+ });
+ root.getObjectByName('portrait-18').parent.add(hair);
  for(const number of [12,17,18,19])root.getObjectByName('portrait-'+number).traverse(part=>{
   if(!part.isMesh)return;
   if(/^(?:Frange|Fibres|Chevelure|Cheveux|Mèches)/.test(part.material.name)){

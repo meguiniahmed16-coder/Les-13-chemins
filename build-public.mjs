@@ -138,7 +138,7 @@ const publicFiles = [
   'chemins-en-cours.css',
   'chemins-atlas.js',
   'futurs-jeux.js',
-  'assets/board/scene-cards-chemins-iv-v.webp',
+  'assets/board/scene-cards-chemins-iv-v.webp','assets/board/marianne-demenagement-coiffure.glb',
   'assets/board/le-traitre.webp',
   'jeu-stoppub.html',
   'assets/stoppub/assets-v16.js',

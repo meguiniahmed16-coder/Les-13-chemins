@@ -1,58 +1,53 @@
-import {MathUtils} from 'three';
+import {prepareAccueilOutfit} from './intro-wardrobe.js';
+import {loadStudio} from './studio-model.js?v=incarnations33';
+import {referenceStudio} from './studio-look.js?v=incarnations33';
 
-export function fitAhmedDemenagement(body) {
- const seen=new Set();
- body.getObjectByName('portrait-12')?.traverse(mesh=>{
-  if(!mesh.isMesh)return;
-  const position=mesh.geometry.attributes.position;
-  if(seen.has(position))return;
-  seen.add(position);
-  for(let i=0;i<position.count;i++){
-   const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
-   const curls=MathUtils.smoothstep(y,1.522,1.565)
-    *(1-MathUtils.smoothstep(z,.012,.062));
-   if(!curls)continue;
-   position.setX(i,x*(1+.038*curls));
-   position.setY(i,y+.006*curls);
-  }
-  position.needsUpdate=true;
- });
+const outfit = {
+ veste:'mh2501',
+ haut:'mh1800',
+ bas:'mh1655',
+ souliers:'mh1743'
+};
 
+// The workwear uses independent MakeHuman garment meshes and only exposes
+// the areas of skin needed at the hands. The neck remains part of the portrait.
+export async function dressAhmedDemenagement(actor) {
+ const look=referenceStudio('homme');
+ look.outfit={...outfit};
+ const figure=await loadStudio(look,'homme');
+ const clothing=await prepareAccueilOutfit(actor,figure,{handsOnly:true});
+ for(const part of clothing.parts){
+  const material=part.obj.material;
+  const group=part.source.group;
+  if(group==='vestes')material.color.set(0xafa580);
+  if(group==='hauts')material.color.set(0x56564c);
+  if(group==='pantalons')material.color.set(0x66665b);
+ }
+ clothing.activate();
 }
 
-export function dressAhmedDemenagement(body) {
- const coat=body.getObjectByName('kimono-14');
- const fabric=coat.material.clone();
- fabric.roughness=.94;
- fabric.onBeforeCompile=shader=>{
-  shader.vertexShader='varying vec3 coatPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-   '#include <begin_vertex>\ncoatPoint=position;');
-  shader.fragmentShader='varying vec3 coatPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   if(coatPoint.y<.82)discard;
-   float opening=(1.-smoothstep(.066,.079,abs(coatPoint.x)))*smoothstep(.025,.063,coatPoint.z);
-   vec3 canvasOlive=vec3(.25,.20,.097);
-   vec3 charcoal=vec3(.041,.046,.041);
-   diffuseColor.rgb*=mix(canvasOlive,charcoal,opening)
-    *(1.+.065*sin(540.*coatPoint.y)*sin(470.*coatPoint.x));`);
- };
- fabric.customProgramCacheKey=()=> 'ahmed-vaneau-veste';
- coat.material=fabric;
- const skin=body.getObjectByName('corps-0');
- if(Array.isArray(skin.material))skin.material[1].color.set(0x424239);
- body.getObjectByName('portrait-12')?.traverse(mesh=>{
-  if(!mesh.isMesh)return;
+export function harmoniseAhmedDemenagement(body) {
+ const materials=new Set();
+ for(const name of ['portrait-1','portrait-12','nuque-13'])body.getObjectByName(name)?.traverse(mesh=>{
+  if(!mesh.isMesh || mesh.material.userData.portraitSurface!=='skin')return;
   const material=mesh.material;
-  if(!material.userData.mixed)return;
-  const original=material.onBeforeCompile,cacheKey=material.customProgramCacheKey();
+  if(materials.has(material))return;
+  materials.add(material);
+  const original=material.onBeforeCompile,key=material.customProgramCacheKey();
   material.onBeforeCompile=shader=>{
    original(shader);
    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
-    float curlDarkness=max(smoothstep(.025,.065,portraitPoint.y),
-     (1.-smoothstep(-.084,-.037,portraitPoint.z))*smoothstep(-.061,-.014,portraitPoint.y));
-    diffuseColor.rgb*=mix(vec3(1.),vec3(.30,.34,.39),curlDarkness);
+    float shadeLuma=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+    float toneSkin=smoothstep(.14,.34,shadeLuma);
+    float aroundEar=smoothstep(.037,.058,abs(portraitPoint.x))
+     *(1.-smoothstep(-.025,.021,portraitPoint.z))
+     *(1.-smoothstep(-.027,.004,portraitPoint.y))
+     *smoothstep(-.139,-.104,portraitPoint.y);
+    vec3 neutralSkin=shadeLuma*vec3(1.39,.916,.652);
+    diffuseColor.rgb=mix(diffuseColor.rgb,neutralSkin,.64*aroundEar*toneSkin);
     #include <roughnessmap_fragment>`);
   };
-  material.customProgramCacheKey=()=>cacheKey+'-ahmed-vaneau-boucles';
+  material.customProgramCacheKey=()=>key+'-ahmed-raccord-teint';
   material.needsUpdate=true;
  });
 }
