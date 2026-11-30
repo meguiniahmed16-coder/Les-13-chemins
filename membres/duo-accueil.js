@@ -1,10 +1,11 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {preparePortraitMaterials} from './duo-portrait-materials.js';
 import {fitKimono} from './duo-kimono.js';
 import {createGazeMotion} from './duo-regard.js';
 import {SalonMotion} from './salon-v27-motion.js';
 
-const files = {m:'ahmed-7af3f0a8.bin',f:'rose-82c9a2f2.bin'};
+const files = {m:'ahmed-ccf3c8df.bin',f:'rose-317a2cd3.bin'};
 let restPromise;
 function restPoses() {
  return restPromise ??= fetch('/membres/v27/poses.json').then(async r=>{
@@ -24,6 +25,7 @@ export async function loadAccueilActor(id,onProgress=()=>{},signal) {
  const asset=await new GLTFLoader().parseAsync(bytes,'');
  const root=new T.Group(),body=asset.scene;
  root.name=label;root.scale.setScalar(id==='m'?1.075:1.04);root.add(body);
+ await preparePortraitMaterials(body,id);
  const rig=await Promise.all(Array.from({length:15},(_,i)=>asset.parser.getDependency('node',i)));
  const inverse=rig.map((_,i)=>new T.Matrix4().fromArray(poses[id].rest,i*16).invert());
  // The facial joints use actor-local metres and the authored skin weights.

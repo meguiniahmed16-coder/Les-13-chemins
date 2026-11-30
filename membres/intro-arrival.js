@@ -117,7 +117,7 @@ export function mountIntroArrival({host,frame,bubble,win=window,onProblem=()=>{}
  const site=card.querySelector('.promotion-site');site.textContent=PROMOTION.site.replace('https://','');site.href=PROMOTION.site;
  card.querySelector('.promotion-contact').textContent='Ou contactez Ahmed Marie · '+PROMOTION.email;
  const musicCredit=panel.querySelector('.arrival-music-credit');musicCredit.textContent=PROMOTION.musicCredit;
- card.querySelector('.promotion-music-credit').textContent=PROMOTION.musicCredit;
+ card.querySelector('.promotion-music-credit').textContent=PROMOTION.musicCredit+' · Grain de peau adapté du scan Infinite de Lee Perry-Smith / Infinite-Realities (CC BY 3.0, creativecommons.org/licenses/by/3.0/).';
  let shown='',bubbleSize='',promo=false;
  function dialogue(on,text=PROMOTION.dialogue,salon=false){
   if(on&&shown!==text){onDialogue(salon&&text===INTRO_INVITATION_DIALOGUE[1]?'f':'m',text);const b=doc.createElement('b'),p=doc.createElement('p');b.textContent=salon&&text===INTRO_INVITATION_DIALOGUE[1]?'Marianne':'Ahmed Marie';p.textContent=text;bubble.replaceChildren(b,p);bubble.classList.remove('above','below','left','right');bubble.classList.add('above');bubble.hidden=false;bubble.style.visibility='visible';shown=text;bubbleSize='';}
