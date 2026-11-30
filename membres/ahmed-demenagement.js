@@ -90,7 +90,7 @@ export function harmoniseAhmedDemenagement(body) {
    material.onBeforeCompile=shader=>{
     tinted(shader);
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
-     if(portraitPoint.y<-.145 && portraitPoint.z<-.056)discard;
+     if(portraitPoint.y<-.128 && portraitPoint.z<-.069)discard;
      #include <roughnessmap_fragment>`);
    };
   }

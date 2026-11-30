@@ -73,8 +73,42 @@ async function replaceHair(root) {
  // The imported FBX faces +X, while the animated actor faces +Z.
  hair.rotation.y=-Math.PI/2;
  hair.position.set(.004,1.567,.035);
+ const scalp=root.getObjectByName('portrait-17').geometry.attributes.position;
+ const centerX=.004,centerZ=.040;
+ const rings=new Float32Array(36*64);
+ function cell(y,angle){
+  return MathUtils.clamp(Math.floor((y-1.44)/.007),0,35)*64
+   +((Math.floor((angle+Math.PI)*64/(2*Math.PI))+64)%64);
+ }
+ for(let i=0;i<scalp.count;i++){
+  const x=scalp.getX(i)-centerX,y=scalp.getY(i),z=scalp.getZ(i)-centerZ;
+  if(y<1.52 || (z>.078&&y<1.565))continue;
+  const angle=Math.atan2(x,z),radius=Math.hypot(x,z);
+  for(let dy=-1;dy<=1;dy++)for(let da=-1;da<=1;da++){
+   const index=cell(y+dy*.007,angle+da*Math.PI/32);
+   rings[index]=Math.max(rings[index],radius);
+  }
+ }
+ hair.updateMatrix();
+ const inverse=hair.matrix.clone().invert(), point=new Vector3();
  hair.traverse(mesh=>{
   if(!mesh.isMesh)return;
+  const geometry=mesh.geometry.clone();
+  mesh.geometry=geometry;
+  const position=geometry.attributes.position;
+  for(let i=0;i<position.count;i++){
+   point.fromBufferAttribute(position,i).applyMatrix4(hair.matrix);
+   const x=point.x-centerX,z=point.z-centerZ,y=point.y;
+   const radius=Math.hypot(x,z);
+   if(y<1.52 || radius<.040)continue;
+   const clearance=rings[cell(y,Math.atan2(x,z))]+.004-radius;
+   if(clearance<=0 || clearance>.029)continue;
+   const amount=Math.min(clearance,.018)*smooth(y,1.518,1.552);
+   point.x+=x/radius*amount;point.z+=z/radius*amount;
+   point.applyMatrix4(inverse);
+   position.setXYZ(i,point.x,point.y,point.z);
+  }
+  geometry.computeVertexNormals();
   const material=new MeshStandardMaterial({color:0x42271d,roughness:.83,side:DoubleSide});
   mesh.material=material;
   mesh.frustumCulled=false;
@@ -114,7 +148,9 @@ async function replaceHair(root) {
     const triangle=[old[i],old[i+1],old[i+2]];
     if(triangle.every(index=>{
      const y=position.getY(index),z=position.getZ(index),x=Math.abs(position.getX(index)-.004);
-     return y>1.585 || (y>1.534 && z<.028) || (y>1.553 && x>.071);
+     // Keep the lower face and eyebrow strip from the original scan.
+     // Above that, the temple skin mesh supplies the scalp beneath the FBX.
+     return y>1.537 || (y>1.519 && z<.031) || (y>1.508 && x>.070);
     }))continue;
     kept.push(...triangle);
    }
