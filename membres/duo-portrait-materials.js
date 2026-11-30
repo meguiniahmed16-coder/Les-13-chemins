@@ -33,12 +33,12 @@ export async function preparePortraitMaterials(root,person) {
       seen.add(mat);
       if (person === 'f' && marianneHair.test(mat.name)) {
         // Broaden grazing highlights on the hair cards under the cinema lights.
-        mat.roughness = Math.max(mat.roughness, .82);
+        mat.roughness = Math.max(mat.roughness, .88);
         if (mat.isMeshPhysicalMaterial) {
-          mat.specularIntensity *= .55;
-          mat.sheen *= .40;
-          mat.sheenRoughness = Math.max(mat.sheenRoughness, .72);
-          mat.anisotropy *= .35;
+          mat.specularIntensity *= .42;
+          mat.sheen *= .32;
+          mat.sheenRoughness = Math.max(mat.sheenRoughness, .80);
+          mat.anisotropy *= .25;
         }
       }
       if (mat.userData.portraitSurface || mat.sheen > 0 || /iris du portrait/.test(mat.name)) surfaces.push(mat);
