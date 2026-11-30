@@ -29,7 +29,10 @@ export async function dressAhmedDemenagement(actor) {
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
      float weave=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
      float shade=.61+.65*smoothstep(.008,.28,weave);
-     diffuseColor.rgb=vec3(.185,.152,.083)*shade;`);
+     diffuseColor.rgb=vec3(.185,.152,.083)*shade;`)
+     .replace('#include <opaque_fragment>',`
+      if(!gl_FrontFacing)outgoingLight=max(outgoingLight,vec3(.085,.069,.037));
+      #include <opaque_fragment>`);
    };
    material.customProgramCacheKey=()=> 'veste-vaneau-olive';
    material.needsUpdate=true;
@@ -128,7 +131,8 @@ function joinNeckToHead(body) {
    skinIndex.setXYZW(i,1,14,0,0);
    skinWeight.setXYZW(i,fitted,1-fitted,0,0);
    const anterior=MathUtils.smoothstep(z,-.057,.025);
-   position.setXYZ(i,x,y+upper*(.003+.006*anterior),z);
+   const sides=MathUtils.smoothstep(Math.abs(x),.019,.044)*anterior;
+   position.setXYZ(i,x+Math.sign(x)*.004*upper*sides,y+upper*(.003+.006*anterior),z);
   }
   position.needsUpdate=skinIndex.needsUpdate=skinWeight.needsUpdate=true;
  });
