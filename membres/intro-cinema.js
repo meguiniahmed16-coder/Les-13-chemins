@@ -49,7 +49,7 @@ $('scene')?.remove();
 const canvas=renderer.domElement;canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;';
 canvasHost.prepend(canvas);
 const scene=new T.Scene();scene.background=new T.Color(0xffffff);
-scene.add(new T.HemisphereLight(0xffffff,0xc0baac,2.25));
+const skyLight=new T.HemisphereLight(0xffffff,0xc0baac,2.25);scene.add(skyLight);
 const sun=new T.DirectionalLight(0xffffff,2.7);sun.position.set(-3,8,-3);sun.castShadow=true;scene.add(sun);
 const fill=new T.DirectionalLight(0xffffff,.85);fill.position.set(3,4,2);scene.add(fill);
 const camera=new T.PerspectiveCamera(46,1,.07,120),clock=new T.Clock();
@@ -1238,6 +1238,11 @@ async function showScene(index){
  const previous=step>=0?lines[step]:null;
  $('scene-wait').hidden=true;step=requested;shotStart=performance.now();shotPaused=$('report-dialog').open||document.hidden||pauseReasons.size>0;pausedAt=shotStart;pausedElapsed=0;secondCue=false;cutCamera=true;
  stage=isDojo?'dojo':'white';
+ // Diffuse light from the white set keeps the shaded cheek and throat readable.
+ renderer.toneMappingExposure=isDojo?1.25:.97;
+ skyLight.intensity=isDojo?2.25:1.72;
+ sun.intensity=isDojo?2.7:1.60;
+ fill.intensity=isDojo?.85:1.08;
  mountRoom(false);whiteFloor.visible=!isDojo;if(dojo)dojo.visible=isDojo;
  scene.background.set(isDojo?0xd7c4a7:0xffffff);
  invitationMotion=null;for(const p of people){p.gait=null;p.dojoPerformance=null;}

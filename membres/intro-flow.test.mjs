@@ -86,7 +86,7 @@ function harness({dojoLoaded=true}={}){
   currentSpeaker:null,lastLayout:'',secondCue:false,cutCamera:false,invitationMotion:null,targetAngle:Math.PI,radius:3.7,
   bubble:dom.$('bubble'),status:dom.$('status'),scene:{background:{set(){}}},problems:[],bootStage:'Test',
   joystick:{x:0,y:0},keys:new Set(),camera:{position:new T.Vector3(),lookAt(){}},clock:{getDelta:()=>.016},
-  renderer:{render(){renders++}},requestAnimationFrame(){},
+  skyLight:{},sun:{},fill:{},renderer:{render(){renders++}},requestAnimationFrame(){},
   mountRoom(){},layoutPeople(){},furnitureAt(){},prepareFilm(){},anchorBubble(){},stopFilm(){filmStops++},advanceMovement(){},updateInvitation(){},cameraShot(){},
   beginInvitation(){state.invitationMotion={complete:true}},
   updateFilm(line,elapsed){if(elapsed===0)visits.push(line.id)},

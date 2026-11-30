@@ -31,6 +31,22 @@ function toothPoints(mesh) {
  return [0,front,positions.count-1].map(index=>mesh.getVertexPosition(index,new Vector3()).applyMatrix4(mesh.matrixWorld));
 }
 
+function assertContinuousLipSurface(actor){
+ const lips=actor.body.getObjectByName('portrait-2');
+ function surface(open){
+  actor.speak(open,open*.32,0,{round:open*.1,teeth:open*.4});
+  actor.root.updateMatrixWorld(true);
+  return Array.from({length:lips.geometry.attributes.position.count},(_,i)=>lips.getVertexPosition(i,new Vector3()));
+ }
+ const closed=surface(0),opened=surface(.68),indices=lips.geometry.index.array;
+ for(let i=0;i<indices.length;i+=3)for(let k=0;k<3;k++){
+  const a=indices[i+k],b=indices[i+(k+1)%3];
+  const length=closed[a].distanceTo(closed[b]);
+  if(length<=.003)assert.ok(opened[a].distanceTo(opened[b])-length<.004,'A short lip edge must not stretch across the teeth');
+ }
+ actor.speak();actor.root.updateMatrixWorld(true);
+}
+
 test('both published actors have the same facial joints and a hinged lower dental arch',async t=>{
  const poses=await readFile(new URL('./v27/poses.json',import.meta.url));
  t.mock.method(globalThis,'fetch',async url=>{
@@ -48,6 +64,9 @@ test('both published actors have the same facial joints and a hinged lower denta
   assert.equal(bones.length,54);
   if(firstSkeleton)assert.deepEqual(bones,firstSkeleton);
   firstSkeleton=bones;
+  if(id==='f')assertContinuousLipSurface(actor);
+  const neck=actor.body.getObjectByName('nuque-13');
+  for(const bone of upper.skeleton.bones)assert.ok(neck.skeleton.bones.includes(bone),'The neck and face must share the same live bones');
   const closed=toothPoints(lower),fixed=toothPoints(upper);
   actor.speak(.72,.2,0,{round:.3});actor.root.updateMatrixWorld(true);
   const open=toothPoints(lower),still=toothPoints(upper);
