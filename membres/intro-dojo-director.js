@@ -30,9 +30,8 @@ const walkPath=new T.CatmullRomCurve3([
 ],true,'centripetal');
 walkPath.arcLengthDivisions=200;
 const walkLength=walkPath.getLength();
-// SalonMotion uses 65cm/s, a1.10s cycle, the intro's.7 drive multiplier and
-// Marianne's1.04 model scale. Keep its finite internal walk path in one cycle.
-const walkCycleDistance=.65*1.10*.7*1.04;
+// Full stride of Marianne’s own rig, in world metres.
+const walkCycleDistance=.65*1.10*1.04;
 const pathHeading=u=>{const v=walkPath.getTangentAt(clamp(u,0,1));return Math.atan2(v.x,v.z);};
 const upAxis=new T.Vector3(0,1,0);
 

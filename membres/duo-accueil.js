@@ -4,7 +4,7 @@ import {fitKimono} from './duo-kimono.js';
 import {createGazeMotion} from './duo-regard.js';
 import {SalonMotion} from './salon-v27-motion.js';
 
-const files = {m:'ahmed-2d60e3f9.bin',f:'rose-3bb035a4.bin'};
+const files = {m:'ahmed-7af3f0a8.bin',f:'rose-82c9a2f2.bin'};
 let restPromise;
 function restPoses() {
  return restPromise ??= fetch('/membres/v27/poses.json').then(async r=>{
@@ -12,9 +12,9 @@ function restPoses() {
   return r.json();
  }).catch(e=>{restPromise=null;throw e;});
 }
-export async function loadAccueilActor(id,onProgress=()=>{}) {
+export async function loadAccueilActor(id,onProgress=()=>{},signal) {
  const label=id==='f'?'Marianne':'Ahmed',path='/assets/duo-accueil/'+files[id];
- const [response,poses]=await Promise.all([fetch(path),restPoses()]);
+ const [response,poses]=await Promise.all([fetch(path,{signal}),restPoses()]);
  if(!response.ok)throw Error('Le modèle de '+label+' est indisponible.');
  const total=Number(response.headers.get('content-length'));let received=0;
  const stream=response.body.pipeThrough(new TransformStream({transform(chunk,controller){

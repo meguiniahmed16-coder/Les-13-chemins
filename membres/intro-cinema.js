@@ -5,7 +5,7 @@ import {loadAccueilActor} from './duo-accueil.js';
 import {prepareAccueilOutfit} from './intro-wardrobe.js';
 import {INTRO_FILM,filmPosition,createFilmPlayback} from './intro-film.js';
 import {planSpeechBubble} from './intro-bubbles.js';
-import {dojoBlocking,dojoDirectedCamera,DOJO_DURATIONS,plantedTurn} from './intro-dojo-director.js';
+import {dojoBlocking,dojoDirectedCamera,DOJO_DURATIONS} from './intro-dojo-director.js';
 import {createDojoWardrobe} from './intro-dojo-wardrobe.js';
 import {mountDojoDemo,dojoDemoReservedRect} from './intro-dojo-ui.js';
 import {mountIntroArrival,arrivalFrame,PROMOTION} from './intro-arrival.js';
@@ -711,22 +711,7 @@ function beginInvitation(){
  });
  invitationMotion={items,complete:false};lastLayout='standing';
 }
-// Start and finish with both feet under the hips. Each sole remains in its
-// world footprint until the other has taken the actor's weight.
-function approachChair(distance,progress,firstSide){
- const advances=Math.max(1,Math.ceil(distance/33)),steps=advances+1;
- const stride=distance/advances,at=T.MathUtils.clamp(progress,0,1)*steps;
- const step=Math.min(advances,Math.floor(at)),u=at-step,side=firstSide*(step%2?-1:1);
- const swing=T.MathUtils.smoothstep(u,.11,.89),lift=Math.sin(Math.PI*swing);
- const planted=step*stride,from=Math.max(0,step-1)*stride,to=Math.min(advances,step+1)*stride;
- const swingZ=T.MathUtils.lerp(from,to,swing),center=(planted+swingZ)*.5;
- const feet=[-1,1].map(sign=>({
-  point:[sign*8.65,7.85+(sign===side?3.6*lift:0),-1+(sign===side?swingZ:planted)-center],
-  yaw:sign*.043,roll:sign===side?.07*lift*(1-2*swing):0,weight:.32*lift,planted:sign!==side||swing===0||swing===1,side:sign
- }));
- return {walk:distance?center/distance:1,footwork:{phase:(step+u)*.5,activity:lift,
-  hipShift:[-side*1.15*lift,-.45*lift,0],feet}};
-}
+function angleMix(a,b,t){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;}
 function updateInvitation(now){
  if(!invitationMotion||invitationMotion.complete)return;
  const elapsed=shotElapsed(now);let complete=true;
@@ -734,24 +719,17 @@ function updateInvitation(now){
   const delay=person.id==='m'?0:1250;
   const t=elapsed-delay;
   // The words appear first. Then the turn, the steps, the second turn, and the sit.
-  const route=standing.pos.clone().sub(from),distance=Math.hypot(route.x,route.z)*100/person.root.scale.y;
-  const travel=approachChair(distance,(t-2500)/2300,person.id==='m'?1:-1);
-  const walk=travel.walk,sit=T.MathUtils.smoothstep(t,5850,7650);
+  const turn=T.MathUtils.smoothstep(t,1350,2050),walk=T.MathUtils.smoothstep(t,2050,4600);
+  const face=T.MathUtils.smoothstep(t,4600,5350),sit=T.MathUtils.smoothstep(t,5350,7650);
   person.root.position.lerpVectors(from,standing.pos,walk);
-  let heading=yaw,footwork=null;
-  if(t>=1350&&t<2500){
-   const pivot=plantedTurn(yaw,turnDelta(yaw,walkYaw),(t-1350)/1150,2);
-   heading=pivot.yaw;footwork=pivot.footwork;
-  }else if(t>=2500&&t<4800){
-   heading=walkYaw;footwork=travel.footwork;
-  }else if(t>=4800&&t<5850){
-   const pivot=plantedTurn(walkYaw,turnDelta(walkYaw,standing.yaw),(t-4800)/1050,2);
-   heading=pivot.yaw;footwork=pivot.footwork;
-  }else if(t>=5850)heading=to.yaw;
-  person.root.rotation.y=heading;
-  const nextHeading=t<4520?walkYaw:standing.yaw;
-  person.travelLook=T.MathUtils.clamp(turnDelta(heading,nextHeading),-.54,.54);
-  person.gait=footwork?{phase:footwork.phase,strength:0,footwork}:null;
+  person.root.rotation.y=angleMix(angleMix(yaw,walkYaw,turn),standing.yaw,face);
+  person.root.rotation.y=angleMix(person.root.rotation.y,to.yaw,sit);
+  const nextHeading=t<4280?walkYaw:standing.yaw;
+  person.travelLook=T.MathUtils.clamp(turnDelta(person.root.rotation.y,nextHeading),-.54,.54);
+  const strength=T.MathUtils.smoothstep(t,1900,2300)*(1-T.MathUtils.smoothstep(t,4200,4650));
+  const cycleDistance=.65*1.10*person.root.scale.y;
+  const cycles=walk*from.distanceTo(standing.pos)/cycleDistance;
+  person.gait=strength>.002?{phase:cycles%1,cycles,strength}:null;
   person.sit=sit;
   if(!person.wardrobe)person.pose(sit);
   if(t<7650)complete=false;
