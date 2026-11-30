@@ -2,6 +2,7 @@ import {DataTexture, RGBAFormat, HalfFloatType, EquirectangularReflectionMapping
 
 // Studio Small 08, Sergej Majboroda / Poly Haven (CC0), sampled in linear light.
 let reflections;
+const marianneHair = /^(?:Cheveux |Chevelure |Frange |Fibres de la frange$|Mèches fines )/;
 function portraitReflections() {
   if (!reflections) reflections = fetch('/assets/duo-accueil/reflets-e4a91f34.bin')
     .then(async response => {
@@ -30,6 +31,16 @@ export async function preparePortraitMaterials(root,person) {
     for(const mat of (Array.isArray(object.material)?object.material:[object.material])){
       if(seen.has(mat))continue;
       seen.add(mat);
+      if (person === 'f' && marianneHair.test(mat.name)) {
+        // Broaden grazing highlights on the hair cards under the cinema lights.
+        mat.roughness = Math.max(mat.roughness, .82);
+        if (mat.isMeshPhysicalMaterial) {
+          mat.specularIntensity *= .55;
+          mat.sheen *= .40;
+          mat.sheenRoughness = Math.max(mat.sheenRoughness, .72);
+          mat.anisotropy *= .35;
+        }
+      }
       if (mat.userData.portraitSurface || mat.sheen > 0 || /iris du portrait/.test(mat.name)) surfaces.push(mat);
       if(mat.alphaTest>0)mat.alphaToCoverage=true;
       if(mat.userData.portraitSurface!=="skin")continue;
@@ -76,7 +87,8 @@ export async function preparePortraitMaterials(root,person) {
   if (!map) return;
   for (const material of surfaces) {
     material.envMap = map;
-    material.envMapIntensity = /iris du portrait/.test(material.name) ? .46 : .28;
+    material.envMapIntensity = person === 'f' && marianneHair.test(material.name)
+      ? .14 : /iris du portrait/.test(material.name) ? .46 : .28;
     material.needsUpdate = true;
   }
 }
