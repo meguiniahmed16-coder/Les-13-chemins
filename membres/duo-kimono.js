@@ -2,9 +2,9 @@ import {BufferAttribute, MeshStandardMaterial, MathUtils, Vector3} from 'three';
 
 const ease = MathUtils.smoothstep;
 
-// The V-neck, hands and side openings stay exposed. Only the permanently
-// enclosed upper arms and trunk are occluded when the original robe is worn.
-function coverSleeves(body, coverLegs) {
+// Keep the V-neck and hands visible. Cover the legs with matching fabric
+// beneath the robe, and omit skin triangles enclosed by the upper garment.
+function fitUnderlayer(body) {
  const geo = body.geometry, positions = geo.attributes.position;
  const covered = Array.from({length: positions.count}, (_, i) => {
   const x = Math.abs(positions.getX(i)), y = positions.getY(i), z = positions.getZ(i);
@@ -12,7 +12,7 @@ function coverSleeves(body, coverLegs) {
   return y > 1.06 && y < 1.404 && x > neckWidth;
  });
  const {skinIndex, skinWeight} = geo.attributes;
- const legs = coverLegs && Array.from({length: positions.count}, (_, i) => {
+ const legs = Array.from({length: positions.count}, (_, i) => {
   const y = positions.getY(i);
   if (y < .095 || y >= 1.065) return false;
   let weight = 0;
@@ -27,7 +27,7 @@ function coverSleeves(body, coverLegs) {
   const a = indices[i], b = indices[i+1], c = indices[i+2];
   // Under the long robe, the gi trousers follow the pelvis and legs directly.
   // Use the watertight skinned surface so tight folds cannot expose bare skin.
-  if (legs && Number(legs[a]) + Number(legs[b]) + Number(legs[c]) >= 2) trousers.push(a, b, c);
+  if (Number(legs[a]) + Number(legs[b]) + Number(legs[c]) >= 2) trousers.push(a, b, c);
   else if (!(covered[a] && covered[b] && covered[c])) visible.push(a, b, c);
  }
  geo.setIndex(visible.concat(trousers));
@@ -39,8 +39,8 @@ function coverSleeves(body, coverLegs) {
  }
 }
 
-export function fitKimono(body, robe, rig, coverLegs = false) {
- coverSleeves(body, coverLegs);
+export function fitKimono(body, robe, rig, extraLapRoom = false) {
+ fitUnderlayer(body);
  const geo = robe.geometry, pos = geo.attributes.position;
  const shapes = [], regions = [];
  for (const side of [-1, 1]) {
@@ -60,7 +60,7 @@ export function fitKimono(body, robe, rig, coverLegs = false) {
    shapes.push(attr);
   }
  }
- if (coverLegs) {
+ if (extraLapRoom) {
   const offsets = new Float32Array(3 * pos.count);
   for (let i = 0; i < pos.count; i++) {
    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -77,7 +77,7 @@ export function fitKimono(body, robe, rig, coverLegs = false) {
  robe.updateMorphTargets();
  const here = new Vector3(), axis = new Vector3(), delta = new Vector3();
  return (dt, sit) => {
-  if (coverLegs) robe.morphTargetInfluences[regions.length] = ease(sit, .06, .85);
+  if (extraLapRoom) robe.morphTargetInfluences[regions.length] = ease(sit, .06, .85);
   regions.forEach((region, i) => {
    here.copy(region.rest).applyMatrix4(region.bone.matrixWorld);
    if (!region.previous) region.previous = here.clone();
