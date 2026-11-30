@@ -108,8 +108,35 @@ function tidyRearHair(body) {
  });
 }
 
+function joinNeckToHead(body) {
+ const neck=body.getObjectByName('nuque-13');
+ neck?.traverse(mesh=>{
+  const {position,skinWeight,skinIndex}=mesh.geometry?.attributes??{};
+  if(!position || !skinWeight || !skinIndex)return;
+  for(let i=0;i<position.count;i++){
+   const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+   const upper=MathUtils.smoothstep(y,1.398,1.421);
+   if(!upper)continue;
+   // The top edge meets a rigid head mesh. Carry its skin weights smoothly
+   // into the head joint so the join stays closed while the head turns.
+   let head=0;
+   for(let j=0;j<4;j++){
+    const joint=skinIndex.getComponent(i,j);
+    if(joint===1 || joint>=15)head+=skinWeight.getComponent(i,j);
+   }
+   const fitted=MathUtils.lerp(head,1,upper);
+   skinIndex.setXYZW(i,1,14,0,0);
+   skinWeight.setXYZW(i,fitted,1-fitted,0,0);
+   const anterior=MathUtils.smoothstep(z,-.057,.025);
+   position.setXYZ(i,x,y+upper*(.003+.006*anterior),z);
+  }
+  position.needsUpdate=skinIndex.needsUpdate=skinWeight.needsUpdate=true;
+ });
+}
+
 export function harmoniseAhmedDemenagement(body) {
  tidyRearHair(body);
+ joinNeckToHead(body);
  const materials=new Set();
  for(const name of ['portrait-1','portrait-12','nuque-13'])body.getObjectByName(name)?.traverse(mesh=>{
   if(!mesh.isMesh || mesh.material.userData.portraitSurface!=='skin')return;
