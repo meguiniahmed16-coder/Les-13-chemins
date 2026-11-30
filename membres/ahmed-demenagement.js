@@ -37,20 +37,25 @@ export async function dressAhmedDemenagement(actor) {
   if(group==='hauts')material.color.set(0x56564c);
   if(group==='pantalons')material.color.set(0x66665b);
  }
- const pose=clothing.pose;
- clothing.pose=matrices=>{
-  pose(matrices);
-  if(!jacket)return;
-  const position=jacket.obj.geometry.attributes.position;
+ if(jacket){
+  const {position}=jacket.obj.geometry.attributes;
+  const clearance=[];
+  const smooth=MathUtils.smoothstep;
   for(let i=0;i<position.count;i++){
-   const x=jacket.base[i*3],y=jacket.base[i*3+1],z=jacket.base[i*3+2];
-   const back=(1-MathUtils.smoothstep(z,-.073,-.035))
-    *(1-MathUtils.smoothstep(Math.abs(x),.038,.083))
-    *MathUtils.smoothstep(y,1.371,1.418);
-   if(back)position.setZ(i,position.getZ(i)-.011*back);
+   const [x,y,z]=jacket.base.subarray(3*i,3*i+3);
+   const trunk=smooth(y,1.02,1.22)*(1-smooth(Math.abs(x),.15,.22));
+   const back=(1-smooth(z,-.073,-.035))*(1-smooth(Math.abs(x),.038,.083))*smooth(y,1.371,1.418);
+   const front=trunk*smooth(z,.051,.103)*(1-smooth(Math.abs(x),.095,.16));
+   const side=trunk*smooth(Math.abs(x),.106,.153);
+   if(back||front||side)clearance.push([i,Math.sign(x)*.010*side,.015*front-.011*back]);
   }
-  position.needsUpdate=true;
- };
+  const pose=clothing.pose;
+  clothing.pose=matrices=>{
+   pose(matrices);
+   for(const [i,x,z] of clearance)position.setXYZ(i,position.getX(i)+x,position.getY(i),position.getZ(i)+z);
+   position.needsUpdate=true;
+  };
+ }
  clothing.activate();
 }
 
@@ -97,6 +102,9 @@ export function harmoniseAhmedDemenagement(body) {
    if(name==='portrait-12'){
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
      if(portraitPoint.y<-.101 && portraitPoint.z<-.110 && abs(portraitPoint.x)<.043)discard;
+     float curlPigment=max(smoothstep(.031,.066,portraitPoint.y),
+      smoothstep(.050,.081,abs(portraitPoint.x))*(1.-smoothstep(-.029,.025,portraitPoint.z))*smoothstep(-.035,.019,portraitPoint.y));
+     diffuseColor.rgb*=mix(vec3(1.),vec3(.64,.55,.52),curlPigment);
      float rearHair=(1.-smoothstep(-.097,-.040,portraitPoint.z))*smoothstep(-.098,-.026,portraitPoint.y);
      diffuseColor.rgb*=mix(vec3(1.),vec3(.31,.32,.35),rearHair);
      #include <roughnessmap_fragment>`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>

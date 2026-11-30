@@ -319,7 +319,7 @@ function addDress(robe) {
  geometry.setAttribute('skinWeight',new BufferAttribute(new Float32Array(weights),4));
  geometry.setIndex(indices);
  geometry.computeVertexNormals();
- const dress=new SkinnedMesh(geometry,new MeshStandardMaterial({color:0x742b39,roughness:.89,side:DoubleSide}));
+ const dress=new SkinnedMesh(geometry,new MeshStandardMaterial({color:0x713e3e,roughness:.89,side:DoubleSide}));
  dress.bind(robe.skeleton,robe.bindMatrix);
  dress.name='Robe bordeaux de maternité';
  dress.frustumCulled=false;
@@ -357,7 +357,7 @@ function fitMaternityCostume(root) {
  position.needsUpdate=true;
  geometry.computeVertexNormals();
  const knit=robe.material.clone();
- knit.color.set(0xaf926b);
+ knit.color.set(0xa68b6b);
  knit.roughness=.96;
  knit.onBeforeCompile=shader=>{
   shader.vertexShader='varying vec3 clothPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
