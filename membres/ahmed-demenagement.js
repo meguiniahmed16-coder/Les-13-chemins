@@ -1,3 +1,4 @@
+import {MathUtils} from 'three';
 import {prepareAccueilOutfit} from './intro-wardrobe.js';
 import {loadStudio} from './studio-model.js?v=incarnations33';
 import {referenceStudio} from './studio-look.js?v=incarnations33';
@@ -35,7 +36,27 @@ export async function dressAhmedDemenagement(actor) {
  clothing.activate();
 }
 
+function tidyRearHair(body) {
+ const seen=new Set();
+ body.getObjectByName('portrait-12')?.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  const positions=mesh.geometry.attributes.position;
+  if(seen.has(positions))return;
+  seen.add(positions);
+  for(let i=0;i<positions.count;i++){
+   const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);
+   const rear=(1-MathUtils.smoothstep(z,-.073,-.019))*MathUtils.smoothstep(y,1.449,1.510);
+   const width=MathUtils.smoothstep(Math.abs(x),.048,.125);
+   positions.setXYZ(i,x*(1-.11*rear*width),
+    y+.009*rear*(1-MathUtils.smoothstep(y,1.488,1.55)),
+    z+.018*rear*(1-MathUtils.smoothstep(z,-.136,-.072)));
+  }
+  positions.needsUpdate=true;
+ });
+}
+
 export function harmoniseAhmedDemenagement(body) {
+ tidyRearHair(body);
  const materials=new Set();
  for(const name of ['portrait-1','portrait-12','nuque-13'])body.getObjectByName(name)?.traverse(mesh=>{
   if(!mesh.isMesh || mesh.material.userData.portraitSurface!=='skin')return;
@@ -55,8 +76,25 @@ export function harmoniseAhmedDemenagement(body) {
     vec3 neutralSkin=shadeLuma*vec3(1.39,.916,.652);
     diffuseColor.rgb=mix(diffuseColor.rgb,neutralSkin,.64*aroundEar*toneSkin);
     #include <roughnessmap_fragment>`);
+   if(name==='portrait-12' && material.userData.mixed){
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+     float rearHair=(1.-smoothstep(-.097,-.040,portraitPoint.z))*smoothstep(-.100,-.027,portraitPoint.y);
+     diffuseColor.rgb*=mix(vec3(1.),vec3(.57,.59,.62),rearHair);
+     #include <roughnessmap_fragment>`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+      reflectedLight.directSpecular*=1.-.69*rearHair;
+      reflectedLight.indirectSpecular*=1.-.74*rearHair;`);
+   }
   };
-  material.customProgramCacheKey=()=>key+'-ahmed-raccord-teint';
+  if(name==='nuque-13'){
+   const tinted=material.onBeforeCompile;
+   material.onBeforeCompile=shader=>{
+    tinted(shader);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+     if(portraitPoint.y<-.145 && portraitPoint.z<-.056)discard;
+     #include <roughnessmap_fragment>`);
+   };
+  }
+  material.customProgramCacheKey=()=>key+'-ahmed-raccord-teint-'+name;
   material.needsUpdate=true;
  });
 }

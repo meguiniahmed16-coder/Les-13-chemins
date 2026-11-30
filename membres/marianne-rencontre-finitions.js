@@ -69,19 +69,13 @@ function rebuildRightEar(root) {
 async function replaceHair(root) {
  const {scene:hair}=await new GLTFLoader().loadAsync('/assets/board/marianne-demenagement-coiffure.glb');
  hair.name='Coiffure déménagement · FBX fourni';
- hair.scale.setScalar(.210);
- hair.rotation.y=Math.PI;
- hair.position.set(.004,1.574,.032);
+ hair.scale.setScalar(.208);
+ // The imported FBX faces +X, while the animated actor faces +Z.
+ hair.rotation.y=-Math.PI/2;
+ hair.position.set(.004,1.567,.035);
  hair.traverse(mesh=>{
   if(!mesh.isMesh)return;
   const material=new MeshStandardMaterial({color:0x42271d,roughness:.83,side:DoubleSide});
-  material.onBeforeCompile=shader=>{
-   shader.vertexShader='varying vec3 hairPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\nhairPoint=position;');
-   shader.fragmentShader='varying vec3 hairPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    if(hairPoint.z<-.20 && hairPoint.y<-.115 && abs(hairPoint.x)<.264)discard;`);
-  };
-  material.customProgramCacheKey=()=> 'fbx-marianne-ouverture-visage';
   mesh.material=material;
   mesh.frustumCulled=false;
  });
@@ -103,13 +97,10 @@ async function replaceHair(root) {
     float rear=smoothstep(-.020,.012,portraitPoint.y)*(1.-smoothstep(-.084,-.035,portraitPoint.z));
     float temples=smoothstep(.044,.067,abs(portraitPoint.x))*smoothstep(-.018,.016,portraitPoint.y);
     float baseline=max(crown,max(rear,temples));
-    float oldDye=(1.-smoothstep(.27,.48,dot(diffuseColor.rgb,vec3(.21,.72,.07))))*baseline;
+    float oldDye=max(smoothstep(.017,.031,portraitPoint.y),temples);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.36,.245),oldDye);
-    // Replace the baked fringe with a close-fitting root colour on the scalp.
-    float hairline=.034-.058*smoothstep(.037,.078,abs(portraitPoint.x));
-    float scalpCover=max(smoothstep(hairline-.002,hairline+.003,portraitPoint.y),rear);
-    float rootWeave=.90+.10*sin(480.*portraitPoint.x+64.*portraitPoint.z);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.057,.025,.016)*rootWeave,scalpCover);
+    float scalpCover=rear;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.057,.025,.016),scalpCover);
     #include <roughnessmap_fragment>`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     reflectedLight.indirectSpecular*=1.-.80*max(baseline,scalpCover);
     reflectedLight.directSpecular*=1.-.75*max(baseline,scalpCover);`);
@@ -123,7 +114,7 @@ async function replaceHair(root) {
     const triangle=[old[i],old[i+1],old[i+2]];
     if(triangle.every(index=>{
      const y=position.getY(index),z=position.getZ(index),x=Math.abs(position.getX(index)-.004);
-     return y>1.566 || (y>1.518 && z<.028) || (y>1.534 && x>.065);
+     return y>1.585 || (y>1.534 && z<.028) || (y>1.553 && x>.071);
     }))continue;
     kept.push(...triangle);
    }
@@ -152,8 +143,11 @@ function refineChinAndNeck(root) {
    const support=band(chinHeight,-100,-84,5)*smooth(chinFront,-24,-7)
     *band(Math.abs(x-.008),.015,.030,.011);
    const neck=band(y,1.387,1.425,.014)*band(z,-.037,.016,.020)*smooth(Math.abs(x-.008),.032,.053);
-   if(chin||neck||support)position.setXYZ(i,x-Math.sign(x-.008)*.0026*neck,
-    y+.0007*chin,z+.0025*chin+.0013*support);
+   const tip=band(chinHeight,-103,-94,7)*smooth(chinFront,-22,-4)
+    *(1-smooth(Math.abs(x-.008),.014,.039));
+   if(chin||neck||support||tip)position.setXYZ(i,
+    x-Math.sign(x-.008)*.0026*neck+(x-.008)*.12*chin,
+    y+.0016*tip,z+.0015*support-.0037*tip);
   }
   position.needsUpdate=true;
  });
