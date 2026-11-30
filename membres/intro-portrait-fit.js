@@ -26,10 +26,14 @@ export function fitPortraitNeck(root, id) {
   const fit = radius > .001 ? (1 / radius - 1) * amount : 0;
   const offsetX = dx * fit, offsetZ = dz * fit;
   const side = Math.abs(dx);
-  const junction = (id === 'm' ? .006 : .002)
-   * band(y, 1.416, 1.426, .013)
-   * smooth(side, width * .49, width * .97)
-   * band(z, back + .017, back + .039, .023);
+  // Blend across the full join, including the rear side visible in three-quarter views.
+  const junction = id === 'm'
+   ? .009 * smooth(y, 1.393, 1.418) * (1 - smooth(y, 1.425, 1.449))
+    * smooth(side, width * .35, width * .94)
+    * band(z, back + .013, back + .043, .028)
+   : .002 * band(y, 1.416, 1.426, .013)
+    * smooth(side, width * .49, width * .97)
+    * band(z, back + .017, back + .039, .023);
   return result.set(x + offsetX / (1 + Math.abs(offsetX) / .014) - Math.sign(dx) * junction, y,
    z + offsetZ / (1 + Math.abs(offsetZ) / .014) + .55 * junction);
  }
@@ -40,7 +44,7 @@ export function fitPortraitNeck(root, id) {
    seen.add(position);
    for (let i = 0; i < position.count; i++) {
     const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
-    if (y > 1.370 && y < 1.439 && Math.abs(x - centerX) < width + .034 && z < front + .018) {
+    if (y > 1.370 && y < (id === 'm' ? 1.449 : 1.439) && Math.abs(x - centerX) < width + .034 && z < front + .018) {
      section(x, y, z, p);
      section(x + h, y, z, right).sub(section(x - h, y, z, a));
      section(x, y + h, z, up).sub(section(x, y - h, z, b));
