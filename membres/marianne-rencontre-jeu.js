@@ -1,5 +1,4 @@
 import * as T from 'three';
-import {createMovingTruck} from './demenagement-utilitaire.js';
 import {harmoniseAhmedDemenagement,dressAhmedDemenagement} from './ahmed-demenagement.js';
 import {loadAccueilActor} from './duo-accueil.js';
 import {finishMarianneRencontre} from './marianne-rencontre-finitions.js';
@@ -57,9 +56,6 @@ window.addEventListener('keyup', event => keys.delete(event.key));
 window.addEventListener('blur',()=>{keys.clear();release();});
 const grid = new T.GridHelper(14,28,0xbcaa9a,0xd1c2b5);
 scene.add(grid);
-const truck=createMovingTruck();
-scene.add(truck);
-const truckSpace=new T.Vector3();
 const bellyPose={
  left:1,right:1,
  leftTarget:{reach:12,height:-23,forward:32,palmDirection:[.44,-.10,-.89],fingerDirection:[.82,-.30,.20]},
@@ -122,22 +118,15 @@ try {
   if(step>.025){
    const vx=Math.cos(view)*velocity.x+Math.sin(view)*velocity.y;
    const vz=-Math.sin(view)*velocity.x+Math.cos(view)*velocity.y;
-   const nextX=T.MathUtils.clamp(actor.root.position.x+vx*dt*1.2,-4.5,4.5);
-   const nextZ=T.MathUtils.clamp(actor.root.position.z+vz*dt*1.2,-4.5,4.5);
-   const clearTruck=(x,z)=>{
-    truck.worldToLocal(truckSpace.set(x,0,z));
-    return Math.abs(truckSpace.x)>1.18 || truckSpace.z>2.12 || truckSpace.z<-2.57;
-   };
-   if(clearTruck(nextX,actor.root.position.z))actor.root.position.x=nextX;
-   if(clearTruck(actor.root.position.x,nextZ))actor.root.position.z=nextZ;
+   actor.root.position.x=T.MathUtils.clamp(actor.root.position.x+vx*dt*1.2,-4.5,4.5);
+   actor.root.position.z=T.MathUtils.clamp(actor.root.position.z+vz*dt*1.2,-4.5,4.5);
    const heading=Math.atan2(vx,vz);
    const difference=heading-actor.root.rotation.y;
    actor.root.rotation.y+=Math.atan2(Math.sin(difference),Math.cos(difference))*(1-Math.exp(-dt*9));
    phase=(phase+dt*step*1.65)%1;
   }
-  truck.visible=size.value==='body';
   grid.visible=size.value==='body';
-  const a=Number(angle.value), close=size.value==='face', targetY=close?(actor.id==='m'?1.65:1.59):.87, radius=close?.73:4.35;
+  const a=Number(angle.value), close=size.value==='face', targetY=close?(actor.id==='m'?1.65:1.59):.87, radius=close?.73:3.8;
   camera.position.set(Math.sin(a)*radius,targetY+.01,Math.cos(a)*radius);
   camera.position.x+=actor.root.position.x;
   camera.position.z+=actor.root.position.z;

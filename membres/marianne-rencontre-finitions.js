@@ -116,24 +116,25 @@ function fitTempleOverlap(root, position) {
 async function replaceHair(root) {
  const {scene:hair}=await new GLTFLoader().loadAsync('/assets/board/marianne-demenagement-coiffure.glb');
  hair.name='Coiffure déménagement · FBX fourni';
- hair.scale.setScalar(.252);
+ hair.scale.setScalar(.257);
  // The imported FBX faces +X, while the animated actor faces +Z.
  hair.rotation.y=-Math.PI/2;
- hair.position.set(-.003,1.548,.024);
+ hair.position.set(-.003,1.549,.030);
  hair.updateMatrix();
  hair.traverse(mesh=>{
   if(!mesh.isMesh)return;
-  const material=new MeshStandardMaterial({color:0x42271d,roughness:.83,side:DoubleSide});
+  const material=new MeshStandardMaterial({color:0x533420,roughness:.88,side:DoubleSide});
   material.onBeforeCompile=shader=>{
    shader.uniforms.headPlacement={value:hair.matrix.clone()};
    shader.vertexShader='uniform mat4 headPlacement; varying vec3 strandPoint;\n'+
     shader.vertexShader.replace('#include <begin_vertex>',
      '#include <begin_vertex>\nstrandPoint=(headPlacement*vec4(position,1.)).xyz;');
    shader.fragmentShader='varying vec3 strandPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    float hairline=1.567-.022*smoothstep(.025,.068,abs(strandPoint.x-.004));
+    float hairline=1.561-.018*smoothstep(.025,.068,abs(strandPoint.x-.004));
     float faceWidth=abs(strandPoint.x-.004);
     if(strandPoint.y<hairline && strandPoint.z>.071 && faceWidth<.065)discard;
     if(strandPoint.y<1.523 && strandPoint.z>.069 && faceWidth<.086)discard;
+    if(strandPoint.y<1.508 && strandPoint.z>.040 && faceWidth<.106)discard;
     vec3 p=strandPoint;
     float fibre=sin(1620.*(p.x+.36*p.z)+5.5*sin(93.*p.y+31.*p.z));
     float lockTone=sin(114.*p.x+44.*p.z+2.4*sin(44.*p.y));
@@ -225,7 +226,7 @@ async function replaceHair(root) {
     const front=band(y,1.559,1.602,.012)*smooth(z,.090,.111)*(1-smooth(Math.abs(x-.004),.053,.078));
     if(!front)continue;
     const xx=x-.004, yy=Math.max(0,y-1.579);
-    const surface=(number===17?.146:.138)-3.2*xx*xx-21*yy*yy;
+    const surface=(number===17?.143:.135)-3.6*xx*xx-26*yy*yy;
     position.setZ(i,MathUtils.lerp(z,surface,front));
     smoothNormal.set(6.4*xx,42*yy,1).normalize();
     existing.fromBufferAttribute(normal,i).lerp(smoothNormal,front).normalize();

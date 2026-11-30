@@ -34,7 +34,17 @@ export async function dressAhmedDemenagement(actor) {
    material.customProgramCacheKey=()=> 'veste-vaneau-olive';
    material.needsUpdate=true;
   }
-  if(group==='hauts')material.color.set(0x56564c);
+  if(group==='hauts'){
+   material.color.set(0x56564c);
+   // Only the top of the polo is exposed through the jacket opening.
+   const indices=part.obj.geometry.index;
+   const visible=[];
+   for(let i=0;i<indices.count;i+=3){
+    const a=indices.getX(i),b=indices.getX(i+1),c=indices.getX(i+2);
+    if(Math.max(part.base[a*3+1],part.base[b*3+1],part.base[c*3+1])>1.30)visible.push(a,b,c);
+   }
+   part.obj.geometry.setIndex(visible);
+  }
   if(group==='pantalons')material.color.set(0x66665b);
  }
  if(jacket){
@@ -104,7 +114,7 @@ export function harmoniseAhmedDemenagement(body) {
      if(portraitPoint.y<-.101 && portraitPoint.z<-.110 && abs(portraitPoint.x)<.043)discard;
      float curlPigment=max(smoothstep(.031,.066,portraitPoint.y),
       smoothstep(.050,.081,abs(portraitPoint.x))*(1.-smoothstep(-.029,.025,portraitPoint.z))*smoothstep(-.035,.019,portraitPoint.y));
-     diffuseColor.rgb*=mix(vec3(1.),vec3(.64,.55,.52),curlPigment);
+     diffuseColor.rgb*=mix(vec3(1.),vec3(.46,.37,.31),curlPigment);
      float rearHair=(1.-smoothstep(-.097,-.040,portraitPoint.z))*smoothstep(-.098,-.026,portraitPoint.y);
      diffuseColor.rgb*=mix(vec3(1.),vec3(.31,.32,.35),rearHair);
      #include <roughnessmap_fragment>`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
