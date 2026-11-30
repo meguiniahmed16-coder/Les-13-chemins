@@ -7,8 +7,8 @@ export async function buildAccueilDuo(root,output){
  const source=join(root,'assets-source','duo-accueil'),dest=join(output,'assets','duo-accueil');
  await mkdir(dest,{recursive:true});
  const hashes={
-  ahmed:'031571f1dc8a98ea9dc439c0bdae15e4046e86a2f7369ca5c5b4bfe32d7dbc8f',
-  rose:'423cdfe565304f4a3c781bda3d2a6b7d2a6eb14aa2c556d773c12f44fc819eac'
+  ahmed:'4a6a4015989b7d6c316374de0136c335d30c861a84e1012a0f0b6418f3631da4',
+  rose:'185ca9d08c25e0a6be8a7807f7b18271ec3663c2b3ed21e0aebc510efeff60a4'
  };
  for(const [name,hash] of Object.entries(hashes)){
   const dir=join(source,name),parts=(await readdir(dir)).filter(p=>/^\d{3}\.gzpart$/.test(p)).sort();
