@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {loadAccueilActor} from './duo-accueil.js';
+import {finishMarianneRencontre} from './marianne-rencontre-finitions.js';
 import {sculptMarianneRencontre} from './marianne-rencontre-sculpt.js';
 const status = document.querySelector('[role=status]');
 const holder = document.getElementById('scene');
@@ -54,6 +55,7 @@ const grid = new T.GridHelper(14,28,0xbcaa9a,0xd1c2b5);
 scene.add(grid);
 try {
  const actor = await loadAccueilActor('f', fraction => status.textContent = 'Chargement ' + Math.round(fraction*100) + ' %', undefined, sculptMarianneRencontre);
+ finishMarianneRencontre(actor.body);
  scene.add(actor.root);
  function resize() {
   renderer.setSize(holder.clientWidth,holder.clientHeight);
