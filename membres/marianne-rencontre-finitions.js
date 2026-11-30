@@ -66,50 +66,80 @@ function rebuildRightEar(root) {
  position.needsUpdate=normal.needsUpdate=color.needsUpdate=true;
 }
 
+function fitTempleOverlap(root, position) {
+ const bins=new Map();
+ const cell=.006;
+ const key=(y,z)=>Math.floor(y/cell)+':'+Math.floor(z/cell);
+ root.getObjectByName('portrait-1').traverse(mesh=>{
+  if(!mesh.isMesh || mesh.material.userData.portraitSurface!=='skin')return;
+  const skin=mesh.geometry.attributes.position;
+  const indices=mesh.geometry.index.array;
+  for(let i=0;i<indices.length;i+=3){
+   const triangle=[indices[i],indices[i+1],indices[i+2]].map(j=>
+    [skin.getX(j),skin.getY(j),skin.getZ(j)]);
+   const ys=triangle.map(v=>v[1]),zs=triangle.map(v=>v[2]);
+   if(Math.max(...ys)<1.522 || Math.min(...ys)>1.574 ||
+      Math.max(...zs)<.064 || Math.min(...zs)>.114)continue;
+   for(let y=Math.floor(Math.min(...ys)/cell);y<=Math.floor(Math.max(...ys)/cell);y++){
+    for(let z=Math.floor(Math.min(...zs)/cell);z<=Math.floor(Math.max(...zs)/cell);z++){
+     const id=y+':'+z;
+     if(!bins.has(id))bins.set(id,[]);
+     bins.get(id).push(triangle);
+    }
+   }
+  }
+ });
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+  const side=Math.sign(x-.004);
+  const taper=band(y,1.532,1.562,.010)*band(z,.078,.103,.010)
+   *smooth(Math.abs(x-.004),.046,.059);
+  if(!taper)continue;
+  let surface=0;
+  for(const [a,b,c] of bins.get(key(y,z))||[]){
+   const dy=b[1]-a[1],dz=b[2]-a[2],ey=c[1]-a[1],ez=c[2]-a[2];
+   const det=dy*ez-dz*ey;
+   if(Math.abs(det)<1e-10)continue;
+   const v=((y-a[1])*ez-(z-a[2])*ey)/det;
+   const w=(dy*(z-a[2])-dz*(y-a[1]))/det;
+   if(Math.min(v,w,1-v-w)<0)continue;
+   const sx=side*(a[0]+v*(b[0]-a[0])+w*(c[0]-a[0]));
+   surface=Math.max(surface,sx);
+  }
+  // Recess only the scan layer that is covered by the intact face mesh.
+  if(surface>.040 && side*x>surface-.006){
+   position.setX(i,MathUtils.lerp(x,side*(surface-.006),taper));
+  }
+ }
+}
+
 async function replaceHair(root) {
  const {scene:hair}=await new GLTFLoader().loadAsync('/assets/board/marianne-demenagement-coiffure.glb');
  hair.name='Coiffure déménagement · FBX fourni';
- hair.scale.setScalar(.208);
+ hair.scale.setScalar(.252);
  // The imported FBX faces +X, while the animated actor faces +Z.
  hair.rotation.y=-Math.PI/2;
- hair.position.set(.004,1.567,.035);
- const scalp=root.getObjectByName('portrait-17').geometry.attributes.position;
- const centerX=.004,centerZ=.040;
- const rings=new Float32Array(36*64);
- function cell(y,angle){
-  return MathUtils.clamp(Math.floor((y-1.44)/.007),0,35)*64
-   +((Math.floor((angle+Math.PI)*64/(2*Math.PI))+64)%64);
- }
- for(let i=0;i<scalp.count;i++){
-  const x=scalp.getX(i)-centerX,y=scalp.getY(i),z=scalp.getZ(i)-centerZ;
-  if(y<1.52 || (z>.078&&y<1.565))continue;
-  const angle=Math.atan2(x,z),radius=Math.hypot(x,z);
-  for(let dy=-1;dy<=1;dy++)for(let da=-1;da<=1;da++){
-   const index=cell(y+dy*.007,angle+da*Math.PI/32);
-   rings[index]=Math.max(rings[index],radius);
-  }
- }
+ hair.position.set(-.003,1.548,.024);
  hair.updateMatrix();
- const inverse=hair.matrix.clone().invert(), point=new Vector3();
  hair.traverse(mesh=>{
   if(!mesh.isMesh)return;
-  const geometry=mesh.geometry.clone();
-  mesh.geometry=geometry;
-  const position=geometry.attributes.position;
-  for(let i=0;i<position.count;i++){
-   point.fromBufferAttribute(position,i).applyMatrix4(hair.matrix);
-   const x=point.x-centerX,z=point.z-centerZ,y=point.y;
-   const radius=Math.hypot(x,z);
-   if(y<1.52 || radius<.040)continue;
-   const clearance=rings[cell(y,Math.atan2(x,z))]+.004-radius;
-   if(clearance<=0 || clearance>.029)continue;
-   const amount=Math.min(clearance,.018)*smooth(y,1.518,1.552);
-   point.x+=x/radius*amount;point.z+=z/radius*amount;
-   point.applyMatrix4(inverse);
-   position.setXYZ(i,point.x,point.y,point.z);
-  }
-  geometry.computeVertexNormals();
   const material=new MeshStandardMaterial({color:0x42271d,roughness:.83,side:DoubleSide});
+  material.onBeforeCompile=shader=>{
+   shader.uniforms.headPlacement={value:hair.matrix.clone()};
+   shader.vertexShader='uniform mat4 headPlacement; varying vec3 strandPoint;\n'+
+    shader.vertexShader.replace('#include <begin_vertex>',
+     '#include <begin_vertex>\nstrandPoint=(headPlacement*vec4(position,1.)).xyz;');
+   shader.fragmentShader='varying vec3 strandPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float hairline=1.567-.022*smoothstep(.025,.068,abs(strandPoint.x-.004));
+    float faceWidth=abs(strandPoint.x-.004);
+    if(strandPoint.y<hairline && strandPoint.z>.071 && faceWidth<.065)discard;
+    if(strandPoint.y<1.523 && strandPoint.z>.069 && faceWidth<.086)discard;
+    vec3 p=strandPoint;
+    float fibre=sin(1620.*(p.x+.36*p.z)+5.5*sin(93.*p.y+31.*p.z));
+    float lockTone=sin(114.*p.x+44.*p.z+2.4*sin(44.*p.y));
+    diffuseColor.rgb*=1.+.047*fibre+.085*lockTone;`);
+  };
+  material.customProgramCacheKey=()=> 'fbx-marianne-front-degage';
   mesh.material=material;
   mesh.frustumCulled=false;
  });
@@ -127,20 +157,24 @@ async function replaceHair(root) {
   skin.onBeforeCompile=shader=>{
    original(shader);
    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+    float forehead=smoothstep(.002,.016,portraitPoint.y)
+     *smoothstep(-.003,.015,portraitPoint.z)
+     *(1.-smoothstep(.049,.068,abs(portraitPoint.x)));
     float crown=smoothstep(.014,.036,portraitPoint.y);
     float rear=smoothstep(-.020,.012,portraitPoint.y)*(1.-smoothstep(-.084,-.035,portraitPoint.z));
     float temples=smoothstep(.044,.067,abs(portraitPoint.x))*smoothstep(-.018,.016,portraitPoint.y);
     float baseline=max(crown,max(rear,temples));
-    float oldDye=max(smoothstep(.017,.031,portraitPoint.y),temples);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.36,.245),oldDye);
-    float scalpCover=rear;
+    float oldDye=max(smoothstep(.010,.026,portraitPoint.y),temples);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.36,.245),max(oldDye,forehead));
+    float scalpCover=max(rear,smoothstep(-.013,.012,portraitPoint.y)*(1.-smoothstep(-.079,-.018,portraitPoint.z)));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.057,.025,.016),scalpCover);
     #include <roughnessmap_fragment>`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     reflectedLight.indirectSpecular*=1.-.80*max(baseline,scalpCover);
-    reflectedLight.directSpecular*=1.-.75*max(baseline,scalpCover);`);
+    reflectedLight.directSpecular*=1.-.75*max(baseline,scalpCover);`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    normal=normalize(mix(normal,nonPerturbedNormal,max(oldDye,forehead)));`);
   };
   skin.customProgramCacheKey=()=>cacheKey+'-cuir-chevelu-fbx';
-  if(number===12){
+  if(number===12 || number===17){
    const geometry=part.geometry.clone();
    part.geometry=geometry;
    const position=geometry.attributes.position, old=geometry.index.array, kept=[];
@@ -150,11 +184,27 @@ async function replaceHair(root) {
      const y=position.getY(index),z=position.getZ(index),x=Math.abs(position.getX(index)-.004);
      // Keep the lower face and eyebrow strip from the original scan.
      // Above that, the temple skin mesh supplies the scalp beneath the FBX.
-     return y>1.537 || (y>1.519 && z<.031) || (y>1.508 && x>.070);
+     return y>1.606 || (y>1.492 && z<.042) || (y>1.547 && x>.070);
     }))continue;
     kept.push(...triangle);
    }
-   geometry.setIndex(kept);
+   if(number===12){
+    geometry.setIndex(kept);
+    fitTempleOverlap(root,position);
+   }
+   const normal=geometry.attributes.normal, smoothNormal=new Vector3(), existing=new Vector3();
+   for(let i=0;i<position.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+    const front=band(y,1.559,1.602,.012)*smooth(z,.090,.111)*(1-smooth(Math.abs(x-.004),.053,.078));
+    if(!front)continue;
+    const xx=x-.004, yy=Math.max(0,y-1.579);
+    const surface=(number===17?.146:.138)-3.2*xx*xx-21*yy*yy;
+    position.setZ(i,MathUtils.lerp(z,surface,front));
+    smoothNormal.set(6.4*xx,42*yy,1).normalize();
+    existing.fromBufferAttribute(normal,i).lerp(smoothNormal,front).normalize();
+    normal.setXYZ(i,existing.x,existing.y,existing.z);
+   }
+   position.needsUpdate=normal.needsUpdate=true;
   }
   skin.needsUpdate=true;
  });
@@ -183,7 +233,7 @@ function refineChinAndNeck(root) {
     *(1-smooth(Math.abs(x-.008),.014,.039));
    if(chin||neck||support||tip)position.setXYZ(i,
     x-Math.sign(x-.008)*.0026*neck+(x-.008)*.12*chin,
-    y+.0016*tip,z+.0015*support-.0037*tip);
+    y+.0050*tip,z+.0020*support-.0081*tip);
   }
   position.needsUpdate=true;
  });
@@ -259,8 +309,8 @@ function fitMaternityCostume(root) {
   const lateral=x/width,front=(z-center)/depth;
   const angle=Math.atan2(lateral,front);
   const side=Math.sin(angle),forward=Math.cos(angle);
-  const outerX=(width+.016)*side;
-  const outerZ=center+(depth+.016)*forward+breastVolume(y,side,forward);
+  const outerX=(width+.024)*side;
+  const outerZ=center+(depth+.023)*forward+breastVolume(y,side,forward);
   const fade=1-smooth(y,1.282,1.34);
   if(Math.abs(x)<Math.abs(outerX))position.setX(i,MathUtils.lerp(x,outerX,fade));
   if((outerZ-z)*forward>0)position.setZ(i,MathUtils.lerp(z,outerZ,fade));

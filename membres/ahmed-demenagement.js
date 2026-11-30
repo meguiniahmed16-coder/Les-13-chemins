@@ -17,10 +17,14 @@ export async function dressAhmedDemenagement(actor) {
  look.outfit={...outfit};
  const figure=await loadStudio(look,'homme');
  const clothing=await prepareAccueilOutfit(actor,figure,{handsOnly:true});
+ let jacket;
  for(const part of clothing.parts){
   const material=part.obj.material;
   const group=part.source.group;
   if(group==='vestes'){
+   jacket=part;
+   // The jacket has an opaque fabric shell, including the back of the collar.
+   material.alphaTest=0;
    material.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
      float weave=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
@@ -33,6 +37,20 @@ export async function dressAhmedDemenagement(actor) {
   if(group==='hauts')material.color.set(0x56564c);
   if(group==='pantalons')material.color.set(0x66665b);
  }
+ const pose=clothing.pose;
+ clothing.pose=matrices=>{
+  pose(matrices);
+  if(!jacket)return;
+  const position=jacket.obj.geometry.attributes.position;
+  for(let i=0;i<position.count;i++){
+   const x=jacket.base[i*3],y=jacket.base[i*3+1],z=jacket.base[i*3+2];
+   const back=(1-MathUtils.smoothstep(z,-.073,-.035))
+    *(1-MathUtils.smoothstep(Math.abs(x),.038,.083))
+    *MathUtils.smoothstep(y,1.371,1.418);
+   if(back)position.setZ(i,position.getZ(i)-.011*back);
+  }
+  position.needsUpdate=true;
+ };
  clothing.activate();
 }
 
@@ -47,9 +65,9 @@ function tidyRearHair(body) {
    const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);
    const rear=(1-MathUtils.smoothstep(z,-.073,-.019))*MathUtils.smoothstep(y,1.449,1.510);
    const width=MathUtils.smoothstep(Math.abs(x),.048,.125);
-   positions.setXYZ(i,x*(1-.11*rear*width),
+   positions.setXYZ(i,x*(1-.26*rear*width),
     y+.009*rear*(1-MathUtils.smoothstep(y,1.488,1.55)),
-    z+.018*rear*(1-MathUtils.smoothstep(z,-.136,-.072)));
+    z+.025*rear*(1-MathUtils.smoothstep(z,-.099,-.029)));
   }
   positions.needsUpdate=true;
  });
@@ -76,10 +94,11 @@ export function harmoniseAhmedDemenagement(body) {
     vec3 neutralSkin=shadeLuma*vec3(1.39,.916,.652);
     diffuseColor.rgb=mix(diffuseColor.rgb,neutralSkin,.64*aroundEar*toneSkin);
     #include <roughnessmap_fragment>`);
-   if(name==='portrait-12' && material.userData.mixed){
+   if(name==='portrait-12'){
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
-     float rearHair=(1.-smoothstep(-.097,-.040,portraitPoint.z))*smoothstep(-.100,-.027,portraitPoint.y);
-     diffuseColor.rgb*=mix(vec3(1.),vec3(.57,.59,.62),rearHair);
+     if(portraitPoint.y<-.101 && portraitPoint.z<-.110 && abs(portraitPoint.x)<.043)discard;
+     float rearHair=(1.-smoothstep(-.097,-.040,portraitPoint.z))*smoothstep(-.098,-.026,portraitPoint.y);
+     diffuseColor.rgb*=mix(vec3(1.),vec3(.31,.32,.35),rearHair);
      #include <roughnessmap_fragment>`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
       reflectedLight.directSpecular*=1.-.69*rearHair;
       reflectedLight.indirectSpecular*=1.-.74*rearHair;`);
@@ -90,7 +109,7 @@ export function harmoniseAhmedDemenagement(body) {
    material.onBeforeCompile=shader=>{
     tinted(shader);
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
-     if(portraitPoint.y<-.128 && portraitPoint.z<-.069)discard;
+     if(portraitPoint.y<-.079 && portraitPoint.z<-.040)discard;
      #include <roughnessmap_fragment>`);
    };
   }
