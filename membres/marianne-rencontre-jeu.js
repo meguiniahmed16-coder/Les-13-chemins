@@ -55,7 +55,7 @@ const grid = new T.GridHelper(14,28,0xbcaa9a,0xd1c2b5);
 scene.add(grid);
 try {
  const actor = await loadAccueilActor('f', fraction => status.textContent = 'Chargement ' + Math.round(fraction*100) + ' %', undefined, sculptMarianneRencontre);
- finishMarianneRencontre(actor.body);
+ await finishMarianneRencontre(actor.body);
  scene.add(actor.root);
  function resize() {
   renderer.setSize(holder.clientWidth,holder.clientHeight);

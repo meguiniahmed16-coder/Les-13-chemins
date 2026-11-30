@@ -1,4 +1,7 @@
-import {MathUtils, Vector3} from 'three';
+import {BufferAttribute,BufferGeometry,DataTexture,DoubleSide,LinearFilter,LinearMipmapLinearFilter,
+ MathUtils,Mesh,MeshStandardMaterial,SkinnedMesh,SRGBColorSpace,Vector3} from 'three';
+import {loadMakehumanGroom} from './makehuman-groom.js';
+import {makehumanHair} from './makehuman-catalog.js';
 
 const smooth = MathUtils.smoothstep;
 const band = (value, start, end, fade) =>
@@ -65,32 +68,153 @@ function rebuildRightEar(root) {
  position.needsUpdate=normal.needsUpdate=color.needsUpdate=true;
 }
 
-function styleHair(root) {
- for(const number of [12,18,19])root.getObjectByName('portrait-'+number)?.traverse(mesh=>{
-  if(!mesh.isMesh || !/^(?:Frange|Fibres|Chevelure|Cheveux|Mèches)/.test(mesh.material.name))return;
-  const geometry=mesh.geometry.clone();
-  mesh.geometry=geometry;
-  const position=geometry.attributes.position;
-  for(let i=0;i<position.count;i++){
-   const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
-   if(number===18){
-    position.setXYZ(i,.004+(x-.004)*1.13,1.5675+(y-1.577)*1.08,z-.007);
-   }else if(number===19){
-    const strand=smooth(Math.abs(x-.004),.045,.078)*band(z,.045,.094,.027)*band(y,1.52,1.56,.025);
-    position.setXYZ(i,x+Math.sign(x-.004)*.005*strand,y-.024*strand,z+.007*strand);
-   }else{
-    const part=band(y,1.546,1.612,.018)*smooth(z,.076,.120);
-    position.setXYZ(i,x+Math.tanh((x-.004)/.013)*.006*part,y+.009*part,z-.003*part);
-   }
+async function replaceHair(root) {
+ const record=makehumanHair(22);
+ const hair=await loadMakehumanGroom(record,{face:{hairTone:0}},'femme');
+ const geometry=new BufferGeometry();
+ const positions=Float32Array.from(hair.position,value=>value*.0001);
+ // One uniform scale and translation align the authored groom to the portrait.
+ for(let i=0;i<positions.length;i+=3){
+  positions[i]=positions[i]*.98+.004;
+  positions[i+1]=(positions[i+1]-1.56)*.98+1.554;
+  positions[i+2]=positions[i+2]*.98+.026;
+ }
+ geometry.setAttribute('position',new BufferAttribute(positions,3));
+ geometry.setAttribute('normal',new BufferAttribute(hair.normal,3,true));
+ geometry.setAttribute('uv',new BufferAttribute(hair.uv,2,true));
+ geometry.setIndex(new BufferAttribute(hair.faces,1));
+ const texture=new DataTexture(new Uint8Array(hair.image.data),hair.image.width,hair.image.height);
+ texture.colorSpace=SRGBColorSpace;
+ texture.generateMipmaps=true;
+ texture.minFilter=LinearMipmapLinearFilter;
+ texture.magFilter=LinearFilter;
+ texture.needsUpdate=true;
+ const material=new MeshStandardMaterial({map:texture,roughness:.93,alphaTest:hair.alphaCutoff,side:DoubleSide});
+ const mesh=new Mesh(geometry,material);
+ mesh.name='Chignon tressé MakeHuman · Elvaerwyn';
+ mesh.frustumCulled=false;
+ const bun=root.getObjectByName('portrait-18');
+ bun.parent.add(mesh);
+ for(const number of [12,18,19])root.getObjectByName('portrait-'+number).traverse(part=>{
+  if(!part.isMesh)return;
+  if(/^(?:Frange|Fibres|Chevelure|Cheveux|Mèches)/.test(part.material.name)){
+   part.visible=false;
+   return;
   }
-  geometry.computeBoundingBox();
-  geometry.computeBoundingSphere();
+  if(number!==12 || !part.material.userData.mixed)return;
+  const skin=part.material;
+  const original=skin.onBeforeCompile;
+  const cacheKey=skin.customProgramCacheKey();
+  skin.onBeforeCompile=shader=>{
+   original(shader);
+   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    float scanLuma=dot(diffuseColor.rgb,vec3(.21,.72,.07));
+    if(portraitPoint.y>.076 || ((portraitPoint.y>.036 || (portraitPoint.y>-.034 && abs(portraitPoint.x)>.048)) && scanLuma<.22))discard;`);
+  };
+  skin.customProgramCacheKey=()=>cacheKey+'-sans-cheveux-cuits';
+  skin.needsUpdate=true;
  });
 }
 
-export function finishMarianneRencontre(root) {
+function refineChinAndNeck(root) {
+ const seen=new Set();
+ for(const name of ['portrait-1','portrait-17','nuque-13','corps-0'])root.getObjectByName(name).traverse(mesh=>{
+  const geometry=mesh.geometry;
+  if(!geometry || seen.has(geometry))return;
+  seen.add(geometry);
+  const position=geometry.attributes.position;
+  for(let i=0;i<position.count;i++){
+   const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+   const chin=band(y,1.428,1.447,.013)*smooth(z,.065,.108)*(1-smooth(Math.abs(x-.009),.020,.043));
+   const neck=band(y,1.387,1.425,.014)*band(z,-.037,.016,.020)*smooth(Math.abs(x-.008),.032,.053);
+   if(chin||neck)position.setXYZ(i,x-Math.sign(x-.008)*.0026*neck,y-.0018*chin,z+.0055*chin);
+  }
+  position.needsUpdate=true;
+ });
+}
+
+function addDress(robe) {
+ const profile=[
+  [.72,.205,.153,-.003],[.80,.197,.153,-.001],[.90,.181,.160,.018],
+  [1.00,.173,.225,.059],[1.08,.159,.238,.066],[1.15,.140,.194,.043],
+  [1.22,.147,.153,.024],[1.30,.137,.145,.019]
+ ];
+ const points=[],indices=[],joints=[],weights=[];
+ const segments=56,rings=55;
+ for(let i=0;i<=rings;i++){
+  const y=MathUtils.lerp(profile[0][0],profile.at(-1)[0],i/rings);
+  const upper=profile.findIndex(row=>row[0]>=y), low=profile[Math.max(0,upper-1)],high=profile[upper];
+  const blend=high===low?0:(y-low[0])/(high[0]-low[0]);
+  const [width,depth,center]=high.slice(1).map((value,k)=>MathUtils.lerp(low[k+1],value,blend));
+  const chest=smooth(y,1.01,1.24);
+  for(let j=0;j<segments;j++){
+   const theta=j/segments*2*Math.PI;
+   const front=Math.cos(theta),side=Math.sin(theta);
+   const neckline=front>.4 ? .041*front*smooth(y,1.22,1.30) : 0;
+   points.push(width*side,y-neckline,center+depth*front);
+   const leg=.33*(1-smooth(y,.72,.94));
+   joints.push(0,14,side<0?8:11,0);
+   weights.push((1-chest)*(1-leg),chest*(1-leg),leg,0);
+   if(i<rings){
+    const a=i*segments+j,b=i*segments+(j+1)%segments;
+    indices.push(a,b,a+segments,b,b+segments,a+segments);
+   }
+  }
+ }
+ const geometry=new BufferGeometry();
+ geometry.setAttribute('position',new BufferAttribute(new Float32Array(points),3));
+ geometry.setAttribute('skinIndex',new BufferAttribute(new Uint16Array(joints),4));
+ geometry.setAttribute('skinWeight',new BufferAttribute(new Float32Array(weights),4));
+ geometry.setIndex(indices);
+ geometry.computeVertexNormals();
+ const dress=new SkinnedMesh(geometry,new MeshStandardMaterial({color:0x742b39,roughness:.89,side:DoubleSide}));
+ dress.bind(robe.skeleton,robe.bindMatrix);
+ dress.name='Robe bordeaux de maternité';
+ dress.frustumCulled=false;
+ robe.parent.add(dress);
+}
+
+function fitMaternityCostume(root) {
+ const robe=root.getObjectByName('kimono-14'),geometry=robe.geometry;
+ const position=geometry.attributes.position;
+ const indices=geometry.index.array, kept=[];
+ for(let i=0;i<indices.length;i+=3){
+  const ids=[indices[i],indices[i+1],indices[i+2]];
+  const y=ids.reduce((sum,k)=>sum+position.getY(k),0)/3;
+  const x=ids.reduce((sum,k)=>sum+position.getX(k),0)/3;
+  const z=ids.reduce((sum,k)=>sum+position.getZ(k),0)/3;
+  if(y>.76 && !(z>.058 && Math.abs(x)<.075+.044*(1-smooth(y,1.02,1.35))))kept.push(...ids);
+ }
+ geometry.setIndex(kept);
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+  const drape=band(y,.88,1.12,.14)*smooth(z,.023,.118)*(1-smooth(Math.abs(x),.087,.205));
+  position.setX(i,x+Math.sign(x)*.022*drape);
+  position.setZ(i,z+.061*drape);
+ }
+ position.needsUpdate=true;
+ geometry.computeVertexNormals();
+ const knit=robe.material.clone();
+ knit.color.set(0xaf926b);
+ knit.roughness=.96;
+ knit.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 clothPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\nclothPoint=position;');
+  shader.fragmentShader='varying vec3 clothPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   diffuseColor.rgb*=1.+.08*sin(415.*clothPoint.y)*sin(370.*clothPoint.x);`);
+ };
+ knit.customProgramCacheKey=()=> 'marianne-cardigan-maille';
+ robe.material=knit;
+ const body=root.getObjectByName('corps-0');
+ if(Array.isArray(body.material))body.material[1].color.set(0x403338);
+ addDress(robe);
+}
+
+export async function finishMarianneRencontre(root) {
  rebuildRightEar(root);
- styleHair(root);
+ refineChinAndNeck(root);
+ fitMaternityCostume(root);
+ await replaceHair(root);
  for(const number of [5,6])root.getObjectByName('portrait-'+number)?.traverse(mesh=>{
   if(!mesh.isMesh || !/iris du portrait/.test(mesh.material.name))return;
   const material=mesh.material.clone();
