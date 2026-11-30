@@ -12,9 +12,14 @@ export function fitAhmedNeck(root) {
    if (!position || visited.has(position)) return;
    visited.add(position);
    const normal = mesh.geometry.attributes.normal;
-   const displacement = (x, y, z) =>
-    -.010 * band(y, 1.399, 1.433, .026)
-    * smooth(x, .029, .057) * band(z, -.057, .007, .036);
+   // Use a straight sidewall between the neck and jaw. The outermost
+   // section is corrected to the measured line, with room at the collar.
+   const displacement = (x, y, z) => {
+    const sidewall = .0565 + .035 * (y - 1.410);
+    const inset = (sidewall - x) * smooth(x, sidewall - .004, sidewall + .004);
+    return .75 * inset * band(y, 1.402, 1.450, .017)
+     * band(z, -.063, -.011, .027);
+   };
    const n = new Vector3(), h = .0001;
    for (let i = 0; i < position.count; i++) {
     const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
@@ -56,7 +61,12 @@ export function blendMarianneEar(root) {
   const earJoinZ = .051 + .08 * (y - 1.493) + (x > 0 ? .004 : 0);
   const overlap = smooth(Math.abs(x), .042, .063) * band(y, 1.475, 1.506, .019)
    * (1 - smooth(Math.abs(z - earJoinZ), .002, .014));
-  position.setZ(i, z + .004 * overlap);
+  // Tuck the extended edge beneath the cheek so it covers the opening
+  // through a head turn without leaving a lip over the cheek surface.
+  position.setZ(i, z + .009 * overlap);
+  const underLobe = band(y, 1.478, 1.485, .006) * band(z, .044, .055, .009)
+   * smooth(Math.abs(x), .048, .061);
+  position.setX(i, x - Math.sign(x) * (.002 * overlap + .004 * underLobe));
   const radius = Math.hypot((z - .036) / .027, (y - 1.505) / .033);
   const weight = .65 * (1 - smooth(x, -.042, -.026)) * band(radius, 1.03, 1.68, .21);
   if (weight && neighbors[i].size) samples.push({i, weight});
