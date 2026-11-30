@@ -45,17 +45,21 @@ function assertRigidEyes(actor){
 }
 
 function assertContinuousLipSurface(actor){
- const lips=actor.body.getObjectByName('portrait-2');
- function surface(open){
-  actor.speak(open,open*.32,0,{round:open*.1,teeth:open*.4});
-  actor.root.updateMatrixWorld(true);
-  return Array.from({length:lips.geometry.attributes.position.count},(_,i)=>lips.getVertexPosition(i,new Vector3()));
- }
- const closed=surface(0),opened=surface(.68),indices=lips.geometry.index.array;
- for(let i=0;i<indices.length;i+=3)for(let k=0;k<3;k++){
-  const a=indices[i+k],b=indices[i+(k+1)%3];
-  const length=closed[a].distanceTo(closed[b]);
-  if(length<=.003)assert.ok(opened[a].distanceTo(opened[b])-length<.004,'A short lip edge must not stretch across the teeth');
+ const surfaces=[];
+ actor.body.getObjectByName('portrait-2').traverse(mesh=>{if(mesh.isMesh)surfaces.push(mesh);});
+ assert.ok(surfaces.length>0);
+ for(const lips of surfaces){
+  const surface=open=>{
+   actor.speak(open,open*.32,0,{round:open*.1,teeth:open*.4});
+   actor.root.updateMatrixWorld(true);
+   return Array.from({length:lips.geometry.attributes.position.count},(_,i)=>lips.getVertexPosition(i,new Vector3()));
+  };
+  const closed=surface(0),opened=surface(.68),indices=lips.geometry.index.array;
+  for(let i=0;i<indices.length;i+=3)for(let k=0;k<3;k++){
+   const a=indices[i+k],b=indices[i+(k+1)%3];
+   const length=closed[a].distanceTo(closed[b]);
+   if(length<=.003)assert.ok(opened[a].distanceTo(opened[b])-length<.004,'A short lip edge must not stretch across the teeth');
+  }
  }
  actor.speak();actor.root.updateMatrixWorld(true);
 }

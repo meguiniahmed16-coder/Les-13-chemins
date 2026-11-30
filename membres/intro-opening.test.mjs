@@ -139,22 +139,20 @@ test('the eyes acquire a new fixation before the neck and shoulders at different
   assert.ok(Math.abs(samples[0]-samples[1])<.001);
  }
 });
-test('each supporting foot stays at one world position on the approach to the chairs',()=>{
- const src=source.slice(source.indexOf('function approachChair('),source.indexOf('function updateInvitation('));
- const sample=new Function('T',src+';return approachChair;')({MathUtils});
- for(const first of [-1,1]){
-  let prior,previous=-1;
-  for(let i=0;i<=240;i++){
-   const result=sample(74,i/240,first);
-   assert.ok(result.walk>=previous);previous=result.walk;
-   assert.ok(result.footwork.feet.some(f=>f.planted));
-   const feet=result.footwork.feet.map(f=>({planted:f.planted,z:f.point[2]+74*result.walk,y:f.point[1]}));
-   feet.forEach((f,j)=>{
-    if(f.planted){assert.ok(Math.abs(f.y-7.85)<1e-9);if(prior?.[j].planted)assert.ok(Math.abs(f.z-prior[j].z)<1e-8);}
-   });
-   prior=feet;
-  }
-  assert.equal(previous,1);
-  assert.ok(prior.every(f=>f.planted&&Math.abs(f.z-73)<1e-8));
+test('the invitation uses the original travelling stride while the actor advances to the chair',()=>{
+ const src=source.slice(source.indexOf('function angleMix('),source.indexOf('function advanceMovement('));
+ const run=new Function('T','shotElapsed','turnDelta','invitationMotion',src+';return updateInvitation;');
+ for(const id of ['m','f']){
+  const from=new Vector3(-1,0,-1),standing={pos:new Vector3(-.75,0,-.31),yaw:.4};
+  const person={id,root:new Group(),sit:0,wardrobe:{}};
+  const state={items:[{person,from,yaw:1.2,standing,to:{...standing,sit:1},walkYaw:.35}]};
+  const move=run({MathUtils},now=>now,(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),state);
+  const delay=id==='m'?0:1250;
+  move(2550+delay);const start=person.root.position.clone(),cycles=person.gait.cycles;
+  move(3500+delay);
+  assert.ok(person.root.position.distanceTo(start)>.3);
+  assert.equal(person.gait.footwork,undefined);
+  assert.equal(person.gait.strength,1);
+  assert.ok(Math.abs((person.gait.cycles-cycles)*.65*1.10-person.root.position.distanceTo(start))<1e-9);
  }
 });
