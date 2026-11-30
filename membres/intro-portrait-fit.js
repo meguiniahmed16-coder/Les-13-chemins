@@ -4,56 +4,66 @@ const smooth = MathUtils.smoothstep;
 const band = (value, low, high, fade) =>
  smooth(value, low - fade, low) * (1 - smooth(value, high, high + fade));
 
-export function fitAhmedNeck(root) {
- const neck = root.getObjectByName('nuque-13')?.geometry;
- if (neck) {
-  const {position, skinIndex, skinWeight} = neck.attributes;
-  for (let i = 0; i < position.count; i++) {
-   const y = position.getY(i), z = position.getZ(i);
-   // Match the collar's half chest influence, then follow the head fully
-   // at the jaw. Use the same progression across each height of the neck.
-   if (y < 1.385 || y > 1.419 || z < -.089) continue;
-   const head = .5 + .5 * smooth(y, 1.385, 1.419);
-   skinIndex.setXYZW(i, 1, 14, 0, 0);
-   skinWeight.setXYZW(i, head, 1 - head, 0, 0);
-  }
-  skinIndex.needsUpdate = skinWeight.needsUpdate = true;
+const neckSections = {
+ m: {centerX: .0045, width: .053, back: -.087, front: .031, slope: .51},
+ f: {centerX: .008, width: .0465, back: -.046, front: .049, slope: .20}
+};
+
+export function fitPortraitNeck(root, id) {
+ const {centerX, width, back, front, slope} = neckSections[id];
+ const seen = new Set();
+ const right = new Vector3(), up = new Vector3(), forward = new Vector3();
+ const p = new Vector3(), a = new Vector3(), b = new Vector3(), c = new Vector3();
+ const h = .0001;
+ function section(x, y, z, result) {
+  const amount = .62 * smooth(y, 1.370, 1.397) * (1 - smooth(y, 1.408, 1.425))
+   * (1 - smooth(Math.abs(x - centerX), width + .018, width + .034))
+   * (1 - smooth(z, front + .010, front + .018));
+  const centerZ = (back + front) / 2 + slope * (y - 1.405);
+  const depth = (front - back) / 2;
+  const dx = x - centerX, dz = z - centerZ;
+  const radius = Math.hypot(dx / width, dz / depth);
+  const fit = radius > .001 ? (1 / radius - 1) * amount : 0;
+  const offsetX = dx * fit, offsetZ = dz * fit;
+  return result.set(x + offsetX / (1 + Math.abs(offsetX) / .014), y,
+   z + offsetZ / (1 + Math.abs(offsetZ) / .014));
  }
- const visited = new Set();
- for (const name of ['corps-0', 'nuque-13', 'portrait-1', 'portrait-12']) {
+ for (const name of ['corps-0', 'nuque-13', 'portrait-1', id === 'm' ? 'portrait-12' : 'portrait-17']) {
   root.getObjectByName(name)?.traverse(mesh => {
-   const position = mesh.geometry?.attributes.position;
-   if (!position || visited.has(position)) return;
-   visited.add(position);
-   const normal = mesh.geometry.attributes.normal;
-   // Use a straight sidewall between the neck and jaw. The outermost
-   // section is corrected to the measured line, with room at the collar.
-   const displacement = (x, y, z) => {
-    const sidewall = .0565 + .035 * (y - 1.410);
-    const inset = (sidewall - x) * smooth(x, sidewall - .004, sidewall + .004);
-    return .75 * inset * band(y, 1.402, 1.450, .017)
-     * band(z, -.063, -.011, .027);
-   };
-   const n = new Vector3(), h = .0001;
+   const {position, normal, skinIndex, skinWeight} = mesh.geometry?.attributes ?? {};
+   if (!position || seen.has(position)) return;
+   seen.add(position);
    for (let i = 0; i < position.count; i++) {
     const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
-    const dx = displacement(x, y, z);
-    // Fade the collar indentation smoothly into the front neck line.
-    const dz = .003 * band(y, 1.383, 1.394, .012)
-     * smooth(z, .004, .024) * (1 - smooth(Math.abs(x - .003), .013, .047));
-    if (!dx && !dz) continue;
-    const sx = 1 + (displacement(x + h, y, z) - displacement(x - h, y, z)) / (2 * h);
-    const sy = (displacement(x, y + h, z) - displacement(x, y - h, z)) / (2 * h);
-    const sz = (displacement(x, y, z + h) - displacement(x, y, z - h)) / (2 * h);
-    n.fromBufferAttribute(normal, i);
-    n.x /= sx;
-    n.y -= sy * n.x;
-    n.z -= sz * n.x;
-    n.normalize();
-    position.setXYZ(i, x + dx, y, z + dz);
-    normal.setXYZ(i, n.x, n.y, n.z);
+    if (y > 1.370 && y < 1.425 && Math.abs(x - centerX) < width + .034 && z < front + .018) {
+     section(x, y, z, p);
+     section(x + h, y, z, right).sub(section(x - h, y, z, a));
+     section(x, y + h, z, up).sub(section(x, y - h, z, b));
+     section(x, y, z + h, forward).sub(section(x, y, z - h, c));
+     // Transform normals with the same deformation as the position.
+     a.crossVectors(up, forward).multiplyScalar(normal.getX(i));
+     b.crossVectors(forward, right).multiplyScalar(normal.getY(i));
+     c.crossVectors(right, up).multiplyScalar(normal.getZ(i));
+     a.add(b).add(c).normalize();
+     position.setXYZ(i, p.x, p.y, p.z);
+     normal.setXYZ(i, a.x, a.y, a.z);
+    }
+    if (!skinWeight || (name !== 'corps-0' && name !== 'nuque-13') ||
+        y < 1.372 || y > 1.419 || Math.abs(x - centerX) > width + .019) continue;
+    const blend = band(y, 1.384, 1.414, .006)
+     * (1 - smooth(Math.abs(x - centerX), width + .006, width + .019));
+    if (!blend) continue;
+    let authoredHead = 0;
+    for (let j = 0; j < 4; j++) {
+     const joint = skinIndex.getComponent(i, j);
+     if (joint === 1 || joint >= 15) authoredHead += skinWeight.getComponent(i, j);
+    }
+    const head = MathUtils.lerp(authoredHead, smooth(y, 1.366, 1.425), blend);
+    skinIndex.setXYZW(i, 1, 14, 0, 0);
+    skinWeight.setXYZW(i, head, 1 - head, 0, 0);
    }
    position.needsUpdate = normal.needsUpdate = true;
+   if (skinWeight) skinIndex.needsUpdate = skinWeight.needsUpdate = true;
   });
  }
 }
