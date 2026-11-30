@@ -199,16 +199,6 @@ function addDress(robe) {
 function fitMaternityCostume(root) {
  const robe=root.getObjectByName('kimono-14'),geometry=robe.geometry;
  const position=geometry.attributes.position;
- const indices=geometry.index.array, kept=[];
- for(let i=0;i<indices.length;i+=3){
-  const ids=[indices[i],indices[i+1],indices[i+2]];
-  const y=ids.reduce((sum,k)=>sum+position.getY(k),0)/3;
-  const x=ids.reduce((sum,k)=>sum+position.getX(k),0)/3;
-  const z=ids.reduce((sum,k)=>sum+position.getZ(k),0)/3;
-  const opening=.128+.024*(1-smooth(y,1.02,1.35));
-  if(y>.76 && !(z>.040 && Math.abs(x)<opening))kept.push(...ids);
- }
- geometry.setIndex(kept);
  for(let i=0;i<position.count;i++){
   const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
   if(y<.75||y>1.34)continue;
@@ -231,6 +221,8 @@ function fitMaternityCostume(root) {
   shader.vertexShader='varying vec3 clothPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\nclothPoint=position;');
   shader.fragmentShader='varying vec3 clothPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   float opening=.129+.028*(1.-smoothstep(1.02,1.35,clothPoint.y));
+   if(clothPoint.y<.76 || (clothPoint.z>.050 && abs(clothPoint.x)<opening))discard;
    diffuseColor.rgb*=1.+.08*sin(415.*clothPoint.y)*sin(370.*clothPoint.x);`);
  };
  knit.customProgramCacheKey=()=> 'marianne-cardigan-maille';
