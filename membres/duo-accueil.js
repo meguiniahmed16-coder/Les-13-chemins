@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {preparePortraitMaterials} from './duo-portrait-materials.js';
-import {fitAhmedNeck, blendMarianneEar, fitMarianneTempleHair} from './intro-portrait-fit.js';
+import {fitPortraitNeck, blendMarianneEar, fitMarianneTempleHair} from './intro-portrait-fit.js';
 import {fitKimono} from './duo-kimono.js';
 import {createGazeMotion} from './duo-regard.js';
 import {SalonMotion} from './salon-v27-motion.js';
@@ -26,8 +26,8 @@ export async function loadAccueilActor(id,onProgress=()=>{},signal) {
  const asset=await new GLTFLoader().parseAsync(bytes,'');
  const root=new T.Group(),body=asset.scene;
  root.name=label;root.scale.setScalar(id==='m'?1.075:1.04);root.add(body);
- if (id === 'm') fitAhmedNeck(body);
- else {
+ fitPortraitNeck(body,id);
+ if (id === 'f') {
   blendMarianneEar(body);
   fitMarianneTempleHair(body);
  }

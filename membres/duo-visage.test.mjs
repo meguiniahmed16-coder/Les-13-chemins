@@ -64,6 +64,37 @@ function assertContinuousLipSurface(actor){
  actor.speak();actor.root.updateMatrixWorld(true);
 }
 
+function assertNeckDeformation(actor, neck) {
+ const {position, skinWeight} = neck.geometry.attributes;
+ const sample = [];
+ for (let i = 0; i < position.count; i++) {
+  const y = position.getY(i);
+  if (y < 1.388 || y > 1.412) continue;
+  assert.ok(Math.abs(skinWeight.getX(i) + skinWeight.getY(i)
+   + skinWeight.getZ(i) + skinWeight.getW(i) - 1) < .002);
+  sample.push(i);
+ }
+ assert.ok(sample.length > 100);
+ const neutral = new Map(sample.map(i => [i, neck.getVertexPosition(i, new Vector3())]));
+ const indices = neck.geometry.index.array;
+ for (const yaw of [-.72, .72]) {
+  for (let i = 0; i < 55; i++) actor.pose(0, {time: 2.5, attention: {yaw, pitch: .08, dt: 1/60}});
+  const turned = new Map(sample.map(i => [i, neck.getVertexPosition(i, new Vector3())]));
+  for (let i = 0; i < indices.length; i += 3) {
+   for (let j = 0; j < 3; j++) {
+    const a = indices[i + j], b = indices[i + (j + 1) % 3];
+    if (!neutral.has(a) || !neutral.has(b)) continue;
+    const length = neutral.get(a).distanceTo(neutral.get(b));
+    if (length > .001 && length < .006) {
+     assert.ok(turned.get(a).distanceTo(turned.get(b)) - length < .0025,
+      'Short neck edges stay close under a head turn');
+    }
+   }
+  }
+ }
+ actor.pose(0,{time:2.5});
+}
+
 test('both published actors have the same facial joints and a hinged lower dental arch',async t=>{
  const poses=await readFile(new URL('./v27/poses.json',import.meta.url));
  t.mock.method(globalThis,'fetch',async url=>{
@@ -84,6 +115,7 @@ test('both published actors have the same facial joints and a hinged lower denta
   firstSkeleton=bones;
   if(id==='f')assertContinuousLipSurface(actor);
   const neck=actor.body.getObjectByName('nuque-13');
+  assertNeckDeformation(actor, neck);
   for(const bone of upper.skeleton.bones)assert.ok(neck.skeleton.bones.includes(bone),'The neck and face must share the same live bones');
   const closed=toothPoints(lower),fixed=toothPoints(upper);
   actor.speak(.72,.2,0,{round:.3});actor.root.updateMatrixWorld(true);
