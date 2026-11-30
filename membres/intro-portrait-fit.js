@@ -25,8 +25,13 @@ export function fitPortraitNeck(root, id) {
   const radius = Math.hypot(dx / width, dz / depth);
   const fit = radius > .001 ? (1 / radius - 1) * amount : 0;
   const offsetX = dx * fit, offsetZ = dz * fit;
-  return result.set(x + offsetX / (1 + Math.abs(offsetX) / .014), y,
-   z + offsetZ / (1 + Math.abs(offsetZ) / .014));
+  const side = Math.abs(dx);
+  const junction = (id === 'm' ? .006 : .002)
+   * band(y, 1.416, 1.426, .013)
+   * smooth(side, width * .49, width * .97)
+   * band(z, back + .017, back + .039, .023);
+  return result.set(x + offsetX / (1 + Math.abs(offsetX) / .014) - Math.sign(dx) * junction, y,
+   z + offsetZ / (1 + Math.abs(offsetZ) / .014) + .55 * junction);
  }
  for (const name of ['corps-0', 'nuque-13', 'portrait-1', id === 'm' ? 'portrait-12' : 'portrait-17']) {
   root.getObjectByName(name)?.traverse(mesh => {
@@ -35,7 +40,7 @@ export function fitPortraitNeck(root, id) {
    seen.add(position);
    for (let i = 0; i < position.count; i++) {
     const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
-    if (y > 1.370 && y < 1.425 && Math.abs(x - centerX) < width + .034 && z < front + .018) {
+    if (y > 1.370 && y < 1.439 && Math.abs(x - centerX) < width + .034 && z < front + .018) {
      section(x, y, z, p);
      section(x + h, y, z, right).sub(section(x - h, y, z, a));
      section(x, y + h, z, up).sub(section(x, y - h, z, b));
