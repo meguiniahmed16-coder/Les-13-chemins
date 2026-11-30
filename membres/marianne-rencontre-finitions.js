@@ -70,7 +70,7 @@ function fitTempleOverlap(root, position) {
  const bins=new Map();
  const cell=.006;
  const key=(y,z)=>Math.floor(y/cell)+':'+Math.floor(z/cell);
- root.getObjectByName('portrait-1').traverse(mesh=>{
+ for(const name of ['portrait-1','portrait-17'])root.getObjectByName(name).traverse(mesh=>{
   if(!mesh.isMesh || mesh.material.userData.portraitSurface!=='skin')return;
   const skin=mesh.geometry.attributes.position;
   const indices=mesh.geometry.index.array;
@@ -78,8 +78,8 @@ function fitTempleOverlap(root, position) {
    const triangle=[indices[i],indices[i+1],indices[i+2]].map(j=>
     [skin.getX(j),skin.getY(j),skin.getZ(j)]);
    const ys=triangle.map(v=>v[1]),zs=triangle.map(v=>v[2]);
-   if(Math.max(...ys)<1.522 || Math.min(...ys)>1.574 ||
-      Math.max(...zs)<.064 || Math.min(...zs)>.114)continue;
+   if(Math.max(...ys)<1.522 || Math.min(...ys)>1.586 ||
+      Math.max(...zs)<.064 || Math.min(...zs)>.126)continue;
    for(let y=Math.floor(Math.min(...ys)/cell);y<=Math.floor(Math.max(...ys)/cell);y++){
     for(let z=Math.floor(Math.min(...zs)/cell);z<=Math.floor(Math.max(...zs)/cell);z++){
      const id=y+':'+z;
@@ -92,7 +92,7 @@ function fitTempleOverlap(root, position) {
  for(let i=0;i<position.count;i++){
   const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
   const side=Math.sign(x-.004);
-  const taper=band(y,1.532,1.562,.010)*band(z,.078,.103,.010)
+  const taper=band(y,1.535,1.575,.010)*band(z,.078,.111,.012)
    *smooth(Math.abs(x-.004),.046,.059);
   if(!taper)continue;
   let surface=0;
@@ -144,6 +144,28 @@ async function replaceHair(root) {
   mesh.frustumCulled=false;
  });
  root.getObjectByName('portrait-18').parent.add(hair);
+ // The old hairline is also baked into the cheek scan at the outer temple.
+ root.getObjectByName('portrait-1').traverse(part=>{
+  if(!part.isMesh || part.material.name!=='Marianne · joues, tempes et menton')return;
+  const skin=part.material;
+  const original=skin.onBeforeCompile;
+  const cacheKey=skin.customProgramCacheKey();
+  skin.onBeforeCompile=shader=>{
+   original(shader);
+   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+    float outerTemple=smoothstep(.046,.055,abs(portraitPoint.x))
+     *smoothstep(-.010,.002,portraitPoint.y)
+     *(1.-smoothstep(.029,.046,portraitPoint.y))
+     *smoothstep(-.055,-.037,portraitPoint.z)
+     *(1.-smoothstep(-.022,-.008,portraitPoint.z));
+    float stain=1.-smoothstep(.13,.39,dot(diffuseColor.rgb,vec3(.22,.70,.08)));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.34,.229),outerTemple*stain);
+    #include <roughnessmap_fragment>`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    normal=normalize(mix(normal,nonPerturbedNormal,outerTemple*stain));`);
+  };
+  skin.customProgramCacheKey=()=>cacheKey+'-pigment-tempe';
+  skin.needsUpdate=true;
+ });
  for(const number of [12,17,18,19])root.getObjectByName('portrait-'+number).traverse(part=>{
   if(!part.isMesh)return;
   if(/^(?:Frange|Fibres|Chevelure|Cheveux|Mèches)/.test(part.material.name)){
@@ -164,7 +186,12 @@ async function replaceHair(root) {
     float rear=smoothstep(-.020,.012,portraitPoint.y)*(1.-smoothstep(-.084,-.035,portraitPoint.z));
     float temples=smoothstep(.044,.067,abs(portraitPoint.x))*smoothstep(-.018,.016,portraitPoint.y);
     float baseline=max(crown,max(rear,temples));
-    float oldDye=max(smoothstep(.010,.026,portraitPoint.y),temples);
+    float sideSkin=smoothstep(.045,.063,abs(portraitPoint.x))
+     *smoothstep(-.009,.005,portraitPoint.y)
+     *(1.-smoothstep(.036,.051,portraitPoint.y))
+     *smoothstep(-.057,-.026,portraitPoint.z);
+    float darkPigment=1.-smoothstep(.12,.34,dot(diffuseColor.rgb,vec3(.22,.70,.08)));
+    float oldDye=max(smoothstep(.010,.026,portraitPoint.y),max(temples,sideSkin*darkPigment));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.36,.245),max(oldDye,forehead));
     float scalpCover=max(rear,smoothstep(-.013,.012,portraitPoint.y)*(1.-smoothstep(-.079,-.018,portraitPoint.z)));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.057,.025,.016),scalpCover);
@@ -173,7 +200,7 @@ async function replaceHair(root) {
     reflectedLight.directSpecular*=1.-.75*max(baseline,scalpCover);`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
     normal=normalize(mix(normal,nonPerturbedNormal,max(oldDye,forehead)));`);
   };
-  skin.customProgramCacheKey=()=>cacheKey+'-cuir-chevelu-fbx';
+  skin.customProgramCacheKey=()=>cacheKey+'-cuir-chevelu-fbx-'+number;
   if(number===12 || number===17){
    const geometry=part.geometry.clone();
    part.geometry=geometry;
@@ -301,9 +328,21 @@ function addDress(robe) {
 
 function fitMaternityCostume(root) {
  const robe=root.getObjectByName('kimono-14'),geometry=robe.geometry;
- const position=geometry.attributes.position;
+ const {position,skinIndex,skinWeight}=geometry.attributes;
  for(let i=0;i<position.count;i++){
   const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+  let armWeight=0,forearmWeight=0;
+  for(let j=0;j<4;j++){
+   const bone=skinIndex.getComponent(i,j),weight=skinWeight.getComponent(i,j);
+   if(bone>=2&&bone<=7)armWeight+=weight;
+   if(bone===3||bone===6)forearmWeight+=weight;
+  }
+  const sleeve=.22*forearmWeight*smooth(Math.abs(x),.181,.235)*band(y,.88,1.05,.095);
+  const torso=1-smooth(armWeight,.20,.68);
+  if(sleeve){
+   position.setX(i,MathUtils.lerp(x,Math.sign(x)*.239,sleeve));
+   position.setZ(i,MathUtils.lerp(z,-.045,sleeve));
+  }
   if(y<.75||y>1.34)continue;
   const [width,depth,center]=dressSection(MathUtils.clamp(y,.72,1.30));
   const lateral=x/width,front=(z-center)/depth;
@@ -311,9 +350,9 @@ function fitMaternityCostume(root) {
   const side=Math.sin(angle),forward=Math.cos(angle);
   const outerX=(width+.024)*side;
   const outerZ=center+(depth+.023)*forward+breastVolume(y,side,forward);
-  const fade=1-smooth(y,1.282,1.34);
-  if(Math.abs(x)<Math.abs(outerX))position.setX(i,MathUtils.lerp(x,outerX,fade));
-  if((outerZ-z)*forward>0)position.setZ(i,MathUtils.lerp(z,outerZ,fade));
+  const fade=(1-smooth(y,1.282,1.34))*torso;
+  if(Math.abs(x)<Math.abs(outerX))position.setX(i,MathUtils.lerp(position.getX(i),outerX,fade));
+  if((outerZ-z)*forward>0)position.setZ(i,MathUtils.lerp(position.getZ(i),outerZ,fade));
  }
  position.needsUpdate=true;
  geometry.computeVertexNormals();
