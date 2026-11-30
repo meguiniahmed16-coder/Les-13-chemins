@@ -317,12 +317,13 @@ function roomPose(t){
   }
  }
  const torso=transformAt(lowerR,hipPivot,hip);
- const rib=[0,109,-3.3],neck=[0,140,-3.3],chest=matrixProduct(lowerR,oriented(-.080*beat*drive-.045*legSide*settle+(armrest?armrest.side*.37*settle:0),-.125*bend+(sofa?.012:.055)*settle,.024*beat*drive-.010*legSide*settle-lean*.72));
+ const attention=expr?.attention;
+ const rib=[0,109,-3.3],neck=[0,140,-3.3],chest=matrixProduct(lowerR,oriented((attention?.chestYaw||0)-.080*beat*drive-.045*legSide*settle+(armrest?armrest.side*.37*settle:0),-.125*bend+(sofa?.012:.055)*settle,.024*beat*drive-.010*legSide*settle-lean*.72));
  const upper=transformAt(chest,rib,place(torso,rib)),bones=life.bones;
  bones[0]=torso;bones[14]=upper;
  let anticipation=0;
  if(steering)anticipation=clamp(stick.turn*.21,-.38,.38);else if(walking){const ahead=journeySample(room.path,room.t+.32)[2];anticipation=clamp(turnAngle(ahead-room.yaw),-.42,.42)}
- bones[1]=transformAt(matrixProduct(chest,oriented(anticipation*.66+.024*Math.sin(clock*.76)+(expr?.look||0)*emphasis, neckLift-.62*pitch+.035*bend+(gesture?.nod||0)*emphasis,(gesture?.tilt||0)*emphasis)),neck,place(upper,neck));
+ bones[1]=transformAt(matrixProduct(chest,oriented(anticipation*.66+(attention?attention.neckYaw:.024*Math.sin(clock*.76)+(expr?.look||0)*emphasis), neckLift+(attention?.neckPitch||0)-.62*pitch+.035*bend+(gesture?.nod||0)*emphasis,(gesture?.tilt||0)*emphasis)),neck,place(upper,neck));
  life.knees=[];
  for(const i of [2,3,0,1]){
   const l=limbs[i],side=l.side,arm=l.arm,start=place(arm?upper:torso,l.a);

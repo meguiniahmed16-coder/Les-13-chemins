@@ -5,7 +5,7 @@ import {loadAccueilActor} from './duo-accueil.js';
 import {prepareAccueilOutfit} from './intro-wardrobe.js';
 import {INTRO_FILM,filmPosition,createFilmPlayback} from './intro-film.js';
 import {planSpeechBubble} from './intro-bubbles.js';
-import {dojoBlocking,dojoDirectedCamera,DOJO_DURATIONS} from './intro-dojo-director.js';
+import {dojoBlocking,dojoDirectedCamera,DOJO_DURATIONS,plantedTurn} from './intro-dojo-director.js';
 import {createDojoWardrobe} from './intro-dojo-wardrobe.js';
 import {mountDojoDemo,dojoDemoReservedRect} from './intro-dojo-ui.js';
 import {mountIntroArrival,arrivalFrame,PROMOTION} from './intro-arrival.js';
@@ -578,6 +578,7 @@ async function loadWhite(){
   if(o.isMesh){o.castShadow=true;o.receiveShadow=true}
  });
  television=chairs.find(o=>/^TV[\s_]284(?:[\s_]|$)/i.test(o.name));
+ if(television)room.userData.screenFocus=bounds(television).getCenter(new T.Vector3());
  scene.add(whiteFloor);chairs.forEach(c=>c.visible=true);
  for(const chair of chairs)if(/^(BLUE|RED)[\s_]*CHAIR/i.test(chair.name))fitOriginalChair(chair);
  measureSeats();chairs.forEach(c=>c.visible=false);room.visible=false;room.removeFromParent();setProgress('white',1);canvasHost.classList.add('room-ready');
@@ -710,7 +711,22 @@ function beginInvitation(){
  });
  invitationMotion={items,complete:false};lastLayout='standing';
 }
-function angleMix(a,b,t){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;}
+// Start and finish with both feet under the hips. Each sole remains in its
+// world footprint until the other has taken the actor's weight.
+function approachChair(distance,progress,firstSide){
+ const advances=Math.max(1,Math.ceil(distance/33)),steps=advances+1;
+ const stride=distance/advances,at=T.MathUtils.clamp(progress,0,1)*steps;
+ const step=Math.min(advances,Math.floor(at)),u=at-step,side=firstSide*(step%2?-1:1);
+ const swing=T.MathUtils.smoothstep(u,.11,.89),lift=Math.sin(Math.PI*swing);
+ const planted=step*stride,from=Math.max(0,step-1)*stride,to=Math.min(advances,step+1)*stride;
+ const swingZ=T.MathUtils.lerp(from,to,swing),center=(planted+swingZ)*.5;
+ const feet=[-1,1].map(sign=>({
+  point:[sign*8.65,7.85+(sign===side?3.6*lift:0),-1+(sign===side?swingZ:planted)-center],
+  yaw:sign*.043,roll:sign===side?.07*lift*(1-2*swing):0,weight:.32*lift,planted:sign!==side||swing===0||swing===1,side:sign
+ }));
+ return {walk:distance?center/distance:1,footwork:{phase:(step+u)*.5,activity:lift,
+  hipShift:[-side*1.15*lift,-.45*lift,0],feet}};
+}
 function updateInvitation(now){
  if(!invitationMotion||invitationMotion.complete)return;
  const elapsed=shotElapsed(now);let complete=true;
@@ -718,13 +734,24 @@ function updateInvitation(now){
   const delay=person.id==='m'?0:1250;
   const t=elapsed-delay;
   // The words appear first. Then the turn, the steps, the second turn, and the sit.
-  const turn=T.MathUtils.smoothstep(t,1350,2050),walk=T.MathUtils.smoothstep(t,2050,4600);
-  const face=T.MathUtils.smoothstep(t,4600,5350),sit=T.MathUtils.smoothstep(t,5350,7650);
+  const route=standing.pos.clone().sub(from),distance=Math.hypot(route.x,route.z)*100/person.root.scale.y;
+  const travel=approachChair(distance,(t-2500)/2300,person.id==='m'?1:-1);
+  const walk=travel.walk,sit=T.MathUtils.smoothstep(t,5850,7650);
   person.root.position.lerpVectors(from,standing.pos,walk);
-  person.root.rotation.y=angleMix(angleMix(yaw,walkYaw,turn),standing.yaw,face);
-  person.root.rotation.y=angleMix(person.root.rotation.y,to.yaw,sit);
-  const strength=T.MathUtils.smoothstep(t,1900,2300)*(1-T.MathUtils.smoothstep(t,4200,4650));
-  person.gait=strength>.002?{phase:Math.max(0,(t-2050)/1000)*1.25,strength}:null;
+  let heading=yaw,footwork=null;
+  if(t>=1350&&t<2500){
+   const pivot=plantedTurn(yaw,turnDelta(yaw,walkYaw),(t-1350)/1150,2);
+   heading=pivot.yaw;footwork=pivot.footwork;
+  }else if(t>=2500&&t<4800){
+   heading=walkYaw;footwork=travel.footwork;
+  }else if(t>=4800&&t<5850){
+   const pivot=plantedTurn(walkYaw,turnDelta(walkYaw,standing.yaw),(t-4800)/1050,2);
+   heading=pivot.yaw;footwork=pivot.footwork;
+  }else if(t>=5850)heading=to.yaw;
+  person.root.rotation.y=heading;
+  const nextHeading=t<4520?walkYaw:standing.yaw;
+  person.travelLook=T.MathUtils.clamp(turnDelta(heading,nextHeading),-.54,.54);
+  person.gait=footwork?{phase:footwork.phase,strength:0,footwork}:null;
   person.sit=sit;
   if(!person.wardrobe)person.pose(sit);
   if(t<7650)complete=false;
@@ -803,7 +830,7 @@ function conversationGesture({id,speaking,text='',kind='listen',time=0,listenerT
  }
  return g;
 }
-let speech=null,lastMotion=0,bubbleLayout=null;
+let speech=null,lastMotion=null,bubbleLayout=null;
 const bubblePreferenceKey='salon-bulles-visibles-v1';
 let bubblesEnabled=true;
 try{bubblesEnabled=localStorage.getItem(bubblePreferenceKey)!=='false';}catch{}
@@ -915,32 +942,53 @@ function updateActing(now){
  const line=lines[step];if(!line||!started||!ready||stage==='garden')return;
  const elapsed=shotElapsed(now),t=elapsed/1000,duration=line.ms/1000;
  if(line.secondary&&!secondCue&&((voiceEndedAt!==null&&elapsed>=voiceEndedAt+dialoguePause(line))||(voiceEndedAt===null&&!voicePending&&elapsed>=line.secondary.at))){secondCue=true;setCue(line.secondary.speaker,line.secondary.text,elapsed);}
- if(now-lastMotion<50&&!people.some(p=>p.gait?.footwork)){
-  for(const p of people)updateSpeakerMouth(p,p.cinemaBlink||0);
-  return;
- }
+ const dt=lastMotion===null?0:T.MathUtils.clamp((now-lastMotion)/1000,0,.10);
  lastMotion=now;
  for(const p of people){
   const speaking=currentSpeaker===p.id&&voiceEndedAt===null,energy=speaking?1:0;
-  const localTime=(stage==='dojo'?elapsed/1000:now/1000)+(p.id==='f'?2.6:0);
+  p.actingTime=(p.actingTime||0)+dt;
+  const localTime=p.actingTime+(p.id==='f'?2.6:0);
   const emphasis=speaking?1:0;
-  const blinkPhase=(localTime+1.65)%5.1,blink=blinkPhase<.16?Math.sin(blinkPhase/.16*Math.PI):0;
   const partner=people.find(other=>other!==p);
   const watching=line.gesture==='watch';
-  const lookTarget=watching?new T.Vector3(0,.65,-2.2):partner?.root.position;
-  // While walking/sitting, let the body lead the motion. Otherwise direct
-  // the eyes/head toward the actual other actor or the screen.
-  const moving=line.invitation&&invitationMotion&&!invitationMotion.complete&&elapsed>=1350;
-  const headYaw=p.dojoPerformance?.headYaw??(lookTarget&&!moving&&stage==='white'?T.MathUtils.clamp(turnDelta(p.root.rotation.y,facingYaw(p.root.position,lookTarget)),-.64,.64):0);
-  const gaze=headYaw/.64;
-  const kind=p.dojoPerformance?.gesture||(speaking?line.gesture:'listen');
+  if(p.watchingScreen!==watching){
+   p.previousFixation=p.fixation;
+   p.reactionUntil=p.actingTime+(p.id==='m'?.08:.29);
+   p.watchingScreen=watching;
+  }
+  const target=watching?room.userData?.screenFocus:partner?.previewHead?.getWorldPosition?.(new T.Vector3());
+  const origin=p.previewHead?.getWorldPosition?.(new T.Vector3());
+  const moving=line.invitation&&invitationMotion&&!invitationMotion.complete&&elapsed>=(p.id==='m'?1350:2600);
+  const lookTarget=target||partner?.root.position;
+  let headYaw=p.dojoPerformance?.headYaw??(lookTarget?T.MathUtils.clamp(turnDelta(p.root.rotation.y,facingYaw(origin||p.root.position,lookTarget)),-.90,.90):0);
+  let pitch=origin&&target?Math.atan2(origin.y-target.y,Math.hypot(origin.x-target.x,origin.z-target.z)):0;
   const cueTime=Math.max(0,(elapsed-(speech?.start||0))/1000);
+  if(moving){
+   headYaw=p.travelLook||0;pitch=.07;
+  }else if(!watching&&!p.dojoPerformance){
+   // The listener holds eye contact. The speaker occasionally looks away
+   // to form a thought, then meets the partner's eyes again.
+   const side=p.id==='m'?-1:1;
+   if(line.id==='ouverture'){
+    const end=p.id==='m'?1.85:1.02;
+    const approach=1-T.MathUtils.smoothstep(t,end-.32,end);
+    headYaw+=side*.30*approach;pitch+=.12*approach;
+   }else if(speaking){
+    const at=(p.id==='m'?.82:1.23)+(step%4)*.21;
+    const aside=T.MathUtils.smoothstep(cueTime,at,at+.12)*(1-T.MathUtils.smoothstep(cueTime,at+.52,at+.78));
+    headYaw+=side*.17*aside;pitch+=.095*aside;
+   }
+  }
+  if(p.previousFixation&&p.actingTime<p.reactionUntil){
+   ({yaw:headYaw,pitch}=p.previousFixation);
+  }
+  p.fixation={yaw:headYaw,pitch};
+  const kind=p.dojoPerformance?.gesture||(speaking?line.gesture:'listen');
   const voiceTime=voiceGestureStart===null?cueTime:Math.max(0,(elapsed-voiceGestureStart)/1000);
   const poseGesture=p.dojoPerformance?.poseGesture||conversationGesture({id:p.id,speaking,text:speech?.text||'',kind,time:cinematicVoiceEnabled?voiceTime:cueTime,listenerTime:cueTime,duration:Math.max(.75,duration-(speech?.start||0)/1000),seated:p.sit>.5,seed:line.id,enabled:!moving&&(!cinematicVoiceEnabled||voiceGestureStart!==null)});
-  const g={time:localTime,energy,emphasis,kind,gaze,headYaw,blink,gait:p.gait,poseGesture};
+  const g={time:localTime,energy,emphasis,kind,headYaw,attention:{yaw:headYaw,pitch,dt},gait:p.gait,poseGesture};
   try{p.pose(p.sit,g);}catch(e){if(!p.motionWarning){remember('Animation des gestes',e.message||e);p.motionWarning=true;}}
-  p.cinemaBlink=blink;
-  updateSpeakerMouth(p,blink);
+  updateSpeakerMouth(p,p.attention?.blink||0);
  }
 }
 const headPoint=new T.Vector3();
@@ -1050,7 +1098,8 @@ function attachOriginalTVScreen(room,television){
 function prepareFilm(){
  if(televisionFilm||!television)return;
  try{
-  const mesh=attachOriginalTVScreen(room,television),size=bounds(mesh).getSize(new T.Vector3());
+  const mesh=attachOriginalTVScreen(room,television),screenBounds=bounds(mesh),size=screenBounds.getSize(new T.Vector3());
+  room.userData.screenFocus=screenBounds.getCenter(new T.Vector3());
   const canvas=document.createElement('canvas');canvas.width=640;canvas.height=Math.round(640*size.y/size.x);
   const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.minFilter=T.LinearFilter;
   const ctx=canvas.getContext('2d');mesh.material=new T.MeshBasicMaterial({map:tex,toneMapped:false,side:T.DoubleSide});
@@ -1303,7 +1352,7 @@ function automatic(on,hold=false){
  if(on){
   if(shotPaused){shotStart=now-pausedElapsed;shotPaused=false;}
   const line=lines[step];if(line)scheduleNext(Math.max(250,line.ms-shotElapsed(now)));
- }else if(!hold&&!shotPaused&&step>=0){pausedElapsed=shotElapsed(now);pausedAt=now;shotPaused=true;}
+ }else if(!hold&&!shotPaused&&step>=0){pausedElapsed=shotElapsed(now);pausedAt=now;shotPaused=true;lastMotion=null;}
  if(!on){introSound.pause();cinematicVoices.pause();}else if(cinematicVoiceEnabled)cinematicVoices.resume();
 }
 $('enter').onclick=()=>{if(!authorized||!ready||stage==='garden')return;cinematicVoiceEnabled=true;prepareCinematicVoices();introSound.start();alias=$('pseudo').value.trim().slice(0,40)||alias;$('welcome').hidden=true;started=true;lastLayout='';setPending(false);autoplay=true;void showScene(0)};
