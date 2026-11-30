@@ -1,0 +1,73 @@
+import {MathUtils, Vector3} from 'three';
+
+const smooth = MathUtils.smoothstep;
+const band = (value, low, high, fade) =>
+ smooth(value, low - fade, low) * (1 - smooth(value, high, high + fade));
+
+export function fitAhmedNeck(root) {
+ const visited = new Set();
+ for (const name of ['corps-0', 'nuque-13', 'portrait-1', 'portrait-12']) {
+  root.getObjectByName(name)?.traverse(mesh => {
+   const position = mesh.geometry?.attributes.position;
+   if (!position || visited.has(position)) return;
+   visited.add(position);
+   const normal = mesh.geometry.attributes.normal;
+   const displacement = (x, y, z) =>
+    -.004 * band(y, 1.393, 1.435, .028)
+    * smooth(x, .025, .052) * band(z, -.054, .002, .040);
+   const n = new Vector3(), h = .0001;
+   for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+    const dx = displacement(x, y, z);
+    if (!dx) continue;
+    const sx = 1 + (displacement(x + h, y, z) - displacement(x - h, y, z)) / (2 * h);
+    const sy = (displacement(x, y + h, z) - displacement(x, y - h, z)) / (2 * h);
+    const sz = (displacement(x, y, z + h) - displacement(x, y, z - h)) / (2 * h);
+    n.fromBufferAttribute(normal, i);
+    n.x /= sx;
+    n.y -= sy * n.x;
+    n.z -= sz * n.x;
+    n.normalize();
+    position.setX(i, x + dx);
+    normal.setXYZ(i, n.x, n.y, n.z);
+   }
+   position.needsUpdate = normal.needsUpdate = true;
+  });
+ }
+}
+
+export function blendMarianneEar(root) {
+ const skin = root.getObjectByName('portrait-17')?.geometry;
+ if (!skin?.index) return;
+ const {position, normal, color} = skin.attributes;
+ const neighbors = Array.from({length: position.count}, () => new Set());
+ const ids = skin.index.array;
+ for (let i = 0; i < ids.length; i += 3) {
+  const a = ids[i], b = ids[i + 1], c = ids[i + 2];
+  neighbors[a].add(b).add(c);
+  neighbors[b].add(a).add(c);
+  neighbors[c].add(a).add(b);
+ }
+ const samples = [];
+ for (let i = 0; i < position.count; i++) {
+  const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+  // Marianne's anatomical right is the negative X side. Keep the concha and lobe.
+  const radius = Math.hypot((z - .036) / .027, (y - 1.505) / .033);
+  const weight = .65 * (1 - smooth(x, -.042, -.026)) * band(radius, 1.03, 1.68, .21);
+  if (weight && neighbors[i].size) samples.push({i, weight});
+ }
+ const previous = new Vector3(), target = new Vector3(), sum = new Vector3();
+ for (const attribute of [normal, color]) {
+  for (let pass = 0; pass < 5; pass++) {
+   const source = attribute.clone();
+   for (const {i, weight} of samples) {
+    sum.set(0, 0, 0);
+    for (const j of neighbors[i]) sum.add(target.fromBufferAttribute(source, j));
+    previous.fromBufferAttribute(source, i).lerp(sum.divideScalar(neighbors[i].size), weight);
+    if (attribute === normal) previous.normalize();
+    attribute.setXYZ(i, previous.x, previous.y, previous.z);
+   }
+  }
+  attribute.needsUpdate = true;
+ }
+}

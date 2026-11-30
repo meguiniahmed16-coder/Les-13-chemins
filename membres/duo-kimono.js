@@ -1,26 +1,46 @@
-import {BufferAttribute, MathUtils, Vector3} from 'three';
+import {BufferAttribute, MeshStandardMaterial, MathUtils, Vector3} from 'three';
 
 const ease = MathUtils.smoothstep;
 
 // The V-neck, hands and side openings stay exposed. Only the permanently
 // enclosed upper arms and trunk are occluded when the original robe is worn.
-function coverSleeves(body) {
+function coverSleeves(body, coverLegs) {
  const geo = body.geometry, positions = geo.attributes.position;
  const covered = Array.from({length: positions.count}, (_, i) => {
   const x = Math.abs(positions.getX(i)), y = positions.getY(i), z = positions.getZ(i);
   const neckWidth = .066 + .018 * ease(z, -.065, .085);
   return y > 1.06 && y < 1.404 && x > neckWidth;
  });
- const indices = geo.index.array, visible = [];
+ const {skinIndex, skinWeight} = geo.attributes;
+ const legs = coverLegs && Array.from({length: positions.count}, (_, i) => {
+  const y = positions.getY(i);
+  if (y < .095 || y >= 1.065) return false;
+  let weight = 0;
+  for (let j = 0; j < 4; j++) {
+   const joint = skinIndex.getComponent(i, j);
+   if (joint === 0 || (joint >= 8 && joint <= 13)) weight += skinWeight.getComponent(i, j);
+  }
+  return weight > .55;
+ });
+ const indices = geo.index.array, visible = [], trousers = [];
  for (let i = 0; i < indices.length; i += 3) {
   const a = indices[i], b = indices[i+1], c = indices[i+2];
-  if (!(covered[a] && covered[b] && covered[c])) visible.push(a, b, c);
+  // Under the long robe, the gi trousers follow the pelvis and legs directly.
+  // Use the watertight skinned surface so tight folds cannot expose bare skin.
+  if (legs && Number(legs[a]) + Number(legs[b]) + Number(legs[c]) >= 2) trousers.push(a, b, c);
+  else if (!(covered[a] && covered[b] && covered[c])) visible.push(a, b, c);
  }
- geo.setIndex(visible);
+ geo.setIndex(visible.concat(trousers));
+ if (trousers.length) {
+  geo.clearGroups();
+  geo.addGroup(0, visible.length, 0);
+  geo.addGroup(visible.length, trousers.length, 1);
+  body.material = [body.material, new MeshStandardMaterial({color: 0xe8e7e4, roughness: .94})];
+ }
 }
 
-export function fitKimono(body, robe, rig) {
- coverSleeves(body);
+export function fitKimono(body, robe, rig, coverLegs = false) {
+ coverSleeves(body, coverLegs);
  const geo = robe.geometry, pos = geo.attributes.position;
  const shapes = [], regions = [];
  for (const side of [-1, 1]) {
@@ -40,11 +60,24 @@ export function fitKimono(body, robe, rig) {
    shapes.push(attr);
   }
  }
+ if (coverLegs) {
+  const offsets = new Float32Array(3 * pos.count);
+  for (let i = 0; i < pos.count; i++) {
+   const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+   const lap = ease(y, .25, .52) * (1 - ease(y, .86, 1.05))
+    * ease(z, .025, .115) * (1 - ease(Math.abs(x), .16, .28));
+   offsets[3 * i + 2] = .040 * lap;
+  }
+  const lap = new BufferAttribute(offsets, 3);
+  lap.name = 'Aisance des pans en position assise';
+  shapes.push(lap);
+ }
  geo.morphTargetsRelative = true;
  geo.morphAttributes.position = shapes;
  robe.updateMorphTargets();
  const here = new Vector3(), axis = new Vector3(), delta = new Vector3();
  return (dt, sit) => {
+  if (coverLegs) robe.morphTargetInfluences[regions.length] = ease(sit, .06, .85);
   regions.forEach((region, i) => {
    here.copy(region.rest).applyMatrix4(region.bone.matrixWorld);
    if (!region.previous) region.previous = here.clone();
