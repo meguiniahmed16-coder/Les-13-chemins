@@ -373,7 +373,7 @@ function roomPose(t){
    const finger=normal([side*.27,-.96,-.01]),palm=normal([-side*.86,-.27,-.42]);
    const axis=normal(minus(tip,joint)),restAxis=normal(minus(l.c,l.b));
    let palmDown=mix3(rotateV(b,palm),[0,-1,-.13],s);
-   if(handLift)palmDown=mix3(palmDown,[-side*.68,handTarget.palm,.26],handLift);
+   if(handLift)palmDown=mix3(palmDown,handTarget.palmDirection||[-side*.68,handTarget.palm,.26],handLift);
    // Roll follows the forearm; flexion and side deviation pivot at the wrist.
    const projected=normal(reject(rotateV(b,palm),axis)),wanted=normal(reject(palmDown,axis));
    const twist=clamp(Math.atan2(dot(cross(projected,wanted),axis),dot(projected,wanted)),-1.15,1.15);
@@ -384,12 +384,12 @@ function roomPose(t){
    const palmSlope=table?clamp((table.height+1.1-tip[1])/17,-.21,.12):0;
    const restingAim=introArms?[0,-.07,1]:kind==='appui'&&table?[-side*.07,palmSlope,.99]:kind==='mains-jointes'?[-side*.60,-.14,.83]:[-side*.14,-.22,.97];
    let desired=normal(mix3(relaxed,restingAim,s));
-   if(handLift)desired=normal(mix3(desired,plus(axis,[side*.11,.16,.12]),handLift));
+   if(handLift)desired=normal(mix3(desired,handTarget.fingerDirection||plus(axis,[side*.11,.16,.12]),handLift));
    const angle=Math.acos(clamp(dot(axis,desired),-1,1));
    // On a measured armrest the palm rests flat while the wrist bends. The
    // general salon's small gesture limit would leave the fingers pointing
    // into the upholstery even when the wrist target is on its upper surface.
-   const wristLimit=.35+(introArms?.65*s*(1-handLift):0);
+   const wristLimit=.35+(introArms?.65*s*(1-handLift):0)+(handTarget?.fingerDirection ? .55 : 0)*handLift;
    const aim=normal(mix3(axis,desired,Math.min(1,wristLimit/Math.max(.001,angle))));
    const palmBlend=introArms?.34+.66*s*(1-handLift):.34;
    end=mapHand(finger,palm,aim,s||handLift?normal(mix3(rotated,palmDown,palmBlend)):rotated);

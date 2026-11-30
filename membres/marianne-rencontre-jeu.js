@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {fitAhmedDemenagement,dressAhmedDemenagement} from './ahmed-demenagement.js';
 import {loadAccueilActor} from './duo-accueil.js';
 import {finishMarianneRencontre} from './marianne-rencontre-finitions.js';
 import {sculptMarianneRencontre} from './marianne-rencontre-sculpt.js';
@@ -21,6 +22,8 @@ scene.add(fill);
 const camera = new T.PerspectiveCamera(31,1,.01,10);
 const angle = document.getElementById('angle');
 const size = document.getElementById('size');
+const character = document.getElementById('character');
+const pose = document.getElementById('pose');
 const expression = document.getElementById('expression');
 const clock = new T.Clock();
 const stick = document.getElementById('stick');
@@ -53,10 +56,43 @@ window.addEventListener('keyup', event => keys.delete(event.key));
 window.addEventListener('blur',()=>{keys.clear();release();});
 const grid = new T.GridHelper(14,28,0xbcaa9a,0xd1c2b5);
 scene.add(grid);
+const bellyPose={
+ left:1,right:1,
+ leftTarget:{reach:12,height:-23,forward:32,palmDirection:[.44,-.10,-.89],fingerDirection:[.82,-.30,.20]},
+ rightTarget:{reach:13,height:-37,forward:31,palmDirection:[-.43,.27,-.86],fingerDirection:[-.83,.31,.17]}
+};
 try {
- const actor = await loadAccueilActor('f', fraction => status.textContent = 'Chargement ' + Math.round(fraction*100) + ' %', undefined, sculptMarianneRencontre);
- await finishMarianneRencontre(actor.body);
+ const marianne = await loadAccueilActor('f', fraction => status.textContent = 'Chargement ' + Math.round(fraction*100) + ' %', undefined, sculptMarianneRencontre);
+ await finishMarianneRencontre(marianne.body);
+ let actor=marianne,ahmed=null,pendingAhmed=null,poseAmount=0;
  scene.add(actor.root);
+ character.disabled=false;
+ character.onchange=async()=>{
+  const id=character.value;
+  character.disabled=true;
+  try {
+   if(id==='m'&&!ahmed){
+    status.textContent='Ahmed se prépare…';
+    pendingAhmed??=loadAccueilActor('m',()=>{},undefined,fitAhmedDemenagement).then(model=>{
+     dressAhmedDemenagement(model.body);
+     return model;
+    }).catch(error=>{pendingAhmed=null;throw error;});
+    ahmed=await pendingAhmed;
+   }
+   actor.root.removeFromParent();
+   actor=id==='m'?ahmed:marianne;
+   scene.add(actor.root);
+   pose.checked=false;
+   pose.disabled=id==='m';
+   status.textContent='Modèle prêt';
+  }catch(error){
+   character.value=actor.id;
+   status.textContent=error.message;
+  }finally{
+   character.disabled=false;
+  }
+ };
+ pose.onchange=()=>{if(pose.checked){size.value='body';angle.value='.68';}};
  function resize() {
   renderer.setSize(holder.clientWidth,holder.clientHeight);
   camera.aspect=holder.clientWidth/holder.clientHeight;
@@ -75,7 +111,7 @@ try {
   const has=(...list)=>list.some(key=>keys.has(key));
   target.set(Number(has('ArrowRight','d'))-Number(has('ArrowLeft','a','q')),
    Number(has('ArrowDown','s'))-Number(has('ArrowUp','w','z'))).add(input).clampLength(0,1);
-  if(target.lengthSq()>.01) size.value='body';
+  if(target.lengthSq()>.01){size.value='body';pose.checked=false;}
   velocity.lerp(target,1-Math.exp(-dt*12));
   const step=velocity.length(), view=Number(angle.value);
   if(step>.025){
@@ -89,12 +125,14 @@ try {
    phase=(phase+dt*step*1.65)%1;
   }
   grid.visible=size.value==='body';
-  const a=Number(angle.value), close=size.value==='face', targetY=close?1.59:.87, radius=close?.68:3.8;
+  const a=Number(angle.value), close=size.value==='face', targetY=close?(actor.id==='m'?1.65:1.59):.87, radius=close?.73:3.8;
   camera.position.set(Math.sin(a)*radius,targetY+.01,Math.cos(a)*radius);
   camera.position.x+=actor.root.position.x;
   camera.position.z+=actor.root.position.z;
   camera.lookAt(actor.root.position.x,targetY,actor.root.position.z+.018);
-  actor.pose(0,{time:t,gait:step>.025?{phase,strength:step}:null,attention:{yaw:0,pitch:0,dt}});
+  poseAmount=T.MathUtils.damp(poseAmount,pose.checked&&actor.id==='f'?1:0,5,dt);
+  const poseGesture=poseAmount>.008?{...bellyPose,left:poseAmount,right:poseAmount}:null;
+  actor.pose(0,{time:t,gait:step>.025?{phase,strength:step}:null,poseGesture,attention:{yaw:0,pitch:0,dt}});
   const jaw=expression.checked ? .26*Math.pow(.5+.5*Math.sin(t*8),2) : 0;
   actor.speak(jaw,jaw*.3,actor.attention?.blink||0,{round:jaw*.4});
   renderer.render(scene,camera);
