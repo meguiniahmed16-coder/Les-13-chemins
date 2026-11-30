@@ -19,7 +19,7 @@ function portraitReflections() {
 }
 
 export async function preparePortraitMaterials(root,person) {
-  const origin=person==="f"?"vec3(.00405,1.53032,.11975)":"vec3(-.00233,1.57794,.06410)";
+  const origin=person==="f"?"vec3(.00405,1.53032,.11975)":"vec3(-.00233,1.54794,.05310)";
   let brushedHair=null;
   if(person==="f")root.traverse(o=>{const material=o.material;if(material?.name==="Cheveux relevés · tempes et arrière")brushedHair=material.map;});
   const surfaces=[];
