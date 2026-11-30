@@ -123,6 +123,7 @@ const publicFiles = [
   'site-visits.js',
   'site-analytics.js',
   'presentation.html',
+  'parcours-editeurs.html', 'parcours-editeurs.css',
   'carte.html',
   'jeu.html',
   'ordre-lecture.js',

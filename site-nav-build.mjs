@@ -1,6 +1,6 @@
 import {pageURL} from './site-origin-build.mjs';
 import {activeSection} from './site-nav.js';
-const pages = new Set(['mentions-legales.html','confidentialite.html','conditions-de-vente.html','retractation.html','l-odeur-du-bois.html','soutien.html','dialogues.html','admin-blog.html','index.html','carte.html','jeu.html','ahmed-marie.html','contact.html','presentation.html','admin.html','editeurs.html','lecture.html','mode_emploi.html','mode_emploi_treize_chemins.html']);
+const pages = new Set(['mentions-legales.html','confidentialite.html','conditions-de-vente.html','retractation.html','l-odeur-du-bois.html','soutien.html','dialogues.html','admin-blog.html','index.html','carte.html','jeu.html','ahmed-marie.html','contact.html','presentation.html','parcours-editeurs.html','admin.html','editeurs.html','lecture.html','mode_emploi.html','mode_emploi_treize_chemins.html']);
 export function navigation(filename, memberMenu = '') {
   const links = [['jeu.html','Le voyage','voyage'],['ahmed-marie.html#blog','Blog','blog'],['soutien.html','Soutenir','support'],['l-odeur-du-bois.html','L’odeur du bois','atelier']];
   const current = activeSection('/'+filename);
