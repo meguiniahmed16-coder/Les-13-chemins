@@ -5,7 +5,7 @@ import {fitKimono} from './duo-kimono.js';
 import {createGazeMotion} from './duo-regard.js';
 import {SalonMotion} from './salon-v27-motion.js';
 
-const files = {m:'ahmed-4a6a4015.bin',f:'rose-185ca9d0.bin'};
+const files = {m:'ahmed-c92c099e.bin',f:'rose-185ca9d0.bin'};
 let restPromise;
 function restPoses() {
  return restPromise ??= fetch('/membres/v27/poses.json').then(async r=>{
