@@ -2,7 +2,7 @@ import * as T from 'three';
 import {harmoniseAhmedDemenagement,dressAhmedDemenagement} from './ahmed-demenagement.js';
 import {loadAccueilActor} from './duo-accueil.js';
 import {finishMarianneRencontre} from './marianne-rencontre-finitions.js';
-import {sculptMarianneRencontre} from './marianne-rencontre-sculpt.js';
+import {sculptAhmedRencontre,sculptMarianneRencontre} from './marianne-rencontre-sculpt.js';
 const status = document.querySelector('[role=status]');
 const holder = document.getElementById('scene');
 const renderer = new T.WebGLRenderer({antialias:true});
@@ -73,7 +73,7 @@ try {
   try {
    if(id==='m'&&!ahmed){
     status.textContent='Ahmed se prépare…';
-    pendingAhmed??=loadAccueilActor('m').then(async model=>{
+    pendingAhmed??=loadAccueilActor('m',undefined,undefined,sculptAhmedRencontre).then(async model=>{
      await dressAhmedDemenagement(model);
      harmoniseAhmedDemenagement(model.body);
      return model;

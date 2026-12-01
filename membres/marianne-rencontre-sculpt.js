@@ -7,7 +7,7 @@ const front = new Vector3(-.039428809, 0, .999222382);
 const smooth = MathUtils.smoothstep;
 const bell = (value, center, width) => Math.exp(-.5 * ((value - center) / width) ** 2);
 
-function sculpt(vertex, result) {
+function sculptMarianne(vertex, result) {
  result.copy(vertex).sub(origin);
  const x = result.dot(right) * 1000, y = result.dot(up) * 1000, z = result.dot(front) * 1000;
  const facing = smooth(z, -87, -38);
@@ -23,14 +23,31 @@ function sculpt(vertex, result) {
   .addScaledVector(front, (2.8*cheek+1.8*mouth-2.5*nose)/1000);
 }
 
+function sculptAhmed(vertex,result) {
+ const {x,y,z}=vertex;
+ const facing=smooth(z,.006,.064);
+ const jaw=bell(y,1.455,.023)*facing;
+ const chin=bell(y,1.434,.016)*bell(x-.004,0,.032)*facing;
+ const cheek=bell(y,1.505,.018)*bell(Math.abs(x-.004),.044,.016)*facing;
+ return result.set(x-(x-.004)*.038*jaw,y+.0025*chin,z+.0032*chin+.0045*cheek);
+}
+
 export function sculptMarianneRencontre(root) {
+ sculptPortrait(root,sculptMarianne,[1,2,3,4,5,6,7,8,9,10,11,17]);
+}
+
+export function sculptAhmedRencontre(root) {
+ sculptPortrait(root,sculptAhmed,[1,2,7,8,9,10,11,12,13]);
+}
+
+function sculptPortrait(root,sculpt,parts) {
  const seen = new Set();
  const original = new Vector3(), sample = new Vector3(), result = new Vector3();
  const delta = new Vector3(), mapped = new Vector3(), n = new Vector3(), mappedNormal = new Vector3();
  const axes = [new Vector3(.0001,0,0), new Vector3(0,.0001,0), new Vector3(0,0,.0001)];
  const directions = axes.map(()=>new Vector3());
  const cofactors = axes.map(()=>new Vector3());
- for (const number of [1,2,3,4,5,6,7,8,9,10,11,17]) {
+ for (const number of parts) {
   root.getObjectByName('portrait-'+number)?.traverse(mesh => {
    if (!mesh.isMesh) return;
    const geometry = mesh.geometry;

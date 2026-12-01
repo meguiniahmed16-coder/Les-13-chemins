@@ -176,15 +176,15 @@ export function harmoniseAhmedDemenagement(body) {
     float faceX=abs(portraitPoint.x-.00633);
     float faceY=portraitPoint.y+1.54794;
     float faceZ=portraitPoint.z+.05310;
-    float upperLip=1.491-.011*smoothstep(.013,.032,faceX);
+    float upperLip=1.487-.009*smoothstep(.013,.032,faceX);
     float moustache=smoothstep(upperLip-.002,upperLip+.002,faceY)
-     *(1.-smoothstep(1.507,1.518,faceY))
+     *(1.-smoothstep(1.510,1.523,faceY))
      *(1.-smoothstep(.038,.054,faceX))*smoothstep(.045,.071,faceZ);
-    float lowerCheek=smoothstep(1.412,1.429,faceY)
+    float lowerCheek=smoothstep(1.410,1.422,faceY)
      *(1.-smoothstep(1.474,1.484,faceY+.27*max(0.,.030-faceX)))
-     *smoothstep(-.016,.046,faceZ);
-    float lipPigment=smoothstep(.15,.26,diffuseColor.r-diffuseColor.g)
-     *(1.-smoothstep(.013,.031,faceX))*(1.-smoothstep(1.495,1.500,faceY));
+     *smoothstep(-.023,.040,faceZ);
+    float lipPigment=smoothstep(.16,.24,diffuseColor.r-diffuseColor.g)
+     *(1.-smoothstep(.013,.031,faceX))*(1.-smoothstep(1.492,1.497,faceY));
     float stubble=max(moustache*(1.-lipPigment),lowerCheek);
     float warmth=smoothstep(.020,.076,faceZ);
     vec3 clearSkin=mix(vec3(.39,.227,.147),vec3(.49,.298,.191),warmth);

@@ -159,7 +159,7 @@ async function replaceHair(root) {
      *(1.-smoothstep(.029,.046,portraitPoint.y))
      *smoothstep(-.064,-.044,portraitPoint.z)
      *(1.-smoothstep(-.022,-.008,portraitPoint.z));
-    float stain=1.-smoothstep(.19,.44,dot(diffuseColor.rgb,vec3(.22,.70,.08)));
+    float stain=1.-smoothstep(.24,.48,dot(diffuseColor.rgb,vec3(.22,.70,.08)));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.34,.229),outerTemple*stain);
     #include <roughnessmap_fragment>`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
     normal=normalize(mix(normal,nonPerturbedNormal,outerTemple*max(stain,.54)));`);
@@ -193,7 +193,7 @@ async function replaceHair(root) {
      *smoothstep(-.057,-.026,portraitPoint.z);
     float darkPigment=1.-smoothstep(.12,.34,dot(diffuseColor.rgb,vec3(.22,.70,.08)));
     float oldDye=max(smoothstep(.010,.026,portraitPoint.y),max(temples,sideSkin*darkPigment));
-    float correction=max(oldDye*darkPigment,forehead*.28);
+    float correction=max(oldDye*darkPigment,forehead*.20);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.36,.245),correction);
     float scalpCover=max(rear,smoothstep(-.013,.012,portraitPoint.y)*(1.-smoothstep(-.079,-.018,portraitPoint.z)));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.109,.051,.022),scalpCover);
@@ -229,7 +229,7 @@ async function replaceHair(root) {
     const xx=x-.004, yy=Math.max(0,y-1.579);
     const surface=(number===17?.143:.135)-3.6*xx*xx-26*yy*yy;
     position.setZ(i,MathUtils.lerp(z,surface,front));
-    smoothNormal.set(6.4*xx,42*yy,1).normalize();
+    smoothNormal.set(7.2*xx,52*yy,1).normalize();
     existing.fromBufferAttribute(normal,i).lerp(smoothNormal,front).normalize();
     normal.setXYZ(i,existing.x,existing.y,existing.z);
    }
