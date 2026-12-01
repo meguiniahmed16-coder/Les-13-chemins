@@ -82,11 +82,13 @@ function tidyRearHair(body) {
   seen.add(positions);
   for(let i=0;i<positions.count;i++){
    const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);
-   const rear=(1-MathUtils.smoothstep(z,-.073,-.019))*MathUtils.smoothstep(y,1.449,1.510);
-   const width=MathUtils.smoothstep(Math.abs(x),.048,.125);
-   positions.setXYZ(i,x*(1-.26*rear*width),
-    y+.009*rear*(1-MathUtils.smoothstep(y,1.488,1.55)),
-    z+.025*rear*(1-MathUtils.smoothstep(z,-.099,-.029)));
+   const rear=(1-MathUtils.smoothstep(z,-.072,-.025))*MathUtils.smoothstep(y,1.447,1.518);
+   const width=MathUtils.smoothstep(Math.abs(x),.050,.116);
+   const crown=MathUtils.smoothstep(y,1.619,1.667);
+   const ends=1-MathUtils.smoothstep(z,-.145,-.079);
+   positions.setXYZ(i,x*(1-.23*rear*width),
+    y+.018*rear*(1-MathUtils.smoothstep(y,1.486,1.545))-.023*crown*rear,
+    z+.034*rear*ends);
   }
   positions.needsUpdate=true;
   if(!mesh.material.userData.mixed)return;
@@ -142,7 +144,7 @@ export function harmoniseAhmedDemenagement(body) {
  tidyRearHair(body);
  joinNeckToHead(body);
  const materials=new Set();
- for(const name of ['portrait-1','portrait-12','nuque-13'])body.getObjectByName(name)?.traverse(mesh=>{
+ for(const name of ['portrait-1','portrait-2','portrait-12','nuque-13'])body.getObjectByName(name)?.traverse(mesh=>{
   if(!mesh.isMesh || mesh.material.userData.portraitSurface!=='skin')return;
   const material=mesh.material;
   if(materials.has(material))return;
@@ -159,13 +161,26 @@ export function harmoniseAhmedDemenagement(body) {
      *smoothstep(-.139,-.104,portraitPoint.y);
     vec3 neutralSkin=shadeLuma*vec3(1.39,.916,.652);
     diffuseColor.rgb=mix(diffuseColor.rgb,neutralSkin,.64*aroundEar*toneSkin);
-    float chinStubble=smoothstep(-.133,-.117,portraitPoint.y)
-     *(1.-smoothstep(-.102,-.082,portraitPoint.y))
-     *smoothstep(.009,.032,portraitPoint.z);
-    float grey=(1.-smoothstep(.018,.095,diffuseColor.r-diffuseColor.b))
-     *smoothstep(.11,.28,shadeLuma);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.30,.182)*(.60+.69*shadeLuma),.58*chinStubble*grey);
-    #include <roughnessmap_fragment>`);
+    float faceX=abs(portraitPoint.x-.004);
+    float faceY=portraitPoint.y+1.54794;
+    float faceZ=portraitPoint.z+.05310;
+    float upperLip=1.494-.010*smoothstep(.013,.029,faceX);
+    float moustache=smoothstep(upperLip-.002,upperLip+.003,faceY)
+     *(1.-smoothstep(1.507,1.518,faceY))
+     *(1.-smoothstep(.032,.046,faceX))*smoothstep(.053,.081,faceZ);
+    float lowerCheek=smoothstep(1.412,1.429,faceY)
+     *(1.-smoothstep(1.474,1.484,faceY+.27*max(0.,.030-faceX)))
+     *smoothstep(-.004,.051,faceZ);
+    float lipPigment=smoothstep(.13,.25,diffuseColor.r-diffuseColor.g)
+     *(1.-smoothstep(.013,.031,faceX))*(1.-smoothstep(1.495,1.500,faceY));
+    float stubble=max(moustache*(1.-lipPigment),lowerCheek);
+    float warmth=smoothstep(.020,.076,faceZ);
+    vec3 clearSkin=mix(vec3(.39,.222,.143),vec3(.59,.362,.240),warmth);
+    clearSkin*=.94+.14*smoothstep(.18,.67,shadeLuma);
+    diffuseColor.rgb=mix(diffuseColor.rgb,clearSkin,.97*stubble);
+    #include <roughnessmap_fragment>`).replace('#include <normal_fragment_maps>',`
+    #include <normal_fragment_maps>
+    normal=normalize(mix(normal,nonPerturbedNormal,.72*stubble));`);
    if(name==='portrait-12'){
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
      if(portraitPoint.y<-.101 && portraitPoint.z<-.110 && abs(portraitPoint.x)<.043)discard;

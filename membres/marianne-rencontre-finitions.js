@@ -193,13 +193,14 @@ async function replaceHair(root) {
      *smoothstep(-.057,-.026,portraitPoint.z);
     float darkPigment=1.-smoothstep(.12,.34,dot(diffuseColor.rgb,vec3(.22,.70,.08)));
     float oldDye=max(smoothstep(.010,.026,portraitPoint.y),max(temples,sideSkin*darkPigment));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.36,.245),max(oldDye,forehead));
+    float correction=max(oldDye*darkPigment,forehead*.28);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.36,.245),correction);
     float scalpCover=max(rear,smoothstep(-.013,.012,portraitPoint.y)*(1.-smoothstep(-.079,-.018,portraitPoint.z)));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.109,.051,.022),scalpCover);
     #include <roughnessmap_fragment>`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     reflectedLight.indirectSpecular*=1.-.80*max(baseline,scalpCover);
     reflectedLight.directSpecular*=1.-.75*max(baseline,scalpCover);`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-    normal=normalize(mix(normal,nonPerturbedNormal,max(oldDye,forehead)));`);
+    normal=normalize(mix(normal,nonPerturbedNormal,correction));`);
   };
   skin.customProgramCacheKey=()=>cacheKey+'-cuir-chevelu-fbx-'+number;
   if(number===12 || number===17){
@@ -261,7 +262,7 @@ function refineChinAndNeck(root) {
     *(1-smooth(Math.abs(x-.008),.014,.039));
    if(chin||neck||support||tip)position.setXYZ(i,
     x-Math.sign(x-.008)*.0026*neck+(x-.008)*.12*chin,
-    y+.0050*tip,z+.0020*support-.0081*tip);
+    y+.0025*tip,z+.0038*support-.0036*tip);
   }
   position.needsUpdate=true;
  });

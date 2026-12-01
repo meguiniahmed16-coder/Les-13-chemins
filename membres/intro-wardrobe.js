@@ -345,17 +345,16 @@ export async function prepareAccueilOutfit(actor,figure,{handsOnly=false}={}){
    const faces=[];const cutoff=actor.id==='f'?1.385:1.40;
    for(let k=0;k<m.faces.length;k+=3){
     const tri=m.faces.subarray(k,k+3);
-    if(tri.every(i=>{
-     if(part.base[3*i+1]>=cutoff)return false;
-     if(!handsOnly)return true;
-     if(Math.abs(part.base[3*i])<.19)return false;
+    if(tri.every(i=>part.base[3*i+1]<cutoff) && (!handsOnly || tri.some(i=>{
+     const x=Math.abs(part.base[3*i]),y=part.base[3*i+1];
+     if(x<.155 || y<.72 || y>1.17)return false;
      let handWeight=0;
      for(let j=0;j<4;j++){
       const bone=m.rig[8*i+j];
       if(bone===4||bone===7)handWeight+=m.rig[8*i+4+j];
      }
-     return handWeight>95;
-    }))faces.push(...tri);
+     return handWeight>36 || (x>.184 && y<1.035);
+    })))faces.push(...tri);
    }
    part.obj.geometry.setIndex(faces);
   }
