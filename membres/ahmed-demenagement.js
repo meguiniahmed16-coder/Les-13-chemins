@@ -1,4 +1,4 @@
-import {MathUtils} from 'three';
+import {BufferAttribute,MathUtils} from 'three';
 import {prepareAccueilOutfit} from './intro-wardrobe.js';
 import {loadStudio} from './studio-model.js?v=incarnations33';
 import {referenceStudio} from './studio-look.js?v=incarnations33';
@@ -47,6 +47,18 @@ export async function dressAhmedDemenagement(actor) {
     if(Math.max(part.base[a*3+1],part.base[b*3+1],part.base[c*3+1])>1.30)visible.push(a,b,c);
    }
    part.obj.geometry.setIndex(visible);
+   part.obj.geometry.setAttribute('poloRestPosition',new BufferAttribute(part.base,3));
+   material.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute vec3 poloRestPosition; varying vec3 poloPoint;\n'+
+     shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\npoloPoint=poloRestPosition;');
+    shader.fragmentShader='varying vec3 poloPoint;\n'+
+     shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+      float collarWidth=mix(.029,.073,smoothstep(1.33,1.42,poloPoint.y));
+      if(abs(poloPoint.x)>collarWidth && poloPoint.y<1.447)discard;
+      `);
+   };
+   material.customProgramCacheKey=()=> 'polo-demenagement-ajuste';
   }
   if(group==='pantalons')material.color.set(0x66665b);
  }
@@ -161,21 +173,29 @@ export function harmoniseAhmedDemenagement(body) {
      *smoothstep(-.139,-.104,portraitPoint.y);
     vec3 neutralSkin=shadeLuma*vec3(1.39,.916,.652);
     diffuseColor.rgb=mix(diffuseColor.rgb,neutralSkin,.64*aroundEar*toneSkin);
-    float faceX=abs(portraitPoint.x-.004);
+    float faceX=abs(portraitPoint.x-.00633);
     float faceY=portraitPoint.y+1.54794;
     float faceZ=portraitPoint.z+.05310;
-    float upperLip=1.491-.009*smoothstep(.013,.032,faceX);
+    float upperLip=1.491-.011*smoothstep(.013,.032,faceX);
     float moustache=smoothstep(upperLip-.002,upperLip+.002,faceY)
      *(1.-smoothstep(1.507,1.518,faceY))
-     *(1.-smoothstep(.037,.050,faceX))*smoothstep(.045,.071,faceZ);
+     *(1.-smoothstep(.038,.054,faceX))*smoothstep(.045,.071,faceZ);
     float lowerCheek=smoothstep(1.412,1.429,faceY)
      *(1.-smoothstep(1.474,1.484,faceY+.27*max(0.,.030-faceX)))
-     *smoothstep(-.004,.051,faceZ);
-    float lipPigment=smoothstep(.13,.25,diffuseColor.r-diffuseColor.g)
+     *smoothstep(-.016,.046,faceZ);
+    float lipPigment=smoothstep(.15,.26,diffuseColor.r-diffuseColor.g)
      *(1.-smoothstep(.013,.031,faceX))*(1.-smoothstep(1.495,1.500,faceY));
     float stubble=max(moustache*(1.-lipPigment),lowerCheek);
     float warmth=smoothstep(.020,.076,faceZ);
-    vec3 clearSkin=mix(vec3(.34,.195,.122),vec3(.46,.272,.170),warmth);
+    vec3 clearSkin=mix(vec3(.39,.227,.147),vec3(.49,.298,.191),warmth);
+    ${name==='portrait-2'?`
+    #ifdef USE_MAP
+     vec2 skinUV=vec2(mix(.413,.657,smoothstep(-.032,.043,portraitPoint.x)),
+      .542+.014*smoothstep(1.439,1.506,faceY));
+     vec3 adjacentSkin=(texture2D(map,skinUV-vec2(.007,0.)).rgb
+      +texture2D(map,skinUV).rgb+texture2D(map,skinUV+vec2(.007,0.)).rgb)/3.;
+     clearSkin=mix(clearSkin,clamp(adjacentSkin,vec3(.30,.14,.08),vec3(.63,.40,.30)),.53);
+    #endif`:''}
     clearSkin*=.94+.12*smoothstep(.18,.67,shadeLuma);
     diffuseColor.rgb=mix(diffuseColor.rgb,clearSkin,.99*stubble);
     #include <roughnessmap_fragment>`).replace('#include <normal_fragment_maps>',`
