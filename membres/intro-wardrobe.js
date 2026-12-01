@@ -347,13 +347,13 @@ export async function prepareAccueilOutfit(actor,figure,{handsOnly=false}={}){
     const tri=m.faces.subarray(k,k+3);
     if(tri.every(i=>part.base[3*i+1]<cutoff) && (!handsOnly || tri.some(i=>{
      const x=Math.abs(part.base[3*i]),y=part.base[3*i+1];
-     if(x<.155 || y<.72 || y>1.17)return false;
+     if(y<.67 || y>1.17)return false;
      let handWeight=0;
      for(let j=0;j<4;j++){
       const bone=m.rig[8*i+j];
       if(bone===4||bone===7)handWeight+=m.rig[8*i+4+j];
      }
-     return handWeight>36 || (x>.184 && y<1.035);
+     return handWeight>8 || (x>.182 && y<1.035);
     })))faces.push(...tri);
    }
    part.obj.geometry.setIndex(faces);
