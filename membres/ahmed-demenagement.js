@@ -87,8 +87,8 @@ function tidyRearHair(body) {
    const crown=MathUtils.smoothstep(y,1.619,1.667);
    const ends=1-MathUtils.smoothstep(z,-.145,-.079);
    positions.setXYZ(i,x*(1-.23*rear*width),
-    y+.018*rear*(1-MathUtils.smoothstep(y,1.486,1.545))-.023*crown*rear,
-    z+.034*rear*ends);
+    y+.018*rear*(1-MathUtils.smoothstep(y,1.486,1.545))-.028*crown*rear,
+    z+.041*rear*ends);
   }
   positions.needsUpdate=true;
   if(!mesh.material.userData.mixed)return;
@@ -164,10 +164,10 @@ export function harmoniseAhmedDemenagement(body) {
     float faceX=abs(portraitPoint.x-.004);
     float faceY=portraitPoint.y+1.54794;
     float faceZ=portraitPoint.z+.05310;
-    float upperLip=1.494-.010*smoothstep(.013,.029,faceX);
-    float moustache=smoothstep(upperLip-.002,upperLip+.003,faceY)
+    float upperLip=1.491-.009*smoothstep(.013,.032,faceX);
+    float moustache=smoothstep(upperLip-.002,upperLip+.002,faceY)
      *(1.-smoothstep(1.507,1.518,faceY))
-     *(1.-smoothstep(.032,.046,faceX))*smoothstep(.053,.081,faceZ);
+     *(1.-smoothstep(.037,.050,faceX))*smoothstep(.045,.071,faceZ);
     float lowerCheek=smoothstep(1.412,1.429,faceY)
      *(1.-smoothstep(1.474,1.484,faceY+.27*max(0.,.030-faceX)))
      *smoothstep(-.004,.051,faceZ);
@@ -175,9 +175,9 @@ export function harmoniseAhmedDemenagement(body) {
      *(1.-smoothstep(.013,.031,faceX))*(1.-smoothstep(1.495,1.500,faceY));
     float stubble=max(moustache*(1.-lipPigment),lowerCheek);
     float warmth=smoothstep(.020,.076,faceZ);
-    vec3 clearSkin=mix(vec3(.39,.222,.143),vec3(.59,.362,.240),warmth);
-    clearSkin*=.94+.14*smoothstep(.18,.67,shadeLuma);
-    diffuseColor.rgb=mix(diffuseColor.rgb,clearSkin,.97*stubble);
+    vec3 clearSkin=mix(vec3(.34,.195,.122),vec3(.46,.272,.170),warmth);
+    clearSkin*=.94+.12*smoothstep(.18,.67,shadeLuma);
+    diffuseColor.rgb=mix(diffuseColor.rgb,clearSkin,.99*stubble);
     #include <roughnessmap_fragment>`).replace('#include <normal_fragment_maps>',`
     #include <normal_fragment_maps>
     normal=normalize(mix(normal,nonPerturbedNormal,.72*stubble));`);

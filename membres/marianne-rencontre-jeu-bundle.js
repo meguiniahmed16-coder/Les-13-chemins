@@ -3834,7 +3834,7 @@ void main() {
      float shade=.61+.65*smoothstep(.008,.28,weave);
      diffuseColor.rgb=vec3(.185,.152,.083)*shade;`).replace("#include <opaque_fragment>",`
       if(!gl_FrontFacing)outgoingLight=max(outgoingLight,vec3(.085,.069,.037));
-      #include <opaque_fragment>`)},o.customProgramCacheKey=()=>"veste-vaneau-olive",o.needsUpdate=!0),a==="hauts"){o.color.set(5658188);let l=r.obj.geometry.index,c=[];for(let u=0;u<l.count;u+=3){let h=l.getX(u),f=l.getX(u+1),d=l.getX(u+2);Math.max(r.base[h*3+1],r.base[f*3+1],r.base[d*3+1])>1.3&&c.push(h,f,d)}r.obj.geometry.setIndex(c)}a==="pantalons"&&o.color.set(6710875)}if(s){let{position:r}=s.obj.geometry.attributes,o=[],a=We.smoothstep;for(let c=0;c<r.count;c++){let[u,h,f]=s.base.subarray(3*c,3*c+3),d=a(h,1.02,1.22)*(1-a(Math.abs(u),.15,.22)),g=(1-a(f,-.073,-.035))*(1-a(Math.abs(u),.038,.083))*a(h,1.371,1.418),_=d*a(f,.051,.103)*(1-a(Math.abs(u),.095,.16)),m=d*a(Math.abs(u),.106,.153),p=a(Math.abs(u),.168,.23)*a(h,1.11,1.24)*(1-a(h,1.34,1.42));(g||_||m||p)&&o.push([c,Math.sign(u)*(.01*m-.018*p),.015*_-.011*g])}let l=n.pose;n.pose=c=>{l(c);for(let[u,h,f]of o)r.setXYZ(u,r.getX(u)+h,r.getY(u),r.getZ(u)+f);r.needsUpdate=!0}}n.activate()}function hy(i){let e=new Set;i.getObjectByName("portrait-12")?.traverse(t=>{if(!t.isMesh)return;let n=t.geometry.attributes.position;if(e.has(n))return;e.add(n);for(let a=0;a<n.count;a++){let l=n.getX(a),c=n.getY(a),u=n.getZ(a),h=(1-We.smoothstep(u,-.072,-.025))*We.smoothstep(c,1.447,1.518),f=We.smoothstep(Math.abs(l),.05,.116),d=We.smoothstep(c,1.619,1.667),g=1-We.smoothstep(u,-.145,-.079);n.setXYZ(a,l*(1-.23*h*f),c+.018*h*(1-We.smoothstep(c,1.486,1.545))-.023*d*h,u+.034*h*g)}if(n.needsUpdate=!0,!t.material.userData.mixed)return;let s=t.material.clone(),r=t.material.onBeforeCompile,o=t.material.customProgramCacheKey();s.onBeforeCompile=a=>{r(a),a.vertexShader=`varying vec3 scanPoint;
+      #include <opaque_fragment>`)},o.customProgramCacheKey=()=>"veste-vaneau-olive",o.needsUpdate=!0),a==="hauts"){o.color.set(5658188);let l=r.obj.geometry.index,c=[];for(let u=0;u<l.count;u+=3){let h=l.getX(u),f=l.getX(u+1),d=l.getX(u+2);Math.max(r.base[h*3+1],r.base[f*3+1],r.base[d*3+1])>1.3&&c.push(h,f,d)}r.obj.geometry.setIndex(c)}a==="pantalons"&&o.color.set(6710875)}if(s){let{position:r}=s.obj.geometry.attributes,o=[],a=We.smoothstep;for(let c=0;c<r.count;c++){let[u,h,f]=s.base.subarray(3*c,3*c+3),d=a(h,1.02,1.22)*(1-a(Math.abs(u),.15,.22)),g=(1-a(f,-.073,-.035))*(1-a(Math.abs(u),.038,.083))*a(h,1.371,1.418),_=d*a(f,.051,.103)*(1-a(Math.abs(u),.095,.16)),m=d*a(Math.abs(u),.106,.153),p=a(Math.abs(u),.168,.23)*a(h,1.11,1.24)*(1-a(h,1.34,1.42));(g||_||m||p)&&o.push([c,Math.sign(u)*(.01*m-.018*p),.015*_-.011*g])}let l=n.pose;n.pose=c=>{l(c);for(let[u,h,f]of o)r.setXYZ(u,r.getX(u)+h,r.getY(u),r.getZ(u)+f);r.needsUpdate=!0}}n.activate()}function hy(i){let e=new Set;i.getObjectByName("portrait-12")?.traverse(t=>{if(!t.isMesh)return;let n=t.geometry.attributes.position;if(e.has(n))return;e.add(n);for(let a=0;a<n.count;a++){let l=n.getX(a),c=n.getY(a),u=n.getZ(a),h=(1-We.smoothstep(u,-.072,-.025))*We.smoothstep(c,1.447,1.518),f=We.smoothstep(Math.abs(l),.05,.116),d=We.smoothstep(c,1.619,1.667),g=1-We.smoothstep(u,-.145,-.079);n.setXYZ(a,l*(1-.23*h*f),c+.018*h*(1-We.smoothstep(c,1.486,1.545))-.028*d*h,u+.041*h*g)}if(n.needsUpdate=!0,!t.material.userData.mixed)return;let s=t.material.clone(),r=t.material.onBeforeCompile,o=t.material.customProgramCacheKey();s.onBeforeCompile=a=>{r(a),a.vertexShader=`varying vec3 scanPoint;
 `+a.vertexShader.replace("#include <begin_vertex>",`#include <begin_vertex>
 scanPoint=position;`),a.fragmentShader=`varying vec3 scanPoint;
 `+a.fragmentShader.replace("#include <opaque_fragment>",`
@@ -3856,10 +3856,10 @@ scanPoint=position;`),a.fragmentShader=`varying vec3 scanPoint;
     float faceX=abs(portraitPoint.x-.004);
     float faceY=portraitPoint.y+1.54794;
     float faceZ=portraitPoint.z+.05310;
-    float upperLip=1.494-.010*smoothstep(.013,.029,faceX);
-    float moustache=smoothstep(upperLip-.002,upperLip+.003,faceY)
+    float upperLip=1.491-.009*smoothstep(.013,.032,faceX);
+    float moustache=smoothstep(upperLip-.002,upperLip+.002,faceY)
      *(1.-smoothstep(1.507,1.518,faceY))
-     *(1.-smoothstep(.032,.046,faceX))*smoothstep(.053,.081,faceZ);
+     *(1.-smoothstep(.037,.050,faceX))*smoothstep(.045,.071,faceZ);
     float lowerCheek=smoothstep(1.412,1.429,faceY)
      *(1.-smoothstep(1.474,1.484,faceY+.27*max(0.,.030-faceX)))
      *smoothstep(-.004,.051,faceZ);
@@ -3867,9 +3867,9 @@ scanPoint=position;`),a.fragmentShader=`varying vec3 scanPoint;
      *(1.-smoothstep(.013,.031,faceX))*(1.-smoothstep(1.495,1.500,faceY));
     float stubble=max(moustache*(1.-lipPigment),lowerCheek);
     float warmth=smoothstep(.020,.076,faceZ);
-    vec3 clearSkin=mix(vec3(.39,.222,.143),vec3(.59,.362,.240),warmth);
-    clearSkin*=.94+.14*smoothstep(.18,.67,shadeLuma);
-    diffuseColor.rgb=mix(diffuseColor.rgb,clearSkin,.97*stubble);
+    vec3 clearSkin=mix(vec3(.34,.195,.122),vec3(.46,.272,.170),warmth);
+    clearSkin*=.94+.12*smoothstep(.18,.67,shadeLuma);
+    diffuseColor.rgb=mix(diffuseColor.rgb,clearSkin,.99*stubble);
     #include <roughnessmap_fragment>`).replace("#include <normal_fragment_maps>",`
     #include <normal_fragment_maps>
     normal=normalize(mix(normal,nonPerturbedNormal,.72*stubble));`),t==="portrait-12"&&(a.fragmentShader=a.fragmentShader.replace("#include <roughnessmap_fragment>",`
@@ -3923,14 +3923,14 @@ strandPoint=(headPlacement*vec4(position,1.)).xyz;`),s.fragmentShader=`varying v
     float lockTone=sin(114.*p.x+44.*p.z+2.4*sin(44.*p.y));
     diffuseColor.rgb*=1.+.013*fibre+.083*lockTone;`)},n.customProgramCacheKey=()=>"fbx-marianne-front-degage",t.material=n,t.frustumCulled=!1}),i.getObjectByName("portrait-18").parent.add(e),i.getObjectByName("portrait-1").traverse(t=>{if(!t.isMesh||t.material.name!=="Marianne \xB7 joues, tempes et menton")return;let n=t.material,s=n.onBeforeCompile,r=n.customProgramCacheKey();n.onBeforeCompile=o=>{s(o),o.fragmentShader=o.fragmentShader.replace("#include <roughnessmap_fragment>",`
     float outerTemple=smoothstep(.046,.055,abs(portraitPoint.x))
-     *smoothstep(-.010,.002,portraitPoint.y)
+     *smoothstep(-.020,-.006,portraitPoint.y)
      *(1.-smoothstep(.029,.046,portraitPoint.y))
-     *smoothstep(-.055,-.037,portraitPoint.z)
+     *smoothstep(-.064,-.044,portraitPoint.z)
      *(1.-smoothstep(-.022,-.008,portraitPoint.z));
-    float stain=1.-smoothstep(.13,.39,dot(diffuseColor.rgb,vec3(.22,.70,.08)));
+    float stain=1.-smoothstep(.19,.44,dot(diffuseColor.rgb,vec3(.22,.70,.08)));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.34,.229),outerTemple*stain);
     #include <roughnessmap_fragment>`).replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
-    normal=normalize(mix(normal,nonPerturbedNormal,outerTemple*stain));`)},n.customProgramCacheKey=()=>r+"-pigment-tempe",n.needsUpdate=!0});for(let t of[12,17,18,19])i.getObjectByName("portrait-"+t).traverse(n=>{if(!n.isMesh)return;if(/^(?:Frange|Fibres|Chevelure|Cheveux|Mèches)/.test(n.material.name)){n.visible=!1;return}if(t!==12&&t!==17)return;let s=n.material,r=s.onBeforeCompile,o=s.customProgramCacheKey();if(s.onBeforeCompile=a=>{r(a),a.fragmentShader=a.fragmentShader.replace("#include <roughnessmap_fragment>",`
+    normal=normalize(mix(normal,nonPerturbedNormal,outerTemple*max(stain,.54)));`)},n.customProgramCacheKey=()=>r+"-pigment-tempe",n.needsUpdate=!0});for(let t of[12,17,18,19])i.getObjectByName("portrait-"+t).traverse(n=>{if(!n.isMesh)return;if(/^(?:Frange|Fibres|Chevelure|Cheveux|Mèches)/.test(n.material.name)){n.visible=!1;return}if(t!==12&&t!==17)return;let s=n.material,r=s.onBeforeCompile,o=s.customProgramCacheKey();if(s.onBeforeCompile=a=>{r(a),a.fragmentShader=a.fragmentShader.replace("#include <roughnessmap_fragment>",`
     float forehead=smoothstep(.002,.016,portraitPoint.y)
      *smoothstep(-.003,.015,portraitPoint.z)
      *(1.-smoothstep(.049,.068,abs(portraitPoint.x)));

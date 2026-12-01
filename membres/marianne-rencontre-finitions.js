@@ -155,14 +155,14 @@ async function replaceHair(root) {
    original(shader);
    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
     float outerTemple=smoothstep(.046,.055,abs(portraitPoint.x))
-     *smoothstep(-.010,.002,portraitPoint.y)
+     *smoothstep(-.020,-.006,portraitPoint.y)
      *(1.-smoothstep(.029,.046,portraitPoint.y))
-     *smoothstep(-.055,-.037,portraitPoint.z)
+     *smoothstep(-.064,-.044,portraitPoint.z)
      *(1.-smoothstep(-.022,-.008,portraitPoint.z));
-    float stain=1.-smoothstep(.13,.39,dot(diffuseColor.rgb,vec3(.22,.70,.08)));
+    float stain=1.-smoothstep(.19,.44,dot(diffuseColor.rgb,vec3(.22,.70,.08)));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.34,.229),outerTemple*stain);
     #include <roughnessmap_fragment>`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-    normal=normalize(mix(normal,nonPerturbedNormal,outerTemple*stain));`);
+    normal=normalize(mix(normal,nonPerturbedNormal,outerTemple*max(stain,.54)));`);
   };
   skin.customProgramCacheKey=()=>cacheKey+'-pigment-tempe';
   skin.needsUpdate=true;
