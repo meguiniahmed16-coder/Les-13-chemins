@@ -12,11 +12,9 @@ export function paymentLink(value) {
 
 export function checkoutOptions(config = {}) {
   const support = paymentLink(config?.supportPaymentLink);
-  const details = typeof config?.bookDetails === 'string' ? config.bookDetails.trim() : '';
-  const book = config?.bookPreorderEnabled === true && details ? paymentLink(config?.bookPaymentLink) : null;
   const allowed = ['Carte bancaire', 'Apple Pay', 'Google Pay', 'PayPal'];
   const methods = Array.isArray(config?.paymentMethods) ? [...new Set(config.paymentMethods.filter(m => allowed.includes(m)))] : [];
-  return { support, book, details, methods };
+  return { support, methods };
 }
 
 export function supportAmountCents(value) {
@@ -78,27 +76,18 @@ export async function initializeSupport(doc = document, request = fetch) {
     const response = await request('./soutien-config.json', { cache: 'no-store' });
     if (!response.ok) return;
     const options = checkoutOptions(await response.json());
-    for (const kind of ['support', 'book']) {
-      if (!options[kind]) continue;
-      const link = doc.getElementById(`${kind}-pay`);
-      link.href = options[kind];
-      link.hidden = false;
-      doc.getElementById(`${kind}-pending`).hidden = true;
-    }
-    if (options.support) initializeSupportAmount(doc, options.support);
-    if (options.book) {
-      const details = doc.getElementById('book-details');
-      details.textContent = options.details;
-      details.hidden = false;
-    }
-    if (options.support || options.book) {
-      doc.getElementById('payment-info').hidden = false;
-      const list = doc.getElementById('payment-methods');
-      for (const method of options.methods) {
-        const item = doc.createElement('li');
-        item.textContent = method;
-        list.appendChild(item);
-      }
+    if (!options.support) return;
+    const link = doc.getElementById('support-pay');
+    link.href = options.support;
+    link.hidden = false;
+    doc.getElementById('support-pending').hidden = true;
+    initializeSupportAmount(doc, options.support);
+    doc.getElementById('payment-info').hidden = false;
+    const list = doc.getElementById('payment-methods');
+    for (const method of options.methods) {
+      const item = doc.createElement('li');
+      item.textContent = method;
+      list.appendChild(item);
     }
   } catch {
     // The truthful opening notices remain visible if payment configuration is unavailable.
