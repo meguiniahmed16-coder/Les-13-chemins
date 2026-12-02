@@ -13,12 +13,34 @@ import './login.css';
 
 function LegacySoftwareRedirect(){useEffect(()=>{location.replace('/membre.html?auteur=atelier#avatar');},[]);return <main className="am-login"><p>Ouverture de la personnalisation des personnages…</p></main>;}
 
+const entry=new URLSearchParams(location.search);
+const opensDemenagement=entry.get('view')==='demenagement';
+
+async function openDemenagement(){
+  const version=entry.get('version')||'';
+  const vue=entry.get('vue')||'atelier';
+  if(!/^\d{8}T\d{6}Z-[a-f0-9]{12,64}$/.test(version)||!['atelier','portraits'].includes(vue))throw Error('Le lien vers cette version est incomplet.');
+  const path='/api/intro-private/atelier-163/sauvegardes/'+version;
+  const result=await fetch(path+'?manifeste=1',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});
+  if(result.status===401)return false;
+  if(result.status===404)throw Error('Cette version de l’atelier est introuvable.');
+  if(!result.ok)throw Error('L’atelier ne répond pas. Tu peux réessayer.');
+  location.replace(path+'?vue='+vue);
+  return true;
+}
+
 function App(){
   const [state,setState]=useState<'loading'|'login'|'ready'|'error'>('loading');
   const [error,setError]=useState('');const [busy,setBusy]=useState(false);
   async function check(){
     setState('loading');setError('');
-    try{const r=await fetch('/api/atelier/auth/session',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});if(r.status===401){setState('login');return;}if(!r.ok)throw new Error('La connexion est momentanément indisponible. Réessaie.');setState('ready');}
+    try{const r=await fetch('/api/atelier/auth/session',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});if(r.status===401){setState('login');return;}if(!r.ok)throw new Error('La connexion est momentanément indisponible. Réessaie.');
+      if(opensDemenagement){
+        if(!await openDemenagement()){setError('Reconnecte-toi pour ouvrir ton atelier privé.');setState('login');}
+        return;
+      }
+      setState('ready');
+    }
     catch(e){setError(e instanceof Error?e.message:'La connexion est indisponible.');setState('error');}
   }
   useEffect(()=>{
@@ -49,6 +71,6 @@ function App(){
       view==='blog'?<Blog/>:<Dashboard/>
     }</>;
   }
-  return <main className="am-login"><p className="am-eyebrow">Ahmed Marie · Espace d’auteur</p><h1>Connexion administrateur</h1>{state==='loading'?<p role="status">Ouverture de ton espace…</p>:state==='error'?<><p role="alert">{error}</p><button className="am-button" onClick={()=>void check()}>Réessayer</button></>:<form onSubmit={login}><label htmlFor="username">Adresse e-mail ou identifiant</label><input id="username" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required/><label htmlFor="password">Mot de passe</label><input id="password" name="password" type="password" autoComplete="current-password" required maxLength={200}/>{error&&<p className="am-login-error" role="alert">{error}</p>}<button className="am-button" disabled={busy}>{busy?'Connexion…':'Se connecter'}</button></form>}<a className="am-login-back" href="/ahmed-marie.html">← Revenir au blog public</a></main>;
+  return <main className="am-login"><p className="am-eyebrow">Ahmed Marie · Espace d’auteur</p><h1>Connexion administrateur</h1>{opensDemenagement&&<p>Connecte-toi pour ouvrir l’atelier Ahmed et Marianne · Le déménagement.</p>}{state==='loading'?<p role="status">Ouverture de ton espace…</p>:state==='error'?<><p role="alert">{error}</p><button className="am-button" onClick={()=>void check()}>Réessayer</button></>:<form onSubmit={login}><label htmlFor="username">Adresse e-mail ou identifiant</label><input id="username" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required/><label htmlFor="password">Mot de passe</label><input id="password" name="password" type="password" autoComplete="current-password" required maxLength={200}/>{error&&<p className="am-login-error" role="alert">{error}</p>}<button className="am-button" disabled={busy}>{busy?'Connexion…':'Se connecter'}</button></form>}<a className="am-login-back" href="/ahmed-marie.html">← Revenir au blog public</a></main>;
 }
 createRoot(document.getElementById('admin-root')!).render(<App/>);
