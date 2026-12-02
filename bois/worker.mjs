@@ -189,7 +189,7 @@ export default {
   if(path==='/catalog'&&req.method==='GET')return reply(await catalog(env,false));
   if(path.startsWith('/media/')&&req.method==='GET'){
    const visible=await query(env,"SELECT 1 FROM bois_pieces p,json_each(p.data,'$.photos') photo WHERE p.state='published' AND json_extract(photo.value,'$.src')=? LIMIT 1",path).first();
-   if(!visible)fail(404,'Photo introuvable.');return readImage(path.slice(6),env,true);
+   if(!visible)fail(404,'Photo introuvable.');return readImage(path.slice('/media/'.length),env,true);
   }
   if(path==='/confirmation'&&req.method==='POST')return await orderConfirmation(env,await jsonBody(req,256));
   if(path==='/checkout'&&req.method==='POST')return await checkout(env,await jsonBody(req,2048));

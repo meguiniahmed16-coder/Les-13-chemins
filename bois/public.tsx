@@ -16,6 +16,10 @@ function Collection({initial}){
  }
  useEffect(()=>{if(returned)void confirmation();},[]);
  const [pieces,setPieces]=useState(initial),[error,setError]=useState('');
+ useEffect(()=>{
+  const target=location.hash.slice(1);
+  if(target.startsWith('commander-'))document.getElementById(target)?.scrollIntoView();
+ },[]);
  async function reload(){try{setPieces((await api('catalog')).pieces);setError('');}catch{setError('Le catalogue est temporairement indisponible.');}}
  useEffect(()=>{const fresh=e=>{if(e.persisted)void reload();};window.addEventListener('pageshow',fresh);return()=>window.removeEventListener('pageshow',fresh);},[]);
  return <>{returned&&<section><h2>{order?'Commande confirmée':'Retour du paiement'}</h2>{order?<button type="button" onClick={()=>saveConfirmation(order).catch(e=>setReceiptError(e.message))}>Télécharger ma confirmation et mes conditions de vente</button>:<button type="button" onClick={confirmation}>Vérifier la confirmation</button>}{receiptError&&<p role="status">{receiptError}</p>}<p><a href="/retractation.html">Renoncer au contrat ici</a></p></section>}{error&&<p role="alert">{error}</p>}{pieces.length?pieces.map(p=><Piece key={p.id} p={p} onRefresh={reload}/>):<p>De nouvelles créations seront présentées ici.</p>}</>;

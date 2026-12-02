@@ -159,3 +159,16 @@ test('La rétractation est enregistrée avec son contenu, sa date et un accusé 
  assert.equal((await call('/admin/accuse',{id},admin)).status,200);
  assert.ok((await (await call('/admin/retractations',null,admin)).json()).items[0].acknowledged);
 });
+
+test('Une photo du catalogue est lisible pour une pièce publiée et masquée après son retrait',async()=>{
+ const DB=database();
+ const filename=crypto.randomUUID()+'.webp',src='/media/'+filename;
+ const key='blog/'+filename;
+ await DB.prepare('ALTER TABLE blog_media ADD COLUMN object_key TEXT').run();
+ await DB.prepare('INSERT INTO blog_media(id,object_key) VALUES(?,?)').bind(filename,key).run();
+ await DB.prepare("INSERT INTO bois_pieces VALUES(?,1,'published',?,0)").bind(crypto.randomUUID(),JSON.stringify({...seed,photos:[{src}]})).run();
+ const env={DB,BLOG_IMAGES:{get:async path=>path===key?{body:new Uint8Array([5]),size:1}:null}};
+ const request=()=>worker.fetch(new Request(origin+src),env,{});
+ const published=await request();assert.equal(published.status,200);assert.equal(published.headers.get('content-type'),'image/webp');
+ await DB.prepare("UPDATE bois_pieces SET state='archived'").run();assert.equal((await request()).status,404);
+});

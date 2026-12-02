@@ -1,0 +1,55 @@
+const site = 'https://tectonique-des-ames.com';
+const catalog = 'https://odeur-du-bois.meguiniahmed16.workers.dev/catalog';
+const shop = '/l-odeur-du-bois.html';
+const email = 'ahmedmarie@tectonique-des-ames.com';
+const id = '11408b3b-908d-41fd-87b3-a4e26ac47644';
+export const config = {path: '/boutique/chapelet-aux-roses-rouges'};
+const url = site + config.path;
+const escape = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const meta = (field, key, value) => `<meta ${field}="${key}" content="${escape(value)}">`;
+
+export function render(piece) {
+  const price = (piece.price / 100).toFixed(2);
+  const euros = new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR',minimumFractionDigits:piece.price % 100 ? 2 : 0}).format(piece.price / 100);
+  const title = `${piece.title} · ${euros} | Ahmed Marie`;
+  const summary = `Un chapelet assemblé à la main par Ahmed Marie. En le choisissant, vous soutenez l’écriture de La tectonique des âmes et ses prochains pèlerinages.`;
+  const photograph = piece.photos[0];
+  const photo = site + (photograph.src.startsWith('/media/') ? '/api/creations' : '') + photograph.src;
+  const useCard = piece.price === 3000 && piece.title === 'Chapelet aux roses rouges' && photograph.src === '/media/d8a4a29c-637e-4b0a-9ce8-4be1e98f12dd.webp';
+  const image = useCard ? site + '/assets/atelier/chapelet-roses-partage-30.jpg' : photo;
+  const alt = useCard ? `${photograph.caption} ${piece.title}, ${euros}, Ahmed Marie.` : photograph.caption;
+  const stock = piece.variants.some(variant => variant.stock > 0);
+  const reserved = !stock && piece.variants.some(variant => variant.reserved);
+  const availability = stock ? 'InStock' : reserved ? 'OutOfStock' : 'SoldOut';
+  const product = {'@context':'https://schema.org','@type':'Product',name:piece.title,sku:id,image:[photo],description:piece.description,brand:{'@type':'Brand',name:'L’odeur du bois'},offers:{'@type':'Offer',url,price,priceCurrency:'EUR',availability:'https://schema.org/'+availability}};
+  const mailto = `mailto:${email}?subject=${encodeURIComponent(piece.title)}`;
+  const description = piece.description.split(/\n\s*\n/).map(p=>`<p>${escape(p).replaceAll(email,`<a href="${escape(mailto)}">${email}</a>`)}</p>`).join('\n');
+  const social = {'og:locale':'fr_FR','og:type':'product','og:site_name':'L’odeur du bois · La tectonique des âmes','og:url':url,'og:title':title,'og:description':summary,'og:image':image,'og:image:secure_url':image,'og:image:alt':alt,'product:price:amount':price,'product:price:currency':'EUR','product:availability':stock?'in stock':'out of stock'};
+  if (useCard) Object.assign(social,{'og:image:type':'image/jpeg','og:image:width':'1200','og:image:height':'630'});
+  const twitter = {'twitter:card':'summary_large_image','twitter:title':title,'twitter:description':summary,'twitter:image':image,'twitter:image:alt':alt};
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escape(title)}</title>${meta('name','description',summary)}<link rel="canonical" href="${url}">
+${Object.entries(social).map(([k,v])=>meta('property',k,v)).join('\n')}
+${Object.entries(twitter).map(([k,v])=>meta('name',k,v)).join('\n')}
+<script type="application/ld+json">${JSON.stringify(product).replaceAll('<','\\u003c')}</script>
+<link rel="stylesheet" href="/atelier.css?v=20261120-droit"><style>.atelier-heading h1{font-size:clamp(2.5rem,6vw,5.75rem)}.fiche-texte{max-width:48ch}.fiche-texte p{overflow-wrap:anywhere}.piece-photo.original{aspect-ratio:auto;height:auto}.piece-copy{padding-top:0}.prix-propose{font:600 1.8rem Georgia,serif;margin:0 0 1rem}.atelier-heading a{white-space:nowrap}footer a{margin-right:1rem}</style></head>
+<body><main class="atelier"><header class="atelier-heading"><h1>${escape(piece.title)}</h1><a href="${shop}">L’odeur du bois</a></header>
+<article class="piece"><div class="gallery"><figure><a href="${escape(photo)}" aria-label="Agrandir la photographie"><img class="piece-photo original" src="${escape(photo)}" alt="${escape(photograph.caption)}" fetchpriority="high"></a></figure></div>
+<div class="piece-copy"><p class="kind">${escape(piece.category)} · Ahmed Marie</p><p class="prix-propose">${escape(euros)}</p><div class="fiche-texte">${description}</div><div class="commande">
+${stock ? `<a class="action" href="${shop}#commander-${id}">Commander le chapelet · ${escape(euros)}</a>` : `<p>${reserved ? 'Ce chapelet est actuellement réservé.' : 'Ce chapelet est épuisé.'}</p>`}
+</div></div></article><footer><a href="${shop}">Toutes les créations</a><a href="/conditions-de-vente.html">Conditions de vente</a><a href="/">La tectonique des âmes</a></footer></main></body></html>`;
+}
+
+export default async function handler(request) {
+  if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
+  try {
+    const response = await fetch(catalog, {signal:AbortSignal.timeout(10000)});
+    if (!response.ok) throw Error('Catalogue indisponible');
+    const {pieces} = await response.json();
+    const piece = pieces.find(item=>item.id === id);
+    if (!piece) return new Response('Cette création a été retirée du catalogue.',{status:404,headers:{'content-type':'text/plain; charset=utf-8','cache-control':'no-store'}});
+    return new Response(request.method==='HEAD' ? null : render(piece),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=0, must-revalidate','netlify-cdn-cache-control':'public, s-maxage=30'}});
+  } catch {
+    return new Response('Le catalogue est momentanément indisponible.',{status:503,headers:{'retry-after':'30','cache-control':'no-store','content-type':'text/plain; charset=utf-8'}});
+  }
+}
