@@ -95,7 +95,7 @@ const publicFiles = [
   'mentions-legales.html','confidentialite.html','retractation.html','retractation.js','legal.css','site-consent.js',
   'bois-public.js', 'atelier.html', 'l-odeur-du-bois.html', 'atelier.css', 'atelier.js',
   'assets/atelier/bague-sur-letabli.webp', 'assets/atelier/bague-sur-le-bloc.webp',
-  'assets/atelier/chapelet-roses-partage-30.jpg', 'assets/atelier/bague-sur-le-support.webp', 'assets/atelier/bague-profil.webp',
+  'assets/atelier/chapelet-roses-partage-30.jpg', 'assets/atelier/bague-chene-vert-partage-32.jpg', 'assets/atelier/bague-sur-le-support.webp', 'assets/atelier/bague-profil.webp',
   'soutien.html',
   'soutien.css',
   'soutien.js',
@@ -363,6 +363,7 @@ await copyFile(join(root, 'double-admin-api.mjs'), join(root, '.netlify/function
 
 await copyFile(join(root,'bois/proxy.mjs'),join(root,'.netlify/functions/creations.mjs'));
 await copyFile(join(root,'bois/fiche-chapelet.mjs'),join(root,'.netlify/functions/fiche-chapelet.mjs'));
+await copyFile(join(root,'bois/fiche-bague-chene-vert.mjs'),join(root,'.netlify/functions/fiche-bague-chene-vert.mjs'));
 
 await copyFile(join(root,'membres/proxy.mjs'),join(root,'.netlify/functions/membres.mjs'));
 await copyFile(join(root,'membres/intro-assets-proxy.mjs'),join(root,'.netlify/functions/intro-assets.mjs'));
