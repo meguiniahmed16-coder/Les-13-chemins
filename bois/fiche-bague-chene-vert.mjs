@@ -4,10 +4,12 @@ const shop = '/l-odeur-du-bois.html';
 const id = '7cac210e-723f-4bae-a901-1106556a0143';
 export const config = {path: '/boutique/bague-chene-vert'};
 const url = site + config.path;
+const shareVersion = 'chene-vert-v2';
+const shareQuery = `?partage=${shareVersion}`;
 const escape = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const meta = (field, key, value) => `<meta ${field}="${key}" content="${escape(value)}">`;
 
-export function render(piece) {
+export function render(piece, freshShare = false) {
   const price = (piece.price / 100).toFixed(2);
   const euros = new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR',minimumFractionDigits:piece.price % 100 ? 2 : 0}).format(piece.price / 100);
   const title = `${piece.title} · ${euros} | Ahmed Marie`;
@@ -15,14 +17,16 @@ export function render(piece) {
   const photograph = piece.photos[0];
   const photo = site + (photograph.src.startsWith('/media/') ? '/api/creations' : '') + photograph.src;
   const useCard = piece.price === 3200 && piece.title === 'Bague en chêne vert' && piece.variants.length === 1 && piece.variants[0].label === 'Taille 60' && photograph.src === '/media/ec03ae72-e8d5-497f-8faa-f7c8dbf67285.webp';
-  const image = useCard ? site + '/assets/atelier/bague-chene-vert-partage-32.jpg' : photo;
+  const card = site + '/assets/atelier/bague-chene-vert-partage-32.jpg';
+  const image = useCard ? card + (freshShare ? shareQuery : '') : photo;
+  const socialUrl = url + (freshShare ? shareQuery : '');
   const alt = useCard ? `${photograph.caption} ${piece.title}, ${euros}, Ahmed Marie.` : photograph.caption;
   const stock = piece.variants.some(variant => variant.stock > 0);
   const reserved = !stock && piece.variants.some(variant => variant.reserved);
   const availability = stock ? 'InStock' : reserved ? 'OutOfStock' : 'SoldOut';
   const product = {'@context':'https://schema.org','@type':'Product',name:piece.title,sku:id,image:[photo],description:piece.description,brand:{'@type':'Brand',name:'L’odeur du bois'},offers:{'@type':'Offer',url,price,priceCurrency:'EUR',availability:'https://schema.org/'+availability}};
   const description = piece.description.split(/\n\s*\n/).map(p=>`<p>${escape(p)}</p>`).join('\n');
-  const social = {'og:locale':'fr_FR','og:type':'product','og:site_name':'L’odeur du bois · La tectonique des âmes','og:url':url,'og:title':title,'og:description':summary,'og:image':image,'og:image:secure_url':image,'og:image:alt':alt,'product:price:amount':price,'product:price:currency':'EUR','product:availability':stock?'in stock':'out of stock'};
+  const social = {'og:locale':'fr_FR','og:type':'product','og:site_name':'L’odeur du bois · La tectonique des âmes','og:url':socialUrl,'og:title':title,'og:description':summary,'og:image':image,'og:image:secure_url':image,'og:image:alt':alt,'product:price:amount':price,'product:price:currency':'EUR','product:availability':stock?'in stock':'out of stock'};
   if (useCard) Object.assign(social,{'og:image:type':'image/jpeg','og:image:width':'1200','og:image:height':'630'});
   const twitter = {'twitter:card':'summary_large_image','twitter:title':title,'twitter:description':summary,'twitter:image':image,'twitter:image:alt':alt};
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -46,7 +50,7 @@ export default async function handler(request) {
     const {pieces} = await response.json();
     const piece = pieces.find(item=>item.id === id);
     if (!piece) return new Response('Cette création a été retirée du catalogue.',{status:404,headers:{'content-type':'text/plain; charset=utf-8','cache-control':'no-store'}});
-    return new Response(request.method==='HEAD' ? null : render(piece),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=0, must-revalidate','netlify-cdn-cache-control':'public, s-maxage=30'}});
+    return new Response(request.method==='HEAD' ? null : render(piece, new URL(request.url).searchParams.get('partage') === shareVersion),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=0, must-revalidate','netlify-cdn-cache-control':'public, s-maxage=30','netlify-vary':'query=partage'}});
   } catch {
     return new Response('Le catalogue est momentanément indisponible.',{status:503,headers:{'retry-after':'30','cache-control':'no-store','content-type':'text/plain; charset=utf-8'}});
   }
