@@ -91,7 +91,7 @@
    else if(key==='game'&&core.isAvailable(scene)){
     panel.append(h('span','upcoming-status','Jeu disponible'),h('h3','',scene.game.goal));
     const rules=h('ol','upcoming-rules');scene.game.rules.forEach(r=>rules.append(h('li','',r)));
-    panel.append(rules,h('p','upcoming-caption','Exploration libre · Tactile, souris et clavier. Intro avec bouton Passer.'),link('Jouer à À vos marqueurs ! →',scene.game.url));
+    panel.append(rules,h('p','upcoming-caption',scene.id==='demenagement'?'Joystick ou flèches dans la rue · Tactile ou souris pour les livres.':'Exploration libre · Tactile, souris et clavier. La cinématique peut être passée.'),link(scene.id==='stoppub'?'Jouer à À vos marqueurs ! →':'Jouer à cette scène →',scene.game.url));
    }
    else if(key==='game'){
     panel.append(h('span','upcoming-status','Travail en cours'),h('h3','',scene.game.goal));
@@ -137,7 +137,8 @@
    const main=button('',()=>open(path.scenes[0]));main.className='chapter-card-main';main.append(h('span','chapter-card-kicker','CHEMIN '+path.id));
    const row=h('div','chapter-card-route');
    for(const id of path.scenes){const scene=core.scene(data,id),tile=button('',()=>open(id));tile.className='chapter-part-label chapter-literary-part upcoming-tile';tile.dataset.sceneArt=id;tile.dataset.gameAvailable=String(core.isAvailable(scene));tile.dataset.upcomingOpen=id;tile.setAttribute('aria-label',scene.title+(core.isAvailable(scene)?' · Jeu disponible · Lire et jouer':' · Travail en cours · Lire et découvrir'));Object.assign(tile.style,core.artStyle(scene));tile.append(h('span','chapter-part-title',scene.title));row.append(tile);}
-   group.append(main,row,h('p','chapter-card-status',path.scenes.some(id=>core.isAvailable(core.scene(data,id)))?'À vos marqueurs ! disponible · Autres jeux en préparation':'Jeux en préparation · Textes, personnages et cartes disponibles'));
+   const ready=path.scenes.map(id=>core.scene(data,id)).filter(core.isAvailable);
+   group.append(main,row,h('p','chapter-card-status',ready.length?ready.map(s=>s.title).join(' · ')+' · Autres jeux en préparation':'Jeux en préparation · Textes, personnages et cartes disponibles'));
    host.append(group);
    const interlude=h('div','upcoming-board-map');interlude.append(h('h3','',path.id==='IV'?'Les lieux du chemin IV · Rue Vaneau':'Les lieux du chemin V · De Plaisance à Vaneau'));
    const scene=core.scene(data,path.id==='IV'?'demenagement':'traitre');interlude.append(mapPanel(scene,false));host.append(interlude);

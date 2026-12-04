@@ -108,7 +108,7 @@ globalThis.TreizeUpcomingData = {
       "chapterTitle": "Le danseur",
       "place": "Paris · Rue Vaneau",
       "lead": "Fonder une famille. Trouver une place, juste en face.",
-      "status": "work-in-progress",
+      "status": "ready",
       "paragraphs": [
         "Grâce à ce genre d’aventures, j’arrivais encore à impressionner Marianne, au moins pour un temps. J’essayais de comprendre quel homme je devais être pour lui plaire, sans y parvenir. À force de vouloir être celui qu’elle voulait, sans rencontrer celui que j’étais, la machine a commencé à dérailler.",
         "J’ai perdu pied et je m’enfonce lentement dans une dépression. Après dix ans de vie commune, peut-être par fuite en avant, peut-être pour sortir de là par le haut, je lui pose une sorte d’ultimatum :",
@@ -138,14 +138,14 @@ globalThis.TreizeUpcomingData = {
         ]
       },
       "game": {
-        "status": "preparation",
+        "status": "ready",
         "url": "jeu-demenagement.html",
         "module": null,
-        "goal": "Faire passer les affaires du 21 au 22 rue Vaneau.",
+        "goal": "Traverse la rue Vaneau et vide les quatre cartons de livres.",
         "rules": [
-          "Poser un carton sur le monte-meuble et maintenir une commande pour le descendre.",
-          "Traverser la rue au bon moment, puis remonter le carton de l’autre côté.",
-          "Quatre objets, deux boutons et une jauge de stabilité. Un objet mal posé revient au début de son étape."
+          "Guide Marianne jusqu’à la porte verte du 22.",
+          "À l’intérieur, choisis une place à la bonne taille pour chaque livre.",
+          "Chaque rangée terminée vide un carton. Le rythme s’accélère après le premier."
         ],
         "duration": "2 à 3 minutes"
       }

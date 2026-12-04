@@ -161,6 +161,8 @@ const publicFiles = [
   'assets/stoppub/CREDITS.txt',
   'assets/stoppub/release-v16.json',
   'jeu-demenagement.html',
+  'demenagement-cadre.js',
+  'assets/demenagement/partage.jpg',
   'jeu-frontiere.html',
   'jeu-faire-rire.html',
   'jeu-le-traitre.html',
@@ -344,6 +346,8 @@ await checkPublicModules(output, [
 const {publishSarajevoV31}=await import('./publish-sarajevo-v31.mjs');
 await run(process.execPath,['--test','sarajevo-v31-bridge.test.cjs'],{cwd:root,maxBuffer:4*1024*1024});
 await publishSarajevoV31(root,output);
+const {publishDemenagement}=await import('./scripts/build-demenagement.mjs');
+await publishDemenagement(root,output);
 console.log('Build public : ' + (publicFiles.length + 1) + ' fichiers vérifiés dans dist/.');
 const danseChecks=await run(process.execPath,['--test','danse.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});
 if(danseChecks.stdout.trim())console.log(danseChecks.stdout.trim());
