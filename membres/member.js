@@ -15,7 +15,7 @@ try{
   else giftToken=sessionStorage.getItem(giftKey)||'';
   if(giftFromLink)history.replaceState(null,'','/membre.html?invitation=1');
 }catch{}
-let giftError='';
+const pendingGift=()=>Boolean(giftToken&&member&&!wantsPreview&&!member.author);
 let invitation=params.get('invitation')==='compagnon';
 try{
   if(invitation)sessionStorage.setItem('compagnon-apres-visite','1');
@@ -102,7 +102,7 @@ function openCarnet(){
   });
 }
 function setPage(refreshRoom=false){
-  if(!member)return;
+  if(!member||pendingGift())return;
   const selected=location.hash.slice(1)||(params.get('abonnement')==='retour'?'abonnement':'');
   const carnetAccess=!wantsPreview&&!member.author&&member.companion;
   $('carnet-link').hidden=!carnetAccess;
@@ -259,9 +259,11 @@ $('author-previews').hidden=$('preview-subscriber').hidden=!member?.author;
   }
   $('preview-entry').hidden=!member?.author;
   if(member?.author)$('preview-entry').href='/membre.html?auteur='+encodeURIComponent(member.author)+'&apercu=non-abonne';
-  $('photo-link').hidden=!member?.pseudo;
-  $('access-options').hidden=Boolean(member||authorOnly);$('tabs').hidden=!member;
-  $('auth').hidden=Boolean(member);$('member').hidden=!member;$('logout').hidden=!member;
+  const mustConfirm=pendingGift();
+  $('gift-confirmation').hidden=!mustConfirm;
+  $('photo-link').hidden=mustConfirm||!member?.pseudo;
+  $('access-options').hidden=Boolean(member||authorOnly);$('tabs').hidden=!member||mustConfirm;
+  $('auth').hidden=Boolean(member);$('member').hidden=!member||mustConfirm;$('logout').hidden=!member;
   $('admin-return').hidden=Boolean(preview)||(!member?.author&&!authorOnly);
   $('admin-return').href=adminURL(member?.author||authorEntry);
   if(!member){
@@ -286,15 +288,14 @@ $('author-previews').hidden=$('preview-subscriber').hidden=!member?.author;
     if(new URLSearchParams(location.search).has('connexion'))note('Connexion interrompue. Tu peux réessayer.');
     return;
   }
-  giftError='';
-  if(giftToken&&!wantsPreview&&!member.author){
-    try{
-      await api('carnet/claim',{token:giftToken});
-      try{sessionStorage.removeItem(giftKey);}catch{}
-      giftToken='';
-      member=await api('me');
-      history.replaceState(null,'','/membre.html#carnet');
-    }catch(error){giftError=error.message||'Le lien n’a pas pu être activé.';}
+  if(pendingGift()){
+    clearCarnet();
+    disableJourneyTracking();
+    $('room').replaceChildren();
+    $('gift-confirm-email').textContent=member.email;
+    $('gift-confirm').focus();
+    note('');
+    return;
   }
   if(invitation&&member.pseudo&&!wantsPreview&&!giftToken&&location.hash!=='#carnet'){
     try{sessionStorage.removeItem('compagnon-apres-visite');}catch{}
@@ -324,10 +325,19 @@ $('author-previews').hidden=$('preview-subscriber').hidden=!member?.author;
       if(member===expected)$('admin-providers').textContent='Les réglages de connexion sont momentanément indisponibles.';
     });
   }
-  note(giftError||(member.pseudo||location.hash==='#carnet'?'':'Choisis ton pseudo, ton genre et ta date de naissance pour créer ton avatar.'));
+  note(member.pseudo||location.hash==='#carnet'?'':'Choisis ton pseudo, ton genre et ta date de naissance pour créer ton avatar.');
 }
 $('invitation-switch').onclick=()=>chooseAccess(!signup);
 function chooseAccess(value){mode(value);closeMenu();$('email').focus();}
+$('gift-confirm').onclick=action(async()=>{
+  if(!pendingGift())return;
+  await api('carnet/claim',{token:giftToken,confirmed:true});
+  try{sessionStorage.removeItem(giftKey);}catch{}
+  giftToken='';
+  history.replaceState(null,'','/membre.html#carnet');
+  await refresh();
+  note('Inscription confirmée. Bienvenue dans ton carnet de route.');
+});
 $('gift-signup').onclick=()=>chooseAccess(!signup);
 $('choose-login').onclick=()=>chooseAccess(false);$('choose-signup').onclick=()=>chooseAccess(true);
 $('auth-form').onsubmit=action(async e=>{if(preview){note('Quitte l’aperçu pour te connecter à un autre compte.');return;}const form=e.target;await api(signup?'signup':'login',Object.fromEntries(new FormData(form)));form.reset();await refresh();});

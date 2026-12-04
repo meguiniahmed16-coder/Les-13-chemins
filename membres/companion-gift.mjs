@@ -8,6 +8,7 @@ export async function giftHash(token) {
 }
 function fail(status, message){throw Object.assign(new Error(message), {status});}
 export async function claimCompanionGift(db, member, input, at = Math.floor(Date.now()/1000)){
+  if(input?.confirmed!==true)fail(400,'Après connexion, clique sur « Confirmer mon inscription ».');
   const token=input?.token;
   if(typeof token!=='string'||!hex.test(token))fail(400,'Ce lien d’invitation est incomplet.');
   if(!member?.id||!member.email||member.provider==='author')fail(403,'Ouvre ton compte personnel pour utiliser cette invitation.');
