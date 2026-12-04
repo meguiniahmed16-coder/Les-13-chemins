@@ -348,6 +348,10 @@ await run(process.execPath,['--test','sarajevo-v31-bridge.test.cjs'],{cwd:root,m
 await publishSarajevoV31(root,output);
 const {publishDemenagement}=await import('./scripts/build-demenagement.mjs');
 await publishDemenagement(root,output);
+// Unify the legacy UI only after the standalone games and their packs have been verified.
+const {publishHarmonizedGames}=await import('./harmonisation-jeux-build.mjs');
+await run(process.execPath,['--test','harmonisation-jeux.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});
+await publishHarmonizedGames(root,output);
 console.log('Build public : ' + (publicFiles.length + 1) + ' fichiers vérifiés dans dist/.');
 const danseChecks=await run(process.execPath,['--test','danse.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});
 if(danseChecks.stdout.trim())console.log(danseChecks.stdout.trim());

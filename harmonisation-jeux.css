@@ -1,0 +1,146 @@
+/*
+ * Les Treize Chemins · shared playable chrome
+ * Parchment edition from the Voyage/Déménagement frame; dark olive edition
+ * from the playable Vaneau scene. Canvas, artwork and in-game indicators stay
+ * native. Menu selectors below are intentionally enumerated per game.
+ */
+html[data-game-ui] {
+  --jeu-foret: #344638;
+  --jeu-foret-hover: #425745;
+  --jeu-fonce: #242823;
+  --jeu-or: #ead3a6;
+  --jeu-or-ligne: #b69a68;
+  --jeu-papier: #fff9ec;
+  --jeu-texte-clair: #fff4df;
+  --jeu-texte-fonce: #293f36;
+  --jeu-focus-clair: #775326;
+  --jeu-focus-fonce: #f4cd8a;
+  --jeu-arrondi: .5rem;
+  --jeu-menu-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --jeu-titre-font: Georgia, "Times New Roman", serif;
+}
+html[data-game-tone="papier"] {
+  --jeu-fond: #f5efe1;
+  --jeu-texte: var(--jeu-texte-fonce);
+  --jeu-focus: var(--jeu-focus-clair);
+}
+html[data-game-tone="nuit"] {
+  --jeu-fond: var(--jeu-fonce);
+  --jeu-texte: var(--jeu-texte-clair);
+  --jeu-focus: var(--jeu-focus-fonce);
+}
+
+/* Outer chrome, not the canvas, effects layers or cinematic video. */
+html[data-game-ui],
+html[data-game-ui] body:not(.embedded):not(.embed) {
+  background-color: var(--jeu-fond);
+  color: var(--jeu-texte);
+}
+html[data-game-ui="danse"] .console {
+  background: radial-gradient(ellipse at 50% 20%, #414337, var(--jeu-fonce) 70%);
+}
+html[data-game-ui="catalogne-3d"] {
+  --cream: var(--jeu-fond);
+  --ink: var(--jeu-texte);
+  --muted: #625e4f;
+  --line: #c9b991;
+}
+html[data-game-ui="catalogne"] .mast,
+html[data-game-ui="catalogne-3d"] header,
+html[data-game-ui="cyrano-bd"] .header {
+  border-color: var(--jeu-or-ligne);
+}
+html[data-game-ui="a410"] .stage,
+html[data-game-ui="marmousets"] .stage,
+html[data-game-ui="catalogne-3d"] .screen,
+html[data-game-ui="manifestation"] .machine,
+html[data-game-ui="danse"] .screen-shell,
+html[data-game-ui="rencontre"] dialog {
+  border-color: var(--jeu-or-ligne);
+}
+html[data-game-ui="a410"] .heading h1,
+html[data-game-ui="marmousets"] .heading h1,
+html[data-game-ui="catalogne"] h1,
+html[data-game-ui="catalogne-3d"] .machine-title h1,
+html[data-game-ui="cyrano"] .hero h1,
+html[data-game-ui="cyrano-bd"] .hero h1 {
+  font-family: var(--jeu-titre-font);
+}
+html[data-game-ui] :is(button,input,textarea,select,a,summary,[tabindex]):focus-visible {
+  outline: 2px solid var(--jeu-focus);
+  outline-offset: 3px;
+}
+
+/* Non-gameplay control chrome. Specials/timing/aim controls are not recolored. */
+html[data-game-ui="a410"] :is(button#pause,button#restart,button#sound),
+html[data-game-ui="marmousets"] :is(#takeControl,#shutters,#pause,#restart,#sound,.finished button,.intro button),
+html[data-game-ui="catalogne"] :is(button.utility,.panel button),
+html[data-game-ui="catalogne-3d"] :is(.nav button,#mapToggle,#mapClose,#start,#return,#back),
+html[data-game-ui="cyrano"] :is(.cinema-actions button,.edit-actions button,#restart,#back),
+html[data-game-ui="cyrano-bd"] button.btn,
+html[data-game-ui="danse"] :is(.top-actions button,.overlay button.primary,.overlay button.secondary),
+html[data-game-ui="manifestation"] :is(.topnav button,#openMap,#closeMap,#closeRoute,#turn360,#chooseTarget,#demoSkip,#demoFinish,#start,#replay,#freeWalk,#resumeWalk,#quit),
+html[data-game-ui="rencontre"] :is(.movie-actions button,#standaloneSkipReading,#standaloneStart,.resume-sound),
+html[data-game-ui="stoppub"] :is(header .head-button,header .sound,#welcome .primary,#complete button,#intro-play,#intro-direct,#intro-fullscreen,#intro-skip),
+html[data-game-ui="yoyo"] :is(.tool-button,.start-panel button,.overlay-actions button,#loading-retry,#prison-film-play,#prison-music-play,#prison-film-skip),
+html[data-game-ui="sarajevo-v31"] :is(header .controls button,#cameraPicker button,#settings button,#finish button,#exhausted button,#creditsDialog button) {
+  background-color: var(--jeu-foret);
+  background-image: none;
+  color: var(--jeu-texte-clair);
+  border-color: var(--jeu-or-ligne);
+  border-radius: var(--jeu-arrondi);
+  font-family: var(--jeu-menu-font);
+}
+html[data-game-ui="sarajevo-v31"] { --glass: rgba(36, 40, 35, .9); --line: rgba(182, 154, 104, .68); --accent: var(--jeu-or); }
+html[data-game-ui="sarajevo-v31"] header .controls button.round { border-radius: 50%; }
+html[data-game-ui="yoyo"] .tool-button { border-radius: 50%; }
+
+/* Main calls to action only; do not make tactical or state-linked buttons gold. */
+html[data-game-ui="marmousets"] :is(#startGame,#boardReturn),
+html[data-game-ui="catalogne-3d"] #start,
+html[data-game-ui="cyrano"] :is(#begin,#skip,#evaluate),
+html[data-game-ui="cyrano-bd"] :is(#start,#keep,#validate),
+html[data-game-ui="danse"] :is(#start,#resume),
+html[data-game-ui="manifestation"] #start,
+html[data-game-ui="rencontre"] :is(#standaloneStart,#nextMovie),
+html[data-game-ui="stoppub"] :is(#start,#intro-play,#return),
+html[data-game-ui="yoyo"] :is(#start,#prison-film-play),
+html[data-game-ui="sarajevo-v31"] :is(#finish #again,#exhausted #retry) {
+  background-color: var(--jeu-or);
+  background-image: none;
+  border-color: var(--jeu-or);
+  color: var(--jeu-fonce);
+  border-radius: var(--jeu-arrondi);
+  font-family: var(--jeu-menu-font);
+}
+html[data-game-ui] button[aria-pressed="true"]:focus-visible {
+  outline-style: double;
+}
+
+/* Only separate menu groups: the rules deliberately omit in-stage HUD,
+   joysticks, control pads, dialogs' visibility and all canvas dimensions. */
+@media (max-width: 430px) {
+  html[data-game-ui="a410"] body:not(.embedded):not(.embed) > header,
+  html[data-game-ui="marmousets"] body:not(.embedded):not(.embed) > header,
+  html[data-game-ui="catalogne-3d"] .wrap > header,
+  html[data-game-ui="cyrano"] .top,
+  html[data-game-ui="cyrano-bd"] .header,
+  html[data-game-ui="danse"] .top,
+  html[data-game-ui="manifestation"] .top {
+    gap: .45rem;
+  }
+  html[data-game-ui="catalogne-3d"] .nav,
+  html[data-game-ui="danse"] .top-actions,
+  html[data-game-ui="manifestation"] .topnav {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .3rem;
+  }
+  html[data-game-ui="catalogne-3d"] .nav button,
+  html[data-game-ui="danse"] .top-actions button,
+  html[data-game-ui="manifestation"] .topnav button {
+    min-height: 44px;
+    min-width: 44px;
+    padding-inline: .5rem;
+  }
+}
