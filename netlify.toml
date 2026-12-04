@@ -135,3 +135,12 @@ for = "/membres/intro-prive.html"
 [headers.values]
 Cache-Control = "private, no-store, max-age=0"
 X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+for = "/membres/carnet-relecture.html"
+[headers.values]
+Cache-Control = "private, no-store"
+X-Robots-Tag = "noindex, nofollow"
+Referrer-Policy = "same-origin"
+X-Content-Type-Options = "nosniff"
+Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"

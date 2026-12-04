@@ -7,6 +7,15 @@ const $=id=>document.getElementById(id);
 const el=(tag,text)=>{const node=document.createElement(tag);if(text)node.textContent=text;return node;};
 const note=text=>{$('status').textContent=text;};
 const params=new URLSearchParams(location.search);
+const giftKey='chemins-invitation-carnet-v1';
+const giftFromLink=/^#compagnon=([a-f0-9]{64})$/.exec(location.hash)?.[1];
+let giftToken=giftFromLink||'';
+try{
+  if(giftFromLink)sessionStorage.setItem(giftKey,giftFromLink);
+  else giftToken=sessionStorage.getItem(giftKey)||'';
+  if(giftFromLink)history.replaceState(null,'','/membre.html?invitation=1');
+}catch{}
+let giftError='';
 let invitation=params.get('invitation')==='compagnon';
 try{
   if(invitation)sessionStorage.setItem('compagnon-apres-visite','1');
@@ -35,7 +44,7 @@ async function api(path,data){
   }
   const response=await fetch(base+path+(authorEntry?'?auteur=1':''),{method:data?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:data?{'content-type':'application/json'}:undefined,body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(20000)});
   const result=await response.json();
-  if(response.status===401 && member && path!=='me'){
+  if(response.status===401 && member && path!=='me'&&path!=='carnet/claim'){
     await refresh();
     throw new Error('Ta session a expiré.');
   }
@@ -61,17 +70,44 @@ document.addEventListener('focusin',e=>{if(!menu.contains(e.target))closeMenu();
 document.addEventListener('keydown',e=>{if(menu.open&&e.key==='Escape'){e.preventDefault();closeMenu(true);}});
 function mode(value){
   signup=value;$('invitation-switch').textContent=value?'J’ai déjà un compte':'Créer mon compte';$('choose-login').setAttribute('aria-pressed',String(!value));$('choose-signup').setAttribute('aria-pressed',String(value));
+  $('gift-signup').textContent=value?'J’ai déjà un compte':'Créer mon compte';
   $('auth-title').textContent=value?'Créer mon compte':'Se connecter';
   $('signup-fields').disabled=!value;$('signup-fields').hidden=!value;
   $('password').autocomplete=value?'new-password':'current-password';$('password').minLength=value?10:1;
   $('auth-submit').textContent=value?'Créer mon compte':'Se connecter';
   note(value?'Choisis un mot de passe de dix caractères ou plus.':'');
 }
-const pages=['salon','avatar','parcours','abonnement','profil'];
+const pages=['salon','avatar','parcours','abonnement','profil','carnet'];
+const carnetModules=new WeakMap();
+function clearCarnet(){
+  const target=$('carnet-content');
+  if(target){carnetModules.delete(target);target.replaceChildren();}
+}
+function openCarnet(){
+  const target=$('carnet-content'),currentMember=member;
+  if(carnetModules.get(target)===member.id)return;
+  carnetModules.set(target,member.id);
+  const instance=el('div');target.replaceChildren(instance);
+  void import('./carnet-ui.js?v=1').then(module=>{
+    if(member?.id!==currentMember.id||!target.contains(instance))return;
+    return module.mountCarnet(instance,pathRequest=>{
+      if(member?.id!==currentMember.id||!target.contains(instance))throw Error('Le compte a changé.');
+      return api(pathRequest.path,pathRequest.data);
+    },games);
+  }).catch(error=>{
+    if(member?.id!==currentMember.id||!target.contains(instance))return;
+    carnetModules.delete(target);
+    target.replaceChildren(el('p',error.message||'Le carnet est momentanément indisponible.'));
+    const retry=el('button','Réessayer');retry.type='button';retry.onclick=openCarnet;target.append(retry);
+  });
+}
 function setPage(refreshRoom=false){
   if(!member)return;
   const selected=location.hash.slice(1)||(params.get('abonnement')==='retour'?'abonnement':'');
-  const key=member.pseudo?(pages.includes(selected)?selected:'salon'):'profil';
+  const carnetAccess=!wantsPreview&&!member.author&&member.companion;
+  $('carnet-link').hidden=!carnetAccess;
+  const key=selected==='carnet'&&carnetAccess?'carnet':member.pseudo?(pages.includes(selected)&&selected!=='carnet'?selected:'salon'):'profil';
+  if(key==='carnet')openCarnet();else if(!carnetAccess)clearCarnet();
   // The actual voiced white-room + dojo film comes before the interactive Salon.
   // Keep only one 3D renderer active on mobile by opening the original scene first.
   if(member.author&&!wantsPreview&&!invitation&&(key==='salon'||key==='avatar')){
@@ -86,7 +122,7 @@ function setPage(refreshRoom=false){
   }
   const roomOnly=key==='salon'||key==='avatar';
   $('salon-panels').hidden=roomOnly;
-  const showRoom=Boolean(member.pseudo)&&key!=='abonnement'&&!invitation;
+  const showRoom=Boolean(member.pseudo)&&key!=='abonnement'&&key!=='carnet'&&!invitation&&!giftToken;
   $('salon').hidden=!showRoom;
   $('salon-layout').classList.toggle('has-panel',showRoom&&!roomOnly);
   const view=$('room').querySelector('chemins-salon');
@@ -237,7 +273,10 @@ $('author-previews').hidden=$('preview-subscriber').hidden=!member?.author;
       note('Ta session auteur a expiré. Rouvre ton administration pour accéder au salon.');
       return;
     }
-    $('invitation-auth').hidden=!invitation;mode(invitation);
+    clearCarnet();
+    $('invitation-auth').hidden=!invitation;
+    $('gift-auth').hidden=!giftToken;
+    mode(invitation&&!giftToken);
     const providers=await loadProviderOptions().catch(()=>({}));
     for(const key of ['google','facebook']){
       $(key).hidden=$(key).disabled=!providers[key];
@@ -247,25 +286,36 @@ $('author-previews').hidden=$('preview-subscriber').hidden=!member?.author;
     if(new URLSearchParams(location.search).has('connexion'))note('Connexion interrompue. Tu peux réessayer.');
     return;
   }
-  if(invitation&&member.pseudo&&!wantsPreview){
+  giftError='';
+  if(giftToken&&!wantsPreview&&!member.author){
+    try{
+      await api('carnet/claim',{token:giftToken});
+      try{sessionStorage.removeItem(giftKey);}catch{}
+      giftToken='';
+      member=await api('me');
+      history.replaceState(null,'','/membre.html#carnet');
+    }catch(error){giftError=error.message||'Le lien n’a pas pu être activé.';}
+  }
+  if(invitation&&member.pseudo&&!wantsPreview&&!giftToken&&location.hash!=='#carnet'){
     try{sessionStorage.removeItem('compagnon-apres-visite');}catch{}
     history.replaceState(null,'','/membre.html#abonnement');
     invitation=false;
   }
   if(!wantsPreview)enableJourneyTracking(member.id);
   $('provider-settings').hidden=!member.author;
+  $('carnet-review-link').hidden=!member.author||wantsPreview;
   if(member.gender==='femme')$('photo').removeAttribute('src');else $('photo').src='/assets/membres/summer-man.webp';
   $('profile-form').elements.birth.required=!member.author;
   $('profile-form').elements.gender.required=!member.author&&(!member.pseudo||Boolean(member.gender));
   for(const k of ['name','pseudo','birth','gender'])$('profile-form').elements[k].value=member[k]||'';
   $('account-email').textContent=member.email;$('salon-name').textContent=[member.pseudo,member.age].filter(Boolean).join(' · ');
-  $('plan-status').textContent=member.companion?'Ton accès est ouvert jusqu’au '+new Date(member.paidUntil*1000).toLocaleDateString('fr-FR')+'.':'Tu disposes des options gratuites.';
+  $('plan-status').textContent=member.companion?(member.paidUntil?'Ton accès est ouvert jusqu’au '+new Date(member.paidUntil*1000).toLocaleDateString('fr-FR')+'.':'Ton accès Compagnon de route est offert.'):'Tu disposes des options gratuites.';
   $('portal').hidden=!member.portal;if(member.portal)$('portal').href=member.portal;
   $('subscribe').hidden=member.companion||Boolean(member.author);
   if(member.author)$('plan-status').textContent='Ton accès auteur comprend toutes les options de personnalisation.';
   $('offer-price').hidden=$('renewal').hidden=Boolean(member.author);
   const keepDraft=previous?.id===member.id && previous.gender===member.gender && JSON.stringify(previous.studio||previous.avatar)===JSON.stringify(member.studio||member.avatar);
-  appearance=keepDraft&&previousDraft?previousDraft:normaliseStudio(member.studio,Boolean(member.author||member.companion),member.avatar,member.gender,{owner:Boolean(member.author)});renderJourney();setPage(true);
+  appearance=keepDraft&&previousDraft?previousDraft:normaliseStudio(member.studio,Boolean(member.author||member.companion),member.avatar,member.gender,{owner:Boolean(member.author)});renderJourney();if(previous?.id&&previous.id!==member.id)clearCarnet();setPage(true);
   if(member.author){
     const expected=member;
     void loadProviderOptions().then(providers=>{
@@ -274,10 +324,11 @@ $('author-previews').hidden=$('preview-subscriber').hidden=!member?.author;
       if(member===expected)$('admin-providers').textContent='Les réglages de connexion sont momentanément indisponibles.';
     });
   }
-  note(member.pseudo?'':'Choisis ton pseudo, ton genre et ta date de naissance pour créer ton avatar.');
+  note(giftError||(member.pseudo||location.hash==='#carnet'?'':'Choisis ton pseudo, ton genre et ta date de naissance pour créer ton avatar.'));
 }
 $('invitation-switch').onclick=()=>chooseAccess(!signup);
 function chooseAccess(value){mode(value);closeMenu();$('email').focus();}
+$('gift-signup').onclick=()=>chooseAccess(!signup);
 $('choose-login').onclick=()=>chooseAccess(false);$('choose-signup').onclick=()=>chooseAccess(true);
 $('auth-form').onsubmit=action(async e=>{if(preview){note('Quitte l’aperçu pour te connecter à un autre compte.');return;}const form=e.target;await api(signup?'signup':'login',Object.fromEntries(new FormData(form)));form.reset();await refresh();});
 $('logout').onclick=action(async()=>{
@@ -296,6 +347,7 @@ $('close-player').onclick=closeFilm;
 $('film-player').addEventListener('error',()=>{const f=videos.find(x=>x.id===playing);if(!f)return;const player=$('film-player');if(f.alternate&&player.src===f.alternate){player.src=f.url;player.play().catch(()=>{});}else note('Cette vidéo est momentanément indisponible.');});
 $('film-player').addEventListener('timeupdate',async()=>{const p=$('film-player');if(!member||recorded||!playing||p.paused||p.currentTime<.5||document.hidden)return;recorded=true;const id=playing,uid=member.id;try{await api('journey',{memberId:uid,videos:[id]});if(member?.id===uid){member.journey=mergeJourney(member.journey,{videos:[id]});renderJourney();}}catch{if(playing===id)recorded=false;}});
 window.addEventListener('hashchange',()=>setPage());
+window.addEventListener('pagehide',clearCarnet);
 window.addEventListener('pageshow',e=>{if(e.persisted)void openSpace();});
 async function start(){
   await refresh();

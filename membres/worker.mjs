@@ -12,6 +12,8 @@ import incarnationsTemplate from '../assets-source/incarnations/incarnations-pri
 import {incarnationsAccess,incarnationsDocument,incarnationsHeaders} from './incarnations-access.mjs';
 import {incarnationsRuntime} from './incarnations-runtime.mjs';
 import {voiceConversation} from './voice-conversation.mjs';
+import {carnetMember,carnetOwner} from './carnet.mjs';
+import {claimCompanionGift} from './companion-gift.mjs';
 const h={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','vary':'Cookie'};
 const json=(data,status=200,extra={})=>Response.json(data,{status,headers:{...h,...extra}});
 async function read(r){const data=await r.text();if(data.length>16000)fail(413,'Demande trop longue.');try{return JSON.parse(data)||{};}catch{fail(400,'Demande invalide.');}}
@@ -28,6 +30,7 @@ async function view(db,m,author){
 }
 async function owner(r,env,path){
   if(!await authorSession(r,env))fail(401,'Connecte-toi à l’administration.');
+  if(path==='admin/carnet'||path.startsWith('admin/carnet/'))return json(await carnetOwner(env.DB,true,r.method,path,r.method==='POST'?await read(r):{}));
   if(path==='admin/incarnations'&&r.method==='GET'){
     const member=await authorProfile(env.DB);
     return new Response(incarnationsDocument(incarnationsTemplate,incarnationsAccess(member,true)),{headers:incarnationsHeaders});
@@ -110,6 +113,15 @@ export default {
     const author=await authorSession(request,env);
     if(url.searchParams.has('auteur')&&!author)fail(401,'Ta session auteur a expiré.');
     const m=author?await authorProfile(db):await current(db,request);if(!m)fail(401,'Connecte-toi pour ouvrir ton espace.');
+    if(path==='carnet/claim'&&request.method==='POST'){
+      if(author)fail(403,'Ouvre ton compte personnel pour accepter cette invitation.');
+      await rate(db,'carnet:claim:'+m.id,12);
+      return json(await claimCompanionGift(db,m,await read(request)));
+    }
+    if(path==='carnet'||path.startsWith('carnet/')){
+      if(author)fail(403,'Utilise la boîte de relecture de l’administration.');
+      return json(await carnetMember(db,m,(await membership(db,m.id,now())).companion,request.method,path,request.method==='POST'?await read(request):{},(key,maximum)=>rate(db,key,maximum)));
+    }
     if(path.startsWith('portrait-ahmed/')){
       if(!author)fail(403,'Le portrait original est réservé à la session auteur.');
       if(request.method!=='GET')fail(405,'Méthode indisponible.');

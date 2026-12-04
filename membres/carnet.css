@@ -1,0 +1,43 @@
+.carnet-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#carnet-link[hidden],#carnet-review-link[hidden],.carnet-shell [hidden]{display:none!important}
+.carnet-shell{--paper:#fbf4e3;--accent:#37564b;--ink:#30271b;--edge:#d1bb91;display:grid;gap:1rem;color:var(--ink);font:1rem/1.5 system-ui,sans-serif;overflow-wrap:anywhere;max-width:76rem;margin:auto}
+.carnet-shell[data-carnet-theme=foret]{--paper:#eef3e7;--edge:#b9c9ad;--accent:#345846}
+.carnet-shell[data-carnet-theme=mer]{--paper:#edf4f7;--edge:#b6ccd5;--accent:#28556a}
+.carnet-shell[data-carnet-theme=crepuscule]{--paper:#f4eef9;--edge:#d5c6e0;--accent:#634d72}
+.carnet-shell h2,.carnet-shell h3,.carnet-shell h4{font-family:Georgia,serif;color:var(--ink);line-height:1.16;margin:.35rem 0 .55rem}
+.carnet-shell h3{font-size:clamp(1.35rem,4vw,2rem)}
+.carnet-shell h4{font-size:1.2rem}
+.carnet-shell p{margin:.5rem 0;white-space:pre-wrap}
+.carnet-hero,.carnet-card{background:var(--paper);border:1px solid var(--edge);border-radius:1rem;padding:clamp(1rem,4vw,2rem);min-width:0}
+.carnet-hero{display:grid;grid-template-columns:clamp(70px,17vw,144px) minmax(0,1fr);align-items:center;gap:clamp(.65rem,3vw,2rem);border-bottom-width:3px}
+.carnet-kicker{font-size:.77rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.carnet-portrait svg{display:block;width:100%;height:auto}
+.carnet-bio{font:400 1.05rem/1.5 Georgia,serif}
+.carnet-links{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.7rem;align-items:center}
+.carnet-button{background:var(--accent);color:#fff!important;border:1px solid var(--accent);border-radius:7px;min-height:44px;padding:.52rem .8rem;line-height:1.25;font:600 .92rem/1.25 system-ui,sans-serif;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-align:center;max-width:100%}
+.carnet-button:disabled{opacity:.6;cursor:wait}
+.carnet-outline{background:transparent;color:var(--accent)!important}
+.carnet-card summary,.carnet-feedback summary{min-height:44px;padding:.55rem .1rem;cursor:pointer;color:var(--accent);font-weight:700}
+.carnet-form{display:grid;gap:.65rem;justify-items:start;margin-top:.65rem;width:min(100%,40rem)}
+.carnet-field{display:grid;gap:.25rem;width:100%;min-width:0;color:var(--ink);font-weight:600}
+.carnet-field input,.carnet-field select,.carnet-field textarea,.carnet-review select{width:100%;max-width:100%;box-sizing:border-box;font:400 1rem/1.4 system-ui,sans-serif;padding:.56rem .65rem;background:#fffdfa;color:var(--ink);border:1px solid var(--edge);border-radius:.5rem;min-height:44px}
+.carnet-field textarea{resize:vertical}
+.carnet-status{font-size:.9rem;font-weight:600;color:var(--accent)}
+.carnet-status:empty{display:none}
+.carnet-gallery{min-width:0;width:100%;border:1px solid var(--edge);border-radius:.5rem;padding:.65rem}
+.carnet-avatar-grid{display:grid;gap:.35rem;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));margin-bottom:.55rem}
+.carnet-avatar{padding:.32rem;background:#fffdfa;border:2px solid transparent;border-radius:.45rem;font-size:.75rem;color:var(--ink);cursor:pointer}
+.carnet-avatar[aria-pressed=true]{border-color:var(--accent);font-weight:700}
+.carnet-avatar svg{display:block;width:100%;max-width:74px;margin:0 auto .3rem}
+.carnet-game-grid,.carnet-log,.carnet-posts{list-style:none;padding:0;margin:.8rem 0;display:grid;gap:.75rem}
+.carnet-game-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.carnet-game,.carnet-log li,.carnet-posts li,.carnet-review-entry{min-width:0;background:#fffdf6;border:1px solid var(--edge);padding:.8rem;border-radius:.6rem}
+.carnet-game h4{min-height:1.4em}
+.carnet-feedback{margin-top:.65rem;min-width:0}
+.carnet-log li p{max-height:14rem;overflow:auto}
+.carnet-shell :focus-visible{outline:2px solid #783e3e;outline-offset:3px}
+.carnet-review{padding:1rem;max-width:72rem}
+.carnet-review-entry{margin:.65rem 0}
+.carnet-review-entry pre{white-space:pre-wrap;overflow-wrap:anywhere;font:1rem/1.5 system-ui,sans-serif}
+.carnet-review header .carnet-links{margin-bottom:1rem}
+@media(max-width:440px){.carnet-hero{grid-template-columns:62px minmax(0,1fr);align-items:start}.carnet-links{gap:.35rem}.carnet-button{padding:.42rem .56rem}.carnet-hero .carnet-kicker{font-size:.68rem}.carnet-avatar-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
