@@ -9,6 +9,7 @@
    frag.append(node);
   }
   excerpt.replaceChildren(frag);
+  globalThis.TreizeAtlasPersonnages?.linkPeople(excerpt,scene.id,scene.chapter);
  }
  const frame = document.getElementById('jeu-demenagement');
  if (!frame) return;

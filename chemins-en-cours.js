@@ -85,7 +85,7 @@
    const panel=h('section','upcoming-panel');panel.dataset.panel=key;panel.id='upcoming-'+scene.id+'-'+key;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tab.id);panel.tabIndex=0;
    if(key==='text'){
     panel.append(h('p','upcoming-source',scene.reference||'Extrait du manuscrit · Chapitre '+scene.chapter+' — '+scene.chapterTitle));
-    const prose=h('div','upcoming-prose');scene.paragraphs.forEach(p=>prose.append(h('p','',p)));panel.append(prose);
+    const prose=h('div','upcoming-prose');scene.paragraphs.forEach(p=>prose.append(h('p','',p)));panel.append(prose);window.TreizeAtlasPersonnages?.linkPeople(prose,scene.id,scene.chapter);
     if(scene.id==='demenagement')panel.append(link('Jouer le déménagement',scene.game.url));
    }
    if(key==='game'&&scene.renderGame)scene.renderGame(panel,{leave:action=>leaveScene(scene.id,action),showTab:key=>select(key)});

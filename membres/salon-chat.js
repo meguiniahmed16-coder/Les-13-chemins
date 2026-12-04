@@ -378,9 +378,9 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
     picker.hidden=true;toggle.setAttribute('aria-expanded','false');
     if(!person)toggle.focus({preventScroll:true});
   }
-  function showChoices(){
+  function showChoices(selected=null){
     const needle=searchName(search.value);
-    const matches=people.filter(p=>searchName(p.name).includes(needle));
+    const matches=selected ? [selected] : people.filter(p=>searchName(p.name).includes(needle));
     const rows=matches.map(p=>{
       const b=document.createElement('button');b.type='button';b.dataset.id=p.id;
       const name=document.createElement('strong'),role=document.createElement('small');
@@ -390,14 +390,14 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
     list.scrollTop=0;
     pickerState.textContent=matches.length?'':'Aucun personnage ne porte ce nom.';
   }
-  toggle.onclick=async()=>{
-    if(!picker.hidden){dismiss();return;}
+  async function openPicker(id=null){
     picker.hidden=false;toggle.setAttribute('aria-expanded','true');search.value='';
     pickerState.textContent='Ouverture du répertoire…';
     random.disabled=true;
-    try{people=await loadDirectory();if(picker.hidden)return;showChoices();random.disabled=false;}
+    try{people=await loadDirectory();if(picker.hidden)return;const selected=id&&people.find(p=>p.id===id);if(selected)search.value=selected.name;showChoices(selected);random.disabled=false;if(id&&!selected)pickerState.textContent="Ce personnage n’est pas dans le salon. Choisis quelqu’un d’autre.";}
     catch{pickerState.textContent='Le répertoire est indisponible. Ferme et rouvre les invitations pour réessayer.';}
-  };
+  }
+  toggle.onclick=()=>picker.hidden?void openPicker():dismiss();
   function cancelRequest(){request?.abort();request=null;dictee.cancel();}
   function finish(clear=false){
     closePhone();phoneToggle.hidden=publicCall;phoneReady=false;
@@ -502,5 +502,5 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
       return true;
     },
     stopAvatarVoice(){avatarVoiceDone=null;playback.clear();},
-    pauseVoice(){if(phoneBusy)voiceSession.pause();},shot(atRest=true){return mode==='reverse'?sequence.frame(now(),atRest):{size:mode,speaker};},chooseCompanion(fn){onChoice=fn;if(picker.hidden)toggle.click()}, get inset(){return rail.hidden?0:rail.offsetHeight+10;}, get mode(){return mode;},get speaker(){return speaker;},manual:()=>setMode('manual'),position,reset:()=>finish(true)};
+    pauseVoice(){if(phoneBusy)voiceSession.pause();},shot(atRest=true){return mode==='reverse'?sequence.frame(now(),atRest):{size:mode,speaker};},chooseCompanion(fn){onChoice=fn;if(picker.hidden)toggle.click()},proposeCompanion(id){onChoice=null;return openPicker(id);}, get inset(){return rail.hidden?0:rail.offsetHeight+10;}, get mode(){return mode;},get speaker(){return speaker;},manual:()=>setMode('manual'),position,reset:()=>finish(true)};
 }

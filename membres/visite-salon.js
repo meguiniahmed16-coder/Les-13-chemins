@@ -56,7 +56,7 @@ async function enter(state){
   $('retry').hidden=$('intro').hidden=true;
   document.body.classList.add('visiting');$('live-room').hidden=false;$('status').textContent='Ton avatar rejoint le salon…';
   if(state.state==='active')setTime(state.remaining);
-  await import('./salon-v27.js?v=eleven70&rev=invitescompact3');
+  await import('./salon-v27.js?v=eleven70&rev=liens-personnages');
   if(ticket!==epoch)return;
   draft=profile();remember();
   const save=async(gender,look)=>{if(ticket!==epoch)throw Error('La visite est terminée.');draft.looks[gender]=normaliseStudio(look,true,undefined,gender);remember();};
@@ -74,8 +74,9 @@ async function enter(state){
   if(lease.state!=='active'){finish();return;}
   phase='live';setTime(lease.remaining);$('status').textContent='';
   window.dispatchEvent(new CustomEvent('salon-guest-ready',{detail:{view}}));
-  const goal=new URLSearchParams(location.search).get('ouvrir');
-  if(['inviter','appeler'].includes(goal))view.invitePersonnage();
+  const query=new URLSearchParams(location.search),goal=query.get('ouvrir'),id=invitationId(query);
+  if(id)view.proposerPersonnage(id);
+  else if(['inviter','appeler'].includes(goal))view.invitePersonnage();
 }
 function check(){
   initial=visit();
@@ -103,11 +104,12 @@ async function resume(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void resume();});
 window.addEventListener('pageshow',e=>{if(e.persisted)void resume();});
+function invitationId(query){const id=query.get('personnage');return query.get('ouvrir')==='inviter'&&/^[1-9]\d{0,2}$/.test(id||'')?id:null;}
 function beginGuestEntry(){
  const query=new URLSearchParams(location.search);
  let done=false;try{done=sessionStorage.getItem('croisee-invite-introduction-originale-v35')==='done';}catch{}
  if(done||query.get('intro')==='terminee'){introDone=true;check();return;}
- const goal=query.get('ouvrir');
- location.replace('/membres/intro-prive.html?salon=1&retour=invite&public=1'+(['inviter','appeler'].includes(goal)?'&ouvrir='+goal:''));
+ const goal=query.get('ouvrir'),id=invitationId(query);
+ location.replace('/membres/intro-prive.html?salon=1&retour=invite&public=1'+(['inviter','appeler'].includes(goal)?'&ouvrir='+goal:'')+(id?'&personnage='+id:''));
 }
 beginGuestEntry();

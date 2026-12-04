@@ -9,6 +9,8 @@ export function publicCinemaAsset(url){
 export function guestReturn(search,shortGuide=false){
  const target=new URLSearchParams({intro:'terminee'}),action=new URLSearchParams(search).get('ouvrir');
  if(['inviter','appeler'].includes(action))target.set('ouvrir',action);
+ const id=new URLSearchParams(search).get('personnage');
+ if(action==='inviter'&&/^[1-9]\d{0,2}$/.test(id||''))target.set('personnage',id);
  if(shortGuide)target.set('guide','1');
  return '/salon-invite.html?'+target.toString();
 }

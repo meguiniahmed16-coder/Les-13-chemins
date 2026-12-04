@@ -2,7 +2,7 @@ import {generateAppearance} from './starting-appearance.js?v=incarnations33';
 import {referenceStudio,normaliseStudio} from './studio-look.js?v=incarnations33';
 import {reactionFor} from './conversation-reactions.js';
 import {createDrawer} from './studio-drawer.js?v=studio-rail1';
-import {createSalonChat} from './salon-chat.js?v=eleven70&rev=ahmedstream5&ui=appelportrait2';
+import {createSalonChat} from './salon-chat.js?v=eleven70&rev=liens-personnages&ui=appelportrait2';
 import {createSalonNavigation} from './salon-maison-ui.js?v=call61&rev=ahmedphone1&ui=appelportrait2';
 import {guestAppearance} from './salon-encounter.js?v=call58&rev=tenuesinvite1';
 import {loadStudio} from './studio-model.js?v=incarnations33';
@@ -357,6 +357,7 @@ class SalonV27 extends HTMLElement{
   narrateAhmed(text,done){return this.#chat?.narrateAhmed(text,done)===true;}
   stopAhmedVoice(){this.#chat?.stopAvatarVoice();}
   invitePersonnage(){this.#nav?.invite();}
+  proposerPersonnage(id){return this.#chat?.proposeCompanion(id);}
   appelerPersonnage(){this.#nav?.call();}
   snapshot(){return this.#fallback?.snapshot()||this.#scene?.snapshot()||null;}
 }

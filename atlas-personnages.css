@@ -97,3 +97,19 @@ html.ap-standalone body:has(>.ap-gamefooter){flex-wrap:wrap}
 .ap-chat-form textarea{flex:1 1 160px;min-width:0;font:inherit;color:#243e37;background:#fffdf5;border:1px solid #918772;border-radius:8px;padding:10px;resize:vertical}
 .ap-chat-form button{min-height:44px}
 .ap-chat-form button:disabled{opacity:.58}
+
+a.ap-inline-person{color:#254d3f;text-decoration:underline;text-decoration-color:#6f8569;text-decoration-thickness:1px;text-underline-offset:.18em}
+a.ap-inline-person:hover{text-decoration-thickness:2px}
+a.ap-inline-person:focus-visible,a.ap-invite:focus-visible{outline:2px solid #6d531e;outline-offset:3px}
+a.ap-invite{margin:4px 0 4px 6px;text-decoration:none}
+ .ap-inline-bubble{position:fixed;z-index:20;display:block;width:min(17rem,calc(100vw - 16px));box-sizing:border-box;padding:9px;border:1px solid #aa8b5a;border-radius:11px;background:linear-gradient(155deg,#fff9ea,#eee1c5);box-shadow:0 10px 24px #172a2370;white-space:normal;color:#214538;text-align:left}
+.ap-inline-bubble[hidden]{display:none}
+.ap-inline-ribbon{display:flex;align-items:center;gap:8px;padding:1px 5px 8px;border-bottom:1px solid #a68b5e85}
+.ap-inline-seal{flex:0 0 40px;height:40px;display:grid;place-items:center;border:1px solid #b4975d;border-radius:50%;box-shadow:inset 0 0 0 2px #d3b781,inset 0 0 0 3px #29463c;background:#28473d;color:#fff4d8;font:700 15px Georgia,serif;letter-spacing:.04em}
+.ap-inline-heading{display:grid;gap:2px;min-width:0}
+.ap-inline-heading small{font:700 9px/1.1 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:#685233}
+.ap-inline-heading strong{font:700 19px/1.08 Georgia,serif;overflow-wrap:anywhere}
+.ap-inline-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;margin-top:8px}
+.ap-inline-bubble .ap-inline-option{display:grid;justify-items:center;align-content:center;gap:4px;min-height:56px;padding:4px 2px;border:1px solid #baa47c;border-radius:6px;background:#fffbef;color:#254d3f;text-decoration:none;cursor:pointer;font:700 11px/1.15 system-ui,sans-serif}
+.ap-inline-option svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.ap-inline-bubble .ap-inline-option:is(:hover,:focus-visible){background:#e2eadb;outline:2px solid #42634d;outline-offset:-2px}

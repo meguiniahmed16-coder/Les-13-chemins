@@ -98,6 +98,7 @@
   install();const modal=document.createElement('dialog');modal.id='arrivalReader';modal.setAttribute('aria-labelledby','arrivalTitle');modal.dataset.level=stage.level;
   if(autoAdvanceOnEnd)modal.dataset.autoplay='scroll';
   modal.innerHTML=readerHTML(stage);document.body.append(modal);active=modal;bindCharacters(modal);
+  root.TreizeAtlasPersonnages?.linkPeople(modal.querySelector('.arrival-excerpt'),'jouable-'+stage.level+'-'+(stage.plateau||1),stage.passage.chapter);
   if(root.TreizeAtlasPersonnages)root.TreizeAtlasPersonnages.mountRoster(modal.querySelector('.arrival-body'),'jouable-'+n+'-'+plateau,stage.passage.chapter,true);
   let finished=false,continueToGame=!autoAdvanceOnEnd,skipInstead=false,scrollTimer=0;
   let quizAnswered=!inlineQuiz,checkEnd=()=>{},quizCard=null;

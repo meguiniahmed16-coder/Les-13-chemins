@@ -79,6 +79,12 @@
      }
    },'ap-primary ap-write');
  }
+ function inviteLink(p){
+   if(!Number.isInteger(p.id)||p.id<1||p.id>400)return null;
+   const a=element('a','ap-primary ap-invite','Inviter '+p.name+' dans le salon');
+   a.href='/salon-invite.html?ouvrir=inviter&personnage='+p.id;
+   return a;
+ }
  function show(p,data,city=null) {
    prepare();
    if(!dialog.open){opener=document.activeElement;dialog.showModal();}
@@ -91,11 +97,12 @@
      selected.forEach(s=>list.append(element('li','',s.place+(s.mode?' · '+s.mode:'')+(s.pages?' · p. '+s.pages:''))));
      content.append(list);
    }
-   const expand=button('En savoir plus sur '+p.name,()=>read(p,data,city),'ap-primary');content.append(expand,discussButton(p,data,city));
+   const expand=button('En savoir plus sur '+p.name,()=>read(p,data,city),'ap-primary');content.append(expand,discussButton(p,data,city));const invite=inviteLink(p);if(invite)content.append(invite);
  }
  async function read(p,data,city) {
    const ticket=++revision;heading(p,true);
    content.append(button('← Son interaction dans le récit',()=>show(p,data,city),'ap-return'),discussButton(p,data,city));
+   const invite=inviteLink(p);if(invite)content.append(invite);
    const area=element('div','ap-prose','Chargement du portrait…');content.append(area);
    try{
      const paragraphs=p.id?(await portraits())[p.id]:p.paragraphs;
@@ -150,6 +157,129 @@
    }
    if(collapsed)wrap.addEventListener('toggle',()=>{if(wrap.open)fill();});else fill();
  }
+ function mentionIndex(data,scene,chapter){
+   const {present,remaining}=roster(data,scene,chapter);
+   const scoped=[...new Map([...present,...remaining].filter(Boolean).map(p=>[p.id||p.chatId,p])).values()];
+   const labels=new Map();
+   const add=(name,p)=>{
+     const key=normal(name);
+     if(!key)return;
+     const existing=labels.get(key);
+     if(existing===undefined)labels.set(key,{name,p});
+     else if(existing&&existing.p!==p)labels.set(key,null);
+   };
+   for(const p of scoped){
+     add(p.name,p);
+     // A short name is allowed only if unambiguous in this chapter.
+     const first=p.name.split(/\s+/)[0];
+     if(first!==p.name&&!/^(?:Le|La|Les|Un|Une)$/i.test(first))add(first,p);
+   }
+   // Full names outside the chapter are safe only if they identify one person.
+   for(const p of data.people)if(/^[\p{Lu}][\p{L}’'\-]+\s+[\p{Lu}][\p{L}’'\-]+/u.test(p.name)&&!scoped.includes(p))add(p.name,p);
+   return [...labels.values()].filter(Boolean).sort((a,b)=>b.name.length-a.name.length);
+ }
+ async function linkPeople(host,scene,chapter){
+   if(!host||host.dataset.apInline)return;
+   host.dataset.apInline='pending';
+   try{
+     const data=await directory();
+     if(!host.isConnected){delete host.dataset.apInline;return;}
+     const labels=mentionIndex(data,scene,chapter);
+     const byName=new Map(labels.map(({name,p})=>[name.toLocaleLowerCase('fr'),p]));
+     const esc=name=>name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+     const pattern=labels.map(({name})=>esc(name)).join('|');
+     if(!pattern)return;
+     const find=new RegExp('(?<![\\p{L}\\p{M}\\p{N}-])(?:'+pattern+')(?![\\p{L}\\p{M}\\p{N}-])','giu');
+     const seen=new Set();
+     const walker=document.createTreeWalker(host,NodeFilter.SHOW_TEXT), nodes=[];
+     while(walker.nextNode()){const node=walker.currentNode;if(!node.parentElement.closest('a,button,script,style'))nodes.push(node);}
+     for(const node of nodes){
+       const text=node.data,frag=document.createDocumentFragment();let end=0;
+       for(const match of text.matchAll(find)){
+         const p=byName.get(match[0].toLocaleLowerCase('fr')),key=p?.id||p?.chatId;
+         if(!key||seen.has(key))continue;
+         seen.add(key);
+         frag.append(text.slice(end,match.index),inlineCharacter(match[0],p,data,scene));end=match.index+match[0].length;
+       }
+       if(end){frag.append(text.slice(end));node.replaceWith(frag);}
+     }
+     host.dataset.apInline='ready';
+   }catch{delete host.dataset.apInline;}
+ }
+ let activeInline=null,inlineCounter=0;
+ function inlineCharacter(label,p,data,scene){
+   const wrap=element('span','ap-inline-shell');
+   const a=element('a','ap-inline-person',label);
+   a.href=p.id?'/jeu.html?personnage='+p.id:'#ap-person-name';
+   a.setAttribute('aria-expanded','false');
+   const bubble=element('span','ap-inline-bubble');
+   bubble.id='ap-inline-options-'+(++inlineCounter);a.setAttribute('aria-controls',bubble.id);
+   bubble.hidden=true;bubble.setAttribute('role','group');bubble.setAttribute('aria-label','Découvrir '+p.name);
+   const bio=button('Biographie',()=>{close();a.focus({preventScroll:true});prepare();opener=a;show(p,data);void read(p,data);},'ap-inline-option');
+   bio.setAttribute('aria-label','Biographie : '+p.name);
+   const salon=inviteLink(p);
+   if(salon){salon.className='ap-inline-option';salon.textContent='Salon';salon.setAttribute('aria-label','Inviter '+p.name+' dans le salon');}
+   const map=element('a','ap-inline-option','Carte');
+   map.href=p.id?'/carte.html?vue=personnages&personnage='+p.id:'/carte.html?vue=personnages&scene='+encodeURIComponent(scene);
+   map.setAttribute('aria-label','Voir '+p.name+' sur la carte');
+   const ribbon=element('span','ap-inline-ribbon');
+   const initials=p.name.match(/\p{Lu}/gu)?.slice(0,2).join('')||'✦';
+   const seal=element('span','ap-inline-seal',initials);seal.setAttribute('aria-hidden','true');
+   const heading=element('span','ap-inline-heading');
+   heading.append(element('small','','Carnet des rencontres'),element('strong','',p.name));
+   ribbon.append(seal,heading);
+   const actions=element('span','ap-inline-actions');
+   const sketches={
+     bio:'M12 6c-3-3-6-3-9-2v14c3-1 6-1 9 2 3-3 6-3 9-2V4c-3-1-6-1-9 2v14M6 8l3 .5M6 12l3 .5m6-4 3-.5m-3 4 3-.5',
+     salon:'M7 12V8a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v4M5 10a2 2 0 0 1 2 2v2h10v-2a2 2 0 0 1 4 0v5H3v-5a2 2 0 0 1 2-2Zm0 7v3m14-3v3',
+     map:'m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15M6 10l.01.01M12 13l.01.01M18 10l.01.01'
+   };
+   for(const [control,key,text] of [[bio,'bio','Biographie'],[salon,'salon','Le salon'],[map,'map','La carte']]){
+     if(!control)continue;
+     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+     svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+     const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',sketches[key]);svg.append(path);
+     control.replaceChildren(svg,element('span','',text));actions.append(control);
+   }
+   bubble.append(ribbon,actions);
+   let timer=null;
+   function position(){
+     if(bubble.hidden)return;
+     const r=a.getBoundingClientRect(),width=bubble.offsetWidth,height=bubble.offsetHeight;
+     bubble.style.left=Math.max(8,Math.min(innerWidth-width-8,r.left))+'px';
+     bubble.style.top=(r.bottom+height+6<innerHeight-8?r.bottom+6:Math.max(8,r.top-height-6))+'px';
+   }
+   function close(){
+     clearTimeout(timer);bubble.hidden=true;a.setAttribute('aria-expanded','false');
+     if(activeInline?.close===close)activeInline=null;
+     window.removeEventListener('scroll',position,true);window.removeEventListener('resize',position);
+   }
+   function open(){
+     clearTimeout(timer);
+     if(!bubble.hidden)return;
+     activeInline?.close();activeInline={close,wrap};bubble.hidden=false;
+     a.setAttribute('aria-expanded','true');position();
+     window.addEventListener('scroll',position,true);window.addEventListener('resize',position);
+   }
+   wrap.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')open();});
+   wrap.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!bubble.contains(document.activeElement))timer=setTimeout(close,180);});
+   bubble.addEventListener('pointerenter',()=>clearTimeout(timer));
+   wrap.addEventListener('focusout',e=>{if(e.relatedTarget&&!wrap.contains(e.relatedTarget))close();});
+   wrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!bubble.hidden){e.preventDefault();e.stopPropagation();close();a.focus();}});
+   a.addEventListener('click',e=>{
+     if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+     e.preventDefault();if(bubble.hidden)open();else if(e.detail!==0&&matchMedia('(hover: none)').matches)close();
+   });
+   wrap.append(a,bubble);
+   return wrap;
+ }
+
+ function openProfileFromUrl(){
+   const id=new URLSearchParams(location.search).get('personnage');
+   if(!/^[1-9]\d{0,2}$/.test(id||''))return;
+   void directory().then(data=>{const p=data.byId.get(Number(id));if(p)show(p,data);}).catch(()=>{});
+ }
+
  function frameRosters(){
    function bind(frame){
      const src=frame.getAttribute('src');if(!src)return;
@@ -172,8 +302,9 @@
    }}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
  }
  function standalone(){
+   document.addEventListener('pointerdown',e=>{if(activeInline&&!activeInline.wrap.contains(e.target))activeInline.close();},true);
    const key=location.pathname.split('/').pop().replace(/\.html$/,'');const game=games[key];
-   if(key==='jeu')frameRosters();
+   if(key==='jeu'){frameRosters();openProfileFromUrl();}
    if(!game||window.self!==window.top)return;
    const footer=element('footer','ap-gamefooter');document.body.append(footer);
    document.documentElement.classList.add('ap-standalone');
@@ -181,6 +312,6 @@
    if(fixed){fixed.classList.add('ap-game-screen');footer.classList.add('ap-after-screen');}
    mountRoster(footer,...game,true);
  }
- window.TreizeAtlasPersonnages={element,button,normal,number,directory,portraits,chip,show,discussButton,roster,mountRoster,games,cast};
+ window.TreizeAtlasPersonnages={element,button,normal,number,directory,portraits,chip,show,discussButton,roster,mountRoster,linkPeople,mentionIndex,games,cast};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',standalone);else standalone();
 })();
