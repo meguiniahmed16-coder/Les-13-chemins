@@ -53,7 +53,7 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
         </header>
         <p class="voice-conversation-status" role="status" aria-live="polite">Connexion au personnage…</p>
         <div class="voice-conversation-actions" role="group" aria-label="Commandes de l’appel">
-          <button class="voice-conversation-start" type="button" disabled>Appeler</button>
+          <button class="voice-conversation-start" type="button" aria-label="Activer le micro" title="Activer le micro" disabled><svg class="voice-mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 10v3a7 7 0 0 0 14 0v-3m-7 10v2m-4 0h8M3 3l18 18"/></svg><span>Appeler</span></button>
           <button class="voice-conversation-pause" type="button" hidden aria-label="Couper le micro"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 10v3a7 7 0 0 0 14 0v-3m-7 10v2m-4 0h8"/></svg><span>Micro</span></button>
         </div>
         <small class="voice-call-hint">Tu parles, le personnage te répond. Un appui sur le micro permet de l’interrompre ou de mettre l’appel en pause.</small>
@@ -185,7 +185,7 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
     onState(state){
       const wasBusy=phoneBusy;phoneBusy=!['idle','paused'].includes(state);
       phonePanel.dataset.state=state;
-      phoneStart.textContent=state==='paused'?'Réactiver le micro':'Appeler';
+      phoneStart.querySelector('span').textContent=state==='paused'?'Réactiver le micro':'Appeler';
       phoneStart.hidden=phoneBusy;phonePause.hidden=!phoneBusy;
       const interruption=['transcribing','thinking','preparing','speaking'].includes(state);
       phonePause.setAttribute('aria-label',interruption?'Prendre la parole':'Couper le micro');
@@ -320,7 +320,7 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
   };
   phonePause.onclick=()=>{
     if(publicCall){
-      stopPublicCall();playback.clear();phoneStatus.textContent='Micro coupé. Appuie sur Appeler pour reprendre.';
+      stopPublicCall();playback.clear();phoneStatus.textContent='Micro coupé.';
       return;
     }
     if(['transcribing','thinking','preparing','speaking'].includes(voiceSession.state))voiceSession.interrupt();

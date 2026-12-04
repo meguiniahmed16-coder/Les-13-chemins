@@ -89,6 +89,19 @@ export function createSalonNavigation(root){
  slots('gueststyle').append($('.guest-style'));
  slots('leave').append($('.guest-leave'));
  viewport.append(voicePanel);
+ const portraitPhone=window.matchMedia('(max-width:760px) and (orientation:portrait)');
+ function placeVoicePanel(){
+   const docked=portraitPhone.matches&&root.host.hasAttribute('data-salon-public-call-open');
+   const parent=docked?footer:viewport;
+   if(voicePanel.parentNode===parent)return;
+   const focused=root.activeElement;
+   if(docked)footer.querySelector('.guest-compose').before(voicePanel);
+   else viewport.append(voicePanel);
+   if(voicePanel.contains(focused)&&!voicePanel.hidden)focused.focus({preventScroll:true});
+ }
+ const callObserver=new MutationObserver(placeVoicePanel);
+ callObserver.observe(root.host,{attributes:true,attributeFilter:['data-salon-public-call-open']});
+ portraitPhone.addEventListener('change',placeVoicePanel);
  let companion='',current=null,labels=false,lastFocus=null,historyOpen=false,engineBridge=null;
  let menuExpanded=false;
  const labelMap=Object.fromEntries(main.map(([id,short,label])=>[id,label]));
@@ -274,6 +287,6 @@ export function createSalonNavigation(root){
      engineBridge=connectSalonEngine({doc,scene,stage,root});
      engineBridge.sync();
    },
-   dispose(){ahmedObserver.disconnect();engineBridge?.dispose();engineBridge=null;}
+   dispose(){portraitPhone.removeEventListener('change',placeVoicePanel);callObserver.disconnect();ahmedObserver.disconnect();engineBridge?.dispose();engineBridge=null;}
  };
 }

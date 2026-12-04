@@ -94,3 +94,14 @@ test('Sur téléphone, l’appel invité garde ses commandes visibles sans les r
  assert.match(guestStyle,/#live-room:has\(chemins-salon\[data-salon-public-call-open\]\) \.guest-shortcuts\{display:none!important\}/);
  assert.match(panel,/privacy\.append\(summary,hint\)/);
 });
+
+test('En portrait invité, les commandes d’appel sortent du cadre 3D sans recréer la session',()=>{
+ assert.match(nav,/matchMedia\('\(max-width:760px\) and \(orientation:portrait\)'\)/);
+ assert.match(nav,/footer\.querySelector\('\.guest-compose'\)\.before\(voicePanel\)/);
+ assert.match(nav,/else viewport\.append\(voicePanel\)/);
+ assert.match(nav,/removeEventListener\('change',placeVoicePanel\)/);
+ assert.match(css,/\.conversation-footer>\.voice-conversation:not\(\[hidden\]\)\{[^}]*position:static[^}]*44px 44px/s);
+ assert.match(panel,/class="voice-conversation-start"[^>]*aria-label="Activer le micro"/);
+ assert.match(panel,/class="voice-mic-icon"[^>]*aria-hidden="true"/);
+ assert.match(css,/\.guest-compose \.guest-mic\{display:none!important\}/);
+});
