@@ -1,4 +1,15 @@
 (() => {
+ const excerpt = document.getElementById('demenagement-extrait');
+ const scene = globalThis.TreizeUpcomingData?.scenes?.find(entry => entry.id === 'demenagement');
+ if (excerpt && Array.isArray(scene?.paragraphs)) {
+  const frag = document.createDocumentFragment();
+  for (const paragraph of scene.paragraphs) {
+   const node = document.createElement('p');
+   node.textContent = paragraph;
+   frag.append(node);
+  }
+  excerpt.replaceChildren(frag);
+ }
  const frame = document.getElementById('jeu-demenagement');
  if (!frame) return;
  window.addEventListener('message', event => {
