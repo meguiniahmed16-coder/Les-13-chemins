@@ -3,6 +3,10 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
 import {retoucheGesteDemenagement} from './demenagement-hand.mjs';
+import {fixDemenagementControls} from './demenagement-controls.mjs';
+import {fixDemenagementGait} from './demenagement-gait.mjs';
+import {reframeDemenagementCarton} from './demenagement-face.mjs';
+import {renderDemenagementHD} from './demenagement-resolution.mjs';
 
 export async function publishDemenagement(root,output) {
   const pack=join(root,'packs/demenagement');
@@ -20,5 +24,7 @@ export async function publishDemenagement(root,output) {
   }
   const dir=join(output,'jeux/demenagement');
   await mkdir(dir,{recursive:true});
-  await writeFile(join(dir,'index.html'),retoucheGesteDemenagement(html.toString('utf8')));
+  const game=[retoucheGesteDemenagement,fixDemenagementControls,fixDemenagementGait,reframeDemenagementCarton,renderDemenagementHD]
+  .reduce((content, apply)=>apply(content),html.toString('utf8'));
+  await writeFile(join(dir,'index.html'),game);
 }
