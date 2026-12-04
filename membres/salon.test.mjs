@@ -128,6 +128,34 @@ test('Les 400 invités du livre gardent leur identité et les traits présents d
   assert.ok(palette.filter(t=>t>=74).length<palette.length/4);
 
 });
+test('Le hasard conserve la diversité mais choisit des tenues coordonnées adaptées aux assises',async()=>{
+  const {characterDirectory}=await import('../atlas-dialogues-data.mjs');
+  const {salonDirectory}=await import('../salon-directory.mjs');
+  const {guestAppearance}=await import('./salon-encounter.js');
+  const {byId,slots}=await import('./studio-look.js');
+  const people=salonDirectory(await characterDirectory());
+  const monique=guestAppearance(people.find(p=>p.id==='284'));
+  assert.equal(monique.gender,'femme');
+  assert.equal(monique.studio.face.body,2,'Ne pas modifier la silhouette pour sauver une tenue');
+  assert.notEqual(monique.studio.face.hair,1,'Ne pas reprendre la coupe de l’ancien essai');
+  assert.deepEqual(monique.studio.outfit,{haut:'mh22',bas:'mh1728',souliers:'mh1738'});
+  const looks={femme:[],homme:[]};
+  for(const person of people.filter(p=>!p.clerical&&p.id!=='258'&&p.id!=='1')){
+    const {gender,studio}=guestAppearance(person);
+    const {outfit,face}=studio;
+    looks[gender].push(studio);
+    assert.ok(!outfit.robe,'Les robes non contrôlées restent dans le vestiaire, pas dans le tirage');
+    for(const slot of ['haut','bas','souliers'])assert.equal(slots[byId.get(outfit[slot])?.group],slot);
+    if(gender==='femme'&&[2,4].includes(face.body))assert.equal(outfit.bas,'mh1728');
+    if(person.face.hair!==undefined)assert.equal(face.hair,person.face.hair);
+  }
+  for(const studioList of Object.values(looks)){
+    assert.equal(new Set(studioList.map(s=>s.face.body)).size,5);
+    assert.ok(new Set(studioList.map(s=>s.face.hair)).size>=4);
+    assert.ok(new Set(studioList.map(({outfit:o})=>[o.haut,o.bas,o.souliers].join('/'))).size>=3);
+  }
+});
+
 test('Les deux invités rejoignent des assises opposées et le joueur reste libre de repartir',async()=>{
   const {conversationSeats,frameConversation,actorHead,headSide}=await import('./salon-encounter.js');
   for(const r of [[.1,.1],[.1,.8],[.8,.1,.8],[.8,.5,.1],[.8,.99,.1]]){

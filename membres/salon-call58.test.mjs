@@ -84,3 +84,13 @@ test('Le téléphone auteur ouvre les connexions même sans invité ni clé Cart
  assert.match(panel,/phoneStart\.disabled=!person\|\|!phoneReady/);
  assert.match(panel,/if\(publicCall\)\{\s*phonePanel\.querySelector\('\.voice-conversation-settings'\)\.hidden=true/);
 });
+
+test('Sur téléphone, l’appel invité garde ses commandes visibles sans les raccourcis flottants',()=>{
+ const guestStyle=src('membres/visite-salon.css');
+ assert.match(panel,/root\.host\.setAttribute\('data-salon-public-call-open',''\)/);
+ assert.match(panel,/root\.host\.removeAttribute\('data-salon-public-call-open'\)/);
+ assert.match(css,/:host\(\[data-salon-public-call-open\]\)[^{]*voice-conversation:not\(\[hidden\]\)\{[^}]*display:grid[^}]*inset:[^;]*auto auto/s);
+ assert.match(css,/\.salon-guide-layer\{display:none!important\}/);
+ assert.match(guestStyle,/#live-room:has\(chemins-salon\[data-salon-public-call-open\]\) \.guest-shortcuts\{display:none!important\}/);
+ assert.match(panel,/privacy\.append\(summary,hint\)/);
+});

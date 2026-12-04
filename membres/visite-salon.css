@@ -35,3 +35,7 @@
  #live-room .guest-shortcuts{right:5px;top:clamp(110px,36%,370px);width:min(114px,26%);padding:4px}
  #live-room .guest-shortcuts .button{font-size:10px;min-height:45px;padding:5px 3px}
 }
+
+/* These shortcuts are outside the salon's shadow tree. Leave the call controls
+   unobstructed, then restore the shortcuts as soon as the call closes. */
+#live-room:has(chemins-salon[data-salon-public-call-open]) .guest-shortcuts{display:none!important}

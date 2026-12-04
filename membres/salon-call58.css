@@ -106,3 +106,29 @@
  :host .stage .voice-conversation-status{font-size:12px!important;padding:7px!important}
  :host .stage .voice-conversation small.voice-call-hint{font-size:10px!important}
 }
+
+/* Public calls have no provider setup. Use a short card on phones rather than
+   stretching the panel across the height of the canvas. */
+:host .stage .public-call-privacy{font:500 11px/1.35 system-ui;color:#4e6354}
+:host .stage .public-call-privacy summary{cursor:pointer;min-height:26px;padding-block:4px}
+:host .stage .public-call-privacy[open] .voice-call-hint{margin-block:2px 6px!important}
+@media (max-width:760px), (max-height:480px) and (orientation:landscape){
+ :host([data-salon-public-call-open]) .stage .scene-viewport>.voice-conversation:not([hidden]){
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto;
+  inset:clamp(54px,9dvh,64px) max(6px,env(safe-area-inset-right)) auto auto!important;
+  width:min(255px,calc(100% - 12px))!important;max-height:calc(100% - 72px)!important;
+  padding:7px 8px!important;gap:4px 6px!important;align-content:start;
+ }
+ :host([data-salon-public-call-open]) .stage .voice-call-header{grid-column:1/-1;position:static!important;padding:0!important;background:transparent!important}
+ :host([data-salon-public-call-open]) .stage .voice-call-title strong{font-size:15px!important}
+ :host([data-salon-public-call-open]) .stage .voice-conversation-status{
+  min-height:0!important;align-self:stretch;display:flex;align-items:center;font-size:12px!important;padding:5px 7px!important
+ }
+ :host([data-salon-public-call-open]) .stage .voice-conversation-actions button{
+  flex:0 0 auto!important;min-height:44px!important;min-width:44px!important;
+  max-width:110px!important;padding:5px 7px!important;font-size:12px!important
+ }
+ :host([data-salon-public-call-open]) .stage .public-call-privacy{grid-column:1/-1}
+ :host([data-salon-public-call-open]) .stage .maison-phone,
+ :host([data-salon-public-call-open]) .stage .salon-guide-layer{display:none!important}
+}

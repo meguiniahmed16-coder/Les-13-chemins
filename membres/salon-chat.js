@@ -3,7 +3,7 @@ import {createDialogue} from './salon-dialogue.js?v=eleven70&rev=ahmedstream5&re
 import {createDictee} from './salon-dictee.js?v=salon41';
 import {createVoiceConversation,voiceRequest} from './salon-conversation.js?v=eleven69&rev=rencontres1';
 import {characterReply,limit} from '../atlas-chat-client.js';
-import {searchName,guestAppearance} from './salon-encounter.js?v=call58';
+import {searchName,guestAppearance} from './salon-encounter.js?v=call58&rev=tenuesinvite1';
 
 const opening='Asseyons-nous et discutons.';
 let directory;
@@ -87,7 +87,12 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
   let publicMic=null,publicCallActive=false,publicCallGeneration=0,publicMicAnswered=false;
   if(publicCall){
     phonePanel.querySelector('.voice-conversation-settings').hidden=true;
-    phonePanel.querySelector('.voice-call-hint').textContent='Le micro utilise la reconnaissance vocale du navigateur. Selon l’appareil, ce service peut transmettre les paroles à son fournisseur. Les messages respectent les limites de la visite.';
+    const hint=phonePanel.querySelector('.voice-call-hint');
+    const privacy=document.createElement('details'), summary=document.createElement('summary');
+    privacy.className='public-call-privacy';
+    summary.textContent='À propos du micro';
+    hint.textContent='Le micro utilise la reconnaissance vocale du navigateur. Selon l’appareil, ce service peut transmettre les paroles à son fournisseur. Les messages respectent les limites de la visite.';
+    hint.before(privacy);privacy.append(summary,hint);
   }
   const sequence=createShotSequence(),now=()=>performance.now()/1000;
   let mode='reverse',speaker='player',reading,showSpeech=true;
@@ -197,7 +202,7 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
       phoneReady=Boolean(current);
       phoneToggle.hidden=!current;
       if(show){
-        phonePanel.hidden=false;phoneToggle.setAttribute('aria-expanded','true');
+        showPublicPhone();
         phoneStatus.textContent='Appuie sur Appeler pour discuter avec '+(current?.name||'le personnage')+' à voix haute.';
       }
       buttons();return;
@@ -220,9 +225,17 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
       buttons();
     }
   }
+  function showPublicPhone(){
+    phonePanel.hidden=false;
+    phoneToggle.setAttribute('aria-expanded','true');
+    root.host.setAttribute('data-salon-public-call-open','');
+  }
   function closePhone(){
     phoneLoad++;voiceSession.stop();stopPublicCall();
     phonePanel.hidden=true;phoneToggle.setAttribute('aria-expanded','false');
+    root.host.removeAttribute('data-salon-public-call-open');
+    const privacy=phonePanel.querySelector('.public-call-privacy');
+    if(privacy)privacy.open=false;
     for(const field of phonePanel.querySelectorAll('input[type=password]'))field.value='';
   }
   function stopPublicCall(){
@@ -284,7 +297,7 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
   phoneToggle.onclick=()=>{
     if(publicCall){
       if(!phonePanel.hidden){closePhone();return;}
-      phonePanel.hidden=false;phoneToggle.setAttribute('aria-expanded','true');
+      showPublicPhone();
       phonePanel.querySelector('.voice-call-name').textContent=person?.name||'le personnage';
       if(person)startPublicCall();else void loadPhone(true);
       return;

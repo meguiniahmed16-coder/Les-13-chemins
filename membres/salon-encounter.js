@@ -3,6 +3,25 @@ import {referenceStudio,skinSteps} from './studio-look.js?v=incarnations33';
 import {seats} from './salon-plan.js';
 import {cameraProjection} from './salon-navigation.js?v=salon35';
 
+// Ensembles appariés pour la visite (assis et debout), pas un tirage pièce
+// par pièce. On garde la silhouette choisie, même pour les corps plus larges.
+const chemisierAmple={outfit:{haut:'mh1158',bas:'mh1728',souliers:'mh1734'},hair:[2,4,9]};
+const cotonAmple={outfit:{haut:'mh22',bas:'mh1728',souliers:'mh1738'},hair:[2,4,9]};
+const chemisierJean={outfit:{haut:'mh1158',bas:'mh807',souliers:'mh1738'},hair:[2,3,4],denim:true};
+const cotonJean={outfit:{haut:'mh22',bas:'mh807',souliers:'mh1734'},hair:[2,4,9]};
+const poloJean={outfit:{haut:'mh2909',bas:'mh1655',souliers:'mh438'},hair:[7,8,9]};
+const chemiseDroite={outfit:{haut:'mh1800',bas:'mh1796',souliers:'mh1732'},hair:[1,7,9]};
+const cotonLaine={outfit:{haut:'mh1416',bas:'mh1194',souliers:'mh438'},hair:[7,8,9]};
+
+function guestWardrobe(gender,{body,age}){
+  if(gender==='femme'){
+    if(body===2||body===4)return [cotonAmple,chemisierAmple];
+    return age===5?[cotonAmple,cotonJean]:[chemisierAmple,chemisierJean,cotonJean];
+  }
+  if(age===5)return [poloJean,cotonLaine];
+  return body===2||body===4?[chemiseDroite,cotonLaine]:[poloJean,chemiseDroite,cotonLaine];
+}
+
 export function guestAppearance(person){
   if(String(person.id)==='258')return {gender:'femme',studio:referenceStudio('femme')};
   let seed=Math.imul(Number(person.id)+1279,2654435761)>>>0;
@@ -15,16 +34,14 @@ export function guestAppearance(person){
   const age=person.age??(1+Math.floor(random()*2));
   const {studio}=generateAppearance(gender,age,true,random);
   Object.assign(studio.face,person.face);
-  // Indoor portraits are documentary, not random disguises. Start from the
-  // common V27 Ahmed/Marianne body rig; the mesh is individualized by the
-  // documented age, gender, face and outfit, with restrained grooming.
-  if(gender==='homme'&&person.face?.hair===undefined){
-    studio.face.hair=[1,7,8][Math.floor(random()*3)];
-  }
-  if(gender==='femme'&&person.face?.hair===undefined){
-    studio.face.hair=[0,1,2,3,4,7][Math.floor(random()*6)];
-  }
-  delete studio.outfit.lunettes;
+  // The documented portrait always takes precedence over the style draw.
+  const ensembles=guestWardrobe(gender,studio.face);
+  const ensemble=ensembles[Math.floor(random()*ensembles.length)];
+  studio.outfit={...ensemble.outfit};
+  studio.denim=Boolean(ensemble.denim);
+  if(person.face?.hair===undefined)studio.face.hair=ensemble.hair[Math.floor(random()*ensemble.hair.length)];
+  // Avoid makeup extremes without suppressing differences between portraits.
+  if(gender==='femme'&&person.face?.makeup===undefined)studio.face.makeup=Math.min(studio.face.makeup,1);
   // Abdelouahab is documented as Ahmed's father. Keep a sober, mature look
   // without invented long hair, dark glasses or elaborate costumes.
   if(String(person.id)==='1'){
@@ -37,8 +54,6 @@ export function guestAppearance(person){
     studio.skinLevel=person.skinLevel;
     studio.face.skin=skinSteps.reduce((closest,tone,i)=>Math.abs(tone-person.skinLevel)<Math.abs(skinSteps[closest]-person.skinLevel)?i:closest,0);
   }
-  // The wrap skirt's open mesh separates above the knees in the seated rig.
-  if(studio.outfit.bas==='mh417')studio.outfit.bas='mh1728';
   if(person.clerical){
     studio.clerical=person.clerical;
     const garments=person.clerical==='soutane-vert-canard'?{robe:'mh225',col:'roman-collar'}:{haut:'clergy-shirt',bas:'mh1796'};
