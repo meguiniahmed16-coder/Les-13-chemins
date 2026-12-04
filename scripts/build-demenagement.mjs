@@ -7,6 +7,7 @@ import {fixDemenagementControls} from './demenagement-controls.mjs';
 import {fixDemenagementGait} from './demenagement-gait.mjs';
 import {reframeDemenagementCarton} from './demenagement-face.mjs';
 import {renderDemenagementHD} from './demenagement-resolution.mjs';
+import {fixDemenagementCartonFace} from './demenagement-silent-face.mjs';
 
 export async function publishDemenagement(root,output) {
   const pack=join(root,'packs/demenagement');
@@ -24,7 +25,7 @@ export async function publishDemenagement(root,output) {
   }
   const dir=join(output,'jeux/demenagement');
   await mkdir(dir,{recursive:true});
-  const game=[retoucheGesteDemenagement,fixDemenagementControls,fixDemenagementGait,reframeDemenagementCarton,renderDemenagementHD]
+  const game=[retoucheGesteDemenagement,fixDemenagementControls,fixDemenagementGait,reframeDemenagementCarton,renderDemenagementHD,fixDemenagementCartonFace]
   .reduce((content, apply)=>apply(content),html.toString('utf8'));
   await writeFile(join(dir,'index.html'),game);
 }
