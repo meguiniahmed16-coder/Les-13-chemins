@@ -220,7 +220,7 @@
    const salon=inviteLink(p);
    if(salon){salon.className='ap-inline-option';salon.textContent='Salon';salon.setAttribute('aria-label','Inviter '+p.name+' dans le salon');}
    const map=element('a','ap-inline-option','Carte');
-   map.href=p.id?'/carte.html?vue=personnages&personnage='+p.id:'/carte.html?vue=personnages&scene='+encodeURIComponent(scene);
+   map.href=p.id?'/carte.html?vue=personnages&personnage='+p.id+'&repere=1':'/carte.html?vue=personnages&scene='+encodeURIComponent(scene);
    map.setAttribute('aria-label','Voir '+p.name+' sur la carte');
    const ribbon=element('span','ap-inline-ribbon');
    const initials=p.name.match(/\p{Lu}/gu)?.slice(0,2).join('')||'✦';

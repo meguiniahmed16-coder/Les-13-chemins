@@ -173,7 +173,19 @@
        const city=data.cities.find(c=>c.id===url.get('ville'));
        if(city)pickCity(city,false,false);
        const person=data.people.find(p=>p.id&&p.id===Number(url.get('personnage')));
-       if(person&&!panel.hidden)A.show(person,data,city?.id);
+       if(person&&!panel.hidden){
+         if(url.get('repere')==='1'){
+           const cities=[...new Set(person.places.map(place=>place.city))].map(id=>data.cities.find(c=>c.id===id)).filter(Boolean);
+           function focusPerson(place){
+             cityId=place?.id||null;
+             if(place?.coords){cx=place.coords[1];cy=merc(place.coords[0]);zoom=Math.max(zoom,3);}
+             draw();
+             openCloud(person.name+' · Lieux du récit',cities.map(c=>btn(c.name,()=>focusPerson(c),'ap-townitem')),false);
+           }
+           focusPerson(city||cities.find(c=>c.coords)||cities[0]);
+           if(matchMedia('(max-width:760px)').matches)canvas.scrollIntoView({block:'nearest'});
+         }else A.show(person,data,city?.id);
+       }
        if(scene){
          for(const group of data.cities.filter(c=>!c.coords)){
            const b=btn(group.name,()=>pickCity(group),'ap-missing');
