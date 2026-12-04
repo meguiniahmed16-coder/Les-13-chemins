@@ -35,7 +35,8 @@ test('Le Christophe du lac Bleu se retrouve à Mimizan et conserve son propre po
 
 test('Les distributions et les compléments de chapitre référencent les mêmes fiches',()=>{
  for(const [key,[scene,chapter]] of Object.entries(games)){
-  assert.ok(read('build-public.mjs').includes("'"+key+".html'"),key);
+  if(key==='sarajevo-v31')assert.ok(read('passages-jeux-build.mjs').includes("'sarajevo-v31/index.html'"));
+  else assert.ok(read('build-public.mjs').includes("'"+key+".html'"),key);
   assert.ok(cast[scene].every(id=>byId.has(id)));
   const rest=chapters[chapter].filter(id=>!cast[scene].includes(id));
   const all=new Set([...cast[scene],...rest]);

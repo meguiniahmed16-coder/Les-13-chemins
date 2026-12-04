@@ -162,6 +162,12 @@
   partNav.hidden=n===1;
   reader.scrollTop=0;updateThird();
  }
+ app.readingInfo=function(id){
+  if(id==='manifestation')return {id,chapter:4,chapterTitle:'Le drapeau rouge',title:'République–Bastille',place:'Paris · Avril 2002',paragraphs:firstExcerpt};
+  if(id==='cyrano')return {id,chapter:parts[1].chapter,chapterTitle:parts[1].title,title:'Des lettres à travers le mur',place:'Quartier d’isolement · Deux cellules mitoyennes',paragraphs:cyranoExtract};
+  if(id==='rencontre')return {id,chapter:parts[2].chapter,chapterTitle:parts[2].title,title:'Une rencontre dans la cuisine',place:'Paris · Soirée d’anniversaire',paragraphs:rencontreExtract};
+  return null;
+ };
  const oldOpen=app.open;
  app.open=function(requested){
   if(!flow.chapter2Done(state))return;

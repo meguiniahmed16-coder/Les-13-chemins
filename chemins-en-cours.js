@@ -87,6 +87,9 @@
     panel.append(h('p','upcoming-source',scene.reference||'Extrait du manuscrit · Chapitre '+scene.chapter+' — '+scene.chapterTitle));
     const prose=h('div','upcoming-prose');scene.paragraphs.forEach(p=>prose.append(h('p','',p)));panel.append(prose);window.TreizeAtlasPersonnages?.linkPeople(prose,scene.id,scene.chapter);
     if(scene.id==='demenagement')panel.append(link('Jouer le déménagement',scene.game.url));
+    else if(scene.storyGame)panel.append(link('Jouer cette scène',scene.storyGame));
+    else if(scene.renderGame)panel.append(button('Jouer cette scène',()=>select('game',true)));
+    else if(core.isAvailable(scene))panel.append(link('Jouer cette scène',scene.game.url));
    }
    if(key==='game'&&scene.renderGame)scene.renderGame(panel,{leave:action=>leaveScene(scene.id,action),showTab:key=>select(key)});
    else if(key==='game'&&core.isAvailable(scene)){

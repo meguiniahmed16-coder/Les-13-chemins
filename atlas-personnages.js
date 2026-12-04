@@ -19,11 +19,11 @@
      return r.json();
    }).then(transform).catch(e=>{pending=null;throw e;});
  }
- const directory=resource('atlas-repertoire.json', data=>({
+ const directory=resource('/atlas-repertoire.json', data=>({
    ...data, byId:new Map(data.people.map(p=>[p.id,p])),
    byCity:new Map(data.cities.map(c=>[c.id,data.people.filter(p=>p.places.some(s=>s.city===c.id))]))
  }));
- const portraits=resource('atlas-continuites.json', x=>x);
+ const portraits=resource('/atlas-continuites.json', x=>x);
  const cast={
    'jouable-1-1':[7,289,106],'jouable-2-1':[7,44,59],'jouable-3-1':[7,278],
    'jouable-4-1':[7,229],'jouable-5-1':[7,229],'jouable-5-2':[7,295],
@@ -37,12 +37,50 @@
  const games={
    'arcade-marmousets':['jouable-1-1',1],'arcade-a410':['jouable-2-1',1],
    'arcade-catalogne':['jouable-3-1',1],'arcade-catalogne-3d':['jouable-3-1',1],
-   'jeu-bosnie':['jouable-4-1',2],'jeu-danse':['jouable-5-1',3],'jeu-yoyo':['jouable-5-2',4],
+   'jeu-bosnie':['jouable-4-1',2],'sarajevo-v31':['jouable-4-1',2],'jeu-danse':['jouable-5-1',3],'jeu-yoyo':['jouable-5-2',4],
    'jeu-manifestation':['jouable-manifestation',4],'jeu-cyrano':['jouable-cyrano',5],
    'jeu-cyrano-bd':['jouable-cyrano',5],'jeu-rencontre':['jouable-rencontre',6],
    'jeu-stoppub':['stoppub',7],'jeu-demenagement':['demenagement',8],'jeu-frontiere':['frontiere',10],
    'jeu-faire-rire':['rire',11],'jeu-le-traitre':['traitre',12],'jeu-chemin-peguy':['peguy',13]
  };
+ // Ordre éditorial ; les variantes 2D et 3D mènent au même extrait.
+ const stories=[
+   ['jouable-1-1','Les Marmousets','arcade-marmousets',1,1],
+   ['jouable-2-1','Le départ du lycée','arcade-a410',2,1],
+   ['jouable-3-1','Barcelone','arcade-catalogne-3d',3,1],
+   ['jouable-4-1','Sarajevo','jeu-bosnie',4,1],
+   ['jouable-5-1','Le danseur','jeu-danse',5,1],
+   ['jouable-manifestation','Camarades !','jeu-manifestation'],
+   ['jouable-5-2','La prison','jeu-yoyo',5,2],
+   ['jouable-cyrano','Cyrano','jeu-cyrano-bd'],
+   ['jouable-rencontre','Tu veux bien t’occuper de moi ?','jeu-rencontre'],
+   ['stoppub','À vos marqueurs !','jeu-stoppub'],
+   ['demenagement','D’un trottoir à l’autre','jeu-demenagement'],
+   ['frontiere','La frontière'],
+ ].map(([id,title,game,niveau,plateau])=>({id,title,game:game?'/'+game+'.html':null,
+    read:niveau?'/lecture.html?niveau='+niveau+'&plateau='+plateau:id.startsWith('jouable-')?'/jeu.html?extrait='+id.slice(8):'/jeu.html?scene='+id+'&vue=text'}));
+ const storyById=new Map(stories.map(s=>[s.id,s]));
+ const storyForGame=key=>storyById.get((games[key]||[])[0]);
+ function passageLink(text,url,cls='ap-passage-link'){
+   const a=element('a',cls,text);a.href=url;return a;
+ }
+ function storyNav(scene,{compact=false}={}){
+   const story=storyById.get(scene);if(!story)return null;
+   const nav=element('nav',compact?'ap-passage-links ap-passage-compact':'ap-passage-links');
+   nav.dataset.apStory=scene;nav.setAttribute('aria-label','Du jeu au récit : '+story.title);
+   const read=passageLink('Lire l’extrait',story.read);read.title=story.title;nav.append(read);
+   const next=stories[stories.indexOf(story)+1];
+   if(next){
+     const a=passageLink('Lire la suite',next.read);
+     a.title=next.title;a.setAttribute('aria-label','Lire la suite : '+next.title);nav.append(a);
+   }
+   return nav;
+ }
+ function excerptLink(scene){
+   const story=storyById.get(scene);
+   return story?.game?passageLink('Jouer cette scène',story.game,'upcoming-button ap-play-excerpt'):null;
+ }
+
  let dialog,content,opener,revision=0;
  function prepare() {
    if(dialog) return;
@@ -157,6 +195,12 @@
    }
    if(collapsed)wrap.addEventListener('toggle',()=>{if(wrap.open)fill();});else fill();
  }
+ const sceneAliases={
+   'jouable-2-1':[[44,'le directeur'],[59,'le responsable de cycle','responsable de cycle'],[131,'ma mère']],
+   'jouable-5-2':[[295,'La voix']],
+   frontiere:[[346,'un gaillard détendu'],[129,'Le plus inquiet']],
+   rire:[[110,'ma fille']],
+ };
  function mentionIndex(data,scene,chapter){
    const {present,remaining}=roster(data,scene,chapter);
    const scoped=[...new Map([...present,...remaining].filter(Boolean).map(p=>[p.id||p.chatId,p])).values()];
@@ -176,6 +220,10 @@
    }
    // Full names outside the chapter are safe only if they identify one person.
    for(const p of data.people)if(/^[\p{Lu}][\p{L}’'\-]+\s+[\p{Lu}][\p{L}’'\-]+/u.test(p.name)&&!scoped.includes(p))add(p.name,p);
+   for(const [id,...aliases] of sceneAliases[scene]||[]){
+     const p=data.byId.get(id);
+     if(p)for(const alias of aliases)add(alias,p);
+   }
    return [...labels.values()].filter(Boolean).sort((a,b)=>b.name.length-a.name.length);
  }
  async function linkPeople(host,scene,chapter){
@@ -190,6 +238,13 @@
      const pattern=labels.map(({name})=>esc(name)).join('|');
      if(!pattern)return;
      const find=new RegExp('(?<![\\p{L}\\p{M}\\p{N}-])(?:'+pattern+')(?![\\p{L}\\p{M}\\p{N}-])','giu');
+     if(scene==='jouable-4-1'&&!host.previousElementSibling?.classList.contains('ap-narrator')){
+       const narrator=data.byId.get(7);
+       if(narrator){
+         const stamp=element('p','ap-narrator','Récit d’');
+         stamp.append(inlineCharacter(narrator.name,narrator,data,scene));host.before(stamp);
+       }
+     }
      const seen=new Set();
      const walker=document.createTreeWalker(host,NodeFilter.SHOW_TEXT), nodes=[];
      while(walker.nextNode()){const node=walker.currentNode;if(!node.parentElement.closest('a,button,script,style'))nodes.push(node);}
@@ -285,7 +340,8 @@
      const src=frame.getAttribute('src');if(!src)return;
      let url;try{url=new URL(src,location.href);}catch{return;}
      if(url.origin!==location.origin)return;
-     const game=games[url.pathname.split('/').pop().replace(/\.html$/,'')], host=frame.closest('dialog');
+     const path=url.pathname.split('/');const key=(path.at(-1)==='index.html'&&path.at(-2)==='sarajevo-v31')?'sarajevo-v31':path.at(-1).replace(/\.html$/,'');
+     const game=games[key], host=frame.closest('dialog');
      if(!host||!game||host.querySelector('.ap-framebutton'))return;
      const trigger=button('Personnages du chapitre '+game[1],()=>{
        const reader=element('dialog','ap-dialog');reader.setAttribute('aria-label','Les personnages du chapitre '+game[1]);
@@ -293,7 +349,10 @@
        const body=element('div','ap-dialogbody');reader.append(bar,body);document.body.append(reader);
        mountRoster(body,...game);reader.addEventListener('close',()=>{reader.remove();trigger.focus({preventScroll:true});},{once:true});reader.showModal();
      },'ap-framebutton');
-     const actions=host.querySelector('.arcade-under-actions');if(actions)actions.append(trigger);else frame.after(trigger);
+     const actions=host.querySelector('.arcade-under-actions');
+     const nav=storyNav(game[0],{compact:true});
+     if(actions){actions.append(trigger);if(nav)actions.append(nav);}
+     else{frame.after(trigger);if(nav)trigger.after(nav);}
    }
    document.querySelectorAll('dialog iframe[src]').forEach(bind);
    new MutationObserver(events=>{for(const e of events){
@@ -301,17 +360,53 @@
      else for(const n of e.addedNodes)if(n.nodeType===1){if(n.matches('iframe[src]'))bind(n);else n.querySelectorAll('iframe[src]').forEach(bind);}
    }}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
  }
+ function inGamePassage(key,scene){
+   // Use the games' own finish panels; this is a reading link, never a score event.
+   const byKey={
+     'arcade-marmousets':['#finished',n=>!n.hidden],
+     'jeu-bosnie':['#game',()=>window.SarajevoCinema?.stage==='done'],
+     'jeu-manifestation':['#walkActions',n=>!n.hidden&&document.querySelector('#walkNotice')?.textContent.startsWith('Les trois épreuves sont réussies.')],
+     'arcade-a410':['#content',n=>!!n.querySelector('.result-number')],
+     'arcade-catalogne':['#overlay',n=>n.classList.contains('won')],
+     'arcade-catalogne-3d':['#overlay .overlay-card',n=>n.querySelector('#overlayTitle')?.textContent==='Mission accomplie !'],
+     'jeu-danse':['#victory .modal-card',n=>!n.closest('#victory').hidden],
+     'jeu-yoyo':['#overlay .overlay-card',n=>document.body.dataset.mode==='won'&&!n.closest('#overlay').hidden],
+     'jeu-cyrano-bd':['#ending',n=>!n.hidden],
+     'jeu-rencontre':['#choices',()=>/fin de la séquence|Un autre chemin/.test(document.querySelector('#stepTitle')?.textContent||'')],
+     'jeu-stoppub':['#complete',n=>!n.hidden],
+   };
+   const end=byKey[key];if(!end)return;
+   const [selector,visible]=end,target=document.querySelector(selector);
+   const story=storyById.get(scene),next=stories[stories.indexOf(story)+1];
+   if(!target||!story||!next)return;
+   const nav=element('nav','ap-passage-links ap-passage-compact ap-result-passage');
+   nav.setAttribute('aria-label','Reprendre le récit');
+   const a=passageLink('Lire la suite',next.read);
+   a.setAttribute('aria-label','Lire la suite : '+next.title);a.target='_top';nav.append(a);
+   const refresh=()=>{
+     if(visible(target)){if(!nav.isConnected)target.append(nav);}
+     else if(nav.isConnected)nav.remove();
+   };
+   new MutationObserver(refresh).observe(target.parentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class'],characterData:true});
+   refresh();
+ }
+
  function standalone(){
    document.addEventListener('pointerdown',e=>{if(activeInline&&!activeInline.wrap.contains(e.target))activeInline.close();},true);
-   const key=location.pathname.split('/').pop().replace(/\.html$/,'');const game=games[key];
+   const path=location.pathname.split('/').filter(Boolean);const key=path.at(-1)==='index.html'&&path.at(-2)==='sarajevo-v31'?'sarajevo-v31':path.at(-1).replace(/\.html$/,'');const game=games[key];
    if(key==='jeu'){frameRosters();openProfileFromUrl();}
-   if(!game||window.self!==window.top)return;
+   if(!game)return;
+   if(key==='jeu-rencontre')linkPeople(document.querySelector('#standaloneReader .rendezvous-excerpt'),game[0],game[1]);
+   inGamePassage(key,game[0]);
+   if(window.self!==window.top)return;
    const footer=element('footer','ap-gamefooter');document.body.append(footer);
+   const nav=key==='jeu-demenagement'?null:storyNav(game[0]);if(nav){footer.append(nav);document.documentElement.classList.add('ap-story-game');}
+   if(key==='jeu-bosnie')document.documentElement.classList.add('ap-sarajevo-wrapper');
    document.documentElement.classList.add('ap-standalone');
    const fixed=Array.from(document.body.children).find(n=>n!==footer&&getComputedStyle(n).position==='fixed'&&n.getBoundingClientRect().height>=innerHeight*.8);
    if(fixed){fixed.classList.add('ap-game-screen');footer.classList.add('ap-after-screen');}
    mountRoster(footer,...game,true);
  }
- window.TreizeAtlasPersonnages={element,button,normal,number,directory,portraits,chip,show,discussButton,roster,mountRoster,linkPeople,mentionIndex,games,cast};
+ window.TreizeAtlasPersonnages={element,button,normal,number,directory,portraits,chip,show,discussButton,roster,mountRoster,linkPeople,mentionIndex,games,cast,stories,storyById,storyForGame,storyNav,excerptLink};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',standalone);else standalone();
 })();

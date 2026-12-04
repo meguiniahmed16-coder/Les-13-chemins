@@ -70,7 +70,7 @@
   scene.renderGame=gamePanel(options);
   return root.TreizeCheminsEnCours.openScene(scene,{onDismiss:options.onDismiss});
  }
- function openRendezvous(info){
+ function openRendezvous(info,standalone=false){
   const index=info.id==='manifestation'?5:info.id==='cyrano'?7:8;
   const paris=root.TreizeUpcomingData?.routes?.paris;
   const stage=info.id==='rencontre'?root.TreizeEscale?.getStage(5):null;
@@ -83,10 +83,19 @@
    chapter:info.chapter,chapterTitle:info.chapterTitle,place:info.place,lead:info.lead||info.title,
    paragraphs:info.paragraphs,profiles:profiles(stage,extra),route:'jouable-'+info.id,
    routeData:sceneRoute,atlasUrl:'carte.html',art:art(index),playable:true,
-   renderGame:gamePanel(info)};
+   storyGame:standalone?root.TreizeAtlasPersonnages?.storyById.get('jouable-'+info.id)?.game:null,
+   renderGame:standalone?panel=>{
+     const action=root.TreizeAtlasPersonnages?.excerptLink(scene.id);
+     if(action)panel.append(action);
+   }:gamePanel(info)};
   return root.TreizeCheminsEnCours.openScene(scene);
  }
  root.TreizeUnifiedReader={stageScene,gamePanel,openStage,openRendezvous};
+ const excerpt=root.location?new URLSearchParams(root.location.search).get('extrait'):null;
+ if(['manifestation','cyrano','rencontre'].includes(excerpt)){
+  const info=root.TreizeRendezVous?.readingInfo(excerpt);
+  if(info)openRendezvous(info,true);
+ }
  if(root.TreizeEscale&&root.TreizeCheminsEnCours?.openScene){
   const original=root.TreizeEscale.openReader;
   root.TreizeEscale.openReader=function(n,options={}){return n>=1&&n<=5?openStage(n,options):original(n,options);};

@@ -98,6 +98,17 @@ html.ap-standalone body:has(>.ap-gamefooter){flex-wrap:wrap}
 .ap-chat-form button{min-height:44px}
 .ap-chat-form button:disabled{opacity:.58}
 
+/* Shared passage links sit outside play controls and never resize the canvas. */
+.ap-passage-links{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px;margin:0 auto 10px}
+.ap-passage-links.ap-passage-compact{gap:4px;margin:0}
+.ap-passage-links a.ap-passage-link{display:inline-flex;align-items:center;min-height:44px;padding:7px 12px;border:1px solid #aa8b5a;border-radius:6px;background:#fff9ec;color:#244638;font:700 13px/1.2 system-ui,sans-serif;text-decoration:none}
+.ap-passage-links a.ap-passage-link:focus-visible,.ap-passage-links a.ap-passage-link:hover{outline:2px solid #5a7055;outline-offset:-3px}
+.ap-passage-compact a.ap-passage-link{min-height:36px;padding:5px 8px;font-size:11px}
+.ap-sarajevo-wrapper,.ap-sarajevo-wrapper body{overflow-y:auto!important}
+.ap-sarajevo-wrapper #game{height:100svh}
+.ap-play-excerpt{margin-top:8px}
+html.ap-story-game .ap-gamefooter{box-sizing:border-box;max-width:100%}
+.ap-result-passage{margin:8px 0 0}
 a.ap-inline-person{color:#254d3f;text-decoration:underline;text-decoration-color:#6f8569;text-decoration-thickness:1px;text-underline-offset:.18em}
 a.ap-inline-person:hover{text-decoration-thickness:2px}
 a.ap-inline-person:focus-visible,a.ap-invite:focus-visible{outline:2px solid #6d531e;outline-offset:3px}
@@ -113,3 +124,8 @@ a.ap-invite{margin:4px 0 4px 6px;text-decoration:none}
 .ap-inline-bubble .ap-inline-option{display:grid;justify-items:center;align-content:center;gap:4px;min-height:56px;padding:4px 2px;border:1px solid #baa47c;border-radius:6px;background:#fffbef;color:#254d3f;text-decoration:none;cursor:pointer;font:700 11px/1.15 system-ui,sans-serif}
 .ap-inline-option svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 .ap-inline-bubble .ap-inline-option:is(:hover,:focus-visible){background:#e2eadb;outline:2px solid #42634d;outline-offset:-2px}
+
+.ap-narrator{font:600 13px/1.5 system-ui,sans-serif;color:#48604f;margin:6px 0 12px}
+
+#game:has(>.ap-result-passage)>#loading{display:none!important}
+#game>.ap-result-passage{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);z-index:6}

@@ -329,7 +329,8 @@ for (const name of publicFiles) {
     if (/^(jeu|carte|arcade-.+|jeu-.+)\.html$/.test(name)) html=html.replace('</body>','<script type="module" src="/membres/journey-recorder.js"></script></body>');
     if (/^(arcade-|jeu-).+\.html$/.test(name)) {
       const extras = name === 'jeu-le-traitre.html' && !html.includes('chemins-en-cours-data.js') ? '<script defer src="chemins-en-cours-data.js"></script>' : '';
-      html = html.replace('</head>', '<link rel="stylesheet" href="atlas-personnages.css">'+extras+'<script defer src="atlas-personnages.js"></script></head>');
+      const alreadyStyled=html.includes('atlas-personnages.css'),alreadyScripted=html.includes('atlas-personnages.js');
+      html = html.replace('</head>',(alreadyStyled?'':'<link rel="stylesheet" href="atlas-personnages.css">')+extras+(alreadyScripted?'':'<script defer src="atlas-personnages.js"></script>')+'</head>');
     }
     await writeFile(join(output, name), canonicalizeSource(injectLegal(injectSharedNavigation(injectAnalytics(html, name), name)),name));
   } else if (/\.(?:js|json|css)$/.test(name)) {
@@ -352,6 +353,9 @@ await publishDemenagement(root,output);
 const {publishHarmonizedGames}=await import('./harmonisation-jeux-build.mjs');
 await run(process.execPath,['--test','harmonisation-jeux.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});
 await publishHarmonizedGames(root,output);
+const {publishStoryNav}=await import('./passages-jeux-build.mjs');
+await run(process.execPath,['--test','passages-jeux.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});
+await publishStoryNav(output);
 console.log('Build public : ' + (publicFiles.length + 1) + ' fichiers vérifiés dans dist/.');
 const danseChecks=await run(process.execPath,['--test','danse.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});
 if(danseChecks.stdout.trim())console.log(danseChecks.stdout.trim());
