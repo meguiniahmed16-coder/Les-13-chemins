@@ -11,6 +11,21 @@ import {fixDemenagementCartonFace} from './demenagement-silent-face.mjs';
 import {addDemenagementArmSwing} from './demenagement-swing.mjs';
 import {fixDemenagementBookSpines} from './demenagement-spines.mjs';
 
+export function linkDemenagementReading(content) {
+  function replaceOnce(html, marker, replacement) {
+    if (html.split(marker).length !== 2) throw new Error('Repère de lecture du Déménagement introuvable ou ambigu : '+marker);
+    return html.replace(marker, () => replacement);
+  }
+  let html=replaceOnce(content,'</head>',`<style>
+#read-next:not([hidden]){display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid #ae9c75;border-radius:8px;background:#28473d;color:#fff4dc;font-weight:700}
+#read-next:focus-visible{outline:2px solid #fff4dc;outline-offset:3px}
+</style></head>`);
+  const firstBook='Prendre le premier livre</button></div></div>';
+  html=replaceOnce(html,firstBook,'Prendre le premier livre</button><a id="read-next" href="/jeu.html?scene=frontiere&amp;vue=text" target="_top" aria-label="Lire la suite : La frontière" hidden>Lire la suite</a></div></div>');
+  const endBanner='s("#banner").hidden=F!=="won"&&F!=="lost",';
+  return replaceOnce(html,endBanner,endBanner+'s("#read-next").hidden=F!=="won",');
+}
+
 export async function publishDemenagement(root,output) {
   const pack=join(root,'packs/demenagement');
   const {parts,size,sha256}=JSON.parse(await readFile(join(pack,'manifest.json'),'utf8'));
@@ -27,7 +42,7 @@ export async function publishDemenagement(root,output) {
   }
   const dir=join(output,'jeux/demenagement');
   await mkdir(dir,{recursive:true});
-  const game=[retoucheGesteDemenagement,fixDemenagementControls,fixDemenagementGait,reframeDemenagementCarton,renderDemenagementHD,fixDemenagementCartonFace,addDemenagementArmSwing,fixDemenagementBookSpines]
+  const game=[retoucheGesteDemenagement,fixDemenagementControls,fixDemenagementGait,reframeDemenagementCarton,renderDemenagementHD,fixDemenagementCartonFace,addDemenagementArmSwing,fixDemenagementBookSpines,linkDemenagementReading]
   .reduce((content, apply)=>apply(content),html.toString('utf8'));
   await writeFile(join(dir,'index.html'),game);
 }
