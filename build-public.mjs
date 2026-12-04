@@ -17,6 +17,7 @@ import { injectSharedNavigation } from './site-nav-build.mjs';
 import {salonDirectory} from './salon-directory.mjs';
 import {characterDirectory} from './atlas-dialogues-data.mjs';
 import {canonicalizeSource} from './site-origin-build.mjs';
+import {checkPublicModules} from './scripts/check-public-modules.mjs';
 
 const root = fileURLToPath(new URL('./', import.meta.url));
 const output = join(root, 'dist');
@@ -24,6 +25,7 @@ const output = join(root, 'dist');
 // Regenerate, verify grip geometry, and bundle the playable scene before copying it to dist/.
 const run = promisify(execFile);
 for (const args of [
+  ['--test','scripts/check-public-modules.test.mjs','editor-access.test.mjs','bois/commerce.test.mjs','membres/guest-visit.test.mjs'],
   ['--test','membres/member.test.mjs','membres/carnet.test.mjs','membres/companion-gift.test.mjs','membres/journey.test.mjs','membres/salon.test.mjs','membres/salon-dictee.test.mjs','membres/salon-voice.test.mjs','membres/studio-icon-nav.test.mjs'],
   ['--test','membres/salon-conversation.test.mjs','membres/salon-conversation-audio.test.mjs','membres/voice-conversation.test.mjs','membres/voice-proxy.test.mjs'],
   ['--test','membres/salon-rail.test.mjs'],
@@ -248,19 +250,6 @@ const publicFiles = [
   'escale.js',
 ];
 
-// Fail the build if the member entrypoints import a JavaScript module that is
-// absent from the exact allowlist copied to the production site. This catches
-// silent 404s that would otherwise leave the 3D Salon completely blank.
-for (const entry of ['membres/member.js','membres/carnet-ui.js','membres/carnet-relecture.js','membres/salon-v27.js','membres/salon-chat.js']) {
-  const code=await readFile(join(root,entry),'utf8');
-  for (const match of code.matchAll(/\\bfrom\\s*['"]([.][^'"]+\\.js)(?:\\?[^'"]*)?['"]/g)) {
-    const dependency=join(dirname(entry),match[1]);
-    if(!publicFiles.includes(dependency)) {
-      throw new Error('Module indispensable au Salon absent de la publication : '+dependency+' (depuis '+entry+')');
-    }
-  }
-}
-
 if (process.env.CONTEXT === 'production' && process.env.BRANCH !== 'main') {
   throw new Error('La production doit être déployée depuis la branche main.');
 }
@@ -347,6 +336,10 @@ for (const name of publicFiles) {
     await copyFile(join(root, name), join(output, name));
   }
 }
+await checkPublicModules(output, [
+  'membres/member.js', 'membres/carnet-ui.js', 'membres/carnet-relecture.js',
+  'membres/salon-v27.js', 'membres/salon-chat.js',
+], ['salon-invite.html', 'membres/intro-prive.html']);
 // Sarajevo V31 : extraction et validation intégrales du pack, avant publication.
 const {publishSarajevoV31}=await import('./publish-sarajevo-v31.mjs');
 await run(process.execPath,['--test','sarajevo-v31-bridge.test.cjs'],{cwd:root,maxBuffer:4*1024*1024});
