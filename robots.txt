@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tectonique-des-ames.com/sitemap.xml

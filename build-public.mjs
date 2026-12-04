@@ -107,7 +107,7 @@ const publicFiles = [
   'assets/membres/summer-man.bin','assets/membres/summer-man.webp','assets/membres/salon-v27.bin','assets/membres/salon-v27-light.bin','assets/membres/salon-v27-apercu.webp','assets/membres/salon-rig.bin','assets/membres/salon-apercu.webp','assets/membres/salon-decor.webp',
   'membres/studio-catalog.js','membres/studio-look.js','membres/studio-drawer.js','membres/studio-materials.js','membres/studio-model.js','membres/studio-inspection-geometry.js','membres/salon-inspection.js','membres/studio-assets.js','membres/salon-voice.js','membres/salon-voice-worker.js','membres/salon-voice-credits.txt','membres/salon-dictee.js','membres/salon-dictee-worker.js',
   'membres/salon-performance.js','membres/salon-dialogue.js','membres/salon-chat.js','membres/intro-elevenlabs.js','membres/elevenlabs-voices.js','membres/ahmed-3d.js','membres/ahmed-3d.css','membres/salon-cinema.js','membres/salon-hud-native.js','membres/salon-maison-ui.js','membres/salon-guide.js','membres/salon-rail52.css','membres/salon-call58.css','membres/studio-icon-nav.js','membres/salon-encounter.js','membres/avatar-catalog.js','membres/avatar.js','membres/avatar-software.js','membres/salon-raster.js','membres/salon-navigation.js','membres/salon-controls.js','membres/salon-pose.js','membres/salon-v27-motion.js','membres/salon-plan.js','membres/salon.css','membres/journey.js','membres/journey-clips.js','membres/journey-recorder.js',
-  'index.html',
+  'index.html', 'robots.txt', 'sitemap.xml', 'google12f48bab1c2bf57c.html',
   'accueil.css','accueil-creations.css','accueil-creations.mjs','salon-invite.html','membres/visite-salon.js','membres/visite-salon.css','membres/visite-salon.vtt','assets/membres/invitation-salon.webp','assets/membres/invitation-salon.mp4',
   'assets/membres/intro-montage-reel22.mp4','assets/membres/intro-montage-reel22.webp',
   'assets/membres/intro-montage-reel23.mp4','assets/membres/intro-montage-reel23.webp',
@@ -330,8 +330,8 @@ await writeFile(join(output,'salon-personnages.json'),JSON.stringify(salonDirect
 await writeFile(join(output, 'etapes-data.js'), 'window.TreizeEtapesData=' + JSON.stringify(arrivalData).replace(/</g, '\\u003c') + ';\n');
 for (const name of publicFiles) {
   await mkdir(dirname(join(output, name)), { recursive: true });
-  if (name==='membres/v27/salon.html'||name==='salon-invite.html') {
-    // The member page already owns site navigation, cookies and visit tracking.
+  if (name==='membres/v27/salon.html'||name==='salon-invite.html'||/^google[a-f0-9]+\.html$/.test(name)) {
+    // These pages supply their own layout; Google's verification file must remain byte-for-byte identical.
     await copyFile(join(root,name),join(output,name));
   } else if (name.endsWith('.html')) {
     let html = await readFile(join(root, name), 'utf8');
