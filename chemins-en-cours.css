@@ -1,4 +1,5 @@
 /* New paths use the same parchment, dark green, gold frame and square art. */
+#board #boardTargets .chapter-availability{display:inline-block;width:fit-content;max-width:100%;box-sizing:border-box;font:600 12px/1.35 'DM Sans',system-ui,sans-serif;letter-spacing:normal;text-transform:none;color:#fff6e3;background:#203d35;border:1px solid #c6a366;border-radius:20px;padding:4px 10px;margin:5px 0;vertical-align:middle;white-space:normal}
 #board #boardTargets .upcoming-path .chapter-card-kicker::after{content:none}
 #board #boardTargets .upcoming-tile::after,.upcoming-status{font:600 11px/1.4 'DM Sans',sans-serif;letter-spacing:.035em;background:#203d35f2;color:#fff6e3;border:1px solid #c6a366;border-radius:20px;padding:6px 11px}
 #board #boardTargets .upcoming-tile::after{content:'Travail en cours';position:absolute;right:10px;top:10px;box-shadow:0 2px 6px #0003}
