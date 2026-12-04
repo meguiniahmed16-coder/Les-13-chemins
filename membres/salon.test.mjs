@@ -325,6 +325,24 @@ test('Une nouvelle assise tire une posture adaptée et garde les deux types de c
   assert.ok(Math.abs(knees[0][0]-knees[1][0])<4&&Math.abs(knees[0][1]-knees[1][1])>9);
 });
 
+test('Les invités aux épaules larges gardent deux coudes et deux mains distincts en position assise',async()=>{
+  const {SalonMotion}=await import('./salon-v27-motion.js');
+  const point=(b,j,v)=>[0,1,2].map(r=>100*b[j*16+12+r]+v.reduce((n,d,i)=>n+d*b[j*16+4*i+r],0));
+  for(const seat of seats){
+    const actor=new SalonMotion(undefined,newCamera(),undefined,()=>.45);
+    actor.femaleHands=true;
+    actor.preferGuestArmrest=true;
+    actor.guestWideSeating=true;
+    const b=actor.sampleSalonPose(seat,1,.3,null,1.04);
+    for(const side of [-1,1]){
+      const elbow=point(b,side<0?3:6,[side*28.61,112.31,-3.21]);
+      const wrist=point(b,side<0?4:7,[side*40.67,94.11,-.90]);
+      assert.ok(side*elbow[0]>15,seat.id+': coude écarté du buste');
+      assert.ok(side*wrist[0]>12,seat.id+': poignet du côté de sa cuisse');
+    }
+  }
+});
+
 test('Le visage réagit dans la pause de parole et la voix laisse un seul rire se terminer',async()=>{
   const {createDialogue}=await import('./salon-dialogue.js');
   const {reactionAfter}=await import('./conversation-reactions.js');let t=0;const started=[];

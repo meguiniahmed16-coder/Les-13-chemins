@@ -96,10 +96,10 @@ function seatEntry(s){return [s.x+s.gap*Math.sin(s.yaw),s.z+s.gap*Math.cos(s.yaw
 // The member renderer uses the authenticated wardrobe mesh with the reference bone transforms.
 export class SalonMotion {
  constructor(onStatus=()=>{}, camera, start={x:583,z:-980,yaw:2.65},random=Math.random){
-  this.camera=camera;this.femaleHands=false;this.preferGuestArmrest=false;
+  this.camera=camera;this.femaleHands=false;this.preferGuestArmrest=false;this.guestWideSeating=false;
   this.expression=null;
   const room={...start,mode:'idle',t:0,seat:null,sit:0,path:null,after:null};
-  let neckLift=0,posture=null,postureSeat=null,avatarScale=1,authoredFootwork=null;
+  let neckLift=0,posture=null,postureSeat=null,postureWideGuest=false,avatarScale=1,authoredFootwork=null;
   this.sampleSalonPose=(seat,amount,seconds,expression,scale=1)=>{
     authoredFootwork=null;
     room.mode=seat?'seated':'idle';room.seat=seat;room.sit=amount;clock=seconds;avatarScale=scale;
@@ -268,7 +268,13 @@ function roomPose(t){
  const steering=room.mode==='steer',walking=room.mode==='walk'||room.mode==='brake'||steering,u=room.sit,s=ease(u),seat=room.seat;
  const expr=self.expression, gesture=expr?.gesture, engaged=walking?0:(u>0?phase(.82,1,u):room.mode==='idle'?1:0);
  const emphasis=gesture?engaged:0;
- if(seat!==postureSeat){if(seat)posture=seat.introArms?{kind:'armrests',side:1}:self.preferGuestArmrest&&seat.support?{kind:'appui',side:seat.support.side}:choosePosture(seat,posture,random);postureSeat=seat;}
+ if(seat!==postureSeat||postureWideGuest!==self.guestWideSeating){
+  if(seat)posture=seat.introArms?{kind:'armrests',side:1}:
+   self.guestWideSeating?{kind:'cuisses',side:1}:
+   self.preferGuestArmrest&&seat.support?{kind:'appui',side:seat.support.side}:choosePosture(seat,posture,random);
+  postureSeat=seat;
+  postureWideGuest=self.guestWideSeating;
+ }
  const kind=seat?posture?.kind:'',crossSide=posture?.side||1,table=seat?tabletop(seat,avatarScale):null;
  const introArms=seat?.introArms||null;
  const sofa=seat?.id.startsWith('sofa');
@@ -346,15 +352,21 @@ function roomPose(t){
    }else if(kind==='genou'){const k=life.knees[crossSide<0?0:1];lap=[k[0]+side*5,k[1]+9+(side===crossSide?1:0),k[2]-11];}
    else if(kind==='penchee'){lap=[knee[0]-side*2.5,knee[1]+9,knee[2]-3];}
    else if(kind==='appui'&&table){lap=[side*15,table.height+2.9,table.forward-7.0];}
+   // The default inward elbow bend pushes broad 3D guests' upper arms
+   // behind their torso. Keep each hand on its own thigh and open the elbows
+   // slightly; the measured film poses and the player's rig remain untouched.
+   const wideGuest=self.guestWideSeating&&seat&&!introArms;
+   if(wideGuest)lap=[side*Math.max(13,Math.abs(knee[0])+2),knee[1]+11,knee[2]-7];
    if(measured)lap=measured.slice();
    dest=mix3(rest,lap,s);dest[1]+=3.3*bend;dest[2]+=9.8*bend;
-   pole=[side*(measured?1.0:onArm?.88:.51),-.20-.78*s,-1];
+   pole=[side*(measured?1.0:wideGuest?1.55:onArm?.88:.51),-.20-.78*s,wideGuest?-.42:-1];
    if(gesture&&emphasis){
     handTarget=(side<0?gesture.leftTarget:gesture.rightTarget)||gesture;
     handLift=clamp((side<0?gesture.left:gesture.right)*emphasis*(measured?(gesture.cinematic?.78:.18):1),0,1);
     const target=place(upper,[side*handTarget.reach,l.a[1]+handTarget.height,l.a[2]+handTarget.forward]);
     dest=mix3(dest,target,handLift);
-    pole=mix3(pole,[side*.9,-.85,-.55],handLift);
+    pole=mix3(pole,[side*(wideGuest?1.4:.9),-.85,-.55],handLift);
+    if(wideGuest)dest[0]=side*Math.max(12,dest[0]*side);
    }
 
   }else {dest=foot.point;pole=[side*(.09+.06*s),.012,1];if(authoredFootwork)pole=rotateV(oriented(clamp(foot.yaw,-.95,.95)*.6),pole);if(kind==='genou'&&side===crossSide)pole=[-side*.70*settle,.22*settle,1];}

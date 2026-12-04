@@ -37,7 +37,7 @@ export function defaultMotion(actor,packed,rest){
 }
 export function wardrobeMotion(figure,parts){
   const oldNormals=parts.map(p=>p.obj.geometry.attributes.normal.array.slice());
-  return {apply(mats){figure.pose(mats);for(let j=0;j<parts.length;j++){
+  return {appearance:figure.appearance,apply(mats){figure.pose(mats);for(let j=0;j<parts.length;j++){
     const src=figure.meshes[j],{position:p,normal:n}=parts[j].obj.geometry.attributes;
     for(let k=0;k<src.v.length;k++)p.array[k]=src.v[k]*.0001;n.array.set(src.vn);p.needsUpdate=n.needsUpdate=true;
   }},release(){parts.forEach((p,j)=>{const n=p.obj.geometry.attributes.normal;n.array.set(oldNormals[j]);n.needsUpdate=true;});}};
@@ -47,6 +47,7 @@ export function livePose(actor,seat,moving){
   solver.femaleHands=actor.id==='f';
   // Invitees prefer the calibrated armrest without changing the original cinematic poses.
   solver.preferGuestArmrest=actor.isGuest===true;
+  solver.guestWideSeating=actor.isGuest===true&&[2,4].includes(actor.motion?.appearance?.face?.body);
   const seated=!!seat,express=actor.conversationPose;
   if(!actor.motion||(!seated&&(!express||moving>.015))){
     if(actor.live){actor.motion?.release();actor.live=false;actor.stamp='';solver.sampleSalonPose(null,0,0,null);}
