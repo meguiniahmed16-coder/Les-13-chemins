@@ -1,4 +1,5 @@
 import {verifiedEvent} from '../bois/stripe.mjs';
+import {giftStatus} from './companion-gift.mjs';
 
 export const offer = {
   price:'price_1UdxfwPdtc1VYes6gpnG0FmO', link:'plink_1UdxgnPdtc1VYes6AS3in5ZE',
@@ -9,10 +10,13 @@ const query=(db,sql,...params)=>db.prepare(sql).bind(...params);
 export async function membership(db,member,now){
   const row=await query(db,"SELECT MAX(paid_until) AS until FROM member_subscriptions WHERE member=? AND paid_until>? AND status NOT IN ('canceled','unpaid','incomplete_expired','paused')",member,now).first();
   const billed=await query(db,'SELECT id FROM member_subscriptions WHERE member=? LIMIT 1',member).first();
-  return {companion:Boolean(row?.until),paidUntil:row?.until||0,portal:billed?offer.portal:null};
+  const gifted=await giftStatus(db,member);
+  return {companion:Boolean(row?.until)||gifted,gifted,paidUntil:row?.until||0,portal:billed?offer.portal:null};
 }
 export async function checkout(db,member,now){
-  if((await membership(db,member.id,now)).companion) return {url:offer.portal};
+  const plan=await membership(db,member.id,now);
+  if(plan.gifted&&!plan.portal)throw Object.assign(new Error('Ton accès Compagnon de route est déjà offert.'),{status:409});
+  if(plan.companion) return {url:offer.portal};
   const open=await query(db,"SELECT id FROM member_subscriptions WHERE member=? AND status NOT IN ('canceled','incomplete_expired') LIMIT 1",member.id).first();
   if(open)return {url:offer.portal};
   const ref=crypto.randomUUID();

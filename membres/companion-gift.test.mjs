@@ -1,0 +1,26 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {claimCompanionGift,giftStatus,giftHash} from './companion-gift.mjs';
+test('un lien privé est revendiqué uniquement pour son destinataire et un seul compte',async()=>{
+ const sql=new DatabaseSync(':memory:');
+ sql.exec("PRAGMA foreign_keys=ON; CREATE TABLE members(id TEXT PRIMARY KEY); INSERT INTO members VALUES ('p'),('a'),('other');");
+ sql.exec(readFileSync(new URL('./companion-gift.sql',import.meta.url),'utf8'));
+ const db={prepare(s){return {bind(...args){return {async first(){return sql.prepare(s).get(...args)}}}}}};
+ const t='4'.repeat(64), expired='b'.repeat(64),p={id:'p',email:'p@example.test',provider:'email'},alt={...p,id:'other'},a={id:'a',email:'a@example.test',provider:'google'};
+ const insert=sql.prepare('INSERT INTO member_companion_gifts(token_hash,recipient_email,created_at,expires_at) VALUES (?,?,?,?)');
+ insert.run(await giftHash(t),'P@example.test',1,20);insert.run(await giftHash(expired),p.email,1,5);
+ assert.equal(await giftStatus(db,p.id),false);
+ await assert.rejects(claimCompanionGift(db,a,{token:t},10),{status:403});
+ await assert.rejects(claimCompanionGift(db,p,{token:expired},10),{status:403});
+ await assert.rejects(claimCompanionGift(db,{...p,provider:'author'},{token:t},10),{status:403});
+ assert.equal((await claimCompanionGift(db,p,{token:t},10)).companion,true);
+ assert.equal((await claimCompanionGift(db,p,{token:t},30)).ok,true);
+ await assert.rejects(claimCompanionGift(db,alt,{token:t},10),{status:403});
+ assert.equal(await giftStatus(db,a.id),false);
+ assert.equal(await giftStatus(db,p.id),true);
+ sql.prepare('UPDATE member_companion_gifts SET revoked_at=15 WHERE token_hash=?').run(await giftHash(t));
+ assert.equal(await giftStatus(db,p.id),false);
+ await assert.rejects(claimCompanionGift(db,p,{token:t},16),{status:403});
+});
