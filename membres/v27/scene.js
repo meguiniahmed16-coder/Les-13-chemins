@@ -1,3 +1,4 @@
+import {mountWoodTray} from './plateau-bois.js';
 import {createDetailCamera} from './detail-camera.js';
 import {bindCameraStick,bindCameraHeight,touchStickScale,touchGestureGain} from '../salon-camera-stick.js';
 import {createTravelCamera} from './travel-camera.js';
@@ -600,7 +601,7 @@ keyButtons.forEach(b=>b.onclick=()=>{
  if(old!==role)window.dispatchEvent(new CustomEvent('salon-role-change',{detail:role==='f'?'femme':'homme'}));
 });
 function setLocation(out){centeredOnPlayer=false;travel.reset();detail.reset();$('cameraPad').hidden=out;
- where=out?'jardin':'salon';shelfView=false;$('shelves').hidden=out;$('shelfLabel').textContent='Bibliothèque';$('shelves').setAttribute('aria-pressed','false');$('shelfActions').hidden=true;refreshFlight();
+ where=out?'jardin':'salon';if(woodTray)woodTray.trigger.hidden=out;shelfView=false;$('shelves').hidden=out;$('shelfLabel').textContent='Bibliothèque';$('shelves').setAttribute('aria-pressed','false');$('shelfActions').hidden=true;refreshFlight();
  indoor.matrix.copy(out?roomToGarden:identity);outdoor.matrix.copy(out?identity:gardenToRoom);
  indoor.updateMatrixWorld(true);outdoor.updateMatrixWorld(true);
  for(const o of envelope)o.visible=out;for(const o of roomParts)o.visible=true;
@@ -872,6 +873,7 @@ canvas.addEventListener('pointermove',e=>{
  orbit.angle-=dx*.007;orbit.pitch=clamp(orbit.pitch+dy*.004,windowView?-.62:-.06,windowView?.68:.93);
 });
 const plane=new T.Plane(new T.Vector3(0,1,0),0),point=new T.Vector3();
+let woodTray;
 let singleTapTimer;
 function cancelTap(){clearTimeout(singleTapTimer);lastTap=null;}
 function tap(e){
@@ -884,6 +886,7 @@ function tap(e){
  if(where!=='salon'&&air.mode!=='off')return;
  if(!twice){
    if(where==='salon'){
+     if(woodTray){const hit=detail.pick(x,y,[indoor,...currentPair().map(a=>a.root)]);if(woodTray.has(hit?.object)){woodTray.open(hit.object.userData.woodPiece||hit.object.parent?.userData.woodPiece,canvas);return;}}
      const volume=ray.intersectObjects(bookHits,false)[0];
      if(volume&&(shelfView||detail.active||travel.active||player().root.position.distanceTo(volume.point)<1.85)){
        singleTapTimer=setTimeout(()=>openBooks(volume.object.userData.book),410);return;
@@ -1114,6 +1117,11 @@ function placeBooks(){
  }
 }
 placeBooks();
+if(!cinemaArrival&&!soloAhmed){
+ woodTray=mountWoodTray({T,indoor,mesh,box,wood,canvas,
+  clearInput:()=>{cancelTap();keys.clear();releaseStick();held.clear();touch=null;},
+  inside:()=>where==='salon'&&!arrivalFinale?.active&&!invitationScene?.active});
+}
 
 // The V27 wardrobe mesh forms the covert layer. Three articulated spans carry the long flight feathers.
 function angelGeometry(side){

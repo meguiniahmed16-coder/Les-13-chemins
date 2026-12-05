@@ -29,7 +29,7 @@ for (const args of [
   ['--test','membres/member.test.mjs','membres/carnet.test.mjs','membres/companion-gift.test.mjs','membres/journey.test.mjs','membres/salon.test.mjs','membres/salon-dictee.test.mjs','membres/salon-voice.test.mjs','membres/studio-icon-nav.test.mjs'],
   ['--test','membres/salon-conversation.test.mjs','membres/salon-conversation-audio.test.mjs','membres/voice-conversation.test.mjs','membres/voice-proxy.test.mjs'],
   ['--test','membres/salon-rail.test.mjs'],
-  ['--test','membres/salon-unified-hud.test.mjs'],
+  ['--test','membres/salon-unified-hud.test.mjs','membres/v27/plateau-bois.test.mjs'],
   ['--test','membres/salon-ergonomie.test.mjs'],
   ['--test','membres/salon-menu.test.mjs'],
   ['--test','membres/salon-call58.test.mjs'],
