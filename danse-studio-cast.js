@@ -41,6 +41,10 @@ export async function loadStudioCast(stage){
   stage.scene.add(a.root);old.group.visible=false;if(old.realBody)old.realBody.root.visible=false;cast.push(a);
  });
  if(stage.destroyed){for(const a of cast)stage.scene.remove(a.root);return [];}
+ if(stage.lionel){
+  const a=actor(sources[0],stage.lionel.group.position,1.77,-.17);
+  a.kind='lionel';stage.scene.add(a.root);stage.studioLionel=a;stage.lionel.group.visible=false;
+ }
  stage.studioCast=cast;stage.canvas.dataset.studioCast='polygon-city-7-modeles-21-personnages';return cast;
 }
 const X=new T.Vector3(1,0,0),Y=new T.Vector3(0,1,0),Z=new T.Vector3(0,0,1);

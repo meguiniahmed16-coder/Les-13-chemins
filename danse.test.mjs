@@ -32,7 +32,7 @@ test('Original Quaternius dancers retain clothing and head-attached expressions'
  const src=fs.readFileSync(new URL('./danse-scene.js',import.meta.url),'utf8');
  assert.match(src,/import \{GLTFLoader\} from 'three\/examples\/jsm\/loaders\/GLTFLoader\.js'/);
  assert.match(src,/const PILOT_MODEL='assets\/danse\/quaternius-superhero-female\.glb'/);
- assert.ok(src.includes("if(i===0){h.otherDancers=this.dancers;loadPilotDancer(h);}"),'load first female once');
+ assert.ok(src.includes("this.pilotReady=loadPilotDancer(this.dancers[0])"),'load first female once');
  assert.ok(src.includes("if(h.pilot)animatePilotDancer(h,t,dt,active)"),'animate all female rigs');
  assert.match(src,/target\.group\.children\.forEach\(child=>\{if\(child!==root\)child\.visible=false;\}\)/);
  assert.match(src,/colourPilotActor\(o\)/,'cloth colours must come from the true skinned mesh');
@@ -45,7 +45,7 @@ test('Original Quaternius dancers retain clothing and head-attached expressions'
  assert.ok(src.includes('p.danceRig??=prepareDanceRig(p.root)'),'original female rig is retained');
  assert.ok(src.includes('poseDanceRig(p.danceRig,t'),'the same choreography drives each female rig');
  assert.ok(!src.includes("contrast=new T.Color('#e9c996')"),'clothing must not have an exposed-looking beige waist seam');
- assert.match(src,/original dancer retained/,'fallback retains a playable character');
+ assert.match(src,/target\.loadError=err;throw err/,'a partial cast must not unlock the game');
  const build=fs.readFileSync(new URL('./build-public.mjs',import.meta.url),'utf8');
  assert.match(build,/\['--test','danse\.test\.mjs'\]/,'the actual dance tests must run in the public build');
 });
@@ -59,7 +59,7 @@ test('The playable protagonist is male; four distinct women surround him; afro u
  assert.match(helper,/Superhero Male/);
  assert.ok(src.includes("loadQuaterniusDancer(s,this.hero.group.position)"),'the playable protagonist must be a man');
  assert.ok(src.includes("poseQuaterniusDancer(this.featuredDancer"),'player commands must animate the male 3D model');
- assert.ok(src.includes("if(i===0){h.otherDancers=this.dancers;loadPilotDancer(h);}"),'load original afro dancer first');
+ assert.ok(src.includes("this.pilotReady=loadPilotDancer(this.dancers[0])"),'load original afro dancer first');
  assert.ok(src.includes("hairStyle:'afro'"));
  for(const style of ["hairStyle:'long'","hairStyle:'ponytail'","hairStyle:'bob'"])assert.ok(src.includes(style),'missing distinct hairstyle '+style);
  assert.ok(src.includes("if(hairStyle==='long')")&&src.includes("if(hairStyle==='ponytail')")&&src.includes("if(hairStyle==='bob')"));
@@ -69,20 +69,15 @@ test('The playable protagonist is male; four distinct women surround him; afro u
  assert.ok(build.includes("'danse-quaternius-hero.glb'")&&build.includes("'danse-quaternius-LICENSE.txt'"));
 });
 
-test('Five background candidates reuse the real 65-bone male model, not cylinder people',()=>{
+test('Five background candidates use the finished rigged cast, never cylinder people',()=>{
  const src=fs.readFileSync(new URL('./danse-scene.js',import.meta.url),'utf8');
  assert.match(src,/clone as cloneSkeleton/);
- assert.ok(src.includes('function upgradeCandidatePanel(scene,candidates,source)'));
- assert.ok(src.includes('cloneSkeleton(source.root)'), 'same 3D body as playable male, reused in memory');
- assert.ok(src.includes('upgradeCandidatePanel(s,this.candidates,avatar)'));
- assert.ok(src.includes('for(const name of Object.keys(source.bones))'), 'each candidate preserves 65-bone skeleton');
- assert.ok(src.includes('candidate.group.visible=false'), 'old capsule body hidden only after upgrade');
- assert.ok(src.includes("if(h.quaternius)poseQuaterniusDancer"), 'background bodies follow their original rig');
- assert.ok(src.includes('const CANDIDATE_SHIRTS='));
- assert.ok(src.includes('const CANDIDATE_SKINS='));
- assert.ok(src.includes('const CANDIDATE_HAIR='));
- assert.match(src,/candidates\.map\(\(candidate,i\)=>/);
- assert.ok(src.includes('if(!this.studioCast)upgradeCandidatePanel('), 'keep fallback if upgrade fails');
+ const cast=fs.readFileSync(new URL('./danse-studio-cast.js',import.meta.url),'utf8');
+ assert.ok(src.includes('this.castReady=loadStudioCast(this)'));
+ assert.ok(src.includes('this.studioCast?.length!==21'));
+ assert.match(cast,/stage\.candidates\.forEach/);
+ assert.match(cast,/old\.group\.visible=false/);
+ assert.match(src,/for\(const placeholder of \[\.\.\.this\.candidates,\.\.\.this\.public\]\)placeholder\.group\.visible=false/);
 });
 
 test('All FOUR dance women reuse the skinned female model, without changing the validated afro',()=>{
@@ -129,7 +124,7 @@ test('The 3 foreground audience silhouettes use the existing rigged Quaternius b
  assert.ok(src.includes('const FOREGROUND_AUDIENCE_SLOTS=Object.freeze([3,4,5])'));
  assert.ok(src.includes('function upgradeForegroundAudience(publicRows,source)'));
  assert.ok(src.includes('cloneSkeleton(source.root)'), 'real rigged body is reused');
- assert.ok(src.includes('if(!this.studioCast)upgradeForegroundAudience(this.public,avatar);'));
+ assert.ok(src.includes('animateStudioCast(this.studioCast,t,active'));
  assert.ok(src.includes("root.name='PublicPremierPlan3D'+(i+1)"));
  assert.ok(src.includes('spectator.realBody=pilot'));
  assert.ok(src.includes('if(child!==root)child.visible=false'), 'old silhouettes must be hidden');
@@ -149,4 +144,16 @@ test('The three foreground spectators have calm arms, never the hero dance pose'
  assert.ok(module.includes("worldBend(bones.upperarm_r,Z,-1.40"));
  assert.ok(module.includes('worldBend(bones.Head,Z,.025*nod)'));
  assert.ok(module.includes("root.position.copy(basePosition)"), 'stay in place');
+});
+
+test('The canvas and game controls stay gated until the fully dressed cast is drawn',()=>{
+ const get=name=>fs.readFileSync(new URL('./'+name,import.meta.url),'utf8');
+ const html=get('danse-source.html'),css=get('danse-style.css'),app=get('danse-app.js'),scene=get('danse-scene.js');
+ assert.match(html,/id="screen" data-models="loading" aria-busy="true"/);
+ assert.match(css,/#screen:not\(\[data-models="ready"\]\) #world/);
+ assert.match(app,/await Promise.race\(\[scene.modelsReady/);
+ assert.ok(app.indexOf("scene.update(run,0)")<app.indexOf("dataset.models='ready'"));
+ assert.ok(app.indexOf("dataset.models='ready'")<app.indexOf("parent.postMessage({type:'danse:ready'}"));
+ assert.match(scene,/Promise\.all\(\[this.heroReady,this.pilotReady,this.castReady\]\)/);
+ assert.match(app,/dataset.models='error'/);
 });

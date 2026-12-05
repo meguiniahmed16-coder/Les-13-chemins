@@ -99,7 +99,7 @@ function makePilotSmile(root,head){
  return smile;
 }
 function loadPilotDancer(target){
- loadDanceModel(PILOT_MODEL).then(gltf=>{
+ return loadDanceModel(PILOT_MODEL).then(gltf=>{
   const root=gltf.scene;
   const b=new T.Box3().setFromObject(root),size=b.getSize(new T.Vector3());
   if(size.y<1.3||!Number.isFinite(size.y))throw Error('Invalid Quaternius pilot model');
@@ -123,8 +123,7 @@ function loadPilotDancer(target){
   // Une seule ressource féminine GLB : trois copies articulées dans la même scène.
   if(target.otherDancers)upgradeFemaleDancers(target.otherDancers,target.pilot);
  }).catch(err=>{
-  // If the model cannot load, preserve the current character, not an empty gap.
-  target.loadError=err;console.warn('Quaternius pilot unavailable; original dancer retained.',err);
+  target.loadError=err;throw err;
  });
 }
 
@@ -452,23 +451,20 @@ export class DanceScene{
  // Soft oval pools place each performer on the polished stage.
  for(const [x,z,r] of [[0,.45,1.3],[-2.1,-.7,.8],[2.1,-.7,.8],[-3.6,-1.9,.7],[3.6,-1.9,.7]]){const disk=mesh(new T.CircleGeometry(r,32),new T.MeshBasicMaterial({color:x<0?0xbd73a1:x>0?0x6aada5:0xa985c7}),s,x,.025,z);disk.rotation.x=-Math.PI/2;disk.userData.layer=-2;}
  this.hero=human();this.hero.group.position.set(0,.04,.45);this.hero.group.scale.setScalar(1.2);s.add(this.hero.group);
- // Le lecteur incarne un HOMME issu du récit. Garder l'ancien modèle comme repli.
+ // The old groups retain transform/pose anchors, but are never shown as stand-ins.
+ this.hero.group.visible=false;
  this.featuredDancer=null;this.destroyed=false;
- if(!this.renderer.isSoftware){
+ this.heroReady=this.renderer.isSoftware?
+  Promise.reject(Error('Ce navigateur ne peut pas afficher les personnages 3D. Essaie avec WebGL activé.')):
   loadQuaterniusDancer(s,this.hero.group.position).then(avatar=>{
    if(this.destroyed){s.remove(avatar.root);return;}
    this.featuredDancer=avatar;
    this.hero.group.visible=false;
    this.canvas.dataset.featuredDancer='quaternius-cc0';
-   try{if(!this.studioCast)upgradeCandidatePanel(s,this.candidates,avatar);}
-   catch(err){console.warn('Les cinq candidats gardent leurs silhouettes de repli.',err);}
-   try{if(!this.studioCast)upgradeForegroundAudience(this.public,avatar);}
-   catch(err){console.warn('Les trois spectateurs du premier plan gardent leurs silhouettes de repli.',err);}
+   return avatar;
   }).catch(err=>{
-   console.warn('Danseur masculin indisponible, personnage précédent conservé.',err);
-   this.canvas.dataset.featuredDancer='fallback';this.heroLoadError=err;
+   this.canvas.dataset.featuredDancer='unavailable';this.heroLoadError=err;throw err;
   });
- }
  const danceLooks=[
   {shirt:0x70bdb6,skin:0x9e664b,hairColor:0x322631,hairStyle:'afro'}, // Quaternius : coiffure afro préservée
   {shirt:0x595ba6,skin:0xe7bea4,hairColor:0xe9c668,hairStyle:'long'}, // blonde
@@ -479,9 +475,12 @@ export class DanceScene{
   const h=human({...danceLooks[i],female:true,hair:true});
   h.group.position.set(x,.04,z);h.group.scale.setScalar(1.02);h.baseX=x;h.baseZ=z;
   h.avatarLook=danceLooks[i];
+  for(const child of h.group.children)child.visible=false;
   s.add(h.group);this.dancers.push(h);
-  if(i===0){h.otherDancers=this.dancers;loadPilotDancer(h);} // Une afro, trois autres coiffures
  }
+ this.dancers[0].otherDancers=this.dancers;
+ this.pilotReady=loadPilotDancer(this.dancers[0]); // Une afro, trois autres coiffures
+
  this.lionel=human({shirt:0xadc1c2,pants:0x2b253a,skin:0xd1a084,hair:true});this.lionel.group.position.set(4.7,.04,-.5);this.lionel.group.scale.setScalar(.92);s.add(this.lionel.group);sign(s,'LIONEL',1.2,.3,4.7,2.35,-.45,'#30233f','#b6ffdc',78);
  // Sixteen varied TV-studio spectators: background detail, not another game.
  // Retain the two rows and all seats; vary only clothes, skin, hair and reactions.
@@ -533,7 +532,13 @@ export class DanceScene{
  for(const x of [-6.3,6.3]){box(s,.8,1.5,.7,0x191622,x,.75,3.5);for(const y of [.45,1.05]){const sp=cylinder(s,.24,.24,.05,0x3f354e,x,y,3.88);sp.rotation.x=Math.PI/2;}cylinder(s,.05,.05,1.1,0x4a4057,x,1.95,3.5);box(s,.65,.4,.7,0x252233,x,2.65,3.5);const lens=cylinder(s,.16,.2,.24,0x1a1723,x,2.65,3.02);lens.rotation.x=Math.PI/2;for(const side of [-1,1]){const leg=cylinder(s,.025,.025,1.7,0x625669,x+side*.3,.8,3.5);leg.rotation.z=side*-.35;}}
  box(s,19,.16,.2,0x8c719e,0,6.1,-2.8);for(let i=-3;i<=3;i++){box(s,.5,.35,.65,0x2b2434,i*2.3,5.9,-2.8);const lens=cylinder(s,.18,.18,.04,i%2?palette.pink:palette.mint,i*2.3,5.65,-2.53);lens.rotation.x=Math.PI/4;}
  this.studioDetails=addStudioDetails(s);
- this.castReady=loadStudioCast(this).catch(err=>{console.warn('Public du plateau indisponible',err);this.canvas.dataset.studioCast='fallback';this.castLoadError=err;});
+ this.lionel.group.visible=false;
+ for(const placeholder of [...this.candidates,...this.public])placeholder.group.visible=false;
+ this.castReady=loadStudioCast(this).catch(err=>{this.canvas.dataset.studioCast='unavailable';this.castLoadError=err;throw err;});
+ this.modelsReady=Promise.all([this.heroReady,this.pilotReady,this.castReady]).then(()=>{
+  if(!this.featuredDancer||this.dancers.some(d=>!d.pilot)||this.studioCast?.length!==21||!this.studioLionel)
+   throw Error('La distribution du plateau est incomplète.');
+ });
  this.confetti=[];for(let i=0;i<40;i++){const o=mesh(new T.PlaneGeometry(.07,.17),new T.MeshBasicMaterial({color:[palette.pink,palette.mint,palette.gold,0xc69aff][i%4],side:T.DoubleSide}),s,(i%10-4.5)*1.1,4+(i%7)*.3,(i%5)*.6);o.visible=false;this.confetti.push(o);}
  }
  resize(){const b=this.canvas.parentElement.getBoundingClientRect();this.renderer.setSize(b.width,b.height,false);this.camera.aspect=b.width/b.height;const narrow=this.camera.aspect<1.3;this.camera.fov=narrow?44:38;this.camera.position.set(narrow?.1:1.3,narrow?3.1:3.5,narrow?6.8:7.2);this.camera.lookAt(0,1.15,-.4);this.camera.updateProjectionMatrix();}
@@ -564,7 +569,7 @@ export class DanceScene{
  if(this.featuredDancer){
   poseQuaterniusDancer(this.featuredDancer,t,action,power,r.phase==='won',this.hero.group.position,this.hero.group.rotation.y);
  }
- animateStudioCast(this.studioCast,t,active,r.phase==='won'?r.time:null);animateStudioDetails(this.studioDetails,t,active);
+ animateStudioCast(this.studioCast,t,active,r.phase==='won'?r.time:null);if(this.studioLionel)animateStudioCast([this.studioLionel],t,active,null);animateStudioDetails(this.studioDetails,t,active);
  // Hold the finished dance, then show the spectators face-on during the ovation.
  const crowdShot=r.phase==='won'&&r.time>=.8&&r.time<7.5;
  if(crowdShot&&!this.crowdShot){this.savedCamera={position:this.camera.position.clone(),quaternion:this.camera.quaternion.clone(),fov:this.camera.fov};}

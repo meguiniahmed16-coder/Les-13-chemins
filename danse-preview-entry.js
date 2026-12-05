@@ -48,14 +48,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)setPlaying(
 async function initialise(){
 try{
  stage=new DanceScene($('world'));
- if(stage.renderer.isSoftware)throw Error('Cet aperçu a besoin de WebGL pour conserver les vrais personnages 3D. Ouvre le fichier HTML dans un navigateur compatible, comme Chrome ou Firefox.');
+ void stage.modelsReady.catch(()=>{});
  await new Promise((resolve,reject)=>{
   let timeout;const check=setInterval(()=>{
-   const error=stage.heroLoadError||stage.dancers.find(d=>d.loadError)?.loadError;
+   const error=stage.heroLoadError||stage.castLoadError||stage.dancers.find(d=>d.loadError)?.loadError;
    if(error){clearInterval(check);clearTimeout(timeout);reject(error);return;}
    const female=stage.dancers.filter(d=>d.pilot).length;
    $('loading').textContent='Chargement : '+(stage.featuredDancer?'danseur prêt':'danseur…')+' · '+female+'/4 danseuses'+(stage.studioCast?' · public prêt':' · public…');
-   if(stage.featuredDancer&&female===4){clearInterval(check);clearTimeout(timeout);resolve();}
+   if(stage.featuredDancer&&female===4&&stage.studioCast&&stage.studioLionel){clearInterval(check);clearTimeout(timeout);resolve();}
   },40);
   timeout=setTimeout(()=>{clearInterval(check);reject(Error('Le chargement des modèles n’a pas abouti.'));},25000);
  });
