@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {availableRings,checkoutURL,photoURL} from './plateau-bois.js';
+import {availablePieces,checkoutURL,photoURL} from './plateau-bois.js';
 const p={id:'santal-rose',price:3900,category:'Bague',variants:[{stock:1}]};
-test('le plateau suit le stock réel et ignore les objets autres que les bagues',()=>{
- assert.deepEqual(availableRings([p,{...p,category:'Chapelet'},{...p,variants:[{stock:0,reserved:1}]},null]),[p]);
- assert.equal(availableRings([p]).length,1);
+test('le plateau suit le stock de toutes les créations, y compris le chapelet',()=>{
+ const chapelet={...p,id:'11408b3b-908d-41fd-87b3-a4e26ac47644',category:'Chapelet artisanal'};
+ assert.deepEqual(availablePieces([p,chapelet,{...p,variants:[{stock:0,reserved:1}]},null]),[p,chapelet]);
+ assert.equal(availablePieces([p]).length,1);
 });
 test('les adresses restent locales et la commande vise une seule bague',()=>{
  assert.equal(checkoutURL(p.id),'/l-odeur-du-bois.html?depuis=salon&piece=santal-rose#commander-santal-rose');

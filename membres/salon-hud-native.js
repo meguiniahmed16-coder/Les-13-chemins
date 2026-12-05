@@ -4,7 +4,7 @@ export const NATIVE_HUD_ACTIONS=Object.freeze([
  {zone:'encounter',selector:'#actors [data-role="m"]',label:'Avatar masculin',icon:'male'},
  {zone:'encounter',selector:'#actors [data-role="f"]',label:'Avatar féminin',icon:'female'},
  {zone:'encounter',selector:'#shelves',label:'Bibliothèque',icon:'book'},
- {zone:'encounter',selector:'#woodTrayButton',label:'Les bagues de L’odeur du bois',icon:'ring'},
+ {zone:'encounter',selector:'#woodTrayButton',label:'Les créations de L’odeur du bois',icon:'ring'},
  {zone:'encounter',selector:'#openBooks',label:'Choisir un ouvrage',icon:'book'},
  {zone:'encounter',selector:'#pin',label:'Sac vert pin',icon:'bag'},
  {zone:'encounter',selector:'#ocre',label:'Sac ocre',icon:'bag'},

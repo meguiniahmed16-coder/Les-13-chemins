@@ -1,7 +1,7 @@
 const euro=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
 const idPattern=/^(?:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|santal-rose)$/;
-export function availableRings(pieces){
- return (Array.isArray(pieces)?pieces:[]).filter(p=>p&&idPattern.test(p.id)&&String(p.category).trim().toLowerCase()==='bague'&&p.variants?.some(v=>v.stock>0)&&Number.isSafeInteger(p.price));
+export function availablePieces(pieces){
+ return (Array.isArray(pieces)?pieces:[]).filter(p=>p&&idPattern.test(p.id)&&p.variants?.some(v=>v.stock>0)&&Number.isSafeInteger(p.price));
 }
 export function photoURL(value){
  if(/^\/media\/[a-f0-9-]+\.webp$/.test(value))return '/api/creations'+value;
@@ -24,12 +24,32 @@ export function mountWoodTray({T,indoor,mesh,box,wood,canvas,clearInput,inside})
  ].map(([x,y])=>new T.Vector2(x,y)),28);
  const materials=new Map(),rimGeo=new T.TorusGeometry(.026,.0011,6,26),rimMat=new T.MeshStandardMaterial({color:0xb99148,roughness:.27,metalness:.65});
  function wantedColor(p){return /noyer/i.test(p.material)?0x693e30:/santal/i.test(p.material)?0x9e563f:0xc9a875;}
+ const beadGeo=new T.SphereGeometry(.0037,8,7);
+ const beadMat=new T.MeshStandardMaterial({color:0x241e1a,roughness:.5}),roseMat=new T.MeshStandardMaterial({color:0x9b3735,roughness:.67});
+ function rosary(p){
+  const chain=new T.Group();chain.position.set(0,.026,-.008);chain.userData.woodPiece=p.id;bands.add(chain);
+  const beadTransforms=new T.InstancedMesh(beadGeo,beadMat,35);
+  const dummy=new T.Object3D();
+  for(let i=0;i<35;i++){
+   const a=i/35*Math.PI*2;
+   dummy.position.set(.033*Math.cos(a) + .002*Math.cos(3*a),0,.053*Math.sin(a));
+   dummy.updateMatrix();
+   beadTransforms.setMatrixAt(i,dummy.matrix);
+  }
+  chain.add(beadTransforms);mesh(beadGeo,roseMat,chain,0,.001,.052);mesh(beadGeo,roseMat,chain,0,.001,-.052);
+  box(chain,0,0,.068,.004,.004,.022,timber);box(chain,0,0,.066,.013,.004,.0038,timber);
+ }
  function stockMeshes(pieces){
   bands.clear();
-  pieces.slice(0,4).forEach((p,i)=>{
+  const present=pieces.slice(0,5), prayer=present.find(p=>/chapelet/i.test(p.category));
+  if(prayer)rosary(prayer);
+  present.filter(p=>p!==prayer).forEach((p,i)=>{
+   const x=i===4?0:i%2===0?-.067:.067,z=i===4?0:i<2?-.054:.054;
+   if(!/bague/i.test(p.category)){
+    const item=box(bands,x,.029,z,.043,.012,.042,timber);item.userData.woodPiece=p.id;return;
+   }
    const tone=wantedColor(p);
    if(!materials.has(tone))materials.set(tone,new T.MeshStandardMaterial({map:wood,color:tone,roughness:.62}));
-   const x=i%2===0?-.052:.052,z=i<2?-.048:.048;
    const band=mesh(geo,materials.get(tone),bands,x,.041,z);band.rotation.z=(i%2===0?-1:1)*.34;
    band.userData.woodPiece=p.id;
    if(/laiton/i.test(p.material)){
@@ -40,7 +60,7 @@ export function mountWoodTray({T,indoor,mesh,box,wood,canvas,clearInput,inside})
  const trigger=document.getElementById('woodTrayButton');trigger.hidden=false;
  trigger.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="12" rx="8" ry="6" transform="rotate(-28 12 12)"/><ellipse cx="12" cy="12" rx="5.1" ry="3.6" transform="rotate(-28 12 12)"/></svg>';
  const dialog=document.createElement('dialog');dialog.id='woodTrayDialog';dialog.setAttribute('aria-labelledby','woodTrayTitle');
- dialog.innerHTML='<header><div><p>L’odeur du bois</p><h2 id="woodTrayTitle">Les bagues du salon</h2></div><button type="button" aria-label="Fermer les bagues">×</button></header><div class="wood-tray-content" aria-live="polite"></div>';
+ dialog.innerHTML='<header><div><p>L’odeur du bois</p><h2 id="woodTrayTitle">Les créations du salon</h2></div><button type="button" aria-label="Fermer les créations">×</button></header><div class="wood-tray-content" aria-live="polite"></div>';
  document.body.append(dialog);
  const content=dialog.querySelector('.wood-tray-content');dialog.querySelector('button').onclick=()=>dialog.close();
  let pieces=[],status='loading',viewId='',from=null,request=null;
@@ -48,14 +68,14 @@ export function mountWoodTray({T,indoor,mesh,box,wood,canvas,clearInput,inside})
  function draw(){
   const p=pieces.find(p=>p.id===viewId);content.replaceChildren();
   if(p){
-   const back=node('button','‹ Toutes les bagues');back.type='button';back.onclick=()=>{viewId='';draw();content.querySelector('button')?.focus();};content.append(back);
+   const back=node('button','‹ Toutes les créations');back.type='button';back.onclick=()=>{viewId='';draw();content.querySelector('button')?.focus();};content.append(back);
    const img=photoURL(p.photos?.[0]?.src);if(img){const el=node('img');el.src=img;el.alt=p.photos[0].caption||p.title;el.className='wood-tray-photo';content.append(el);}
    content.append(node('h3',p.title),node('p',[p.material,p.variants.filter(v=>v.stock>0).map(v=>v.label).join(' · ')].filter(Boolean).join(' · ')));
    const buy=node('a','Acheter · '+euro.format(p.price/100));buy.href=checkoutURL(p.id);buy.target='_blank';buy.rel='noopener';buy.className='wood-buy';content.append(buy);
    content.append(node('small','La commande s’ouvre dans un autre onglet. Ton salon reste ouvert.'));
    return;
   }
-  if(status!=='ready'||!pieces.length){content.append(node('p',status==='loading'?'Je regarde quelles bagues sont disponibles…':status==='error'?'Le catalogue ne répond pas. Réessaie dans un instant.':'Aucune bague disponible en ce moment.'));return;}
+  if(status!=='ready'||!pieces.length){content.append(node('p',status==='loading'?'Je vérifie les créations disponibles…':status==='error'?'Le catalogue ne répond pas. Réessaie dans un instant.':'Aucune création disponible en ce moment.'));return;}
   const grid=node('div');grid.className='wood-tray-grid';
   pieces.forEach(p=>{
    const button=node('button');button.type='button';
@@ -69,7 +89,7 @@ export function mountWoodTray({T,indoor,mesh,box,wood,canvas,clearInput,inside})
  function refresh(){
   if(request)return request;
   request=fetch('/api/creations/catalog',{cache:'no-store',signal:AbortSignal.timeout(10000)})
-   .then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{pieces=availableRings(data.pieces);status='ready';})
+   .then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{pieces=availablePieces(data.pieces);status='ready';})
    .catch(()=>{pieces=[];status='error';}).finally(()=>{request=null;stockMeshes(pieces);if(dialog.open)draw();});
   return request;
  }

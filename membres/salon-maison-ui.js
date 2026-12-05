@@ -1,5 +1,5 @@
 import {mountSalonGuide} from './salon-guide.js?v=rencontres1';
-import {connectSalonEngine} from './salon-hud-native.js?v=hud54&plateau=1';
+import {connectSalonEngine} from './salon-hud-native.js?v=hud54&plateau=2';
 // Le Salon : un seul système de navigation, discret et ancré au décor.
 // Les vrais contrôles sont déplacés dans les tiroirs ; aucun double système.
 const icons={
