@@ -1,3 +1,4 @@
+import {ringShowcase} from './bagues-bois.js';
 const euro=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
 const idPattern=/^(?:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|santal-rose)$/;
 export function availablePieces(pieces){
@@ -19,11 +20,7 @@ export function mountWoodTray({T,indoor,mesh,box,wood,canvas,clearInput,inside})
  for(const x of [-.110,.110])box(tray,x,.024,0,.009,.025,.202,timber);
  for(const z of [-.096,.096])box(tray,0,.024,z,.218,.025,.009,timber);
  const bands=new T.Group();tray.add(bands);
- const geo=new T.LatheGeometry([
-   [.012,-.005],[.013,-.009],[.023,-.010],[.025,-.006],[.026,0],[.025,.006],[.023,.010],[.013,.009],[.012,.005],[.012,-.005]
- ].map(([x,y])=>new T.Vector2(x,y)),28);
- const materials=new Map(),rimGeo=new T.TorusGeometry(.026,.0011,6,26),rimMat=new T.MeshStandardMaterial({color:0xb99148,roughness:.27,metalness:.65});
- function wantedColor(p){return /noyer/i.test(p.material)?0x693e30:/santal/i.test(p.material)?0x9e563f:0xc9a875;}
+ const ring=ringShowcase(T);
  const beadGeo=new T.SphereGeometry(.0037,8,7);
  const beadMat=new T.MeshStandardMaterial({color:0x241e1a,roughness:.5}),roseMat=new T.MeshStandardMaterial({color:0x9b3735,roughness:.67});
  function rosary(p){
@@ -48,13 +45,12 @@ export function mountWoodTray({T,indoor,mesh,box,wood,canvas,clearInput,inside})
    if(!/bague/i.test(p.category)){
     const item=box(bands,x,.029,z,.043,.012,.042,timber);item.userData.woodPiece=p.id;return;
    }
-   const tone=wantedColor(p);
-   if(!materials.has(tone))materials.set(tone,new T.MeshStandardMaterial({map:wood,color:tone,roughness:.62}));
-   const band=mesh(geo,materials.get(tone),bands,x,.041,z);band.rotation.z=(i%2===0?-1:1)*.34;
+   const band=ring(p);bands.add(band);band.position.set(x,0,z);
+   band.rotation.set(i===0?-.54:-.30,i===0?0:i*.76,(i%2===0?-.16:.18));
+   const trayFloor=tray.getWorldPosition(new T.Vector3()).y+.022;
+   const bounds=new T.Box3().setFromObject(band,true);band.position.y+=trayFloor-bounds.min.y;
    band.userData.woodPiece=p.id;
-   if(/laiton/i.test(p.material)){
-    const rim=mesh(rimGeo,rimMat,band,0,.002,0);rim.rotation.x=Math.PI/2;
-   }
+   band.traverse(o=>{if(o.isMesh)o.userData.woodPiece=p.id;});
   });
  }
  const trigger=document.getElementById('woodTrayButton');trigger.hidden=false;

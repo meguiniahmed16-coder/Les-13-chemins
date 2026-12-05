@@ -22,3 +22,13 @@ test('le parcours du bois relie la boutique au récit et distingue l’étape ac
  for(const page of ['jeu.html','l-odeur-du-bois.html'])assert.match(read(page),/carte\.html#chemin-du-bois/);
  assert.doesNotMatch(section,/commander-|Acheter/);
 });
+test('les quatre bagues ont leur propre profil, leur photo et la bonne taille',async()=>{
+ const {ringSpec}=await import('./bagues-bois.js');
+ const ids=['9d49e9e3-3506-439f-a2c8-409e9cf35d9a','74e03ca2-0548-48c1-bb16-bbb1ffad4d40','santal-rose','7cac210e-723f-4bae-a901-1106556a0143'];
+ const parts=ids.map(ringSpec);
+ assert.deepEqual(parts.map(p=>p.circ),[60,50,50,60]);
+ assert.equal(parts.filter(p=>p.brass).length,1);
+ assert.equal(new Set(parts.map(p=>p.source)).size,4);
+ assert.equal(new Set(parts.map(p=>[p.width,p.wall,p.crown].join(','))).size,4);
+ for(const {crop:[x,y,w,h]} of parts)assert.ok(x>=0&&y>=0&&x+w<=1&&y+h<=1);
+});
