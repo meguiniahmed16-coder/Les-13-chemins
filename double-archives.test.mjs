@@ -129,7 +129,7 @@ test('quoted replies are resolved in the authenticated conversation, preserved, 
   assert.equal(lastMessages.at(-1).content,data.turn.prompt);assert.equal(f.database.prepare('SELECT address_mode FROM sessions WHERE id=?').get(f.session.id).address_mode,'tu');
   assert.equal(f.database.prepare('SELECT COUNT(*) n FROM conversation_archives').get().n,0);assert.equal(calls,1);
   const retry=await (await worker.fetch(req({quote_turn_id:'first',message:'Archive'}),env,{})).json();assert.equal(retry.turn.id,data.turn.id);assert.equal(calls,1);
-  f.database.exec('UPDATE daily_budget SET reserved=9000');const blocked=await worker.fetch(req({quote_turn_id:'first',request_id:'over-daily-limit',message:'Et ensuite ?'}),env,{});assert.equal(blocked.status,429);assert.equal(calls,1);
+  f.database.exec('UPDATE daily_budget SET reserved=9800');const blocked=await worker.fetch(req({quote_turn_id:'first',request_id:'over-daily-limit',message:'Et ensuite ?'}),env,{});assert.equal(blocked.status,429);assert.equal(calls,1);
   const history=await (await worker.fetch(new Request('https://backend.test/history',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({session_id:f.session.id,token})}),env,{})).json();assert.equal(history.turns.at(-1).prompt,data.turn.prompt);
   await archiveChat(f.DB,f.session,{message:'Archive',request_id:'archive-quoted'},now);const detail=await readArchives(f.DB,new URL('https://test/admin/archives?session_id='+f.session.id));assert.ok(detail.data.archive.turns.some(t=>t.prompt===data.turn.prompt));
 });
