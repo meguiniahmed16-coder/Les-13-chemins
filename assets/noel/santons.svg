@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 205">
+<defs>
+ <radialGradient id="l"><stop stop-color="#ffe2a1" stop-opacity=".85"/><stop offset="1" stop-color="#d29760" stop-opacity="0"/></radialGradient>
+ <linearGradient id="m" x2="0%" y2="100%"><stop stop-color="#84adb3"/><stop offset="1" stop-color="#346476"/></linearGradient>
+ <linearGradient id="j" x2="0%" y2="100%"><stop stop-color="#b66d50"/><stop offset="1" stop-color="#784235"/></linearGradient>
+ <linearGradient id="g" x2="0%" y2="100%"><stop stop-color="#b9c9b9"/><stop offset="1" stop-color="#547d72"/></linearGradient>
+ <pattern id="b" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M1 2h2m5 7h1m1-5h1M5 10h1" stroke="#ffe0a2" stroke-width=".7" opacity=".32"/></pattern>
+</defs>
+<ellipse cx="198" cy="112" rx="128" ry="101" fill="url(#l)"/>
+<!-- Snow-covered hills and firs behind the crib -->
+<path d="M0 164Q68 136 118 155Q164 153 212 144Q280 137 380 166V205H0Z" fill="#355552"/>
+<path d="M0 175Q61 146 117 168Q178 154 240 153Q325 150 380 179V205H0Z" fill="#78998e"/>
+<g fill="#203c35"><path d="m52 112 22 39-10-2 17 20H26l17-19-11 1Zm263-19 25 43-11-3 20 24h-65l19-24-11 2Z"/><path d="m72 132 17 29-8-2 11 14H52l13-16-9 2Zm265-10 18 29-7-2 15 18h-50l16-18-8 2Z"/></g>
+<g fill="#d5e7db" opacity=".86"><path d="m52 112 16 28-14-6-13 3Zm263-19 17 29-11-7-13 4Zm22 29 13 21-14-5-8 4Z"/></g>
+<!-- Terra-cotta stable -->
+<path d="M96 167V104L191 55l94 49v64Z" fill="#4a3b30" stroke="#c09063" stroke-width="2"/>
+<path d="M108 169V112l83-43 81 43v59Z" fill="#85543c"/>
+<path d="M111 167V114l80-40 78 40v53Z" fill="url(#l)"/>
+<path d="M90 105 191 52l102 53" fill="none" stroke="#6b4d38" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M88 101q25-14 40-20t28-17q11-6 28-15 6-4 14 0l38 20q11 6 22 11l37 19q5 5-1 7-14-2-29-12-10-5-17-7l-54-29-11 1-29 16-21 10q-13 7-21 10-13 8-24 10-3-1 0-4Z" fill="#f3f2de"/>
+<path d="M111 118v48m157-48v48" stroke="#d09c64" stroke-width="4" opacity=".62"/>
+<path d="M0 180Q64 155 108 166q66 18 146 1 61-12 126 13v25H0Z" fill="#e1eadc"/>
+<path d="M0 191q57-13 119-8t123 1q52-3 138 9v12H0Z" fill="#fbf4df"/>
+<ellipse cx="190" cy="176" rx="88" ry="8" fill="#57726c" opacity=".26"/>
+<!-- Mary in a blue mantle -->
+<path d="M126 170q2-18 17-28l-1-12q-5-17 10-23 13-5 19 8l-1 23q-2 15 13 29l-7 6Z" fill="url(#m)" stroke="#bed2c6" stroke-width="1.2"/>
+<path d="M146 130q-1-16 9-16 10 2 12 7l-1 8q-8 11-16 5Z" fill="#edb587"/>
+<path d="M145 145q10 8 22 5l8 6q-8 7-20 1Z" fill="#ccdfcd"/><circle cx="175" cy="156" r="3" fill="#dda379"/>
+<path d="M134 166q9-22 12-24m15 27q-3-6-2-10" fill="none" stroke="#b3d2c8" opacity=".54"/>
+<!-- Joseph with his staff -->
+<path d="M244 172q-2-30-13-44l2-15q5-13-6-19-9-5-17 6l-3 20q-8 17-5 50Z" fill="url(#j)" stroke="#d99266" stroke-width="1.1"/>
+<path d="M219 123q-7-4-7-15 2-8 12-6 7 3 6 11l-2 8Z" fill="#e8aa7b"/>
+<path d="m214 114 4 4 9-5 1 7-6 7-8-5Z" fill="#775447"/>
+<path d="M226 130q6 10 15 7" fill="none" stroke="#d99d77" stroke-width="6" stroke-linecap="round"/>
+<path d="M244 171v-60q0-7 7-4 4 2 2 6" fill="none" stroke="#c39463" stroke-width="3" stroke-linecap="round"/>
+<!-- Manger and child -->
+<path d="m168 159 14-8 12 4 15-3 7 9-22 13-19-3Z" fill="#ffe1a0"/>
+<path d="M175 165h33l-7 9h-18Z" fill="#a46849" stroke="#734830" stroke-width="1.3"/><path d="m182 173-4 6m23-6 5 6" stroke="#765039" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M181 160q10-8 20-5l4 4-6 5Z" fill="#fff2c9"/><circle cx="182" cy="158" r="4.3" fill="#ebb184"/>
+<!-- The star -->
+<circle cx="191" cy="25" r="27" fill="url(#l)"/>
+<path d="M191 5q2 15 15 20-13 3-15 19-4-15-16-19 13-4 16-20Z" fill="#ffe4a0"/>
+<path d="m184 17 15 16m0-16-15 16" stroke="#f4c778" stroke-width="1.4" opacity=".9"/>
+<g fill="#fff4dd"><circle cx="77" cy="34" r="1.6"/><circle cx="113" cy="42" r="1.4"/><circle cx="275" cy="38" r="1.3"/><circle cx="297" cy="63" r="1.8"/><circle cx="325" cy="29" r="1.4"/><circle cx="61" cy="67" r="1.1"/><circle cx="345" cy="69" r="1.9"/><circle cx="142" cy="30" r="1"/><circle cx="45" cy="48" r="1.4"/></g>
+</svg>
