@@ -1,3 +1,5 @@
+import {mountArcade} from './salon-arcade.js';
+import {mountSalonCalepin} from './salon-calepin.js';
 import {mountWoodTray} from './plateau-bois.js';
 import {createDetailCamera} from './detail-camera.js';
 import {bindCameraStick,bindCameraHeight,touchStickScale,touchGestureGain} from '../salon-camera-stick.js';
@@ -17,7 +19,7 @@ import { unzipSync, strFromU8 } from 'three/examples/jsm/libs/fflate.module.js';
 
 const $=id=>document.getElementById(id);
 const view=$('stage'), canvas=$('scene'), clamp=T.MathUtils.clamp, mix=T.MathUtils.lerp, tau=Math.PI*2;
-let arrivalFinale=null,invitationScene=null,introDirector=null;
+let arrivalFinale=null,invitationScene=null,introDirector=null,notebook=null,arcade=null;
 window.salonArrival?.progress('decor','Ouverture de la maison et de son parc…');
 const response=await fetch('/assets/depart-duo/scene.bin');
 if(!response.ok)throw Error('Le salon ne répond pas.');
@@ -170,7 +172,8 @@ function makeActor(id,withDefaultParts=true){
  }
  const shadow=shade(root,0,0,.82,.54,.030);return {id,root,body,parts,shadow,phase:0,speed:0,stamp:'',sit:0}
 }
-for(const id of ['f','m'])actors[id]=makeActor(id);
+const visitAvatar=new URLSearchParams(location.search).get('visite')==='1';
+for(const id of ['f','m']){actors[id]=makeActor(id);actors[id].isVisitAvatar=visitAvatar;}
 const visitor=makeActor('m',false);visitor.root.visible=false;visitor.isGuest=true;
 function presence(){
  for(const [id,actor] of Object.entries(actors))actor.root.visible=soloAhmed?id==='m':id===role||(authorRoom&&(!visiting||id==='f'&&!visitsMarianne));
@@ -582,7 +585,7 @@ const walkBlocks=[[-.49,1.62,-2.58,-2.16],[-3.08,-2.18,-1.17,1.64],[-2.79,-2.35,
 for(let x of [.42,2.30])for(let z of [-.12,.51])walkBlocks.push([x-.20,x+.20,z-.2,z+.2]);walkBlocks.push([1.13,1.61,-1.47,-1.08],[1.20,1.64,1.41,1.88]);
 function canWalk(x,z){
  if(where==='salon'){
-  if(!roomFree(x*100+700,z*100-800))return false;
+  if(!roomFree(x*100+700,z*100-800)||arcade?.blocks(x,z))return false;
   for(const bag of Object.values(bags)){const b=bag.userData.restBounds;if(x>b.min.x-.12&&x<b.max.x+.12&&z>b.min.z-.12&&z<b.max.z+.12)return false}
   return !walkBlocks.some(([a,b,c,d])=>x>a-.1&&x<b+.1&&z>c-.1&&z<d+.1)
  }
@@ -600,8 +603,8 @@ keyButtons.forEach(b=>b.onclick=()=>{
  const old=role;setRole(b.dataset.role);
  if(old!==role)window.dispatchEvent(new CustomEvent('salon-role-change',{detail:role==='f'?'femme':'homme'}));
 });
-function setLocation(out){centeredOnPlayer=false;travel.reset();detail.reset();$('cameraPad').hidden=out;
- where=out?'jardin':'salon';if(woodTray)woodTray.trigger.hidden=out;shelfView=false;$('shelves').hidden=out;$('shelfLabel').textContent='Bibliothèque';$('shelves').setAttribute('aria-pressed','false');$('shelfActions').hidden=true;refreshFlight();
+function setLocation(out){notebook?.close(false);if(notebook)notebook.trigger.hidden=out;centeredOnPlayer=false;travel.reset();detail.reset();$('cameraPad').hidden=out;
+ where=out?'jardin':'salon';arcade?.close();arcade?.sync();if(woodTray)woodTray.trigger.hidden=out;shelfView=false;$('shelves').hidden=out;$('shelfLabel').textContent='Bibliothèque';$('shelves').setAttribute('aria-pressed','false');$('shelfActions').hidden=true;refreshFlight();
  indoor.matrix.copy(out?roomToGarden:identity);outdoor.matrix.copy(out?identity:gardenToRoom);
  indoor.updateMatrixWorld(true);outdoor.updateMatrixWorld(true);
  for(const o of envelope)o.visible=out;for(const o of roomParts)o.visible=true;
@@ -661,6 +664,7 @@ document.addEventListener('fullscreenchange',()=>{$('fullscreen').setAttribute('
 const help=$('help');$('helpButton').onclick=()=>help.showModal();$('closeHelp').onclick=()=>help.close();help.addEventListener('click',e=>{if(e.target===help)help.close()});
 function updateCam(dt){
  focusShot=null;
+ if(notebook?.active()){notebook.aim(performance.now());return;}
  if(soloAhmed){const a=actors.m,p=a.root.position,yaw=a.root.rotation.y,dist=view.clientWidth<view.clientHeight?2.35:2.05;cam.clearViewOffset();cam.fov=44;cam.position.set(p.x+Math.sin(yaw)*dist,p.y+1.53,p.z+Math.cos(yaw)*dist);cam.lookAt(p.x,p.y+1.18,p.z);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);return;}
 
  if(arrivalFinale?.active||invitationScene?.active)return;
@@ -877,7 +881,7 @@ let woodTray;
 let singleTapTimer;
 function cancelTap(){clearTimeout(singleTapTimer);lastTap=null;}
 function tap(e){
- if(performance.now()<jumpLock)return;
+ if(performance.now()<jumpLock||notebook?.active())return;
  const x=e.clientX,y=e.clientY,now=performance.now();
  const twice=lastTap&&now-lastTap.t<410&&Math.hypot(x-lastTap.x,y-lastTap.y)<22;
  cancelTap();
@@ -886,7 +890,7 @@ function tap(e){
  if(where!=='salon'&&air.mode!=='off')return;
  if(!twice){
    if(where==='salon'){
-     if(woodTray){const hit=detail.pick(x,y,[indoor,...currentPair().map(a=>a.root)]);if(woodTray.has(hit?.object)){woodTray.open(hit.object.userData.woodPiece||hit.object.parent?.userData.woodPiece,canvas);return;}}
+     if(woodTray||notebook||arcade){const hit=detail.pick(x,y,[indoor,...currentPair().map(a=>a.root)]);if(arcade?.has(hit?.object)){arcade.open(canvas);return;}if(woodTray?.has(hit?.object)){woodTray.open(hit.object.userData.woodPiece||hit.object.parent?.userData.woodPiece,canvas);return;}if(notebook?.matches(hit)){notebook.display(canvas);return;}}
      const volume=ray.intersectObjects(bookHits,false)[0];
      if(volume&&(shelfView||detail.active||travel.active||player().root.position.distanceTo(volume.point)<1.85)){
        singleTapTimer=setTimeout(()=>openBooks(volume.object.userData.book),410);return;
@@ -953,7 +957,7 @@ let shadowTime=-1;function frame(t){
   const anchor=where==='jardin'?player().root.position:{x:-1,z:-1};sun.position.set(anchor.x-3.6,7,anchor.z+4.8);sun.target.position.set(anchor.x,0,anchor.z);
   if(t-shadowTime>145||shadowTime<0){renderer.shadowMap.needsUpdate=true;shadowTime=t;}
   adjustResolution(t-last);const dt=Math.min(.065,Math.max(0,(t-last)/1000));last=t;
-  if(!arrivalFinale?.active&&!invitationScene?.active){if(!help.open&&!catalog.open){move(dt);flutter(dt);if(encounter.active)tickReunion(dt)}member.speechFrame();updateCam(dt);}
+  if(!arrivalFinale?.active&&!invitationScene?.active){if(!help.open&&!catalog.open&&!notebook?.active()&&!arcade?.active()){move(dt);flutter(dt);if(encounter.active)tickReunion(dt)}member.speechFrame();updateCam(dt);}
   drawScene(scene,cam,focusShot);frameHandle=requestAnimationFrame(frame);
  }catch(error){contextLost=true;window.failure(error?.message||String(error),'RENDER_ERROR');}
 }
@@ -1118,6 +1122,11 @@ function placeBooks(){
 }
 placeBooks();
 if(!cinemaArrival&&!soloAhmed){
+ arcade=mountArcade({T,indoor,clearInput:()=>{cancelTap();keys.clear();releaseStick();held.clear();touch=null;goal=null;},
+  inside:()=>where==='salon'&&!arrivalFinale?.active&&!invitationScene?.active});
+ notebook=mountSalonCalepin({T,indoor,cam,canvas,
+  clearInput:()=>{cancelTap();keys.clear();releaseStick();held.clear();touch=null;goal=null;detail.reset();travel.reset();},
+  inside:()=>where==='salon'&&!arrivalFinale?.active&&!invitationScene?.active});
  woodTray=mountWoodTray({T,indoor,mesh,box,wood,canvas,
   clearInput:()=>{cancelTap();keys.clear();releaseStick();held.clear();touch=null;},
   inside:()=>where==='salon'&&!arrivalFinale?.active&&!invitationScene?.active});

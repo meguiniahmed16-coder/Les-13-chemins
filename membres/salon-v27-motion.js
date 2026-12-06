@@ -307,6 +307,7 @@ function roomPose(t){
  // First flex at the hips, keep both feet loaded, then transfer weight onto the cushion.
  hip[1]+=( (seat?.height||40)+8.65-hip[1])*s;
  hip[2]+=-(back-2.1)*phase(.12,.99,u)+2.4*Math.sin(2*Math.PI*s)*bend;
+ if(self.visitChairFit){hip[1]+=3*s/avatarScale;hip[2]+=8*settle/avatarScale;}
  hip[0]+=.60*bend+(introArms?0:.38*legSide*settle);
  // Keep the seated spine over the pelvis on all three sofa cushions.
  const seatedPitch=introArms?.025:kind==='penchee'?.23:kind==='appui'&&table ? .40 : kind==='genou'?-.055:sofa?.018:armrest?-.040:-.08;

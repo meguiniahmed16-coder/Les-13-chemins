@@ -3,7 +3,7 @@ import {referenceStudio,normaliseStudio} from './studio-look.js?v=incarnations33
 import {reactionFor} from './conversation-reactions.js';
 import {createDrawer} from './studio-drawer.js?v=studio-rail1';
 import {createSalonChat} from './salon-chat.js?v=eleven70&rev=liens-personnages&ui=appelportrait2&plateau=2';
-import {createSalonNavigation} from './salon-maison-ui.js?v=call61&rev=ahmedphone1&ui=appelportrait2&plateau=2';
+import {createSalonNavigation} from './salon-maison-ui.js?v=call61&rev=ahmedphone1&ui=appelportrait2&plateau=2&vitrine=calepin1';
 import {guestAppearance} from './salon-encounter.js?v=call58&rev=tenuesinvite1';
 import {loadStudio} from './studio-model.js?v=incarnations33';
 import {createSalonInspection} from './salon-inspection.js?v=incarnations33';
@@ -266,7 +266,7 @@ class SalonV27 extends HTMLElement{
       };
       frame.addEventListener('load',settle,{signal});
     });
-    frame.style.visibility='hidden';frame.src='/membres/v27/salon.html?v=call58&plateau=2&fit=brasinvites1'+(this.hasAttribute('ahmed-numerique')?'&ahmed=solo&rev=ahmeddirect3'+(this.hasAttribute('ahmed-original')?'&portrait=original':''):(this.hasAttribute('salon-auteur')?'&resident=marianne':''));
+    frame.style.visibility='hidden';frame.src='/membres/v27/salon.html?v=call58&plateau=2&fit=brasinvites1'+(this.hasAttribute('ahmed-numerique')?'&ahmed=solo&rev=ahmeddirect3'+(this.hasAttribute('ahmed-original')?'&portrait=original':''):(this.hasAttribute('salon-auteur')?'&resident=marianne':''))+(this.hasAttribute('visite-invite')?'&visite=1':'');
     this.shadowRoot.querySelector('.scene-viewport').prepend(frame);
   }
   async #software(){

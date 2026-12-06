@@ -13,7 +13,7 @@ export function createMemberBridge(scene){
   let template,poses;const originalMotion=new Map();
   function clearFace(actor){actor.referenceFace?.detach();actor.referenceFace=null;}
   function face(actor,look){
-    if(actor.accueil?.active||actor.id!=='f'||!template||!actor.parts.length)return;
+    if(actor.accueil?.active||actor.id!=='f'||!template||!actor.parts.length||(actor.isVisitAvatar&&look&&look.face.hair!==10))return;
     actor.referenceFace=attachFemaleHead(actor,template,look);actor.referenceFace.follow(true);
   }
   function getPoses(){

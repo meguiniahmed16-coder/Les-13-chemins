@@ -56,11 +56,11 @@ async function enter(state){
   $('retry').hidden=$('intro').hidden=true;
   document.body.classList.add('visiting');$('live-room').hidden=false;$('status').textContent='Ton avatar rejoint le salon…';
   if(state.state==='active')setTime(state.remaining);
-  await import('./salon-v27.js?v=eleven70&rev=plateau-bois2');
+  await import('./salon-v27.js?v=eleven70&rev=calepin1');
   if(ticket!==epoch)return;
   draft=profile();remember();
   const save=async(gender,look)=>{if(ticket!==epoch)throw Error('La visite est terminée.');draft.looks[gender]=normaliseStudio(look,true,undefined,gender);remember();};
-  const view=document.createElement('chemins-salon');view.setAttribute('scene','salon');
+  const view=document.createElement('chemins-salon');view.setAttribute('scene','salon');view.setAttribute('visite-invite','');
   const ready=new Promise(resolve=>view.addEventListener('avatar-ready',resolve,{once:true}));
   stage.replaceChildren(view);
   await Promise.all([ready,view.configure(draft.looks[draft.gender],{

@@ -1,4 +1,5 @@
 import {buildDeparture} from './scripts/build-depart.mjs';
+import {salonLectures} from './scripts/salon-lectures.mjs';
 import {buildSalonVoices} from './scripts/build-salon-voices.mjs';
 import {buildSalonAssets} from './scripts/build-salon-assets.mjs';
 import {buildIncarnations} from './scripts/build-incarnations.mjs';
@@ -29,7 +30,7 @@ for (const args of [
   ['--test','membres/member.test.mjs','membres/carnet.test.mjs','membres/companion-gift.test.mjs','membres/journey.test.mjs','membres/salon.test.mjs','membres/salon-dictee.test.mjs','membres/salon-voice.test.mjs','membres/studio-icon-nav.test.mjs'],
   ['--test','membres/salon-conversation.test.mjs','membres/salon-conversation-audio.test.mjs','membres/voice-conversation.test.mjs','membres/voice-proxy.test.mjs'],
   ['--test','membres/salon-rail.test.mjs'],
-  ['--test','membres/salon-unified-hud.test.mjs','membres/v27/plateau-bois.test.mjs'],
+  ['--test','membres/salon-unified-hud.test.mjs','membres/v27/plateau-bois.test.mjs','scripts/salon-lectures.test.mjs'],
   ['--test','membres/salon-ergonomie.test.mjs'],
   ['--test','membres/salon-menu.test.mjs'],
   ['--test','membres/salon-call58.test.mjs'],
@@ -97,6 +98,7 @@ const publicFiles = [
   'mentions-legales.html','confidentialite.html','retractation.html','retractation.js','legal.css','site-consent.js',
   'bois-public.js', 'atelier.html', 'l-odeur-du-bois.html', 'atelier.css', 'atelier.js',
   'assets/atelier/pochette-fleurie-tissu.webp',
+  'assets/salon-arcade/arcade-machine.glb', 'assets/salon-arcade/Textures/colormap.png', 'assets/salon-arcade/LICENSE-Kenney.txt',
   'assets/atelier/bague-sur-letabli.webp', 'assets/atelier/bague-sur-le-bloc.webp',
   'assets/atelier/chapelet-roses-partage-30.jpg', 'assets/atelier/bague-chene-vert-partage-32.jpg',
   'assets/atelier/bague-chene-vert-laiton-partage-t60.jpg', 'assets/atelier/bague-noyer-noir-partage-t50.jpg', 'assets/atelier/santal-rose-partage-t50.jpg', 'assets/atelier/bague-sur-le-support.webp', 'assets/atelier/bague-profil.webp',
@@ -319,6 +321,7 @@ await writeFile(join(output,termsFile.slice(1)),terms.replace('<head>','<head><b
 const directory=await characterDirectory();
 await writeFile(join(output,'atlas-dialogues.json'),JSON.stringify(directory));
 await writeFile(join(output,'salon-personnages.json'),JSON.stringify(salonDirectory(directory)));
+await writeFile(join(output,'salon-lectures.json'),JSON.stringify(await salonLectures(root,arrivalData)));
 await writeFile(join(output, 'etapes-data.js'), 'window.TreizeEtapesData=' + JSON.stringify(arrivalData).replace(/</g, '\\u003c') + ';\n');
 for (const name of publicFiles) {
   await mkdir(dirname(join(output, name)), { recursive: true });
