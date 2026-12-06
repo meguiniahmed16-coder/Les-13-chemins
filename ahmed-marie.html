@@ -116,15 +116,23 @@ let hasHistory = false;
 const seenTurns = new Set();
 const guideEntry = new URLSearchParams(location.search).get('entree') === 'guide';
 const greeting = guideEntry ? 'Salut, je suis Ahmed Numérique. Je peux te montrer par où entrer dans le récit, où jouer ou comment visiter le Salon. Qu’est-ce qui t’attire ?' : 'Salut. Je t’écoute.';
-const guideRoutes = new Set(['/presentation.html','/lecture.html','/carte.html','/carte.html#chemin-du-bois','/jeu.html','/salon-invite.html','/l-odeur-du-bois.html','/membre.html','/soutien.html','/contact.html','/ahmed-marie.html#blog','/dialogues.html','/confidentialite.html']);
+// Parcours canoniques tirés du registre éditorial de l’Atlas (atlas-personnages.js).
+const guideRoutes = new Set(["/presentation.html","/lecture.html","/carte.html","/carte.html#chemin-du-bois","/jeu.html","/salon-invite.html","/l-odeur-du-bois.html","/membre.html","/soutien.html","/contact.html","/ahmed-marie.html#blog","/dialogues.html","/confidentialite.html","/lecture.html?niveau=1&plateau=1","/arcade-marmousets.html","/lecture.html?niveau=2&plateau=1","/arcade-a410.html","/lecture.html?niveau=3&plateau=1","/arcade-catalogne-3d.html","/lecture.html?niveau=4&plateau=1","/jeu-bosnie.html","/lecture.html?niveau=5&plateau=1","/jeu-danse.html","/jeu.html?extrait=manifestation","/jeu-manifestation.html","/lecture.html?niveau=5&plateau=2","/jeu-yoyo.html","/jeu.html?extrait=cyrano","/jeu-cyrano-bd.html","/jeu.html?extrait=rencontre","/jeu-rencontre.html","/jeu.html?scene=stoppub&vue=text","/jeu-stoppub.html","/jeu.html?scene=demenagement&vue=text","/jeu-demenagement.html","/jeu.html?scene=frontiere&vue=text"]);
+const guideOrigin = "https://tectonique-des-ames.com";
+function canonicalGuideRoute(route){
+  const parts=route.match(/^(\/[a-z0-9.-]+)(?:\?([a-z0-9=&-]+))?(#[a-z0-9-]+)?$/);
+  return parts?parts[1]+(parts[2]?'?'+parts[2].split('&').sort().join('&'):'')+(parts[3]||''):'';
+}
 function linkGuideAnswer(el,value){
   let offset=0;
-  for(const match of value.matchAll(/https:\/\/tectonique-des-ames\.com(\/[a-z.-]+(?:#[a-z-]+)?)/g)){
-    const route=match[1].replace(/\.$/,'');
-    if(!guideRoutes.has(route))continue;
+  for(const match of value.matchAll(/https:\/\/tectonique-des-ames\.com\/[^\s<>"'«»()[\]{}]+/g)){
+    const label=match[0].replace(/[.,;:!?…]+$/u,'');
+    const href=label.replaceAll('&amp;','&');
+    const route=href.slice(guideOrigin.length);
+    if(!guideRoutes.has(canonicalGuideRoute(route)))continue;
     el.append(document.createTextNode(value.slice(offset,match.index)));
-    const link=document.createElement('a');link.href=route;link.textContent=location.origin+route;el.append(link);
-    offset=match.index+('https://tectonique-des-ames.com'+route).length;
+    const link=document.createElement('a');link.href=route;link.textContent=href;el.append(link);
+    offset=match.index+label.length;
   }
   el.append(document.createTextNode(value.slice(offset)));
 }
