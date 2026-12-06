@@ -96,6 +96,7 @@ const publicFiles = [
   'atlas-repertoire.json', 'atlas-continuites.json', 'atlas-territoires.svg',
   'mentions-legales.html','confidentialite.html','retractation.html','retractation.js','legal.css','site-consent.js',
   'bois-public.js', 'atelier.html', 'l-odeur-du-bois.html', 'atelier.css', 'atelier.js',
+  'assets/atelier/pochette-fleurie-tissu.webp',
   'assets/atelier/bague-sur-letabli.webp', 'assets/atelier/bague-sur-le-bloc.webp',
   'assets/atelier/chapelet-roses-partage-30.jpg', 'assets/atelier/bague-chene-vert-partage-32.jpg',
   'assets/atelier/bague-chene-vert-laiton-partage-t60.jpg', 'assets/atelier/bague-noyer-noir-partage-t50.jpg', 'assets/atelier/santal-rose-partage-t50.jpg', 'assets/atelier/bague-sur-le-support.webp', 'assets/atelier/bague-profil.webp',

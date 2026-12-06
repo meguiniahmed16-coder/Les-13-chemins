@@ -1,4 +1,5 @@
 import {ringShowcase} from './bagues-bois.js';
+import {createJewelryPouch,pouchId} from './pochette-bois.js';
 const euro=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
 const idPattern=/^(?:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|santal-rose)$/;
 export function availablePieces(pieces){
@@ -11,6 +12,9 @@ export function photoURL(value){
 }
 export function checkoutURL(id){
  return idPattern.test(id)?'/l-odeur-du-bois.html?depuis=salon&piece='+encodeURIComponent(id)+'#commander-'+id:'';
+}
+export function trayDisplay(pieces){
+ return {pouch:pieces.find(p=>p.id===pouchId),tray:pieces.filter(p=>p.id!==pouchId).slice(0,5)};
 }
 export function mountWoodTray({T,indoor,mesh,box,wood,canvas,clearInput,inside}){
  const tray=new T.Group();tray.position.set(1.307,.643,.663);indoor.add(tray);
@@ -36,9 +40,27 @@ export function mountWoodTray({T,indoor,mesh,box,wood,canvas,clearInput,inside})
   chain.add(beadTransforms);mesh(beadGeo,roseMat,chain,0,.001,.052);mesh(beadGeo,roseMat,chain,0,.001,-.052);
   box(chain,0,0,.068,.004,.004,.022,timber);box(chain,0,0,.066,.013,.004,.0038,timber);
  }
+ let pouch;
  function stockMeshes(pieces){
   bands.clear();
-  const present=pieces.slice(0,5), prayer=present.find(p=>/chapelet/i.test(p.category));
+  const {pouch:availablePouch,tray:present}=trayDisplay(pieces);
+  if(availablePouch){
+   if(!pouch){
+    pouch=createJewelryPouch(T);
+    pouch.name='Pochette fleurie · Au fil du bois';
+    // The pouch sits on the tabletop beside the tray, not on top of a ring.
+    pouch.position.set(.176,-.004,-.043);pouch.rotation.y=2.62;
+    pouch.traverse(o=>{if(o.isMesh)o.userData.woodPiece=pouchId;});
+    const stamp=document.createElement('canvas');stamp.width=stamp.height=64;
+    const brush=stamp.getContext('2d'),fade=brush.createRadialGradient(32,32,1,32,32,31);
+    fade.addColorStop(0,'rgba(39,29,25,.32)');fade.addColorStop(.58,'rgba(39,29,25,.21)');fade.addColorStop(1,'rgba(39,29,25,0)');
+    brush.fillStyle=fade;brush.fillRect(0,0,64,64);
+    const shadow=mesh(new T.PlaneGeometry(.108,.070),new T.MeshBasicMaterial({map:new T.CanvasTexture(stamp),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),pouch,0,.0007,0);
+    shadow.rotation.x=-Math.PI/2;shadow.userData.ignorePick=true;
+   }
+   if(!pouch.parent)tray.add(pouch);
+  }else if(pouch?.parent)pouch.removeFromParent();
+  const prayer=present.find(p=>/chapelet/i.test(p.category));
   if(prayer)rosary(prayer);
   present.filter(p=>p!==prayer).forEach((p,i)=>{
    const x=i===4?0:i%2===0?-.067:.067,z=i===4?0:i<2?-.054:.054;
