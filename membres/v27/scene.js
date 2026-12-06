@@ -582,10 +582,10 @@ function lookAtHome(){centeredOnPlayer=false;
 }
 
 const walkBlocks=[[-.49,1.62,-2.58,-2.16],[-3.08,-2.18,-1.17,1.64],[-2.79,-2.35,-1.56,-1.10],[-1.84,-1.14,.83,1.93],[-1.00,.02,-.34,.66],[.96,1.74,-.71,1.04],[2.54,3.15,-.43,.79]];
-for(let x of [.42,2.30])for(let z of [-.12,.51])walkBlocks.push([x-.20,x+.20,z-.2,z+.2]);walkBlocks.push([1.13,1.61,-1.47,-1.08],[1.20,1.64,1.41,1.88]);
+for(let x of [.42,2.30])for(let z of [-.12,.51])walkBlocks.push([x-.20,x+.20,z-.2,z+.2]);walkBlocks.push([1.13,1.61,-1.47,-1.08],[1.20,1.64,1.41,1.88],[2.15,3.8,-1.39,-.67]);
 function canWalk(x,z){
  if(where==='salon'){
-  if(!roomFree(x*100+700,z*100-800)||arcade?.blocks(x,z))return false;
+  if(!roomFree(x*100+700,z*100-800))return false;
   for(const bag of Object.values(bags)){const b=bag.userData.restBounds;if(x>b.min.x-.12&&x<b.max.x+.12&&z>b.min.z-.12&&z<b.max.z+.12)return false}
   return !walkBlocks.some(([a,b,c,d])=>x>a-.1&&x<b+.1&&z>c-.1&&z<d+.1)
  }

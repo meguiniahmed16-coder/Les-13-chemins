@@ -36,5 +36,5 @@ export function mountArcade({T,indoor,inside,clearInput}){
  panel.append(head,list,route);document.body.append(panel);let origin=null;panel.addEventListener('click',ev=>{if(ev.target===panel)panel.close();});panel.addEventListener('close',()=>{clearInput();origin?.focus?.({preventScroll:true});origin=null;});
  function open(source){if(!inside()||panel.open||!loaded)return;origin=source;clearInput();panel.showModal();close.focus();}
  trigger.onclick=()=>open(trigger);
- return {has(o){if(!loaded||!inside())return false;for(;o;o=o.parent)if(o===rig)return true;return false;},open,close(){if(panel.open)panel.close();},sync(){trigger.hidden=!loaded||!inside();},active:()=>panel.open,blocks:(x,z)=>loaded&&x>2.05&&z> -1.49&&z<-.57};
+ return {has(o){if(!loaded||!inside())return false;for(;o;o=o.parent)if(o===rig)return true;return false;},open,close(){if(panel.open)panel.close();},sync(){trigger.hidden=!loaded||!inside();},active:()=>panel.open};
 }
