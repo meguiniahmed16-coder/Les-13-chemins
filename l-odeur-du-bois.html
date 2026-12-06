@@ -19,6 +19,18 @@
   <script>const choixBoutique=new URLSearchParams(location.search);if(choixBoutique.get('depuis')==='salon'||choixBoutique.get('vue')==='piece')document.documentElement.classList.add('commande-salon')</script>
   <style>.commande-salon #bois-collection:not([data-catalogue-ready])>*{display:none}.commande-salon #bois-collection:not([data-catalogue-ready])::before{content:"Vérification de la disponibilité de cette pièce…";display:block;padding:1rem 0}</style>
   <link rel="stylesheet" href="atelier.css?v=20261206-duo">
+  <style>
+    .atelier-parcours{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:center;gap:clamp(20px,3vw,40px);margin:clamp(18px,3vw,32px) 0 16px;padding:clamp(14px,2.4vw,25px);border:1px solid var(--rule);border-radius:8px;background:#fffbf2}
+    .atelier-parcours__media,.atelier-parcours__recit{min-width:0;margin:0}
+    .atelier-parcours__media iframe{display:block;width:100%;height:auto;aspect-ratio:16/9;border:0;border-radius:4px;background:var(--ink)}
+    .atelier-parcours__media figcaption{margin-top:5px;font-size:.82rem}
+    .atelier-parcours__media figcaption a{display:inline-flex;align-items:center;min-height:44px}
+    .atelier-parcours__recit h2{margin:0 0 .45rem;font:600 clamp(1.95rem,3.4vw,2.8rem)/1.02 'Cormorant Garamond',Georgia,serif;letter-spacing:-.02em}
+    .atelier-parcours__recit p{margin:0 0 .7rem;text-align:justify;hyphens:auto;line-height:1.55}
+    .atelier-parcours__recit p:last-child{margin-bottom:0}
+    .commande-salon .atelier-parcours{display:none}
+    @media(max-width:740px){.atelier-parcours{grid-template-columns:minmax(0,1fr);gap:10px}}
+  </style>
   <script defer src="atelier.js"></script>
   <script type="module" src="bois-public.js?v=20261206-duo"></script>
 </head>
@@ -28,6 +40,17 @@
       <h1>L’odeur du bois</h1>
       <p>Bijoux et sculptures en bois<br><span>Ahmed Marie</span></p>
     </header>
+    <section class="atelier-parcours" aria-labelledby="atelier-parcours-titre">
+      <figure class="atelier-parcours__media">
+        <iframe src="https://www.youtube-nocookie.com/embed/Ljhm-nOS3-Y" title="Made in trottoir : mon chemin de sculpteur sur bois" width="560" height="315" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+        <figcaption><a href="https://youtu.be/Ljhm-nOS3-Y">Ouvrir la vidéo sur YouTube</a></figcaption>
+      </figure>
+      <div class="atelier-parcours__recit">
+        <h2 id="atelier-parcours-titre">Du trottoir à l’atelier</h2>
+        <p>À Poitiers, j’ai appris à façonner le bois pour financer la suite de mon voyage. Dans les Pyrénées, ma charrette est devenue un atelier itinérant. J’y vendais mes bijoux, et souvent, une bague suffisait pour qu’on s’arrête et qu’on se parle.</p>
+        <p>À La Rochelle, j’ai installé mon établi à bord du <em>Marucca</em>. Puis le bateau a coulé. Aujourd’hui, je remonte mon atelier à Hyères. Les pièces que tu vois ici prolongent ce chemin.</p>
+      </div>
+    </section>
     <p class="atelier-note"><a href="/salon-invite.html">Retrouver les créations sur la table du salon</a> · <a href="/carte.html#chemin-du-bois">Suivre le chemin de l’atelier</a></p>
     <div id="bois-collection"><p><a href="/boutique/bague-chene-vert">Découvrir la bague en chêne vert</a></p><p><a href="/boutique/bague-chene-vert-laiton">Découvrir la bague en chêne vert et laiton</a></p><p><a href="/boutique/bague-noyer-noir">Découvrir la bague en noyer noir</a></p><p><a href="/boutique/santal-rose">Découvrir la bague en bois de santal rose</a></p><p><a href="/boutique/chapelet-aux-roses-rouges">Découvrir le chapelet aux roses rouges</a></p><article class="piece" aria-labelledby="bague-titre">
       <div class="gallery">
