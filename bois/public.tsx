@@ -2,12 +2,14 @@ import React,{useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {saveConfirmation} from './confirmation.mjs';
 import {Piece,api,getReservation,clearReservation} from './piece';
+import {pouchOffer} from './lib/vente-associee.mjs';
 function Collection({initial}){
  const params=new URLSearchParams(location.search);
  const returned=params.get('commande')==='retour';
  const fromSalon=params.get('depuis')==='salon';
  const wanted=params.get('piece')||'';
- const single=fromSalon&&/^(?:[a-f0-9-]{36}|santal-rose)$/.test(wanted);
+ const focused=params.get('vue')==='piece';
+ const single=(fromSalon||focused)&&/^(?:[a-f0-9-]{36}|santal-rose)$/.test(wanted);
  const wasSalon=()=>{try{return sessionStorage.getItem('bois-depuis-salon')==='1';}catch{return false;}};
  useEffect(()=>{if(fromSalon){try{sessionStorage.setItem('bois-depuis-salon','1');}catch{}}},[fromSalon]);
  const [order,setOrder]=useState(null),[receiptError,setReceiptError]=useState('');
@@ -29,7 +31,7 @@ function Collection({initial}){
  async function reload(){try{setPieces((await api('catalog')).pieces);setError('');}catch{setError('Le catalogue est temporairement indisponible.');}}
  useEffect(()=>{const fresh=e=>{if(e.persisted)void reload();};window.addEventListener('pageshow',fresh);return()=>window.removeEventListener('pageshow',fresh);},[]);
  const displayed=single?pieces.filter(p=>p.id===wanted):pieces;
- return <>{(single||(returned&&wasSalon()))&&<p><a href="/salon-invite.html">Revenir au salon</a> · Ton salon reste ouvert dans l’onglet précédent.</p>}{returned&&<section><h2>{order?'Commande confirmée':'Retour du paiement'}</h2>{order?<button type="button" onClick={()=>saveConfirmation(order).catch(e=>setReceiptError(e.message))}>Télécharger ma confirmation et mes conditions de vente</button>:<button type="button" onClick={confirmation}>Vérifier la confirmation</button>}{receiptError&&<p role="status">{receiptError}</p>}<p><a href="/retractation.html">Renoncer au contrat ici</a></p></section>}{error&&<p role="alert">{error}</p>}{displayed.length?displayed.map(p=><Piece key={p.id} p={p} onRefresh={reload} workshopNote={p.id==='7cac210e-723f-4bae-a901-1106556a0143' ? 'Je sculpte le bois sur les chemins. La vente de ces pièces m’aide à poursuivre mes pèlerinages et à faire vivre ce récit.' : undefined}/>):<p>{single?'Cette pièce n’est plus disponible.':'De nouvelles créations seront présentées ici.'}</p>}</>;
+ return <>{((fromSalon&&single)||(returned&&wasSalon()))&&<p><a href="/salon-invite.html">Revenir au salon</a> · Ton salon reste ouvert dans l’onglet précédent.</p>}{focused&&!fromSalon&&<p><a href="/l-odeur-du-bois.html">← Toutes les créations</a></p>}{returned&&<section><h2>{order?'Commande confirmée':'Retour du paiement'}</h2>{order?<button type="button" onClick={()=>saveConfirmation(order).catch(e=>setReceiptError(e.message))}>Télécharger ma confirmation et mes conditions de vente</button>:<button type="button" onClick={confirmation}>Vérifier la confirmation</button>}{receiptError&&<p role="status">{receiptError}</p>}<p><a href="/retractation.html">Renoncer au contrat ici</a></p></section>}{error&&<p role="alert">{error}</p>}{displayed.length?displayed.map(p=><Piece key={p.id} p={p} onRefresh={reload} pouch={pouchOffer(p,pieces)} workshopNote={p.id==='7cac210e-723f-4bae-a901-1106556a0143' ? 'Je sculpte le bois sur les chemins. La vente de ces pièces m’aide à poursuivre mes pèlerinages et à faire vivre ce récit.' : undefined}/>):<p>{single?'Cette pièce n’est plus disponible.':'De nouvelles créations seront présentées ici.'}</p>}</>;
 }
 const root=document.getElementById('bois-collection');
 async function loadCatalog(){
@@ -48,7 +50,8 @@ async function loadCatalog(){
  }
  return api('catalog');
 }
-const singleRequest=new URLSearchParams(location.search).get('depuis')==='salon';
+const initialParams=new URLSearchParams(location.search);
+const singleRequest=initialParams.get('depuis')==='salon'||initialParams.get('vue')==='piece';
 if(singleRequest)root.replaceChildren();
 const markReady=()=>root.setAttribute('data-catalogue-ready','');
 loadCatalog().then(({pieces})=>{markReady();createRoot(root).render(<Collection initial={pieces}/>);}).catch(()=>{markReady();const p=document.createElement('p');p.textContent='Le catalogue complet est momentanément indisponible.';root.prepend(p);});

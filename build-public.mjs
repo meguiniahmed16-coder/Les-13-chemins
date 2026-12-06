@@ -25,7 +25,7 @@ const output = join(root, 'dist');
 // Regenerate, verify grip geometry, and bundle the playable scene before copying it to dist/.
 const run = promisify(execFile);
 for (const args of [
-  ['--test','scripts/check-public-modules.test.mjs','editor-access.test.mjs','bois/commerce.test.mjs','membres/guest-visit.test.mjs'],
+  ['--test','scripts/check-public-modules.test.mjs','editor-access.test.mjs','bois/commerce.test.mjs','bois/vente-associee.test.mjs','membres/guest-visit.test.mjs'],
   ['--test','membres/member.test.mjs','membres/carnet.test.mjs','membres/companion-gift.test.mjs','membres/journey.test.mjs','membres/salon.test.mjs','membres/salon-dictee.test.mjs','membres/salon-voice.test.mjs','membres/studio-icon-nav.test.mjs'],
   ['--test','membres/salon-conversation.test.mjs','membres/salon-conversation-audio.test.mjs','membres/voice-conversation.test.mjs','membres/voice-proxy.test.mjs'],
   ['--test','membres/salon-rail.test.mjs'],
@@ -368,6 +368,8 @@ await copyFile(join(root, 'editor-api.mjs'), join(root, '.netlify/functions/edit
 await copyFile(join(root, 'double-admin-api.mjs'), join(root, '.netlify/functions/double-admin.mjs'));
 
 await copyFile(join(root,'bois/proxy.mjs'),join(root,'.netlify/functions/creations.mjs'));
+await mkdir(join(root,'.netlify/functions/lib'),{recursive:true});
+await copyFile(join(root,'bois/lib/vente-associee.mjs'),join(root,'.netlify/functions/lib/vente-associee.mjs'));
 await copyFile(join(root,'bois/fiche-chapelet.mjs'),join(root,'.netlify/functions/fiche-chapelet.mjs'));
 await copyFile(join(root,'bois/fiche-bague-chene-vert.mjs'),join(root,'.netlify/functions/fiche-bague-chene-vert.mjs'));
 await copyFile(join(root,'bois/fiche-bagues-50.mjs'),join(root,'.netlify/functions/fiche-bagues-50.mjs'));

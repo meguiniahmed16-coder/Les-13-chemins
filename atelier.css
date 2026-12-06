@@ -63,3 +63,11 @@ figcaption { margin-top: 7px; font-size: .875rem; color: var(--muted); }
 .bois-paiement :disabled { opacity: .65; cursor: default; }
 
 .bois-accord{display:block;margin:.75rem 0 1rem;font-size:.95rem}.bois-accord input{width:1.1rem;height:1.1rem;vertical-align:middle}.bc-delai{font-size:.9rem}
+
+.bois-pochette{display:flex;align-items:center;gap:.7rem;max-width:28rem;min-height:54px;margin:1rem 0;padding:.6rem .75rem;border:1px solid var(--rule);border-radius:.65rem;background:#fff9ed;text-decoration:none}
+.bois-pochette:hover{background:#f1ead8;border-color:#96723f}
+.bois-pochette img{display:block;width:52px;height:52px;flex:none;border-radius:.32rem;object-fit:cover;object-position:35% 83%}
+.bois-pochette>span{display:grid;gap:.12rem;line-height:1.27}
+.bois-pochette small{color:var(--muted);font-size:.77rem}
+.bois-pochette b{margin-left:auto;white-space:nowrap;font-size:.92rem}
+@media(max-width:365px){.bois-pochette img{width:39px;height:47px}.bois-pochette{gap:.47rem;padding-inline:.5rem}}
