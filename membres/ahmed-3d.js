@@ -5,6 +5,7 @@ import {voiceRequest} from './salon-conversation.js?v=rencontres1';
 import {referenceStudio} from './studio-look.js?v=incarnations33';
 const $=id=>document.getElementById(id);
 const host=$('ahmed-3d-room'),call=$('ahmed-call'),hang=$('ahmed-hangup'),status=$('ahmed-call-status');
+const guidePhone=$('guideCall'),guideInfo=$('guideVoiceInfo');
 const Speech=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
 let loadingTimer=null,captureContext=null;
 function showRoomLoading(){const el=$('ahmed-room-loading');if(!el)return;el.hidden=false;host.setAttribute('aria-busy','true');clearTimeout(loadingTimer);loadingTimer=setTimeout(()=>{const label=$('ahmed-room-loading-text');if(!el.hidden&&label)label.textContent='Le salon prend un peu plus de temps à s’ouvrir…';},12000);}
@@ -15,6 +16,13 @@ function startOpening(){
  if(opening)return;opening=true;
  // Ahmed numérique opens its own original solo salon directly.
  // The loading screen never changes the page or launches a cinematic.
+ if(document.body.classList.contains('guide-entry')){
+  checkOwner().then(info=>{
+   if(!info.ready)return;
+   guidePhone.hidden=false;guideInfo.textContent='L’appel vocal est disponible pour ta session.';
+  }).catch(()=>{});
+  return;
+ }
  if(!actor)showRoomLoading();
  void mount();
 }
@@ -54,6 +62,7 @@ function stopMic(){
  if(previous){previous.onend=previous.onerror=previous.onresult=null;try{previous.abort();}catch{}}
 }
 function stop(){
+ if(guidePhone)guidePhone.textContent='Appeler Ahmed Numérique';
  active=false;epoch++;awaiting=false;stopMic();transcribeAbort?.abort();transcribeAbort=null;remoteCapture?.stop();remoteCapture=null;inputLease?.close();inputLease=null;if(captureContext){const previous=captureContext;captureContext=null;try{Promise.resolve(previous.close()).catch(()=>{});}catch{}}actor?.stopAhmedVoice();
  call.hidden=true;hang.hidden=true;syncAhmedPhone();
  note('');
@@ -101,7 +110,8 @@ function listenOwner(){
  void remoteCapture.start();
 }
 async function begin(){
- if(active)return;
+ if(active){stop();return;}
+ if(guidePhone&&!guidePhone.hidden)guidePhone.textContent='Raccrocher';
  actor?.armAhmedVoice();
  active=true;epoch++;awaiting=false;call.hidden=true;hang.hidden=true;syncAhmedPhone();
  note('On se retrouve…');

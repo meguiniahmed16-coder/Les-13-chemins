@@ -1,0 +1,20 @@
+.home-guide{display:grid;grid-template-columns:42px minmax(0,1fr);gap:13px;margin:1.35rem 0 .75rem;padding:15px 16px;border:1px solid #c5b88e;border-radius:12px;background:#fff8df;color:#203e34;max-width:550px;box-shadow:0 6px 20px #211d1015}
+.home-guide .home-kicker{font-size:.65rem;letter-spacing:.13em;margin:0 0 .25rem;color:#615638}
+.home-guide h2{margin:0;color:#203e34;font:600 clamp(1.35rem,3vw,1.9rem)/1.07 Georgia,serif}
+.home-guide p:not(.home-kicker){font-size:.9rem;line-height:1.4;margin:.4rem 0 .15rem;color:#34493f}
+.home-guide-mark{width:42px;height:42px;display:grid;place-items:center;background:#234237;border-radius:50%;color:#fff3d4}
+.home-guide-mark svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.home-guide-link{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;font-weight:bold;text-decoration:underline;text-underline-offset:4px;color:#234237}
+.home-guide small{display:block;color:#615638;font-size:.73rem}
+.home-spaces.home-blog-only{grid-template-columns:1fr}
+.guide-entry #blog,.guide-entry .blog-note,.guide-entry #postSelect,.guide-entry .blog-comments,.guide-entry .aside-card,.guide-entry .quote,.guide-entry #ahmed-numerique,.guide-entry #ahmed-3d{display:none!important}
+.guide-entry #conversationSection{margin-top:24px;scroll-margin-top:calc(var(--site-nav-offset,100px) + 10px)}
+.guide-entry #ahmed-3d:has(chemins-salon){display:block!important}
+.guide-entry #conversationSection:focus{outline:none}
+.guide-entry .guide-quick{padding:10px 20px 14px;border-top:1px solid var(--line);background:#f4f3e7}
+.guide-quick small{display:block;line-height:1.5;color:#465548;margin:5px 0}
+.guide-quick nav{display:flex;flex-wrap:wrap;gap:0 18px;font-size:.8rem}
+.guide-quick nav a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
+.guide-entry .message-text a{color:var(--forest);text-underline-offset:3px}
+.guide-entry .ahmed-written{margin-top:0}
+.home-hero .home-guide .home-kicker{color:#615638}
