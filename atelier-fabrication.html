@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comment c’est fait · La tectonique des âmes</title>
+<meta name="description" content="Les coulisses de La tectonique des âmes : comment fabriquer les personnages, les jeux, les cinématiques et le site. Méthodes, code, sources et licences.">
+<meta name="theme-color" content="#203b33"><link rel="canonical" href="https://tectonique-des-ames.com/atelier-fabrication.html">
+<link rel="stylesheet" href="/site-nav.css"><link rel="stylesheet" href="/atelier-fabrication.css?v=1"><script type="module" src="/atelier-fabrication.js?v=1"></script>
+</head><body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<nav class="site-nav" aria-label="Navigation principale"><div class="site-nav-inner"><a class="site-brand" href="/">✦ La tectonique des âmes</a><div class="site-links"><a href="/jeu.html">Le voyage</a><a href="/salon-invite.html">Le Salon</a><a href="/l-odeur-du-bois.html">L’odeur du bois</a></div></div></nav>
+<main id="contenu">
+ <header class="af-hero">
+  <div class="af-hero-text"><p class="af-kicker">L’atelier ouvert · Les Treize Chemins</p><h1>Comment<br> c’est fait<span aria-hidden="true">.</span></h1>
+   <p>Un nom dans un livre devient une rencontre dans le Salon. Un extrait devient un jeu. Voici comment le texte, les images et le code se rejoignent : à explorer, à vérifier, à refaire.</p>
+   <a class="af-hero-link" href="#conversation">Du nom dans le texte à la conversation <span aria-hidden="true">↓</span></a>
+  </div>
+  <figure><img src="/assets/demenagement/partage.jpg" alt="Ahmed et Marianne rue Vaneau, devant le monte-meubles"><figcaption>01 · D’un trottoir à l’autre</figcaption></figure>
+ </header>
+ <section class="af-shelf" id="recherche" aria-label="Explorer les coulisses">
+  <form role="search" class="af-search"><label for="q">Que veux-tu retrouver ?</label><div><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Coiffure, Gemma, Sarajevo, Cloudflare…" autocomplete="off"></div></form>
+  <nav class="af-tabs" aria-label="Rubriques de l’atelier"><a data-view="explorer" href="?vue=explorer#recherche" aria-current="true">Explorer</a><a data-view="refaire" href="?vue=refaire#recherche">Refaire</a><a data-view="projets" href="?vue=projets#recherche">Par projet</a><a data-view="catalogue" href="?vue=catalogue#recherche">Catalogue</a></nav>
+  <details id="filter-box" class="af-filters" hidden>
+   <summary>Filtres <span id="filter-number"></span></summary>
+   <div class="af-filter-grid">
+    <label>Projet ou espace<select id="project" data-filter="projet"></select></label>
+    <label>Type<select id="type" data-filter="type"></select></label>
+    <label>Usage<select id="status" data-filter="usage"></select></label>
+    <label>Licence<select id="license" data-filter="licence"></select></label>
+   </div>
+  </details>
+  <div id="chips" class="af-chips" aria-label="Filtres actifs" hidden></div>
+ </section>
+ <section class="af-content" aria-labelledby="out-title">
+  <div class="af-section-head"><div><p class="af-kicker" id="out-kicker">01 · Faire le tour</p><h2 id="out-title">Choisis une porte d’entrée</h2><p id="out-desc">Les grandes étapes du récit au site.</p></div><p id="count" aria-live="polite"></p></div>
+  <div id="cards" class="af-grid"><p>Chargement de l’atelier…</p></div>
+  <noscript><p>Active JavaScript pour la recherche et les exercices. Tu peux aussi <a href="https://github.com/meguiniahmed16-coder/Les-13-chemins">consulter le code et les notices du projet</a>.</p></noscript>
+ </section>
+ <footer class="af-foot"><span aria-hidden="true">✦</span><p>Les outils n’effacent ni les auteurs ni leurs droits. Les indications du catalogue distinguent logiciel, ressource intégrée, fichier d’essai et droit de redistribution.</p><a href="/">Retour à La tectonique des âmes</a></footer>
+</main></body></html>
