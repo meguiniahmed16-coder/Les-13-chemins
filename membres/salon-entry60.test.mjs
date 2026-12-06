@@ -118,7 +118,7 @@ test('Ahmed Numérique réutilise le téléphone existant après création dynam
  assert.match(ahmed,/querySelector\('\.maison-phone'\)/);
  assert.match(ahmed,/if\(active\)stop\(\);else void begin\(\)/);
  assert.match(ahmed,/syncAhmedPhone\(\)/);
- assert.match(src('ahmed-marie.html'),/ahmed-3d\.js\?v=eleven70&amp;rev=ahmeddiscret9/);
+ assert.match(src('ahmed-marie.html'),/ahmed-3d\.js\?v=eleven70&amp;rev=guide1/);
  assert.match(ahmed,/salon-conversation-audio\.js\?v=rencontres1&rev=ahmedstream5/);
 });
 
@@ -154,4 +154,15 @@ test('Ahmed numérique montre une attente jusqu’au modèle prêt et le statut 
  assert.match(css,/background:rgba\(23,43,36,\.10\)/);
  assert.match(js,/audioContext:captureContext\|\|undefined,endSilenceMs:350/);
  assert.match(js,/previous\.close\(\)/);
+});
+
+test('Le guide ouvre la discussion devant le Salon sans élargir le droit d’appel',()=>{
+ const home=src('index.html'),page=src('ahmed-marie.html'),script=src('membres/ahmed-3d.js');
+ const link=home.indexOf('entree=guide#conversationSection'),salon=home.indexOf('class="home-invitation"');
+ assert.ok(link>=0&&salon>link);
+ assert.ok(page.includes("if(guideEntry)openGuide();else openBlog()"));
+ assert.ok(page.includes("post_id:guideEntry?'premier-double':currentPost?.id"));
+ assert.ok(page.includes('id="guideCall" type="button" hidden'));
+ assert.ok(script.includes("checkOwner().then(info=>{"));
+ assert.ok(script.includes('if(!info.ready)return;'));
 });
