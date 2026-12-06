@@ -94,6 +94,8 @@ for (const args of [
 const publicFiles = [
   'membres/incarnations-dialog.js','membres/makehuman-catalog.js','membres/makehuman-groom.js','membres/v27/reference-groom.js',
   'membres/salon-conversation.js','membres/salon-conversation-audio.js',
+  'assets/mosaique-complete/presentation-visages.css', 'assets/mosaique-complete/presentation-visages.js',
+  ...Array.from({ length: 16 }, (_, index) => ['vignette', 'grand'].map(format => `assets/mosaique-complete/photo-${String(index).padStart(2, '0')}-${format}.webp`)).flat(),
   'assets/intro-sound/effervescence-intro.mp3','assets/intro-sound/foley.mp3','assets/intro-sound/room.mp3','assets/intro-sound/garden.mp3','assets/intro-sound/credits.txt',
   'atlas-personnages.js', 'atlas-discussion.js','atlas-chat-client.js', 'atlas-personnages.css', 'atlas-carte.js', 'atlas-rencontre.js', 'atlas-rencontre.css',
   'atlas-repertoire.json', 'atlas-continuites.json', 'atlas-territoires.svg',
