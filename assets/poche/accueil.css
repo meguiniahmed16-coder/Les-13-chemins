@@ -6,3 +6,5 @@
 .home-poche-tools>a:focus-visible,.home-poche-tools>button:focus-visible{outline:2px solid #fff1c7;outline-offset:3px}
 .home-poche-tools small{display:block;color:#ecd5a6;font:400 11px/1.3 system-ui,sans-serif;margin-top:3px}
 .home-poche-mode{padding:9px 11px;margin:8px 0 0;border-left:2px solid #dfbf84;background:#142f28;color:#fff4db;font:400 13px/1.55 system-ui,sans-serif}
+
+.home-poche{scroll-margin-top:11.5rem}
