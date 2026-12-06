@@ -32,10 +32,49 @@
 })();
 
 
-(()=>{const a=document.querySelector('#musique-chemin-audio'),b=document.querySelector('.musique-bouton'),link=document.querySelector('.musique-secours');
-b.hidden=false;function sync(){const playing=!a.paused&&!a.ended;b.classList.toggle('is-playing',playing);b.setAttribute('aria-label',(playing?'Mettre en pause ':'Écouter ')+'Instants Suspendus');b.title=b.getAttribute('aria-label')}
-for(const e of ['play','pause','ended'])a.addEventListener(e,sync);
-function fallback(){link.hidden=false;sync()}
-a.addEventListener('error',fallback);
-b.onclick=()=>{if(!a.paused){a.pause();return;}link.hidden=true;a.play().catch(fallback)};sync();
+
+(()=>{
+ const audio=document.querySelector('#musique-chemin-audio');
+ const button=document.querySelector('.musique-bouton');
+ const fallback=document.querySelector('.musique-secours');
+ const preference='tda-instants-suspendus-pause-v1';
+ let optedOut=false, waitingForGesture=false;
+ try{optedOut=sessionStorage.getItem(preference)==='1'}catch{}
+ function remember(value){
+  optedOut=value;
+  try{if(value)sessionStorage.setItem(preference,'1');else sessionStorage.removeItem(preference)}catch{}
+ }
+ function sync(){
+  const playing=!audio.paused&&!audio.ended;
+  button.classList.toggle('is-playing',playing);
+  button.setAttribute('aria-label',(playing?'Mettre en pause ':'Écouter ')+'Instants Suspendus');
+  button.title=button.getAttribute('aria-label');
+ }
+ function showFallback(){fallback.hidden=false;sync()}
+ function start(allowGestureRetry){
+  fallback.hidden=true;
+  audio.play().then(()=>{waitingForGesture=false;sync()}).catch(error=>{
+   if(error.name==='NotAllowedError'){waitingForGesture=allowGestureRetry&&!optedOut;sync()}
+   else if(error.name!=='AbortError')showFallback();
+  });
+ }
+ function firstGesture(event){
+  if(!event.isTrusted||!waitingForGesture||optedOut||event.defaultPrevented)return;
+  if(event.type==='keydown'&&!['Enter',' '].includes(event.key))return;
+  if(event.target instanceof Element && event.target.closest('.musique-chemin,#choix-traceurs,a:not(.visage),input,textarea,select'))return;
+  waitingForGesture=false;
+  start(false);
+ }
+ button.hidden=false;
+ for(const type of ['play','pause','ended'])audio.addEventListener(type,sync);
+ audio.addEventListener('error',showFallback);
+ document.addEventListener('click',firstGesture);
+ document.addEventListener('keydown',firstGesture);
+ button.onclick=()=>{
+  waitingForGesture=false;
+  if(!audio.paused){remember(true);audio.pause();return}
+  remember(false);start(false);
+ };
+ sync();
+ if(!optedOut)start(true);
 })();
