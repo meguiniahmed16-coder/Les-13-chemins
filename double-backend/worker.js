@@ -9,6 +9,7 @@ import {blogGet,blogPost} from './blog.js';
 import {recordVisit,sendVisitMail,visitStats,notificationSettings,updateNotificationSettings,mailConfigured} from './visits.js';
 
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
+const DAILY_CHAT_NEURONS=9800;
 const ORIGINS=new Set(['https://tectonique-des-ames.netlify.app','https://tectonic-d-am.com','https://www.tectonic-d-am.com','https://tectonique-des-ames.com','https://www.tectonique-des-ames.com']);
 const encoder=new TextEncoder();
 const STOP=new Set('alors avec avoir bien bon cela celle celui cette comme comment dans depuis des donc elle elles encore est etre faire faut fois ici ils jai jen jes je jour jusque leur leurs mais mes moi mon mots nous notre nos oui par parce pas plus pour pourquoi quand que quel quelle quelles quels qui quoi sans ses son sont sous sur tes toi ton tous tout toute toutes tres une vos votre vous y ca cest suis ai as au aux ce ces cet de du en et il la le les ma me ne on ou sa se si ta te tu un'.split(' '));
@@ -30,7 +31,7 @@ function match(query,memories){const tt=terms(query);const scored=INDEX.map(x=>(
 export default {async fetch(request,env,ctx){const origin=request.headers.get('origin')||'';const u=new URL(request.url);const reply=(d,s=200)=>json(d,s,origin);try{
  if(u.pathname.startsWith('/media/')&&request.method==='GET')return readImage(u.pathname.slice(7),env);
  if(request.method==='OPTIONS')return reply({},204);
- if(u.pathname==='/health'&&request.method==='GET')return reply({ok:true,version:BANK.version,voice_version:VOICE_VERSION,questions:BANK.questions.length,answers:BANK.questions.reduce((n,q)=>n+q.answers.length,0),model:MODEL});
+ if(u.pathname==='/health'&&request.method==='GET')return reply({ok:true,version:BANK.version,voice_version:VOICE_VERSION,daily_chat_neurons:DAILY_CHAT_NEURONS,questions:BANK.questions.length,answers:BANK.questions.reduce((n,q)=>n+q.answers.length,0),model:MODEL});
  const isAdmin=await admin(request,env);
  if(u.pathname.startsWith('/admin/')&&!isAdmin)return reply({error:'Accès auteur requis.'},401);
  if(!isAdmin&&origin&&!ORIGINS.has(origin))return reply({error:'Origine non autorisée.'},403);
@@ -117,7 +118,7 @@ export default {async fetch(request,env,ctx){const origin=request.headers.get('o
  const messages=[{role:'system',content:system},...history.flatMap(t=>[{role:'user',content:t.prompt.slice(0,1000)},{role:'assistant',content:(t.review==='refused'?'[Cette ancienne réponse a été refusée par l’auteur ; ne pas la réutiliser.]':t.correction||t.response).slice(0,1200)}]),{role:'user',content:p.message.trim()}];
  // Conservative byte upper bound for tokens; no automatic paid-plan upgrade.
  const reserve=Math.ceil(encoder.encode(JSON.stringify(messages)).byteLength*.009091+replyTokens*.027273+10);
- const budget=await db.prepare('INSERT INTO daily_budget(day,reserved,calls) VALUES(?,?,1) ON CONFLICT(day) DO UPDATE SET reserved=reserved+excluded.reserved,calls=calls+1 WHERE reserved+excluded.reserved<=9000 RETURNING reserved').bind(day,reserve).first();if(!budget)return reply({error:'Le quota de conversation de cette alpha est atteint pour aujourd’hui. Reviens demain ; les échanges déjà enregistrés restent disponibles.'},429);
+ const budget=await db.prepare('INSERT INTO daily_budget(day,reserved,calls) VALUES(?,?,1) ON CONFLICT(day) DO UPDATE SET reserved=reserved+excluded.reserved,calls=calls+1 WHERE reserved+excluded.reserved<=? RETURNING reserved').bind(day,reserve,DAILY_CHAT_NEURONS).first();if(!budget)return reply({error:'Le quota de conversation de cette alpha est atteint pour aujourd’hui. Reviens demain ; les échanges déjà enregistrés restent disponibles.'},429);
  const id=existing?.id||crypto.randomUUID();const inserted=existing?await db.prepare("UPDATE turns SET state='pending' WHERE id=? AND state='error'").bind(id).run():await db.prepare('INSERT OR IGNORE INTO turns(id,session_id,request_id,prompt,created_at,source_ids) VALUES(?,?,?,?,?,?)').bind(id,s.id,p.request_id,p.message.trim(),now,JSON.stringify(selected.map(x=>x.id))).run();if(!inserted.meta.changes)return reply({error:'Cette réponse est déjà en préparation.'},409);
  try{
   const result=await env.AI.run(MODEL,{messages,max_completion_tokens:replyTokens,chat_template_kwargs:{enable_thinking:false},temperature:.85,top_p:.92,stream:false});
