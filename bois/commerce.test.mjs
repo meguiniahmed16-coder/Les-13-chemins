@@ -172,3 +172,52 @@ test('Une photo du catalogue est lisible pour une pièce publiée et masquée ap
  const published=await request();assert.equal(published.status,200);assert.equal(published.headers.get('content-type'),'image/webp');
  await DB.prepare("UPDATE bois_pieces SET state='archived'").run();assert.equal((await request()).status,404);
 });
+
+test('L’offre duo réserve les deux stocks, en une commande et deux lignes Stripe',async t=>{
+ const env={DB:database(),STRIPE_RESTRICTED_KEY:'unit-test-only',STRIPE_WEBHOOK_SECRET:'duo-unit-signature'};
+ const send=(path,body,headers={})=>worker.fetch(new Request(origin+path,{method:body?'POST':'GET',headers:{origin,...headers},body:body?JSON.stringify(body):undefined}),env,{});
+ const pouch='2663c360-2b0a-472e-9e7c-c0b73e708212',a=crypto.randomUUID(),b=crypto.randomUUID();
+ const {legacy,...base}=seed;
+ for(const [id,title,category,price] of [[a,'Bague A','Bague',3200],[b,'Bague B','Bague',4200],[pouch,'Pochette fleurie','Autre création',1800]]){
+  await env.DB.prepare("INSERT INTO bois_pieces VALUES(?,1,'published',?,1)").bind(id,JSON.stringify({...base,title,category,price})).run();
+ }
+ const cat=async()=>await (await send('/catalog')).json();
+ const rev=async id=>(await cat()).pieces.find(p=>p.id===id).revision;
+ const count=async id=>(await cat()).pieces.find(p=>p.id===id).variants[0].stock;
+ const buy=async(piece,other={})=>({id:crypto.randomUUID(),piece,variant:'unique',zone:'france',country:'FR',revision:await rev(piece),termsVersion,...other});
+ const sessions=new Map();
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  assert.match(url,/\/checkout\/sessions$/);const form=options.body;
+  const id='cs_duo_'+(sessions.size+1);
+  sessions.set(form.get('metadata[bois_order]'),{id,form});return Response.json({id,url:'https://checkout.stripe.com/c/pay/'+id});
+ });
+ const event=async(id,status,amount)=>{
+  const raw=JSON.stringify({livemode:true,type:'checkout.session.'+(status==='paid'?'completed':'expired'),data:{object:{id:sessions.get(id).id,metadata:{bois_order:id},status:status==='paid'?'complete':'expired',payment_status:status==='paid'?'paid':'unpaid',currency:'eur',amount_total:amount}}});
+  const time=Math.floor(Date.now()/1000),sig=createHmac('sha256',env.STRIPE_WEBHOOK_SECRET).update(time+'.'+raw).digest('hex');
+  return worker.fetch(new Request(origin+'/webhook',{method:'POST',headers:{'stripe-signature':'t='+time+',v1='+sig},body:raw}),env,{});
+ };
+ assert.equal((await cat()).bundleDiscount,400);
+ const one=await buy(a,{bundle:true,pouchRevision:1});
+ assert.equal((await send('/checkout',{...one,pouchRevision:0})).status,409);
+ assert.equal((await send('/checkout',{...one,country:'ES'})).status,400);
+ assert.equal((await send('/checkout',one)).status,200);
+ const form=sessions.get(one.id).form;
+ assert.equal(form.get('line_items[0][price_data][unit_amount]'),'3200');assert.equal(form.get('line_items[1][price_data][unit_amount]'),'1400');
+ assert.match(form.get('line_items[1][price_data][product_data][name]'),/Pochette fleurie/);
+ assert.equal(await count(a),0);assert.equal(await count(pouch),0);assert.equal(await count(b),1);
+ assert.equal((await send('/checkout',await buy(pouch))).status,409);
+ assert.equal((await send('/checkout',await buy(b,{bundle:true,pouchRevision:1}))).status,409);
+ assert.equal((await send('/checkout',{...one,bundle:false})).status,409);
+ assert.equal((await send('/checkout',one)).status,200);assert.equal(sessions.size,1);
+ assert.equal((await event(one.id,'expired',4600)).status,200);
+ assert.equal(await count(a),1);assert.equal(await count(pouch),1);
+ const two=await buy(b,{bundle:true,pouchRevision:1});
+ assert.equal((await send('/checkout',two)).status,200);
+ assert.equal((await event(two.id,'paid',6000)).status,409);
+ assert.equal((await event(two.id,'paid',5600)).status,200);
+ assert.equal((await event(two.id,'paid',5600)).status,200);
+ assert.equal(await count(pouch),0);assert.equal(await count(b),0);
+ const confirm=await (await send('/confirmation',{id:two.id})).json();
+ assert.equal(confirm.price,5600);assert.equal(confirm.fee,0);assert.match(confirm.title,/Bague B \+ Pochette fleurie/);
+ assert.equal((await send('/checkout',await buy(pouch))).status,409);
+});

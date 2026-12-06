@@ -1,4 +1,4 @@
-import {pouchOffer,renderPouchOffer} from './lib/vente-associee.mjs';
+import {pouchOffer,renderPouchOffer,pairOffer,renderPairOffer} from './lib/vente-associee.mjs';
 const site = 'https://tectonique-des-ames.com';
 const catalog = 'https://odeur-du-bois.meguiniahmed16.workers.dev/catalog';
 const shop = '/l-odeur-du-bois.html';
@@ -10,7 +10,7 @@ const shareQuery = `?partage=${shareVersion}`;
 const escape = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const meta = (field, key, value) => `<meta ${field}="${key}" content="${escape(value)}">`;
 
-export function render(piece, freshShare = false, pieces = []) {
+export function render(piece, freshShare = false, pieces = [], discount) {
   const price = (piece.price / 100).toFixed(2);
   const euros = new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR',minimumFractionDigits:piece.price % 100 ? 2 : 0}).format(piece.price / 100);
   const title = `${piece.title} · ${euros} | Ahmed Marie`;
@@ -35,12 +35,12 @@ export function render(piece, freshShare = false, pieces = []) {
 ${Object.entries(social).map(([k,v])=>meta('property',k,v)).join('\n')}
 ${Object.entries(twitter).map(([k,v])=>meta('name',k,v)).join('\n')}
 <script type="application/ld+json">${JSON.stringify(product).replaceAll('<','\\u003c')}</script>
-<link rel="stylesheet" href="/atelier.css?v=20261206-pochette"><style>.atelier-heading h1{font-size:clamp(2.5rem,6vw,5.75rem)}.fiche-texte{max-width:48ch}.fiche-texte p{overflow-wrap:anywhere}.piece-photo.original{aspect-ratio:auto;height:auto}.piece-copy{padding-top:0}.prix-propose{font:600 1.8rem Georgia,serif;margin:0 0 1rem}.atelier-heading a{white-space:nowrap}footer a{margin-right:1rem}</style></head>
+<link rel="stylesheet" href="/atelier.css?v=20261206-duo"><style>.atelier-heading h1{font-size:clamp(2.5rem,6vw,5.75rem)}.fiche-texte{max-width:48ch}.fiche-texte p{overflow-wrap:anywhere}.piece-photo.original{aspect-ratio:auto;height:auto}.piece-copy{padding-top:0}.prix-propose{font:600 1.8rem Georgia,serif;margin:0 0 1rem}.atelier-heading a{white-space:nowrap}footer a{margin-right:1rem}</style></head>
 <body><main class="atelier"><header class="atelier-heading"><h1>${escape(piece.title)}</h1><a href="${shop}">L’odeur du bois</a></header>
 <article class="piece"><div class="gallery"><figure><a href="${escape(photo)}" aria-label="Agrandir la photographie"><img class="piece-photo original" src="${escape(photo)}" alt="${escape(photograph.caption)}" fetchpriority="high"></a></figure></div>
 <div class="piece-copy"><p class="kind">${escape(piece.category)} · Ahmed Marie</p><p class="prix-propose">${escape(euros)}</p><div class="fiche-texte">${description}</div><div class="commande">
 ${stock ? `<a class="action" href="${shop}#commander-${id}">Commander la bague · ${escape(euros)}</a>` : `<p>${reserved ? 'Cette bague est actuellement réservée.' : 'Cette pièce unique est vendue.'}</p>`}
-</div>${renderPouchOffer(pouchOffer(piece,pieces))}</div></article><footer><a href="${shop}">Toutes les créations</a><a href="/conditions-de-vente.html">Conditions de vente</a><a href="/">La tectonique des âmes</a></footer></main></body></html>`;
+</div>${renderPairOffer(pairOffer(piece,pieces,discount)) || renderPouchOffer(pouchOffer(piece,pieces))}</div></article><footer><a href="${shop}">Toutes les créations</a><a href="/conditions-de-vente.html">Conditions de vente</a><a href="/">La tectonique des âmes</a></footer></main></body></html>`;
 }
 
 export default async function handler(request) {
@@ -48,10 +48,10 @@ export default async function handler(request) {
   try {
     const response = await fetch(catalog, {signal:AbortSignal.timeout(10000)});
     if (!response.ok) throw Error('Catalogue indisponible');
-    const {pieces} = await response.json();
+    const {pieces,bundleDiscount} = await response.json();
     const piece = pieces.find(item=>item.id === id);
     if (!piece) return new Response('Cette création a été retirée du catalogue.',{status:404,headers:{'content-type':'text/plain; charset=utf-8','cache-control':'no-store'}});
-    return new Response(request.method==='HEAD' ? null : render(piece, new URL(request.url).searchParams.get('partage') === shareVersion, pieces),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=0, must-revalidate','netlify-cdn-cache-control':'public, s-maxage=30','netlify-vary':'query=partage'}});
+    return new Response(request.method==='HEAD' ? null : render(piece, new URL(request.url).searchParams.get('partage') === shareVersion, pieces,bundleDiscount),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=0, must-revalidate','netlify-cdn-cache-control':'public, s-maxage=30','netlify-vary':'query=partage'}});
   } catch {
     return new Response('Le catalogue est momentanément indisponible.',{status:503,headers:{'retry-after':'30','cache-control':'no-store','content-type':'text/plain; charset=utf-8'}});
   }

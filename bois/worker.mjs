@@ -3,10 +3,16 @@ import {termsVersion} from './conditions.mjs';
 import {receiveWithdrawal} from './retractation.mjs';
 import {offersForCountry} from './livraison.mjs';
 import {getKey,saveKey,stripe,verifiedEvent} from './stripe.mjs';
+import {bundleDiscount,pouchId,jewelry,freeFrance} from './lib/vente-associee.mjs';
 import {readImage} from '../double-backend/media.js';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
 const now=()=>Math.floor(Date.now()/1000);
-const countsSQL="SELECT piece,variant,SUM(status='paid') paid,SUM(status IN ('creating','open','waiting')) held FROM bois_orders GROUP BY piece,variant";
+// A duo has one order and one payment. The snapshot claims its second item in the same INSERT.
+const pouchPiece="json_extract(snapshot,'$.pouch.id')";
+const pouchVariant="json_extract(snapshot,'$.pouch.variantId')";
+const stockRows=`SELECT piece,variant,status FROM bois_orders UNION ALL SELECT ${pouchPiece} AS piece,${pouchVariant} AS variant,status FROM bois_orders WHERE ${pouchPiece} IS NOT NULL`;
+const countsSQL=`SELECT piece,variant,SUM(status='paid') paid,SUM(status IN ('creating','open','waiting')) held FROM (${stockRows}) GROUP BY piece,variant`;
+const availableSQL=`(SELECT COUNT(*) FROM bois_orders WHERE status IN ('creating','open','waiting','paid') AND ((piece=? AND variant=?) OR (${pouchPiece}=? AND ${pouchVariant}=?)))<?`;
 const query=(env,sql,...args)=>env.DB.prepare(sql).bind(...args);
 const change=(rs)=>rs.meta.changes>0;
 async function jsonBody(req,max=55000){
@@ -22,7 +28,7 @@ async function authenticate(req,env){
 }
 async function catalog(env,admin){
  const [rows,counts]=await env.DB.batch([env.DB.prepare('SELECT * FROM bois_pieces '+(admin?'':"WHERE state='published'")+' ORDER BY updated DESC,id'),env.DB.prepare(countsSQL)]);
- const result={pieces:rows.results.map(row=>project(row,counts.results,admin))};
+ const result={bundleDiscount,pieces:rows.results.map(row=>project(row,counts.results,admin))};
  if(admin){result.connected=Boolean(await getKey(env));result.orders=(await env.DB.prepare("SELECT id,piece,snapshot,created,buyer,shipped FROM bois_orders WHERE status='paid' ORDER BY created DESC LIMIT 150").all()).results.map(o=>({...o,snapshot:JSON.parse(o.snapshot),buyer:JSON.parse(o.buyer||'{}')}));}
  return result;
 }
@@ -62,6 +68,15 @@ function sessionParams(order){
  }
  if(s.termsVersion)fields['metadata[conditions_vente]']=s.termsVersion;
  if(s.photo)fields[prefix+'[price_data][product_data][images][0]']=s.photo;
+ if(s.pouch){
+  const suffix='line_items[1]';
+  fields[prefix+'[price_data][unit_amount]']=String(s.price-s.pouch.price);
+  fields[prefix+'[price_data][product_data][name]']=s.jewelTitle+' · '+s.variant;
+  fields[suffix+'[quantity]']='1';fields[suffix+'[price_data][currency]']='eur';
+  fields[suffix+'[price_data][unit_amount]']=String(s.pouch.price);
+  fields[suffix+'[price_data][product_data][name]']=s.pouch.title+' (remise duo incluse)';
+  if(s.pouch.photo)fields[suffix+'[price_data][product_data][images][0]']=s.pouch.photo;
+ }
  if(!s.pickup){
   s.countries.forEach((c,i)=>fields['shipping_address_collection[allowed_countries]['+i+']']=c);
   const rate='shipping_options[0][shipping_rate_data]';fields[rate+'[type]']='fixed_amount';fields[rate+'[display_name]']=s.delivery;fields[rate+'[fixed_amount][amount]']=String(s.fee);fields[rate+'[fixed_amount][currency]']='eur';
@@ -72,13 +87,16 @@ function sessionParams(order){
  }
  return fields;
 }
+const absolutePhoto=img=>img?(img.startsWith('/media/')?origin+'/api/creations'+img:origin+img):'';
 async function checkout(env,body){
  const {id,piece,variant,zone}=body;if(!uuid.test(id)||!(uuid.test(piece)||piece===legacyId))fail(400,'Commande invalide.');
  const row=await query(env,"SELECT * FROM bois_pieces WHERE id=? AND state='published'",piece).first();
  if(!row)fail(404,'Cette pièce ne se vend plus.');const p=JSON.parse(row.data);
  const v=p.variants.find(x=>x.id===variant),z=p.zones.find(x=>x.id===zone);
  if(!v||!z)fail(400,'Choisis une taille et une livraison disponibles.');
- const country=body.country;
+ const country=body.country,pair=body.bundle===true;
+ if(body.bundle!==undefined&&typeof body.bundle!=='boolean')fail(400,'Option de commande invalide.');
+ if(pair&&(piece===pouchId||!jewelry.test(p.category||'')||p.legacy||country!=='FR'||!freeFrance(z)))fail(400,'Cette offre duo est disponible pour les bijoux livrés en France.');
  if(country!==undefined&&(typeof country!=='string'||!offersForCountry(p.zones,country).some(offer=>offer.id===zone)))fail(400,'Ce tarif ne correspond pas au pays de livraison.');
  if(z.world&&!country)fail(400,'Choisis le pays de livraison.');
  if(p.legacy){
@@ -92,14 +110,26 @@ async function checkout(env,body){
  if(!o){
   if(body.termsVersion!==termsVersion)fail(409,'Consultez les conditions de vente puis actualisez la fiche pour commander.');
   if(body.revision!==row.revision)fail(409,'La fiche a changé. Actualise-la avant de commander.');
-  const img=p.photos[0]?.src;
-  const snap={termsVersion,checkoutMode:body.checkoutMode==='express'?'express':'standard',title:p.title,variant:v.label,delivery:z.label,price:p.price,fee:z.fee,pickup:z.pickup,countries:z.pickup?[]:country?[country]:z.countries,photo:img?(img.startsWith('/media/')?origin+'/api/creations'+img:origin+img):''};
-  const sql="INSERT OR IGNORE INTO bois_orders(id,piece,variant,zone,status,snapshot,created) SELECT ?,?,?,?,'creating',?,? WHERE EXISTS(SELECT 1 FROM bois_pieces WHERE id=? AND revision=? AND state='published') AND (SELECT COUNT(*) FROM bois_orders WHERE piece=? AND variant=? AND status IN ('creating','open','waiting','paid'))<?";
-  await query(env,sql,id,piece,variant,zone,JSON.stringify(snap),now(),piece,row.revision,piece,variant,v.stock).run();
+  const snap={termsVersion,checkoutMode:!pair&&body.checkoutMode==='express'?'express':'standard',title:p.title,variant:v.label,delivery:z.label,price:p.price,fee:z.fee,pickup:z.pickup,countries:z.pickup?[]:country?[country]:z.countries,photo:absolutePhoto(p.photos[0]?.src)};
+  const second=[];
+  if(pair){
+   const pouchRow=await query(env,"SELECT * FROM bois_pieces WHERE id=? AND state='published'",pouchId).first();
+   if(!pouchRow||body.pouchRevision!==pouchRow.revision)fail(409,'L’offre duo a changé. Actualise la collection.');
+   const pouch=JSON.parse(pouchRow.data),pv=pouch.variants.find(item=>item.id==='unique');
+   if(!pv||pouch.legacy||!pouch.zones.some(freeFrance)||pouch.price-bundleDiscount<50)fail(409,'L’offre duo n’est plus disponible.');
+   snap.pouch={id:pouchId,variantId:pv.id,title:pouch.title,price:pouch.price-bundleDiscount,photo:absolutePhoto(pouch.photos[0]?.src)};
+   snap.jewelTitle=p.title;snap.title=p.title+' + '+pouch.title;snap.price+=snap.pouch.price;
+   second.push(pouchId,pouchRow.revision,pouchId,pv.id,pouchId,pv.id,pv.stock);
+  }
+  const currentPiece="EXISTS(SELECT 1 FROM bois_pieces WHERE id=? AND revision=? AND state='published')";
+  const condition=`${currentPiece} AND ${availableSQL}`;
+  const sql=`INSERT OR IGNORE INTO bois_orders(id,piece,variant,zone,status,snapshot,created) SELECT ?,?,?,?,'creating',?,? WHERE ${condition}${pair?' AND '+condition:''}`;
+  await query(env,sql,id,piece,variant,zone,JSON.stringify(snap),now(),piece,row.revision,piece,variant,piece,variant,v.stock,...second).run();
   o=await query(env,'SELECT * FROM bois_orders WHERE id=?',id).first();
  }
  if(!o||o.piece!==piece||o.variant!==variant||o.zone!==zone)fail(409,'Cette option n’est plus disponible. Actualise la collection.');
  const saved=JSON.parse(o.snapshot);
+ if(Boolean(saved.pouch)!==pair)fail(409,'Cette tentative correspond à une autre offre.');
  if(country&&!saved.pickup&&(saved.countries.length!==1||saved.countries[0]!==country))fail(409,'Une autre destination utilise déjà cette tentative.');
  if(o.status==='open'&&o.created+3600>now())return reply({url:o.url,expiresAt:o.created+3600});
  if(o.status!=='creating'||o.created+1800<=now())fail(409,'Cette tentative est terminée. Actualise la collection.');
