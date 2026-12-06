@@ -6,7 +6,7 @@
 .noel-copy{align-self:center;z-index:1;padding:26px 8px 26px 32px}
 .noel-copy .noel-kicker{display:flex;align-items:center;gap:8px;margin:0 0 7px;color:#ffe1a4;font:650 10px/1.3 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
 .noel-copy h2{margin:0 0 9px;color:#fff4cf;text-wrap:balance;font:500 clamp(40px,5.6vw,67px)/.99 Georgia,serif;letter-spacing:-.043em}
-.noel-copy p:last-child{max-width:31ch;margin:0;color:#ffefce;font:400 clamp(14px,1.8vw,19px)/1.44 system-ui,sans-serif;text-wrap:pretty}
+.noel-copy p:not(.noel-kicker){max-width:31ch;margin:0;color:#ffefce;font:400 clamp(14px,1.8vw,19px)/1.44 system-ui,sans-serif;text-wrap:pretty}
 .noel-band img{align-self:end;width:100%;height:auto;max-height:270px;object-fit:contain;object-position:bottom right}
 .noel-mode :is(.home-hero,.home-guide,.home-invitation,.home-space,.home-atelier,.home-support,.home-creations,.home-social){position:relative}
 .noel-mode :is(.home-hero,.home-guide,.home-invitation,.home-space,.home-atelier,.home-support,.home-creations,.home-social)> .neige-bord{position:absolute;z-index:4;inset:0 0 auto;height:clamp(8px,2.1vw,17px);background:url('neige-bord.svg') top left/100% 100% no-repeat;opacity:.97;pointer-events:none}
@@ -15,9 +15,6 @@
 .noel-houx{position:absolute;z-index:4;display:block;right:13px;top:-7px;width:68px;height:40px;background:url('houx.svg') center/contain no-repeat;pointer-events:none;transform:rotate(12deg)}
 .noel-band>.noel-houx{right:auto;left:8px;top:-10px;transform:rotate(-14deg);width:84px}
 .noel-mode .home-guide,.noel-mode .home-space{padding-top:22px}
-.noel-mode .flocons{position:absolute;z-index:3;inset:0;pointer-events:none;overflow:hidden}
-.noel-mode .flocons i{position:absolute;top:var(--y);left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fffaed;opacity:var(--o);box-shadow:0 0 5px #fff3cc60;animation:croiser-neige var(--t) linear var(--lag) 1 both}
-@keyframes croiser-neige{0%{transform:translate(0,-46px)}55%{transform:translate(11px,8px);opacity:var(--o)}85%{opacity:var(--o)}100%{transform:translate(-1px,67px);opacity:0}}
 @media(max-width:600px){
  .noel-mode .home-wrap{padding:16px 13px 30px}
  .noel-mode .noel-band{grid-template-columns:minmax(0,51%) minmax(0,49%);min-height:181px;margin-bottom:16px;border-radius:15px}
@@ -25,9 +22,20 @@
  .noel-copy{padding:25px 0 22px 15px}
  .noel-copy .noel-kicker{font-size:8px;letter-spacing:.12em}
  .noel-copy h2{font-size:clamp(32px,8.6vw,42px)}
- .noel-copy p:last-child{font-size:12px;line-height:1.43}
+ .noel-copy p:not(.noel-kicker){font-size:12px;line-height:1.43}
  .noel-band img{width:128%;max-width:none;transform:translateX(-20%);opacity:.98}
  .noel-mode .home-hero{padding-top:32px}
  .noel-houx{width:56px;right:5px}
 }
-@media(prefers-reduced-motion:reduce){.noel-mode .flocons i{animation:none}}
+
+
+.noel-neige,.noel-neige-bouton{display:none}
+.noel-mode .noel-neige-bouton:not([hidden]){display:inline-flex;align-items:center;gap:6px;min-height:32px;margin-top:8px;padding:4px 8px;border:1px solid #f6e2b660;border-radius:20px;background:#132e2a99;color:#fff4d8;font:500 11px/1.2 system-ui,sans-serif;cursor:pointer}
+.noel-neige-bouton:hover{background:#203b33!important;border-color:#ffe1a4!important}
+.noel-neige-bouton:focus-visible{outline:2px solid #ffe1a4;outline-offset:3px}
+.noel-mode.noel-neige-active .noel-neige{display:block;position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.noel-neige i{position:absolute;top:-8px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fffcf0;box-shadow:0 0 2px #29463c70;animation:tda-tomber-neige var(--t) linear var(--lag) infinite}
+.noel-onglet-masque .noel-neige i{animation-play-state:paused}
+@keyframes tda-tomber-neige{0%{transform:translate(0,0);opacity:0}10%{opacity:var(--o)}50%{transform:translate(var(--sw),50vh)}88%{opacity:var(--o)}100%{transform:translate(0,calc(100vh + 18px));opacity:0}}
+@media(max-width:600px){.noel-mode .noel-neige-bouton:not([hidden]){min-height:36px;margin-top:5px}.noel-neige i:nth-child(n+18){display:none}}
+@media(prefers-reduced-motion:reduce){.noel-mode.noel-neige-active .noel-neige,.noel-mode .noel-neige-bouton:not([hidden]){display:none}}
