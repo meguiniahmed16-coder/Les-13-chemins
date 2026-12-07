@@ -33,3 +33,43 @@ test('upload bounds and media signature are enforced, and editor cannot save mis
  r=await blogPost('/admin/blog',{title:'Invalide',content:{type:'doc',content:[{type:'image',attrs:image}]},status:'draft'},f.DB,true,'2026-11-15',reply);assert.equal(r.status,400);
  r=await blogPost('/admin/blog',{title:'Interdit',body:'Non',status:'published'},f.DB,false,'2026-11-15',reply);assert.equal(r.status,401);
 });
+
+test('editorial link uses the shared style and a local allowlisted icon',async()=>{
+ const {EDITORIAL_ICONS}=await import('./double-backend/editorial-icons.js');
+ assert.ok(EDITORIAL_ICONS.length>=100);
+ assert.equal(EDITORIAL_ICONS.length,new Set(EDITORIAL_ICONS.map(i=>i[0])).size);
+ const content={type:'doc',content:[{type:'editorialLink',attrs:{label:'Lire : « <texte> »',href:'/extrait-chemin-de-compostelle.html#lecture',icon:'footprints',newTab:true,onclick:'alert(1)'},content:[{type:'iframe'}]}]};
+ const normalized=normalizeDoc(content);
+ assert.deepEqual(normalized.content[0],{type:'editorialLink',attrs:{label:'Lire : « <texte> »',href:'/extrait-chemin-de-compostelle.html#lecture',icon:'footprints',newTab:true}});
+ const html=renderDoc(content);
+ assert.match(html,/class="contact-feature contact-feature--one blog-editorial-link"/);
+ assert.match(html,/href="\/extrait-chemin-de-compostelle.html#lecture" target="_blank" rel="noopener noreferrer"/);
+ assert.match(html,/class="contact-feature-mark"/);
+ assert.match(html,/Lire : « &lt;texte&gt; »/);
+ assert.match(html,/class="contact-feature-arrow"/);
+ assert.doesNotMatch(html,/iframe|onclick/);
+ assert.equal(docText(normalized),'Lire : « <texte> »');
+});
+
+test('server round trip retains the editorial-link block; unauthorized or unsafe writes do not create posts',async()=>{
+ const f=fixture();
+ const content={type:'doc',content:[{type:'editorialLink',attrs:{label:'Lire la carte',href:'https://example.test/atlas',icon:'map',newTab:false}}]};
+ const save=(content,isAdmin=true)=>blogPost('/admin/blog',{title:'Nouveau billet',content,status:'published'},f.DB,isAdmin,'2026-11-15T17:00:00Z',reply);
+ for(const href of ['javascript:alert(1)','data:text/html,test',' //evil.test','/\\evil.test','/\tpage','https://']){
+  const unsafe=structuredClone(content);unsafe.content[0].attrs.href=href;
+  assert.equal((await save(unsafe)).status,400,href);
+ }
+ assert.equal((await save(content,false)).status,401);
+ let result=await save(content);
+ assert.equal(result.status,200);
+ const post=(await result.json()).post;
+ assert.equal(post.body,'Lire la carte');
+ assert.deepEqual(JSON.parse(post.content_json),content);
+ result=await blogPost('/blog',{},f.DB,false,'2026-11-15',reply);
+ const published=(await result.json()).posts;
+ assert.equal(published.length,1);
+ assert.match(renderDoc(JSON.parse(published[0].content_json)),/href="https:\/\/example.test\/atlas">/);
+ const forged=structuredClone(content);forged.content[0].attrs.icon='"><script>';
+ assert.equal(normalizeDoc(forged).content[0].attrs.icon,'book-open');
+ assert.doesNotMatch(renderDoc(forged),/<script>/);
+});
