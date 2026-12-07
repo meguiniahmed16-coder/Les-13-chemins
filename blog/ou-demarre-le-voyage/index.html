@@ -45,6 +45,13 @@
 .link-preview-inner{padding:18px 22px 22px}.link-preview-kicker{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font:600 11px/1.5 system-ui;letter-spacing:.13em;text-transform:uppercase;color:#68563d}.link-preview-close{height:36px;width:36px;border:1px solid #bba97e;border-radius:50%;background:#fffaef;font:24px/1 system-ui;cursor:pointer;color:#243e37}
 .link-preview h2{font:400 clamp(25px,6vw,34px)/1.08 Georgia,serif;margin:12px 0 8px}.link-preview p{font:15px/1.5 system-ui;margin:0 0 16px}.link-preview img{display:block;width:100%;max-height:185px;object-fit:contain;background:#f2ecdf;border-radius:5px}.link-preview img[hidden]{display:none}
 .link-preview a{display:inline-block;background:#243e37;color:#fffaef;padding:10px 13px;border-radius:5px;font:600 13px/1.5 system-ui;text-decoration:none}
+
+.voyage-share-links{gap:4px}
+.voyage-share-links li>a,.voyage-share-links li>button{position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:none;color:#40584b}
+.voyage-share-links li>a::before,.voyage-share-links li>button::before{content:"";position:absolute;inset:5px;border:1px solid #b5ad99;border-radius:50%;pointer-events:none}
+.voyage-share-links li>a:hover::before,.voyage-share-links li>button:hover::before{background:#e8ebdf;border-color:#789385}
+.voyage-share-links li>a:focus-visible,.voyage-share-links li>button:focus-visible{outline:2px solid #735625;outline-offset:1px}
+.voyage-share-links svg{position:relative;width:19px;height:19px;fill:currentColor}
 </style><meta property="og:title" content="Où démarre le voyage ?">
 <meta property="og:description" content="Comment des notes prises sur le chemin sont devenues La Tectonique des âmes. Une note d’Ahmed Marie.">
 <meta property="og:type" content="article">
@@ -109,7 +116,7 @@
 <a href="/ahmed-marie.html?billet=ou-demarre-le-voyage&amp;question=1#conversationSection">Où commence vraiment le voyage&nbsp;?</a>
 <a href="/ahmed-marie.html?billet=ou-demarre-le-voyage&amp;question=2#conversationSection">Pourquoi ce livre n’est-il pas une autobiographie&nbsp;?</a>
 <a href="/ahmed-marie.html?billet=ou-demarre-le-voyage&amp;question=3#conversationSection">Qu’est-ce que les jeux t’ont révélé du texte&nbsp;?</a></div><small>Ahmed Numérique est un double IA, pas l’auteur en direct.</small></section><section id="commentaires" class="digital"><h2>Commentaires</h2><p>Ton commentaire sera visible sur le blog.</p><div id="liste-commentaires"></div><form id="commenter"><label>Prénom <input name="name" maxlength="80" required></label><label>Commentaire <textarea name="body" maxlength="3000" rows="4" required></textarea></label><button type="submit">Publier mon commentaire</button></form><p id="statut-commentaires" role="status"></p></section></footer></article></main>
-<dialog class="visages-dialog" aria-label="Photo du chemin"><form method="dialog"><button>Fermer ×</button></form><img alt=""></dialog><script defer src="/assets/mosaique-complete/presentation-visages.js?v=3"></script><script defer src="/assets/blog/commentaires-voyage.js"></script><script defer src="/assets/blog/voyage-stats.js"></script><dialog id="apercu-lien" class="link-preview" aria-labelledby="titre-apercu-lien"><div class="link-preview-inner">
+<dialog class="visages-dialog" aria-label="Photo du chemin"><form method="dialog"><button>Fermer ×</button></form><img alt=""></dialog><script defer src="/assets/mosaique-complete/presentation-visages.js?v=3"></script><script defer src="/assets/blog/commentaires-voyage.js"></script><script defer src="/assets/blog/voyage-stats.js?v=ronds1"></script><dialog id="apercu-lien" class="link-preview" aria-labelledby="titre-apercu-lien"><div class="link-preview-inner">
 <div class="link-preview-kicker"><span>Aller plus loin</span><form method="dialog"><button class="link-preview-close" aria-label="Fermer l’aperçu">×</button></form></div>
 <img hidden alt=""><h2 id="titre-apercu-lien"></h2><p></p><a href="/presentation" target="_blank" rel="noopener">Ouvrir dans un nouvel onglet <span aria-hidden="true">↗</span></a>
 </div></dialog>

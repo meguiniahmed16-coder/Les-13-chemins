@@ -31,6 +31,24 @@
     })) if (wanted.some(domain => host === domain || host.endsWith('.'+domain))) return platform;
     return 'direct';
   }
+  const paths = {
+    facebook:'M14 20v-7h2.25l.35-2.7H14V8.6c0-.8.23-1.3 1.35-1.3h1.45V4.9a16 16 0 0 0-2.1-.13c-2.1 0-3.55 1.28-3.55 3.64v1.89H9v2.7h2.15v7H14Z',
+    linkedin:'M6.7 8.7a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2Zm-1.45 1.57h2.9v8.24h-2.9zm5 0h2.78v1.13h.04c.39-.73 1.34-1.51 2.76-1.51 2.94 0 3.47 1.94 3.47 4.45v4.17h-2.9v-3.7c0-.88-.01-2.03-1.28-2.03-1.28 0-1.47.97-1.47 1.97v3.76h-3.4z',
+    whatsapp:'M12 3.5a8.3 8.3 0 0 0-7.15 12.5L4 20.25l4.3-1.05A8.3 8.3 0 1 0 12 3.5Zm0 1.4a6.9 6.9 0 1 1-3.4 12.9l-.25-.14-2.49.61.52-2.49-.16-.25A6.9 6.9 0 0 1 12 4.9Zm-2.8 3.4c-.2 0-.43.07-.62.28-.21.22-.71.68-.71 1.66s.72 1.93.82 2.06c.1.13 1.44 2.2 3.5 3.09 1.71.73 2.05.58 2.42.54.37-.04 1.19-.49 1.35-.96.17-.48.17-.88.12-.96-.05-.08-.18-.13-.38-.23l-1.45-.69c-.19-.07-.32-.1-.46.1-.13.2-.51.64-.63.78-.12.13-.23.15-.43.05-.2-.1-.83-.3-1.6-.99-.59-.52-.99-1.16-1.1-1.36-.12-.2 0-.3.09-.4l.3-.35c.1-.12.13-.2.2-.34.06-.13.03-.25-.02-.35l-.66-1.56c-.16-.37-.33-.37-.48-.37z',
+    copy:'M8 3h7a2 2 0 0 1 2 2v3h-1.5V5a.5.5 0 0 0-.5-.5H8a.5.5 0 0 0-.5.5v10a.5.5 0 0 0 .5.5H10V17H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm4 6h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h6a.5.5 0 0 0 .5-.5v-8a.5.5 0 0 0-.5-.5Z'
+  };
+  function decorateControl(control, glyph, label) {
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg'), path=document.createElementNS(ns,'path');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('focusable','false');
+    path.setAttribute('d',paths[glyph]);
+    svg.append(path);
+    control.setAttribute('aria-label',label);
+    control.title=label;
+    control.replaceChildren(svg);
+  }
   const heading = add('h2','Partager le billet');
   heading.id = 'voyage-partage-titre';
   area.removeAttribute('aria-label');
@@ -60,12 +78,14 @@
   for (const [platform, [label, makeLink]] of Object.entries(channels)) {
     const item = add('li','',list);
     const link = add('a',label,item);
+    decorateControl(link,platform,'Partager sur '+label);
     link.href = makeLink(trackedLink(platform));
     link.rel = 'noopener noreferrer';
     link.target = '_blank';
     link.addEventListener('click', event => { if (event.isTrusted) void send('share_start',platform).catch(()=>{}); });
   }
   const copy = add('button','Copier le lien',add('li','',list));
+  decorateControl(copy,'copy','Copier le lien');
   copy.type = 'button';
   copy.addEventListener('click',async event => {
     try {
