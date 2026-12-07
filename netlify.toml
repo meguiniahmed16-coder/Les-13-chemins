@@ -116,6 +116,13 @@ to = "https://tectonique-des-ames.com/:splat"
 status = 301
 force = true
 
+# Same-origin access for the blog counters. This worker exposes aggregates only.
+[[redirects]]
+from = "/api/statistiques-billet/voyage"
+to = "https://treize-chemins-billet-statistiques.meguiniahmed16.workers.dev/voyage"
+status = 200
+force = true
+
 # L’adresse de la première fiche reste valable pour les liens déjà partagés.
 [[redirects]]
 from = "/atelier.html"

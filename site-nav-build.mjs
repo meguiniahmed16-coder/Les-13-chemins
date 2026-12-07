@@ -26,8 +26,9 @@ export function injectSharedNavigation(html, filename) {
     html = html.replace(/<script\b[^>]*src=["'](?:\.\/)?site-nav\.js[^"']*["'][^>]*>[\s\S]*?<\/script>/gi,'');
     html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="site-nav.css?v=20261121-menu"><script type="module" src="site-nav.js?v=20261120-compagnon"></script></head>');
   }
-  if (!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename) && !/src=["']site-visits\.js/.test(html)) {
-    const tag = '<script defer src="site-visits.js?v=20261120-consent"></script>';
+  if (!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename) && !/src=["'](?:\.\/|\/)?site-visits\.js/.test(html)) {
+    const pathPrefix = filename.includes('/') ? '/' : '';
+    const tag = `<script defer src="${pathPrefix}site-visits.js?v=20261120-consent"></script>`;
     html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i,tag+'</body>') : html+tag;
   }
   return html;
