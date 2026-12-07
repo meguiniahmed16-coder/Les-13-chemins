@@ -36,12 +36,3 @@
 .home-cinema video{display:block;width:100%;max-height:420px;aspect-ratio:16/9;object-fit:contain;
  border:1px solid #b2bba6;border-radius:12px;background:#183a2f}
 @media(max-width:740px){.home-cinema{grid-template-columns:minmax(0,1fr)}.home-salon-direct a{flex:1 1 140px;font-size:12px}}
-
-.contact-feature{display:grid;grid-template-columns:1fr 1.36fr 1fr;gap:0;align-items:stretch;padding:0;margin:20px 0 0;border-top:1px solid #ad93666b;border-bottom:1px solid #ad93666b;text-align:left;scroll-margin-top:12rem}
-.contact-feature>a{min-height:51px;display:grid;grid-template-columns:19px minmax(0,1fr) 15px;align-items:center;gap:10px;padding:8px 13px;color:#294539;text-decoration:none;font:600 clamp(13px,1.3vw,15px)/1.35 'DM Sans',system-ui,sans-serif}
-.contact-feature>a+a{border-inline-start:1px solid #ad93664d}
-.contact-feature>a:hover span,.contact-feature>a:focus-visible span{text-decoration:underline;text-underline-offset:.2em}
-.contact-feature>a:focus-visible{outline-offset:-3px}
-.contact-feature svg{width:18px;height:18px;color:#75582a;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
-.contact-feature .contact-feature-arrow{width:15px;height:15px;color:#42634f}
-@media(max-width:700px){.contact-feature{grid-template-columns:1fr;margin-top:16px}.contact-feature>a{min-height:46px;padding:9px 5px 9px 9px;gap:11px}.contact-feature>a+a{border-inline-start:0;border-top:1px solid #ad936640}}
