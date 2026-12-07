@@ -93,6 +93,8 @@ for (const args of [
 }
 // Liste fermée : aucun autre document du dépôt n'est copié sur le site.
 const publicFiles = [
+  'le-livre.html', 'extrait-chemin-de-compostelle.html', 'extrait-sarajevo.html', 'assets/livre.css',
+  'assets/accueil/accueil-hero-480.webp', 'assets/accueil/accueil-hero-720.webp', 'assets/accueil/accueil-hero-1122.webp',
   ...Array.from({ length: 13 }, (_, index) => `assets/blog/visages/rencontre-${String(index + 1).padStart(2, '0')}.webp`),
   'blog/ou-demarre-le-voyage/index.html', 'assets/blog/ou-demarre-le-voyage.webp', 'assets/blog/ou-demarre-le-voyage-facebook.jpg', 'assets/blog/commentaires-voyage.js', 'assets/blog/voyage-stats.js',
   'membres/incarnations-dialog.js','membres/makehuman-catalog.js','membres/makehuman-groom.js','membres/v27/reference-groom.js',

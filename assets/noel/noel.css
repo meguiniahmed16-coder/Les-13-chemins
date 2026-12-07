@@ -1,7 +1,7 @@
 .noel-band,.noel-houx,.neige-bord{display:none}
-.noel-mode:not(.noel-stage){background:radial-gradient(ellipse at 68% 0%,#fffae9 0,#e9e9dc 52%,#dde6df 100%)}
-.noel-mode .home-wrap{padding-top:27px}
-.noel-mode .noel-band:not([hidden]){display:grid;grid-template-columns:1fr minmax(270px,40%);overflow:hidden;isolation:isolate;position:relative;min-height:218px;margin:0 0 23px;border:1px solid #bca371;border-radius:20px;background:radial-gradient(ellipse at 75% 65%,#71634a 0,#2c4b44 45%,#132e2a 91%);color:#fff4d8;box-shadow:0 9px 22px #27433926}
+.noel-avant-peinture body,.noel-mode:not(.noel-stage){background:radial-gradient(ellipse at 68% 0%,#fffae9 0,#e9e9dc 52%,#dde6df 100%)}
+:is(.noel-avant-peinture,.noel-mode) .home-wrap{padding-top:27px}
+:is(.noel-avant-peinture,.noel-mode) .noel-band:not([hidden]),.noel-avant-peinture .noel-band[hidden]{display:grid;grid-template-columns:1fr minmax(270px,40%);overflow:hidden;isolation:isolate;position:relative;min-height:218px;margin:0 0 23px;border:1px solid #bca371;border-radius:20px;background:radial-gradient(ellipse at 75% 65%,#71634a 0,#2c4b44 45%,#132e2a 91%);color:#fff4d8;box-shadow:0 9px 22px #27433926}
 .noel-band:before{content:'';position:absolute;inset:8px;z-index:2;border:1px solid #f6e2b65c;border-radius:14px;pointer-events:none}
 .noel-copy{align-self:center;z-index:1;padding:26px 8px 26px 32px}
 .noel-copy .noel-kicker{display:flex;align-items:center;gap:8px;margin:0 0 7px;color:#ffe1a4;font:650 10px/1.3 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
@@ -16,8 +16,8 @@
 .noel-band>.noel-houx{right:auto;left:8px;top:-10px;transform:rotate(-14deg);width:84px}
 .noel-mode .home-guide,.noel-mode .home-space{padding-top:22px}
 @media(max-width:600px){
- .noel-mode .home-wrap{padding:16px 13px 30px}
- .noel-mode .noel-band:not([hidden]){grid-template-columns:minmax(0,51%) minmax(0,49%);min-height:181px;margin-bottom:16px;border-radius:15px}
+ :is(.noel-avant-peinture,.noel-mode) .home-wrap{padding:16px 13px 30px}
+ :is(.noel-avant-peinture,.noel-mode) .noel-band:not([hidden]),.noel-avant-peinture .noel-band[hidden]{grid-template-columns:minmax(0,51%) minmax(0,49%);min-height:181px;margin-bottom:16px;border-radius:15px}
  .noel-band:before{inset:5px;border-radius:10px}
  .noel-copy{padding:25px 0 22px 15px}
  .noel-copy .noel-kicker{font-size:8px;letter-spacing:.12em}
@@ -53,3 +53,5 @@
 .noel-mode .noel-givre-relative{position:relative}
 .noel-mode .noel-givre>.noel-rebord{display:block;position:absolute;z-index:2;inset:0 0 auto;height:clamp(7px,1.3vw,12px);background:url('neige-bord.svg') top left/100% 100% no-repeat;opacity:.82;pointer-events:none}
 @media(max-width:600px){.noel-mode .noel-mini:not(.noel-mini-stage){padding:6px 12px;gap:8px;font-size:12px;justify-content:space-between}.noel-mini .noel-mini-houx{display:none}}
+.noel-avant-peinture .noel-band .noel-neige-bouton[hidden]{display:inline-flex;visibility:hidden;align-items:center;gap:6px;min-height:32px;margin-top:8px;padding:4px 8px;border:1px solid transparent;border-radius:20px;font:500 11px/1.2 system-ui,sans-serif}
+@media(max-width:600px){.noel-avant-peinture .noel-band .noel-neige-bouton[hidden]{min-height:36px;margin-top:5px}}

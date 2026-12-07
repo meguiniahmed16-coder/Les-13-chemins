@@ -76,6 +76,7 @@
     clearTimeout(deadline);
     const now=Date.now(), active=now>=start && now<end;
     body.classList.toggle('noel-mode',active);
+    document.documentElement.classList.remove('noel-avant-peinture');
     body.classList.toggle('noel-stage',active&&stage);
     body.classList.toggle('noel-onglet-masque',active&&document.hidden);
     body.classList.toggle('noel-motion-opt-in',active&&choice==='marche');

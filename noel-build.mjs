@@ -1,7 +1,7 @@
 import {readdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
-const tags='<link rel="stylesheet" href="/assets/noel/noel.css?v=site3"><script defer src="/assets/noel/noel-site.js?v=site3"></script>';
+const tags='<link rel="stylesheet" href="/assets/noel/noel.css?v=site4"><script defer src="/assets/noel/noel-site.js?v=site4"></script>';
 export function injectChristmas(html,filename){
  if(!filename.endsWith('.html')||
     /^(?:admin(?:-[^.]+)?|editeurs|membre-atelier|google[a-f0-9]+|conditions-\d{4}-\d{2}-\d{2})\.html$/i.test(filename)||
