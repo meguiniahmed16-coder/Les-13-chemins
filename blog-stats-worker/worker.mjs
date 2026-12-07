@@ -1,6 +1,7 @@
 const ORIGIN = 'https://tectonique-des-ames.com';
 const PLATFORMS = ['facebook', 'linkedin', 'whatsapp'];
 const EXTRA_ARRIVALS = ['instagram', 'x'];
+const EXTRA_SHARE_STARTS = ['x'];
 const VIEW_SOURCES = ['direct', ...PLATFORMS, ...EXTRA_ARRIVALS, 'copy'];
 
 const send = (body, status = 200) =>
@@ -35,10 +36,11 @@ export default {
     if (url.pathname !== '/voyage' || url.search) return send({error:'Introuvable.'}, 404);
     try {
       if (request.method === 'GET') {
-        const [config, rows, extra] = await env.STATS.batch([
+        const [config, rows, extra, extraShares] = await env.STATS.batch([
           env.STATS.prepare('SELECT since FROM voyage_stats_config WHERE id=1'),
           env.STATS.prepare('SELECT kind, source, total FROM voyage_aggregate'),
-          env.STATS.prepare('SELECT source, total FROM voyage_extra_arrivals')
+          env.STATS.prepare('SELECT source, total FROM voyage_extra_arrivals'),
+          env.STATS.prepare('SELECT source, total FROM voyage_extra_share_starts')
         ]);
         if (!config.results?.[0]?.since) return send({error:'Compteur indisponible.'}, 503);
         const sources = Object.fromEntries([...PLATFORMS, ...EXTRA_ARRIVALS].map(name => [name, {views:0, shareStarts:0}]));
@@ -56,6 +58,9 @@ export default {
           result.views += row.total;
           sources[row.source].views += row.total;
         }
+        for (const row of extraShares.results) {
+          if (EXTRA_SHARE_STARTS.includes(row.source)) sources[row.source].shareStarts += row.total;
+        }
         return send(result);
       }
       if (request.method !== 'POST') return send({error:'Méthode non autorisée.'}, 405);
@@ -67,12 +72,15 @@ export default {
       try { payload = await shortJson(request); } catch { return send({error:'Données invalides.'}, 400); }
       if (!payload || Object.keys(payload).length !== 2 ||
         !((payload.kind === 'view' && VIEW_SOURCES.includes(payload.source)) ||
-          (payload.kind === 'share_start' && PLATFORMS.includes(payload.source)) ||
+          (payload.kind === 'share_start' && (PLATFORMS.includes(payload.source) || EXTRA_SHARE_STARTS.includes(payload.source))) ||
           (payload.kind === 'copy' && payload.source === 'copy'))) {
         return send({error:'Choix de compteur invalide.'}, 400);
       }
       if (payload.kind === 'view' && EXTRA_ARRIVALS.includes(payload.source)) {
         await env.STATS.prepare('INSERT INTO voyage_extra_arrivals(source,total) VALUES(?,1) ON CONFLICT(source) DO UPDATE SET total=total+1')
+          .bind(payload.source).run();
+      } else if (payload.kind === 'share_start' && EXTRA_SHARE_STARTS.includes(payload.source)) {
+        await env.STATS.prepare('INSERT INTO voyage_extra_share_starts(source,total) VALUES(?,1) ON CONFLICT(source) DO UPDATE SET total=total+1')
           .bind(payload.source).run();
       } else {
         await env.STATS.prepare('INSERT INTO voyage_aggregate(kind,source,total) VALUES(?,?,1) ON CONFLICT(kind,source) DO UPDATE SET total=total+1')

@@ -55,7 +55,7 @@ test('reject offsite or malformed inputs without incrementing and do not accept 
   assert.equal((await (await worker.fetch(request(),env)).json()).views,0);
 });
 
-test('additive migration retains old numbers and supports Instagram and X views only',async()=>{
+test('additive migration retains old numbers and supports Instagram and X views',async()=>{
   const env=testEnv();
   env.db.exec('DROP TABLE voyage_extra_arrivals');
   env.db.exec("INSERT INTO voyage_aggregate VALUES ('view','facebook',12),('share_start','facebook',4),('view','copy',3)");
@@ -64,7 +64,7 @@ test('additive migration retains old numbers and supports Instagram and X views 
   env.db.exec(migrate); env.db.exec(migrate);
   for(const source of ['instagram','x','x']) {
     assert.equal((await worker.fetch(post({kind:'view',source}),env)).status,200);
-    assert.equal((await worker.fetch(post({kind:'share_start',source}),env)).status,400);
+    if(source==='instagram') assert.equal((await worker.fetch(post({kind:'share_start',source}),env)).status,400);
   }
   const data=await (await worker.fetch(request(),env)).json();
   assert.equal(data.since,config.since);
@@ -74,4 +74,20 @@ test('additive migration retains old numbers and supports Instagram and X views 
   assert.deepEqual(data.sources.x,{views:2,shareStarts:0});
   assert.equal(env.db.prepare('select count(*) as n from voyage_aggregate').get().n,3);
   assert.deepEqual(env.db.prepare('select name from pragma_table_info(\'voyage_extra_arrivals\') order by cid').all().map(row=>row.name),['source','total']);
+});
+
+test('add X click counting without migrating or changing any existing rows',async()=>{
+  const env=testEnv();
+  env.db.exec('DROP TABLE voyage_extra_share_starts');
+  env.db.exec("INSERT INTO voyage_aggregate VALUES ('view','facebook',12),('share_start','whatsapp',4),('copy','copy',3); INSERT INTO voyage_extra_arrivals VALUES ('x',7),('instagram',5)");
+  const migrate=readFileSync(new URL('./migrate-extra-share-starts.sql',import.meta.url),'utf8');
+  env.db.exec(migrate); env.db.exec(migrate);
+  for(let i=0;i<2;i++) assert.equal((await worker.fetch(post({kind:'share_start',source:'x'}),env)).status,200);
+  for(const source of ['instagram','email']) assert.equal((await worker.fetch(post({kind:'share_start',source}),env)).status,400);
+  const data=await (await worker.fetch(request(),env)).json();
+  assert.equal(data.views,24);
+  assert.equal(data.copied,3);
+  assert.deepEqual(data.sources.x,{views:7,shareStarts:2});
+  assert.deepEqual(data.sources.instagram,{views:5,shareStarts:0});
+  assert.deepEqual(data.sources.whatsapp,{views:0,shareStarts:4});
 });

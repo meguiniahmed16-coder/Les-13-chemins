@@ -93,6 +93,7 @@
   x.href='https://twitter.com/intent/tweet?text='+encodeURIComponent('Où démarre le voyage ?')+'&url='+encodeURIComponent(trackedLink('x'));
   x.rel='noopener noreferrer';
   x.target='_blank';
+  x.addEventListener('click', event => { if (event.isTrusted) void send('share_start','x').catch(()=>{}); });
   const email = add('a','E-mail',add('li','',list));
   decorateControl(email,'email','Partager par e-mail');
   email.href='mailto:?subject='+encodeURIComponent('Où démarre le voyage ?')+'&body='+encodeURIComponent('Où démarre le voyage ?\r\nUn billet d’Ahmed Marie, sur La Tectonique des âmes.\r\n\r\n'+baseURL.href);
