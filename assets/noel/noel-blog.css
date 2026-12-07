@@ -1,0 +1,26 @@
+.noel-mode .paper>header,.noel-mode .author-orientation{position:relative}
+.noel-mode .paper>header{padding-top:22px}
+.noel-mode .author-orientation{padding-top:43px}
+.noel-mode .noel-fronton{display:flex;align-items:center;gap:8px;color:#98733e;height:24px;margin:0 0 11px;width:max-content;max-width:100%;pointer-events:none}
+.noel-mode .noel-fronton:before,.noel-mode .noel-fronton:after{content:"";width:32px;height:1px;background:linear-gradient(90deg,transparent,#ae9059a8)}
+.noel-mode .noel-fronton:after{transform:scaleX(-1)}
+.noel-mode .paper .noel-fronton{margin-inline:auto}
+.noel-mode .noel-fronton svg{width:24px;height:24px}
+.noel-mode .noel-branche{position:absolute;width:clamp(60px,19%,112px);height:auto;right:-1px;top:-3px;pointer-events:none;z-index:1}
+.noel-mode .author-orientation .noel-branche{right:1px;top:24px}
+.noel-mode .noel-marque-page{height:25px;display:flex;align-items:center;justify-content:center;gap:8px;color:#98733e;margin:20px auto 16px;pointer-events:none}
+.noel-mode .noel-marque-page:before,.noel-mode .noel-marque-page:after{content:"";width:27px;height:1px;background:#a38b5766}
+.noel-mode .noel-marque-page svg{width:16px;height:16px}
+.noel-mode .visages{position:relative}
+.noel-mode .visages .noel-branche{width:clamp(90px,24%,138px);top:-24px;right:5px}
+.noel-mode .noel-extra{display:none}
+.noel-mode .noel-extra.noel-fronton,.noel-mode .noel-extra.noel-marque-page{display:flex}
+.noel-mode .noel-extra.noel-branche{display:block}
+body:not(.noel-mode) .noel-extra{display:none}
+.noel-mode .visages{margin-top:61px}
+.noel-mode .visages .noel-branche{top:-30px;right:4px;z-index:3}
+.noel-mode .visages .noel-boules{display:block;position:absolute;z-index:3;top:-43px;left:2px;width:clamp(104px,22%,128px);pointer-events:none}
+.noel-mode .visages .noel-neige-bandeau{display:block;position:absolute;z-index:2;top:-6px;left:0;width:100%;height:15px;pointer-events:none;transform-origin:center 67%}
+.noel-mode.noel-neige-active .visages.noel-depot-vu .noel-neige-bandeau{animation:noel-depot-bandeau 1.4s ease-out both}
+@keyframes noel-depot-bandeau{from{transform:scaleY(.28)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.noel-mode.noel-neige-active .visages.noel-depot-vu .noel-neige-bandeau{animation:none}}
