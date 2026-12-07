@@ -1,5 +1,5 @@
 export const SITE_ORIGIN='https://tectonique-des-ames.com';
-export function pageURL(filename){return SITE_ORIGIN+(filename==='index.html'?'/':'/'+filename);}
+export function pageURL(filename){return SITE_ORIGIN+(filename==='index.html'?'/':filename==='blog/ou-demarre-le-voyage/index.html'?'/blog/ou-demarre-le-voyage/':'/'+filename);}
 export function canonicalizeSource(content,filename){
  // Only replace this site's former public origins, never external media/API hosts.
  content=content.replace(/https?:\/\/(?:tectonique-des-ames\.netlify\.app|(?:www\.)?tectonic-d-am\.com|www\.tectonique-des-ames\.com)(?=[/"'\s?#<]|$)/gi,SITE_ORIGIN);

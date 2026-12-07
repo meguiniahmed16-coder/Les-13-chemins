@@ -92,6 +92,7 @@ for (const args of [
 }
 // Liste fermée : aucun autre document du dépôt n'est copié sur le site.
 const publicFiles = [
+  'blog/ou-demarre-le-voyage/index.html', 'assets/blog/ou-demarre-le-voyage.webp', 'assets/blog/ou-demarre-le-voyage-facebook.jpg', 'assets/blog/commentaires-voyage.js',
   'membres/incarnations-dialog.js','membres/makehuman-catalog.js','membres/makehuman-groom.js','membres/v27/reference-groom.js',
   'membres/salon-conversation.js','membres/salon-conversation-audio.js',
   'assets/mosaique-complete/presentation-visages.css', 'assets/mosaique-complete/presentation-visages.js',
