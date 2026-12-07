@@ -22,12 +22,14 @@
     return url.href;
   }
   function source() {
-    const campaign = new URLSearchParams(location.search).get('utm_source');
-    if (campaign && (Object.hasOwn(channels,campaign) || campaign === 'copy')) return campaign;
+    const campaign = new URLSearchParams(location.search).get('utm_source')?.trim().toLowerCase();
+    if (campaign && (Object.hasOwn(channels,campaign) || ['copy','instagram','x'].includes(campaign))) return campaign;
+    if (campaign === 'twitter') return 'x';
     let host = '';
     try { host = new URL(document.referrer).hostname.toLowerCase(); } catch {}
     for (const [platform, wanted] of Object.entries({
-      facebook:['facebook.com','fb.com'],linkedin:['linkedin.com','lnkd.in'],whatsapp:['whatsapp.com','wa.me']
+      facebook:['facebook.com','fb.com'],linkedin:['linkedin.com','lnkd.in'],whatsapp:['whatsapp.com','wa.me'],
+      instagram:['instagram.com'],x:['x.com','twitter.com','t.co']
     })) if (wanted.some(domain => host === domain || host.endsWith('.'+domain))) return platform;
     return 'direct';
   }

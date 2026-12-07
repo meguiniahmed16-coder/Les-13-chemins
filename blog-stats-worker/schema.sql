@@ -9,3 +9,7 @@ CREATE TABLE IF NOT EXISTS voyage_stats_config (
   since TEXT NOT NULL
 );
 INSERT OR IGNORE INTO voyage_stats_config(id, since) VALUES (1, strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+CREATE TABLE IF NOT EXISTS voyage_extra_arrivals (
+  source TEXT PRIMARY KEY CHECK(source IN ('instagram', 'x')),
+  total INTEGER NOT NULL DEFAULT 0 CHECK(total >= 0)
+);

@@ -16,9 +16,10 @@ type Editor = { content:any;cover:any; id?: string; title: string; body: string;
 type View = 'write' | 'invites' | 'comments' | 'visits';
 type VisitStats = { total24h: number; total1h: number; unusual: boolean; mailConfigured: boolean; pending: number; visits: {id:string;page:string;created_at:string;mail_state:string}[] };
 type CountChannel = { views:number; shareStarts:number };
-type VoyageStats = { since:string; views:number; copied:number; sources:Record<'facebook'|'linkedin'|'whatsapp',CountChannel> };
+type VoyageSource = 'facebook'|'linkedin'|'whatsapp'|'instagram'|'x';
+type VoyageStats = { since:string; views:number; copied:number; sources:Record<VoyageSource,CountChannel> };
 const VOYAGE_STATS_URL = '/api/statistiques-billet/voyage';
-const VOYAGE_SOCIAL = [['facebook','Facebook'],['linkedin','LinkedIn'],['whatsapp','WhatsApp']] as const;
+const VOYAGE_SOCIAL = [['facebook','Facebook',true],['linkedin','LinkedIn',true],['whatsapp','WhatsApp',true],['instagram','Instagram',false],['x','X',false]] as const;
 const COUNT = new Intl.NumberFormat('fr-FR');
 const COUNT_DAY = new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'Europe/Paris'});
 const knownCount = (value:unknown):value is number => typeof value==='number' && Number.isSafeInteger(value) && value>=0;
@@ -26,8 +27,9 @@ const knownCount = (value:unknown):value is number => typeof value==='number' &&
 function readVoyageStats(value:unknown):VoyageStats {
   if(!isRecord(value) || typeof value.since!=='string' || !Number.isFinite(Date.parse(value.since)) || !knownCount(value.views) || !knownCount(value.copied) || !isRecord(value.sources)) throw new Error('Données de fréquentation indisponibles.');
   const sources = {} as VoyageStats['sources'];
-  for (const [source] of VOYAGE_SOCIAL) {
+  for (const [source,,hasShareButton] of VOYAGE_SOCIAL) {
     const row=value.sources[source];
+    if(row===undefined && !hasShareButton){sources[source]={views:0,shareStarts:0};continue;}
     if(!isRecord(row) || !knownCount(row.views) || !knownCount(row.shareStarts)) throw new Error('Données de fréquentation indisponibles.');
     sources[source]={views:row.views,shareStarts:row.shareStarts};
   }
@@ -282,7 +284,7 @@ export default function BlogBackoffice() {
             <p><strong>{COUNT.format(voyageStats.views)}</strong> {voyageStats.views === 1 ? 'vue mesurée' : 'vues mesurées'} depuis le {COUNT_DAY.format(new Date(voyageStats.since))}.</p>
             <p>Seules les ouvertures et les actions faites sur le site après accord de mesure d’audience sont comptées. Ce ne sont ni des personnes uniques ni les chiffres des plateformes.</p>
             <div style={{overflowX:'auto'}}><table style={{width:'100%',textAlign:'left'}}><thead><tr><th scope="col">Plateforme</th><th scope="col">Arrivées sur le billet attribuées</th><th scope="col">Clics de partage depuis le billet</th></tr></thead><tbody>
-              {VOYAGE_SOCIAL.map(([source,label]) => <tr key={source}><th scope="row">{label}</th><td>{COUNT.format(voyageStats.sources[source].views)}</td><td>{COUNT.format(voyageStats.sources[source].shareStarts)}</td></tr>)}
+              {VOYAGE_SOCIAL.map(([source,label,hasShareButton]) => <tr key={source}><th scope="row">{label}</th><td>{COUNT.format(voyageStats.sources[source].views)}</td><td>{hasShareButton ? COUNT.format(voyageStats.sources[source].shareStarts) : 'Pas de bouton'}</td></tr>)}
             </tbody></table></div>
             <p><strong>{COUNT.format(voyageStats.copied)}</strong> {voyageStats.copied===1?'copie du lien':'copies du lien'}. Un clic ne confirme pas la publication d’un partage.</p>
           </>}

@@ -1,6 +1,7 @@
 const ORIGIN = 'https://tectonique-des-ames.com';
 const PLATFORMS = ['facebook', 'linkedin', 'whatsapp'];
-const VIEW_SOURCES = ['direct', ...PLATFORMS, 'copy'];
+const EXTRA_ARRIVALS = ['instagram', 'x'];
+const VIEW_SOURCES = ['direct', ...PLATFORMS, ...EXTRA_ARRIVALS, 'copy'];
 
 const send = (body, status = 200) =>
   Response.json(body, { status, headers: {
@@ -34,12 +35,13 @@ export default {
     if (url.pathname !== '/voyage' || url.search) return send({error:'Introuvable.'}, 404);
     try {
       if (request.method === 'GET') {
-        const [config, rows] = await env.STATS.batch([
+        const [config, rows, extra] = await env.STATS.batch([
           env.STATS.prepare('SELECT since FROM voyage_stats_config WHERE id=1'),
-          env.STATS.prepare('SELECT kind, source, total FROM voyage_aggregate')
+          env.STATS.prepare('SELECT kind, source, total FROM voyage_aggregate'),
+          env.STATS.prepare('SELECT source, total FROM voyage_extra_arrivals')
         ]);
         if (!config.results?.[0]?.since) return send({error:'Compteur indisponible.'}, 503);
-        const sources = Object.fromEntries(PLATFORMS.map(name => [name, {views:0, shareStarts:0}]));
+        const sources = Object.fromEntries([...PLATFORMS, ...EXTRA_ARRIVALS].map(name => [name, {views:0, shareStarts:0}]));
         const result = {since:config.results[0].since, views:0, sources, copied:0};
         for (const row of rows.results) {
           if (row.kind === 'view' && VIEW_SOURCES.includes(row.source)) {
@@ -48,6 +50,11 @@ export default {
           } else if (row.kind === 'share_start' && PLATFORMS.includes(row.source)) {
             sources[row.source].shareStarts += row.total;
           } else if (row.kind === 'copy' && row.source === 'copy') result.copied += row.total;
+        }
+        for (const row of extra.results) {
+          if (!EXTRA_ARRIVALS.includes(row.source)) continue;
+          result.views += row.total;
+          sources[row.source].views += row.total;
         }
         return send(result);
       }
@@ -64,8 +71,13 @@ export default {
           (payload.kind === 'copy' && payload.source === 'copy'))) {
         return send({error:'Choix de compteur invalide.'}, 400);
       }
-      await env.STATS.prepare('INSERT INTO voyage_aggregate(kind,source,total) VALUES(?,?,1) ON CONFLICT(kind,source) DO UPDATE SET total=total+1')
-        .bind(payload.kind,payload.source).run();
+      if (payload.kind === 'view' && EXTRA_ARRIVALS.includes(payload.source)) {
+        await env.STATS.prepare('INSERT INTO voyage_extra_arrivals(source,total) VALUES(?,1) ON CONFLICT(source) DO UPDATE SET total=total+1')
+          .bind(payload.source).run();
+      } else {
+        await env.STATS.prepare('INSERT INTO voyage_aggregate(kind,source,total) VALUES(?,?,1) ON CONFLICT(kind,source) DO UPDATE SET total=total+1')
+          .bind(payload.kind,payload.source).run();
+      }
       return send({ok:true});
     } catch { return send({error:'Compteur indisponible.'},503); }
   }
