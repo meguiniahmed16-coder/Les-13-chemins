@@ -61,6 +61,6 @@ test('Chaque carte de jeu conserve sa distribution, ses lieux du chapitre et les
  assert.ok(local.byCity.get('paris').some(p=>p.id===203&&local.present.has(p)));
  assert.ok(local.byCity.get('paris').some(p=>p.id===108&&!local.present.has(p)));
  assert.ok(!local.byCity.has('fer'));
- const salon=ctx.TreizeCartesPersonnages.chapterDirectory(all,{id:'traitre',chapter:12});
+ const salon=ctx.TreizeCartesPersonnages.chapterDirectory(all,{id:'traitre',chapter:7});
  assert.equal(salon.byCity.get('lieu-adaptation').length,6);
 });
