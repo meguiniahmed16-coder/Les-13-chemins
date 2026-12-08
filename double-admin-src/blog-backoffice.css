@@ -10,3 +10,61 @@
 @media(prefers-reduced-motion:reduce){.amb-app *{transition:none!important;scroll-behavior:auto!important}}
 
 .amb-mail-settings{padding:1rem 0;margin-bottom:1.5rem;border-bottom:1px solid #385449}.amb-mail-settings label{display:block;margin:.75rem 0}.amb-mail-settings .amb-select{display:block;width:100%;max-width:36rem;margin-bottom:1rem}.amb-mail-settings p{max-width:65ch}
+
+/* Private editorial sections: aligned rails and legible data on real phones. */
+.amb-panel{padding:clamp(18px,3.8vw,32px);overflow-wrap:anywhere}
+.amb-panel>h2{font:400 clamp(26px,3.7vw,34px)/1.13 Georgia,serif;letter-spacing:-.025em;margin:0 0 12px;color:var(--amb-forest)}
+.amb-panel h3{line-height:1.35;color:var(--amb-forest)}
+.amb-panel>p:not(.amb-eyebrow){margin-block:0 14px;max-width:72ch}
+.amb-panel>p:last-child{margin-bottom:0}
+.amb-muted{color:#586653}
+.amb-visits-layout{display:grid;gap:18px}
+.amb-visit-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:17px 0}
+.amb-visit-counts>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:6px;min-width:0;padding:13px 15px;border:1px solid var(--amb-line);border-radius:8px;background:#edf2e8}
+.amb-visit-counts dt{font-size:12px;line-height:1.45;color:#52654e}
+.amb-visit-counts dd{margin:0;color:var(--amb-forest);font:32px/1 Georgia,serif}
+.amb-panel .amb-mail-settings{padding:15px 0 16px;margin:0 0 15px;border-color:var(--amb-line)}
+.amb-panel .amb-mail-settings h3,.amb-panel .amb-mail-settings label,.amb-panel .amb-mail-settings p{margin:0 0 8px}
+.amb-panel .amb-mail-settings .amb-select{min-height:44px;font-size:14px}
+.amb-panel .amb-mail-settings .amb-button{max-width:100%;margin-bottom:11px;text-align:center;white-space:normal}
+.amb-mail-state{background:#f1eee1}
+.amb-record-table{table-layout:fixed;border-collapse:collapse;width:100%;margin:12px 0 16px;text-align:left}
+.amb-record-table :is(td,th){border-bottom:1px solid var(--amb-line);padding:11px 12px;vertical-align:top;overflow-wrap:anywhere}
+.amb-record-table thead th{background:#edf2e8;color:var(--amb-forest);font-size:12px}
+.amb-record-table tbody th{font-weight:600}
+.amb-record-list{display:none}
+.amb-arrival-page{display:block;color:#2e483b;overflow-wrap:anywhere;word-break:normal}
+.amb-mail-result{font-size:.92em;color:#52654e}
+.amb-public-card{max-width:760px}
+.amb-public-card .am-editorial-links{max-width:none;margin:17px 0 10px}
+.amb-public-actions{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.amb-public-actions svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.amb-public-actions p{margin:0;color:var(--amb-forest)}
+.amb-public-address{margin-top:13px;color:#52654e}
+.amb-public-address summary{width:fit-content;max-width:100%;min-height:44px;padding:10px 2px;cursor:pointer;text-underline-offset:3px}
+.amb-public-address summary:hover{text-decoration:underline}
+.amb-public-address .amb-invite-link{max-width:36rem;margin:0;background:#fbfaf1}
+.amb-tabs button{min-width:0;white-space:normal;overflow-wrap:break-word}
+.amb-refresh{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.amb-refresh>span{white-space:normal}
+@media(max-width:680px){
+ .amb-record-table{display:none}
+ .amb-record-list{display:grid;gap:8px;padding:0;margin:13px 0 17px;list-style:none}
+ .amb-record{min-width:0;border:1px solid var(--amb-line);border-radius:8px;background:#fbfaf3;padding:10px 12px}
+ .amb-record-heading{font-weight:600;color:var(--amb-forest);margin:0 0 6px}
+ .amb-record dl{margin:0;display:grid;gap:5px}
+ .amb-record dl>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;align-items:baseline}
+ .amb-record dt{color:#52654e;font-size:12px;line-height:1.4}
+ .amb-record dd{min-width:0;margin:0;overflow-wrap:anywhere}
+}
+@media(max-width:520px){
+ .amb-content{max-width:100%;padding:24px clamp(13px,4vw,18px) 0}
+ .amb-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 13px}
+ .amb-overview span{min-width:0;padding:9px 10px;border:1px solid var(--amb-line);border-radius:8px;background:#fbfaf3;font-size:12px}
+ .amb-overview strong{margin-bottom:5px;font-size:22px}
+ .amb-toolbar{display:grid;grid-template-columns:minmax(0,1fr);margin:16px 0;gap:5px}
+ .amb-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .amb-tabs button{min-height:44px;padding:8px 7px;border-color:var(--amb-line);font-size:12px;background:#faf9f2}
+ .amb-refresh{justify-self:end;padding:6px 10px;font-size:12px}
+ .amb-panel .amb-mail-settings .amb-select{font-size:14px}
+}

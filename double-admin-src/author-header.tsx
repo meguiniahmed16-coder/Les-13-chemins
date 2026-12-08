@@ -33,6 +33,8 @@ export default function AuthorHeader({onLogout,compact=false}:{onLogout:()=>void
   const passwordButton=useRef<HTMLButtonElement>(null);
   const menu=document.getElementById('author-menu') as HTMLDetailsElement;
   const menuHost=document.getElementById('author-menu-actions');
+  const returnHost=menu?.closest('.site-nav-inner');
+  const restoreFocus=()=>{if(passwordButton.current?.getClientRects().length)passwordButton.current.focus();else menu?.querySelector('summary')?.focus();};
   function closeMenu(){if(menu?.open){menu.open=false;menu.querySelector('summary')?.focus();}}
   function togglePassword(){closeMenu();setPasswordOpen(value=>!value);}
   async function signOut(){
@@ -58,8 +60,9 @@ export default function AuthorHeader({onLogout,compact=false}:{onLogout:()=>void
       <div className="author-actions" role="group" aria-label="Mon compte">{accountActions(false)}</div></div>
     <nav className="author-destinations" aria-label="Rubriques de l’espace auteur">{links}</nav>
     {error&&<p className="am-login-error" role="alert">{error}</p>}
-    {passwordOpen&&<PasswordSettings onClose={()=>{setPasswordOpen(false);passwordButton.current?.focus();}}/>}
+    {passwordOpen&&<div className="author-account-panel"><PasswordSettings onClose={()=>{setPasswordOpen(false);restoreFocus();}}/></div>}
   </div></header>
+  {returnHost&&createPortal(<a className="author-admin-return" href={home+'?view=dashboard'}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11 5l-7 7 7 7M4 12h16"/></svg><span>Accueil admin</span></a>,returnHost)}
   {menuHost&&createPortal(<><div role="group" aria-label="Espace auteur">{links}</div>
     <div className="menu-destinations" role="group" aria-label="Mon compte">
       <a href={salon+'&apercu=abonne'}>Voir comme un membre abonné</a>

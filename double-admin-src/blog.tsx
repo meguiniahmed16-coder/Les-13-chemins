@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import './blog-backoffice.css';
 import NotificationSettings from './notification-settings';
+import {EditorialLinks} from './editorial-links';
 import RichEditor from './rich-editor';
 import {BannerPicker,PostPreview} from './banner-preview';
 import {plainDoc,parseStored,docText,normalizeDoc,normalizeCover,mediaIds} from '../blog-content.js';
@@ -104,11 +105,70 @@ function newest<T>(items: T[], getDate: (item: T) => string): T[] {
   return [...items].sort((a, b) => (Date.parse(getDate(b)) || 0) - (Date.parse(getDate(a)) || 0));
 }
 
+const mailStates:Record<string,string> = {
+  blocked:'Service non configuré',pending:'En attente',sending:'Envoi demandé',
+  accepted:'Accepté par le service',failed:'Échec ou résultat inconnu',
+  daily_pending:'Dans le prochain résumé',digest_sending:'Résumé demandé',
+  digest_accepted:'Résumé accepté par le service',disabled:'Mails désactivés',
+  skipped:'Fréquence modifiée',
+};
+const dateVisit=new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Paris'});
+function visitTime(value:string){
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?'Date non disponible':dateVisit.format(date);
+}
+type RecordRow={id:string;head:ReactNode;values:ReactNode[]};
+function ResponsiveRecords({label,columns,mobileLabels,rows}:{label:string;columns:string[];mobileLabels:string[];rows:RecordRow[]}){
+  return <>
+    <table className="amb-record-table" aria-label={label}>
+      <thead><tr>{columns.map(column=><th key={column} scope="col">{column}</th>)}</tr></thead>
+      <tbody>{rows.map(row=><tr key={row.id}><th scope="row">{row.head}</th>{row.values.map((value,i)=><td key={columns[i+1]}>{value}</td>)}</tr>)}</tbody>
+    </table>
+    <ul className="amb-record-list" aria-label={label} role="list">
+      {rows.map(row=><li key={row.id} className="amb-record">
+        <p className="amb-record-heading">{row.head}</p>
+        <dl>{row.values.map((value,i)=><div key={mobileLabels[i]}><dt>{mobileLabels[i]}</dt><dd>{value}</dd></div>)}</dl>
+      </li>)}
+    </ul>
+  </>;
+}
+
+function PublicLinkCard(){
+  const [copied,setCopied]=useState(false);
+  const [copyError,setCopyError]=useState(false);
+  const details=useRef<HTMLDetailsElement>(null);
+  const address=useRef<HTMLInputElement>(null);
+  async function copy(){
+    setCopied(false);setCopyError(false);
+    try{await navigator.clipboard.writeText(PUBLIC_URL);setCopied(true);}
+    catch{setCopyError(true);if(details.current)details.current.open=true;address.current?.focus();address.current?.select();}
+  }
+  return <section className="amb-card amb-panel amb-public-card" aria-labelledby="amb-public-title">
+    <p className="amb-eyebrow">Partager le carnet</p>
+    <h2 id="amb-public-title">Un seul lien, ouvert à tous.</h2>
+    <p>Les lecteurs peuvent ouvrir le blog et converser avec Ahmed Numérique sans compte ni code.</p>
+    <EditorialLinks label="Ouvrir le carnet public" links={[{href:PUBLIC_URL,label:'Ouvrir le blog',icon:'external',external:true}]}/>
+    <div className="amb-public-actions">
+      <button className="amb-button amb-button-secondary" type="button" onClick={()=>void copy()}>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 8V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-3M5 8h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/></svg>
+        <span>Copier le lien public</span>
+      </button>
+      {copied&&<p role="status">Lien copié.</p>}
+    </div>
+    <details ref={details} className="amb-public-address">
+      <summary>Afficher l’adresse du blog</summary>
+      {copyError&&<p role="status">La copie automatique est indisponible. L’adresse est sélectionnée pour la copier à la main.</p>}
+      <input ref={address} className="amb-invite-link" aria-label="Adresse publique du blog" value={PUBLIC_URL} readOnly onFocus={event=>event.target.select()}/>
+    </details>
+  </section>;
+}
+
 export default function BlogBackoffice() {
   const [preview,setPreview]=useState(false);
   const [mediaBusy,setMediaBusy]=useState(false);
   const [visits, setVisits] = useState<VisitStats | null>(null);
   const [visitsError, setVisitsError] = useState('');
+  const [olderVisits,setOlderVisits]=useState(false);
   const [voyageStats, setVoyageStats] = useState<VoyageStats | null>(null);
   const [voyageStatsError, setVoyageStatsError] = useState(false);
   const [data, setData] = useState<BlogData>(EMPTY);
@@ -292,22 +352,46 @@ export default function BlogBackoffice() {
           <aside className="amb-history amb-card" aria-labelledby="amb-history-title"><div className="amb-card-heading"><div><p className="amb-eyebrow">Les pages du carnet</p><h2 id="amb-history-title">Les billets <span>{data.posts.length}</span></h2></div></div><button type="button" className="amb-button amb-button-secondary amb-new" onClick={() => choosePost()} disabled={disabled}>＋ Nouveau billet</button><label className="amb-sr-only" htmlFor="amb-search">Chercher un billet par titre</label><input id="amb-search" className="amb-search" type="search" placeholder="Chercher un titre…" value={postSearch} onChange={event => setPostSearch(event.target.value)} /><label className="amb-sr-only" htmlFor="amb-post-filter">État des billets</label><select id="amb-post-filter" className="amb-select" value={postFilter} onChange={event => setPostFilter(event.target.value as 'all' | PostStatus)}><option value="all">Tous les billets</option><option value="draft">Brouillons</option><option value="published">Publiés</option></select><div className="amb-post-list">{posts.length ? posts.map(post => <button type="button" className={`amb-post ${editor.id === post.id ? 'is-selected' : ''}`} key={post.id} onClick={() => choosePost(post)} disabled={disabled} aria-current={editor.id === post.id ? 'true' : undefined}><span className={`amb-badge ${post.status === 'published' ? 'amb-badge-published' : ''}`}>{post.status === 'published' ? 'Publié' : 'Brouillon'}</span><strong>{post.title}</strong><span className="amb-post-excerpt">{post.body.slice(0, 105)}{post.body.length > 105 ? '…' : ''}</span><time dateTime={post.updated_at}>{formatDate(post.updated_at)}</time></button>) : <p className="amb-small-empty">{data.posts.length ? 'Aucun billet ne correspond à cette recherche.' : 'Le premier billet attend ses premiers mots.'}</p>}</div></aside>
         </div>}
 
-        {loaded && view === 'invites' && <section className="amb-card"><h2>Un seul lien, ouvert à tous.</h2><p>Transmets ce lien aux quatre personnes que tu souhaites inviter. Aucun compte ni code n’est demandé pour lire le blog et converser.</p><input aria-label="Lien public du blog" value={PUBLIC_URL} readOnly onFocus={e=>e.target.select()} style={{width:'100%',padding:12}}/><p><a href={PUBLIC_URL} target="_blank" rel="noopener noreferrer">Ouvrir le blog ↗</a></p></section>}
-        {view === 'visits' && <section className="amb-card" aria-labelledby="amb-voyage-stats">
-          <h2 id="amb-voyage-stats">Où démarre le voyage ?</h2>
-          {voyageStatsError && <p role="status">{voyageStats ? 'L’actualisation est momentanément indisponible.' : 'Le compteur du billet est momentanément indisponible.'}</p>}
-          {!voyageStats && !voyageStatsError && <p>Le compteur s’ouvre…</p>}
-          {voyageStats && <>
-            <p><strong>{COUNT.format(voyageStats.views)}</strong> {voyageStats.views === 1 ? 'vue mesurée' : 'vues mesurées'} depuis le {COUNT_DAY.format(new Date(voyageStats.since))}.</p>
-            <p>Seules les ouvertures et les actions faites sur le site après accord de mesure d’audience sont comptées. Ce ne sont ni des personnes uniques ni les chiffres des plateformes.</p>
-            <div style={{overflowX:'auto'}}><table style={{width:'100%',textAlign:'left'}}><thead><tr><th scope="col">Plateforme</th><th scope="col">Arrivées sur le billet attribuées</th><th scope="col">Clics de partage depuis le billet</th></tr></thead><tbody>
-              {VOYAGE_SOCIAL.map(([source,label,hasShareButton]) => <tr key={source}><th scope="row">{label}</th><td>{COUNT.format(voyageStats.sources[source].views)}</td><td>{hasShareButton ? COUNT.format(voyageStats.sources[source].shareStarts) : 'Pas de bouton'}</td></tr>)}
-            </tbody></table></div>
-            <p><strong>{COUNT.format(voyageStats.copied)}</strong> {voyageStats.copied===1?'copie du lien':'copies du lien'}. Un clic ne confirme pas la publication d’un partage.</p>
-          </>}
-        </section>}
-
-        {view === 'visits' && <section className="amb-card"><h2>Les visites et les mails</h2><NotificationSettings api={api}/>{visitsError && <p role="alert">{visitsError}</p>}{visits && <><p><strong>{visits.total1h}</strong> visites sur une heure · <strong>{visits.total24h}</strong> sur 24 heures.</p>{visits.unusual && <p role="alert" className="amb-feedback amb-error">Fréquentation inhabituelle : plus de 10 visites en une heure ou de 20 en 24 heures.</p>}<p className="amb-feedback">{visits.mailConfigured ? 'Service mail configuré. La fréquence choisie ci-dessus s’applique aux prochaines visites. Consulte les résultats d’envoi ci-dessous.' : 'Mails non actifs : le service d’envoi doit encore être configuré. Les visites sont enregistrées, mais aucun mail de visite n’est envoyé.'}</p><p>Une visite regroupe les ouvertures d’un même navigateur séparées de moins de 30 minutes. Ce compteur n’identifie pas les personnes. Actualisation toutes les 30 secondes.</p><div style={{overflowX:'auto'}}><table style={{width:'100%',textAlign:'left'}}><thead><tr><th>Date</th><th>Page d’arrivée</th><th>Mail</th></tr></thead><tbody>{visits.visits.map(v=><tr key={v.id}><td>{formatDate(v.created_at)}</td><td>{v.page}</td><td>{({blocked:'Service non configuré',pending:'En attente',sending:'Envoi demandé',accepted:'Accepté par le service',failed:'Échec ou résultat inconnu',daily_pending:'Dans le prochain résumé',digest_sending:'Résumé demandé',digest_accepted:'Résumé accepté par le service',disabled:'Mails désactivés',skipped:'Fréquence modifiée'} as Record<string,string>)[v.mail_state] || v.mail_state}</td></tr>)}</tbody></table></div>{!visits.visits.length&&<p>Aucune visite enregistrée pour le moment.</p>}</>}</section>}
+        {loaded && view === 'invites' && <PublicLinkCard/>}
+        {view === 'visits' && <div className="amb-visits-layout">
+          <section className="amb-card amb-panel" aria-labelledby="amb-visits-title">
+            <p className="amb-eyebrow">Fréquentation du site</p>
+            <h2 id="amb-visits-title">Les visites et les mails</h2>
+            {visitsError && <p className="amb-feedback amb-error" role="alert">{visitsError}</p>}
+            {visits && <>
+              <dl className="amb-visit-counts">
+                <div><dt>Visites sur une heure</dt><dd>{COUNT.format(visits.total1h)}</dd></div>
+                <div><dt>Visites sur 24 heures</dt><dd>{COUNT.format(visits.total24h)}</dd></div>
+              </dl>
+              {visits.unusual && <p role="alert" className="amb-feedback amb-error">Fréquentation inhabituelle : plus de 10 visites en une heure ou de 20 en 24 heures.</p>}
+            </>}
+            <NotificationSettings api={api}/>
+            {visits && <>
+              <p className="amb-feedback amb-mail-state">{visits.mailConfigured ? 'Service mail configuré. Le réglage ci-dessus s’applique aux prochaines visites.' : 'Les visites sont enregistrées, mais le service d’envoi de mails n’est pas encore configuré.'}</p>
+              <h3>Dernières visites</h3>
+              <p className="amb-muted">Les ouvertures d’un même navigateur à moins de 30 minutes d’intervalle comptent pour une visite. Le compteur n’identifie pas les personnes et se met à jour toutes les 30 secondes.</p>
+              {visits.visits.length ? <ResponsiveRecords label="Dernières visites et état du mail"
+                columns={['Date (Paris)','Page d’arrivée','État du mail']} mobileLabels={['Page d’arrivée','État du mail']}
+                rows={(olderVisits?visits.visits:visits.visits.slice(0,6)).map(v=>({id:v.id,head:<time dateTime={v.created_at}>{visitTime(v.created_at)}</time>,values:[<span className="amb-arrival-page">{v.page}</span>,<span className="amb-mail-result">{mailStates[v.mail_state]||v.mail_state}</span>]}))}/>
+                : <p>Aucune visite enregistrée pour le moment.</p>}
+              {visits.visits.length>6&&<button type="button" className="amb-button amb-button-secondary" aria-expanded={olderVisits} onClick={()=>setOlderVisits(shown=>!shown)}>{olderVisits?'Replier les visites précédentes':'Voir aussi les visites précédentes'}</button>}
+            </>}
+          </section>
+          <section className="amb-card amb-panel" aria-labelledby="amb-voyage-stats">
+            <p className="amb-eyebrow">Sur le billet</p>
+            <h2 id="amb-voyage-stats">Où démarre le voyage ?</h2>
+            {voyageStatsError && <p role="status">{voyageStats ? 'L’actualisation est momentanément indisponible.' : 'Le compteur du billet est momentanément indisponible.'}</p>}
+            {!voyageStats && !voyageStatsError && <p>Le compteur s’ouvre…</p>}
+            {voyageStats && <>
+              <p><strong>{COUNT.format(voyageStats.views)}</strong> {voyageStats.views === 1 ? 'vue mesurée' : 'vues mesurées'} depuis le {COUNT_DAY.format(new Date(voyageStats.since))}.</p>
+              <p className="amb-muted">Seules les ouvertures et les actions faites sur le site après accord de mesure d’audience sont comptées. Ce ne sont ni des personnes uniques ni les chiffres des plateformes.</p>
+              <ResponsiveRecords label="Arrivées et clics de partage par plateforme"
+                columns={['Plateforme','Arrivées sur le billet','Clics de partage']} mobileLabels={['Arrivées sur le billet','Clics de partage']}
+                rows={VOYAGE_SOCIAL.map(([source,label,hasShareButton])=>({id:source,head:label,values:[COUNT.format(voyageStats.sources[source].views),hasShareButton?COUNT.format(voyageStats.sources[source].shareStarts):'Pas de bouton']}))}/>
+              <p><strong>{COUNT.format(voyageStats.copied)}</strong> {voyageStats.copied===1?'copie du lien':'copies du lien'}. Un clic ne confirme pas la publication d’un partage.</p>
+            </>}
+          </section>
+        </div>}
 
         {loaded && view === 'comments' && <section aria-labelledby="amb-comments-title"><div className="amb-section-intro"><p className="amb-eyebrow">Les voix en retour</p><h2 id="amb-comments-title">Ce que les lecteurs déposent.</h2><p>Les commentaires masqués restent accessibles ici. Tu peux les remettre en ligne quand tu le souhaites.</p></div><label className="amb-checkbox"><input type="checkbox" checked={showHidden} onChange={event => setShowHidden(event.target.checked)} /> Afficher aussi les commentaires masqués <span>({data.comments.filter(comment => comment.hidden).length})</span></label><div className="amb-comment-list">{comments.map(comment => <article key={comment.id} className={`amb-comment amb-card ${comment.hidden ? 'is-hidden' : ''}`}><div className="amb-comment-top"><div><strong>{comment.name}</strong><time dateTime={comment.created_at}>{formatDate(comment.created_at)}</time></div><span className={`amb-badge ${comment.hidden ? '' : 'amb-badge-published'}`}>{comment.hidden ? 'Masqué' : 'Visible'}</span></div><p className="amb-comment-post">Sur « {data.posts.find(post => post.id === comment.post_id)?.title || 'Billet non disponible'} »</p><p className="amb-comment-body">{comment.body}</p><button className="amb-button amb-button-secondary" type="button" onClick={() => void moderate(comment)} disabled={disabled}>{comment.hidden ? 'Rétablir le commentaire' : 'Masquer le commentaire'}</button></article>)}</div>{!comments.length && <div className="amb-empty"><span className="amb-empty-symbol" aria-hidden="true">“</span><h3>Le silence, pour le moment.</h3><p>{data.comments.length ? 'Aucun commentaire visible. Active le filtre pour retrouver les commentaires masqués.' : 'Les premières réactions des lecteurs apparaîtront ici.'}</p></div>}</section>}
         {preview&&<PostPreview title={editor.title} content={editor.content} cover={editor.cover} onClose={()=>setPreview(false)}/>}
