@@ -85,3 +85,22 @@ test('the five unverified dates are honest in both catalogue and watch pages',()
  }
  for(const f of films.filter(f=>f.date))assert.ok(watch(f).includes('<time datetime="'+f.date.slice(0,10)+'"'));
 });
+test('catalogue and watch pages give every film visible context without scripts',()=>{
+ const listing=catalogue();
+ assert.equal((listing.match(/class="films-card-summary"/g)||[]).length,films.length-1);
+ assert.match(listing,/jeu narratif/);
+ for(const f of films){
+  assert.ok(f.note.length>65, f.slug);
+  const html=watch(f);
+  assert.match(html,/<h2 class="films-context-title">À propos du film<\/h2>/);
+  assert.match(html,/<p class="films-watch-note">[^<]+<\/p>/);
+  if(!f.date)continue;
+  const data=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+  assert.equal(data.description,f.text+' '+f.note);
+  assert.equal(Boolean(data.contentUrl),Boolean(f.localVideo));
+  assert.equal(Boolean(data.embedUrl),!f.localVideo);
+ }
+ const native=videoSitemap().split('</url>').find(row=>row.includes('/videos/sarajevo/'));
+ assert.match(native,/<video:content_loc>/);
+ assert.doesNotMatch(native,/<video:player_loc>/);
+});

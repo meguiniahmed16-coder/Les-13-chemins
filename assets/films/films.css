@@ -103,3 +103,6 @@ a{color:inherit;text-underline-offset:.2em}a:focus-visible,button:focus-visible{
 .film-game-status{font-size:.875rem}
 .films-watch .film-louise{margin:0 0 1.15rem}
 @media(max-width:600px){.film-game-panel iframe{height:clamp(345px,calc(100dvh - 180px),640px)}}
+
+.films-card-summary{margin:.45rem 0 0;color:var(--muted);font-size:clamp(.75rem,1.3vw,.91rem);line-height:1.45;text-wrap:pretty}
+.films-watch .films-context-title{font-size:clamp(1.7rem,3vw,2.4rem);margin:0 0 .45rem}

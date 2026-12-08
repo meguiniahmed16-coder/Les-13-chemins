@@ -70,7 +70,7 @@ function createCard(f,source){
  const name=add('h3','');name.append(createAnchor('',path));
  const nav=add('nav','contact-feature contact-feature--one films-card-link');nav.setAttribute('aria-label','Accès au film');
  const link=createAnchor('',path);link.append(svg('M3 5h18v14H3zm7 4 5 3-5 3z','contact-feature-mark'),add('span','','Regarder la vidéo'),svg('M5 12h13m-4-4 4 4-4 4','contact-feature-arrow'));
- nav.append(link);copy.append(add('p','films-kicker'),name,datePlaceholder(),nav);card.append(art,copy);return card;
+ nav.append(link);copy.append(add('p','films-kicker'),name,add('p','films-card-summary'),datePlaceholder(),nav);card.append(art,copy);return card;
 }
 function updateCard(card,f,source){
  card.classList.toggle('films-card--vertical',source.vertical);
@@ -78,6 +78,7 @@ function updateCard(card,f,source){
  card.querySelector('.films-duration').textContent=label(f,source);
  card.querySelector('.films-kicker').textContent=cats[f.cat];
  card.querySelector('h3 a').textContent=f.title;
+ card.querySelector('.films-card-summary').textContent=f.blurb;
  renderDay(card,f.date);
  card.querySelectorAll('a[aria-label],.films-card-art,.films-card-link a').forEach(a=>a.setAttribute('aria-label','Regarder '+f.title));
 }
@@ -120,6 +121,7 @@ function overrideWatch(main,f,s){
  renderDay(main,f.date);
  main.querySelector('.films-player').replaceWith(makePlayer(f,s));
  main.querySelector('.films-watch-text > p').textContent=f.text;
+ main.querySelector('.films-watch-note')?.remove();
  const a=main.querySelector('.films-watch-text a.films-source');
  if(a){a.href=s.url;const label=a.querySelector('span');if(label)label.textContent='Ouvrir sur '+s.network;}
  updateHead(f,s);
