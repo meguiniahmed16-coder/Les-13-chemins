@@ -62,3 +62,14 @@ test('Louise reads only linked passages, and Sarajevo can play without a social 
  assert.ok(filmsAssets.includes('assets/films/sarajevo-mobile-v1.mp4'));
  for(const f of films)if(!f.localVideo)assert.match(watch(f),/<iframe[^>]+loading="lazy"/);
 });
+test('the five films with a playable scene use true on-demand embeds, never eager iframes',()=>{
+ const expected={'du-film-au-jeu-puis-au-recit':'/jeux/demenagement/index.html','la-mansarde':'/jeu-rencontre.html?embedded=1','le-demenagement':'/jeux/demenagement/index.html','sarajevo':'/sarajevo-v31/','je-suis-fatigue':'/jeu-rencontre.html?embedded=1'};
+ for(const f of films){
+   const html=watch(f);
+   if(expected[f.slug]){
+     assert.ok(html.includes('data-game-src="'+expected[f.slug]+'"'),f.slug);
+     assert.ok(html.includes('data-film-game-slot'));
+     assert.ok(!html.includes('<iframe src="'+expected[f.slug]+'"'));
+   }else assert.ok(!html.includes('data-film-game'),f.slug);
+ }
+});

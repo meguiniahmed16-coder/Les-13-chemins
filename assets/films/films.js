@@ -162,3 +162,34 @@ async function loadManagerFilms(){
  grid.prepend(added);paint();
 }
 void loadManagerFilms();
+
+for(const game of document.querySelectorAll('details[data-film-game]')){
+ const slot=game.querySelector('[data-film-game-slot]'),status=game.querySelector('.film-game-status');
+ const local=new URL(game.dataset.gameSrc,location.origin);
+ if(local.origin!==location.origin||!['/sarajevo-v31/','/jeu-rencontre.html?embedded=1','/jeux/demenagement/index.html'].includes(local.pathname+local.search))continue;
+ let slow;
+ const update=()=>{
+  clearTimeout(slow);
+  status.hidden=true;
+  if(!game.open){slot.replaceChildren();return;}
+  if(slot.firstElementChild)return;
+  for(const media of game.closest('main')?.querySelectorAll('video,audio')||[])media.pause();
+  const frame=document.createElement('iframe');
+  frame.title='Jeu : '+game.dataset.gameTitle;
+  frame.allowFullscreen=true;
+  frame.setAttribute('allow','fullscreen');
+  frame.addEventListener('load',()=>{
+   if(!frame.isConnected)return;
+   clearTimeout(slow);status.hidden=true;
+  },{once:true});
+  slow=setTimeout(()=>{
+   if(!frame.isConnected)return;
+   status.textContent='Si le jeu ne s’affiche pas, essaie de l’ouvrir sur une page entière.';
+   status.hidden=false;
+  },10000);
+  frame.src=local.href;
+  slot.append(frame);
+ };
+ game.addEventListener('toggle',update);
+ update();
+}
