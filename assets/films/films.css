@@ -26,3 +26,28 @@ a{color:inherit;text-underline-offset:.2em}a:focus-visible,button:focus-visible{
 .films-watch-text details summary svg{width:18px;height:18px;fill:none;stroke:#75582a;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 .films-watch-text details summary:hover span{text-decoration:underline}
 .films-watch-text details[open] summary svg:last-child{transform:rotate(180deg)}
+/* Symmetric topic filters and clear, equally sized subscription buttons. */
+.films-filters{justify-content:center}
+.films-card{display:flex;flex-direction:column}
+.films-card-art{flex-shrink:0}
+.films-card-copy{flex:1;display:flex;flex-direction:column}
+.films-card-copy .films-card-link{margin-block-start:auto;padding-block-start:.2rem}
+.films-social{display:grid;justify-items:center;justify-content:stretch;text-align:center;gap:16px}
+.films-social nav{width:min(100%,36rem);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1.8vw,14px)}
+.films-social a{min-width:0;min-height:77px;justify-content:center;gap:8px;padding:8px 6px;border:1px solid #aa956d;border-radius:8px;background:#fbf6e8;text-decoration:none}
+.films-social a:hover,.films-social a:focus-visible{background:#eee3c9;text-decoration:none}
+.films-social a>span{display:flex;flex-direction:column;align-items:flex-start;line-height:1.28}
+.films-social a strong{font-weight:700}
+.films-social a small{font-size:.72rem;color:#61543b;white-space:nowrap;margin-top:3px}
+.films-social i{flex:none}
+.films-foot{text-align:center}
+@media(max-width:700px){
+ .films-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-width:28rem;margin-inline:auto}
+ .films-filters button{min-height:44px;white-space:normal;line-height:1.25}
+ .films-filters button[data-film-filter="all"]{grid-column:1/-1;justify-self:center;min-width:5.5rem}
+ .films-card:where(:nth-last-child(1 of .films-card:not([hidden]))):where(:nth-child(odd of .films-card:not([hidden]))){grid-column:1/-1;width:calc((100% - 9px)/2);justify-self:center}
+ .films-social a{flex-direction:column;gap:5px;padding:8px 2px;font-size:.81rem}
+ .films-social a>span{align-items:center}
+ .films-social i{width:24px;height:24px}
+ .films-social svg{width:13px;height:13px}
+}
