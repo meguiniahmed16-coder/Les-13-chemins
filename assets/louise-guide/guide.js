@@ -40,11 +40,24 @@
 
  const dialog=make('dialog',{class:'louise-guide-dialog',id:'louise-guide-dialog','aria-labelledby':'louise-guide-title'});
  const head=make('header',{class:'louise-guide-head'});
- const title=make('h2',{id:'louise-guide-title'},'Demander à Louise');
- const close=make('button',{class:'louise-guide-close',type:'button','aria-label':'Fermer l’aide'},'×');
+ const title=make('h2',{id:'louise-guide-title'},'Appel avec Louise');
+ const close=make('button',{class:'louise-guide-close',type:'button','aria-label':'Raccrocher'},'×');
  head.append(make('img',{src:portrait,alt:'',width:'38',height:'38',decoding:'async',loading:'lazy'}),title,close);
  const log=make('div',{class:'louise-guide-log',role:'log','aria-live':'polite','aria-relevant':'additions text'});
- const intro=make('p',{class:'louise-guide-intro'},'Je peux t’aider à te repérer sur le site, expliquer les jeux ou te parler du projet et de son auteur.');
+ const greeting='Bonjour, c’est Louise. Tu veux de l’aide pour un jeu, pour te repérer ou pour découvrir le projet ?';
+ const intro=make('p',{class:'louise-guide-intro'},greeting);
+ const callControls=make('section',{class:'louise-guide-call-controls','aria-label':'Commandes de l’appel'});
+ const callState=make('p',{class:'louise-guide-call-state',role:'status'});
+ function control(label,shape){
+   const b=make('button',{type:'button','aria-pressed':'false',hidden:''});
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');p.setAttribute('d',shape);svg.append(p);
+   b.append(svg,make('span',{},label));return b;
+ }
+ const microphone=control('Parler','M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3m-6-4v1a6 6 0 0 0 12 0v-1m-6 7v3m-3 0h6');
+ const sound=control('Voix activée','M4 10h4l4-4v12l-4-4H4zM15 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10');
+ callControls.append(microphone,sound);
  const suggestions=make('div',{class:'louise-guide-suggestions','aria-label':'Exemples de questions'});
  const defaultChips=['Par où commencer ?', 'Pourquoi ce site existe-t-il ?', 'Qui est Ahmed Meguini ?'];
  const contextChips=/^\/(?:jeu[^a-z]|jeu$|jeux\/|arcade-|sarajevo-v31|prison-3d-)/.test(path)
@@ -59,11 +72,11 @@
  form.append(label,question,send,working);
  const actions=make('div',{class:'louise-guide-action'});
  const clear=make('button',{type:'button'},'Effacer');
- const notice=make('small',{},'Tes questions sont transmises à Cloudflare pour répondre. N’écris pas de données personnelles.');
+ const notice=make('small',{},'Le micro s’active uniquement si tu touches Parler. Ton navigateur transcrit ta voix ; la question est envoyée à Cloudflare. Évite les données personnelles.');
  actions.append(notice,clear);
  function fillLog(){log.replaceChildren(intro,suggestions);}
  log.append(intro,suggestions);
- dialog.append(head,log,form,actions);
+ dialog.append(head,callControls,callState,log,form,actions);
  document.body.append(launch,dialog);
  // A modal reading panel is in the browser's top layer. Put the same launcher in its
  // header while it is open so it remains genuinely clickable, not behind the backdrop.
@@ -81,6 +94,8 @@
    place();
  }
  let history=[],current=null;
+ const voice=window.LouiseGuideVoice?.init({button:microphone,sound,state:callState,onQuestion:ask,isOpen:()=>dialog.open,isBusy:()=>Boolean(current)});
+ if(!voice?.available)callControls.hidden=true;
  function appendMessage(t,visitor=false){
    const msg=make('div',{class:'louise-guide-msg'+(visitor?' louise-guide-visitor':'')});
    msg.append(make('span',{class:'louise-guide-visually-hidden'},visitor?'Toi : ':'Louise : '),document.createTextNode(t));
@@ -98,13 +113,13 @@
    if(list.childElementCount)msg.append(list);
  }
  function busy(on){
-   send.disabled=on;for(const chip of suggestions.querySelectorAll('button'))chip.disabled=on;
+   send.disabled=on;microphone.disabled=on;for(const chip of suggestions.querySelectorAll('button'))chip.disabled=on;
    working.textContent=on?'Louise prépare sa réponse.':'';
  }
  async function ask(raw){
    if(current)return;const value=raw.trim();
    if(!value||value.length>520)return;
-   question.value='';const user=appendMessage(value,true);const controller=new AbortController();current=controller;busy(true);
+   voice?.stop();callState.textContent='Louise réfléchit…';question.value='';const user=appendMessage(value,true);const controller=new AbortController();current=controller;busy(true);
    const payload={question:value,page:path};
    const scene=currentScene();if(scene)payload.scene=scene;
    if(history.length)payload.history=history.slice(-2);
@@ -118,12 +133,12 @@
      const answer=data.answer.trim().slice(0,2200);
      const msg=appendMessage(answer);
      if(data.mode==='guide')msg.append(make('small',{class:'louise-guide-mode'},'Réponse du guide'));
-     links(msg,data.sources);
+     links(msg,data.sources);callState.textContent='';voice?.speak(answer);
      history=[...history,{role:'user',content:value.slice(0,320)}].slice(-2);
    }catch{
      if(current!==controller)return;
      user.remove();question.value=value;appendMessage('Louise n’a pas pu répondre pour le moment. Tu peux réessayer ou découvrir la présentation du site.');
-     const fallback=log.lastElementChild;links(fallback,[{label:'Comprendre le projet',href:'/presentation.html'}]);
+     callState.textContent='';const fallback=log.lastElementChild;links(fallback,[{label:'Comprendre le projet',href:'/presentation.html'}]);
    }finally{
      clearTimeout(timer);
      if(current===controller){current=null;busy(false);}
@@ -132,10 +147,11 @@
  for(const topic of [...contextChips,...defaultChips].slice(0,4)){
    const chip=make('button',{type:'button'},topic);chip.addEventListener('click',()=>ask(topic));suggestions.append(chip);
  }
- launch.addEventListener('click',()=>{if(!dialog.open){dialog.showModal();close.focus();}});
- close.addEventListener('click',()=>dialog.close());
- dialog.addEventListener('close',()=>launch.focus({preventScroll:true}));
+ launch.addEventListener('click',()=>{if(!dialog.open){dialog.showModal();close.focus();callState.textContent='';voice?.speak(greeting);}});
+ close.addEventListener('click',()=>{voice?.stop();dialog.close();});
+ dialog.addEventListener('cancel',()=>voice?.stop());
+ dialog.addEventListener('close',()=>{voice?.stop();callState.textContent='';const previous=current;current=null;previous?.abort();busy(false);launch.focus({preventScroll:true});});
  form.addEventListener('submit',e=>{e.preventDefault();ask(question.value);});
- clear.addEventListener('click',()=>{const previous=current;current=null;previous?.abort();history=[];question.value='';busy(false);fillLog();question.focus();});
- addEventListener('pagehide',()=>{const previous=current;current=null;previous?.abort();history=[];question.value='';busy(false);fillLog();dialog.close();});
+ clear.addEventListener('click',()=>{voice?.stop();callState.textContent='';const previous=current;current=null;previous?.abort();history=[];question.value='';busy(false);fillLog();question.focus();});
+ addEventListener('pagehide',()=>{voice?.stop();const previous=current;current=null;previous?.abort();history=[];question.value='';busy(false);fillLog();dialog.close();});
 })();

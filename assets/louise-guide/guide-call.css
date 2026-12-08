@@ -1,0 +1,7 @@
+.louise-guide-dialog .louise-guide-call-controls{display:flex;align-items:center;gap:.5rem;padding:.6rem .8rem 0;flex-wrap:wrap}
+.louise-guide-dialog .louise-guide-call-controls [hidden]{display:none}
+.louise-guide-dialog .louise-guide-call-controls button{display:inline-flex;align-items:center;gap:.45rem}
+.louise-guide-dialog .louise-guide-call-controls button[aria-pressed="true"]{background:#e8c788}
+.louise-guide-dialog .louise-guide-call-controls svg{width:1.04rem;height:1.04rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.louise-guide-dialog .louise-guide-call-state{margin:0;padding:.3rem .8rem;min-height:1.1em;color:#654918;font-size:.81rem}
+.louise-guide-dialog .louise-guide-call-state:empty{display:none}

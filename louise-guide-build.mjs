@@ -10,11 +10,11 @@ export function isLouiseGuidePage(file){
 }
 export function withLouiseGuide(html,file){
  if(!isLouiseGuidePage(file)||html.includes('/assets/louise-guide/guide.js')||!/<\/head\s*>/i.test(html)||/http-equiv\s*=\s*['"]?refresh\b/i.test(html)||/<meta[^>]*name=['"]robots['"][^>]*content=['"][^'"]*noindex/i.test(html)&&!/^(?:arcade-|jeu-|jeux\/|sarajevo-v31\/|prison-3d-)/.test(file))return html;
- return html.replace(/<\/head\s*>/i,'<link rel="stylesheet" href="/assets/louise-guide/guide.css?v=2"><script src="/assets/louise-guide/guide.js?v=2" defer></script>$&');
+ return html.replace(/<\/head\s*>/i,'<link rel="stylesheet" href="/assets/louise-guide/guide.css?v=3"><link rel="stylesheet" href="/assets/louise-guide/guide-call.css?v=1"><script src="/assets/louise-guide/guide-voice.js?v=1" defer></script><script src="/assets/louise-guide/guide.js?v=3" defer></script><script src="/assets/louise-guide/guide-drag.js?v=1" defer></script>$&');
 }
 export async function publishLouiseGuide(root,output){
  const dir=join(output,'assets/louise-guide');await mkdir(dir,{recursive:true});
- for(const name of ['guide.css','guide.js'])await copyFile(join(root,'assets/louise-guide',name),join(dir,name));
+ for(const name of ['guide.css','guide-call.css','guide.js','guide-voice.js','guide-drag.js'])await copyFile(join(root,'assets/louise-guide',name),join(dir,name));
  async function visit(path=''){
   for(const entry of await readdir(join(output,path),{withFileTypes:true})){
    const file=path?path+'/'+entry.name:entry.name;

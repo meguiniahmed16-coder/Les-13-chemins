@@ -39,7 +39,7 @@ ${Object.entries(twitter).map(([k,v])=>meta('name',k,v)).join('\n')}
 ${meta('name','site-editor-piece',id)}
 <link rel="stylesheet" href="/site-nav.css?v=20261208-edit">
 <script type="module" src="/site-context-editor.js?v=20261208-edit"></script><link rel="stylesheet" href="/site-return.css?v=1"><script type="module" src="/site-return.js?v=1"></script>
-<link rel="stylesheet" href="/assets/louise-guide/guide.css?v=2"><script src="/assets/louise-guide/guide.js?v=2" defer></script>
+<link rel="stylesheet" href="/assets/louise-guide/guide.css?v=3"><link rel="stylesheet" href="/assets/louise-guide/guide-call.css?v=1"><script src="/assets/louise-guide/guide-voice.js?v=1" defer></script><script src="/assets/louise-guide/guide.js?v=3" defer></script><script src="/assets/louise-guide/guide-drag.js?v=1" defer></script>
 </head>
 <body><main class="atelier"><header class="atelier-heading"><h1>${escape(piece.title)}</h1><a href="${shop}">L’odeur du bois</a></header>
 <article class="piece"><div class="gallery"><figure><a href="${escape(photo)}" aria-label="Agrandir la photographie"><img class="piece-photo original" src="${escape(responsive?.src||photo)}"${responsive?` srcset="${escape(responsive.srcset)}" sizes="(max-width: 700px) 94vw, 560px"`:""} alt="${escape(photograph.caption)}" fetchpriority="high" decoding="async"></a></figure></div>
