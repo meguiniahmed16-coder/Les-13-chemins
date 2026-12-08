@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {films as builtIns,cats} from '../films-data.mjs';
 import {getFilmSource,isShortTikTok,filmSlug} from '../assets/films/platforms.mjs';
+import {EditorialLinks} from './editorial-links';
 import './films-manager.css';
 
 type Cat=keyof typeof cats;
@@ -111,7 +112,10 @@ export default function Films(){
  }
  const publicHref=known?'/videos/'+selection+'/':'/videos/?film='+encodeURIComponent(selection);
  return <main className="am-films-manager">
-  <header className="am-films-heading"><p className="am-eyebrow">Espace d’auteur · Vidéothèque</p><h1>Les films</h1><p>Ajoute une vidéo depuis YouTube, Instagram ou TikTok. Elle reste consultable depuis le site.</p><a href="/videos/">Voir la vidéothèque →</a> · <a href="/admin-blog.html?view=pages&amp;page=%2Fvideos%2F">Éditer l’introduction</a></header>
+  <header className="am-films-heading"><p className="am-eyebrow">Espace d’auteur · Vidéothèque</p><h1>Les films</h1><p>Ajoute une vidéo depuis YouTube, Instagram ou TikTok. Elle reste consultable depuis le site.</p><EditorialLinks label="Raccourcis de la vidéothèque" links={[
+   {href:'/videos/',label:'Voir la vidéothèque',icon:'films'},
+   {href:'/admin-blog.html?view=pages&page=%2Fvideos%2F',label:'Éditer l’introduction',icon:'edit'}
+  ]}/></header>
   {error&&<p role="alert" className="am-films-error">{error}</p>}
   {status&&<p role="status">{status}</p>}
   {!ready?<><p role="status">{error?'Gestionnaire indisponible.':'Chargement de la vidéothèque…'}</p>{error&&<button className="am-button" onClick={()=>void load(initial)}>Réessayer</button>}</>:<div className="am-films-layout">
@@ -121,7 +125,7 @@ export default function Films(){
     <input required id="am-film-url" type="url" maxLength={1500} placeholder="https://youtu.be/…" autoCapitalize="none" spellCheck={false} value={entry.url} onChange={e=>update('url',e.target.value)}/>
     <div className="am-films-actions"><button type="button" className="am-button" disabled={!entry.url.trim()||busy} onClick={()=>void tryPreview()}>Vérifier le lien</button>
     {source&&<span>{source.network} · lien reconnu</span>}</div>
-    {preview&&source&&<p><a href={source.url} target="_blank" rel="noopener noreferrer">Ouvrir la vidéo sur {source.network} ↗</a></p>}
+    {preview&&source&&<EditorialLinks label="Source de la vidéo" links={[{href:source.url,label:'Ouvrir la vidéo sur '+source.network,icon:'external',external:true}]}/>}
     <label htmlFor="am-film-title">Titre</label>
     <input required ref={title} id="am-film-title" maxLength={150} value={entry.title} onChange={e=>update('title',e.target.value)}/>
     <label htmlFor="am-film-cat">Catégorie</label>
@@ -135,7 +139,8 @@ export default function Films(){
      <div><label htmlFor="am-film-date">Date de publication</label><input id="am-film-date" type="date" value={entry.date||''} onChange={e=>update('date',e.target.value)}/></div>
     </div>
     <div className="am-films-actions"><button className="am-button" disabled={busy}>{busy?'En cours…':selection?'Publier les modifications':'Publier ce film'}</button>
-    {selection&&<a href={publicHref}>Voir la fiche →</a>}</div>
+    </div>
+    {selection&&<EditorialLinks label="Fiche publique du film" links={[{href:publicHref,label:'Voir la fiche',icon:'page'}]}/>}
     {selection&&content.films.some(f=>f.slug===selection)&&<button type="button" className="am-films-remove" disabled={busy} onClick={()=>void remove()}>{known?'Restaurer la fiche d’origine':'Retirer de la vidéothèque'}</button>}
    </form>
    <section className="am-films-list" aria-labelledby="am-films-index">

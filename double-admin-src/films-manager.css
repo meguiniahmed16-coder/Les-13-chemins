@@ -17,3 +17,6 @@
 .am-films-remove{display:block;margin-top:1rem;padding:.45rem .6rem;color:#7a2c25;background:transparent;border:1px solid #bd765b;border-radius:.3rem;cursor:pointer}
 @media(max-width:730px){.am-films-layout{grid-template-columns:1fr}.am-films-manager{width:calc(100% - 1rem);margin-top:1rem}.am-films-form,.am-films-list,.am-films-heading{padding:1rem}}
 @media(max-width:375px){.am-films-fields{grid-template-columns:1fr;gap:0}}
+.am-films-manager .am-editorial-links{margin-top:1rem}
+.am-films-manager .am-editorial-links>a{min-height:44px;padding-inline:.35rem}
+.am-films-manager .am-editorial-links>a:hover,.am-films-manager .am-editorial-links>a:focus-visible{background:#e8ede2}
