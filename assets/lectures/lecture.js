@@ -10,6 +10,8 @@
     const save=time=>{try{localStorage.setItem(key,String(Math.floor(time)));}catch{}};
     let lastSaved=-1;
     button.hidden=false;
+    const disclosure=root.closest('details');
+    disclosure?.addEventListener('toggle',()=>{if(!disclosure.open)audio.pause();});
     button.addEventListener('click',()=>{
       if(!panel.hidden){
         audio.pause();panel.hidden=true;button.setAttribute('aria-expanded','false');
