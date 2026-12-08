@@ -41,7 +41,7 @@
    'jeu-manifestation':['jouable-manifestation',4],'jeu-cyrano':['jouable-cyrano',5],
    'jeu-cyrano-bd':['jouable-cyrano',5],'jeu-rencontre':['jouable-rencontre',6],
    'jeu-stoppub':['stoppub',7],'jeu-demenagement':['demenagement',8],'jeu-frontiere':['frontiere',10],
-   'jeu-faire-rire':['rire',11],'jeu-le-traitre':['traitre',12],'jeu-chemin-peguy':['peguy',13]
+   'jeu-faire-rire':['rire',11],'jeu-le-traitre':['traitre',7],'jeu-chemin-peguy':['peguy',13]
  };
  // Ordre éditorial ; les variantes 2D et 3D mènent au même extrait.
  const stories=[
