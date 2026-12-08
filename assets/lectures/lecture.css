@@ -1,0 +1,9 @@
+.lecture-audio{margin:0 0 14px;padding:13px clamp(13px,3vw,23px);border:1px solid #cbb991;background:#fffaef;color:#243e37}
+.lecture-audio>button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 13px;border:1px solid #a68d58;border-radius:4px;background:#243e37;color:#fff4df;font:650 15px/1.3 system-ui,sans-serif;cursor:pointer}
+.lecture-audio>button[hidden],.lecture-audio [hidden]{display:none}
+.lecture-audio svg{width:17px;height:17px;stroke:#ebd39e;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.lecture-audio>button:focus-visible,.lecture-audio a:focus-visible{outline:2px solid #8a6935;outline-offset:3px}
+.lecture-audio>small{display:block;color:#594d35;font:500 12px/1.4 system-ui,sans-serif;margin:7px 0 0}
+.lecture-audio audio{display:block;width:100%;margin-top:11px}
+.lecture-audio [role="status"]{font-size:13px;margin:6px 0 0}
+.lecture-audio [role="status"]:empty{display:none}
