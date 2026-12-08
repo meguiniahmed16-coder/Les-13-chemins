@@ -294,7 +294,6 @@ class SalonV27 extends HTMLElement{
         if(this.hasAttribute('ahmed-numerique')){
           this.#gender='homme';
           if(options.originalAhmed){if(!scene.originalLook('m'))throw Error('Le véritable Ahmed Marie n’a pas été chargé.');}
-          else throw Error('Session auteur requise pour afficher le modèle original.');
           resource('conversation-face').then(channels=>scene.enableDialogue(channels,()=>this.#speechFrame(),()=>this.isConnected)).catch(()=>{});
           return;
         }

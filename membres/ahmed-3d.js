@@ -1,4 +1,4 @@
-// Ahmed numérique uses the original Ahmed V27 rig and the consented,
+// Ahmed numérique uses a public V27 portrait, the original for the author, and the consented,
 // rate-limited text service. No private voice key is sent to visitors.
 import {createVoiceCapture,createCallInputLease} from './salon-conversation-audio.js?v=rencontres1&rev=ahmedstream5';
 import {voiceRequest} from './salon-conversation.js?v=rencontres1';
@@ -10,51 +10,69 @@ const Speech=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
 let loadingTimer=null,captureContext=null;
 function showRoomLoading(){const el=$('ahmed-room-loading');if(!el)return;el.hidden=false;host.setAttribute('aria-busy','true');clearTimeout(loadingTimer);loadingTimer=setTimeout(()=>{const label=$('ahmed-room-loading-text');if(!el.hidden&&label)label.textContent='Le salon prend un peu plus de temps à s’ouvrir…';},12000);}
 function hideRoomLoading(){clearTimeout(loadingTimer);const el=$('ahmed-room-loading');if(el)el.hidden=true;host.removeAttribute('aria-busy');}
-let actor=null,mounting=null,mic=null,active=false,epoch=0,awaiting=false,opening=false,ownerSpeech=false,ownerCheck=null,inputLease=null,remoteCapture=null,transcribeAbort=null;
+let actor=null,mounting=null,mic=null,active=false,epoch=0,awaiting=false,opening=false,ownerSpeech=false,voiceReady=false,ownerCheck=null,upgrading=false,inputLease=null,remoteCapture=null,transcribeAbort=null;
 function checkOwner(){return ownerCheck??=voiceRequest('status').then(info=>{ownerSpeech=true;return info;}).catch(error=>{ownerCheck=null;ownerSpeech=false;throw error;});}
 function startOpening(){
  if(opening)return;opening=true;
- // Ahmed numérique opens its own original solo salon directly.
- // The loading screen never changes the page or launches a cinematic.
- if(document.body.classList.contains('guide-entry')){
-  checkOwner().then(info=>{
-   if(!info.ready)return;
-   guidePhone.hidden=false;guideInfo.textContent='L’appel vocal est disponible pour ta session.';
-  }).catch(()=>{});
-  return;
- }
- if(!actor)showRoomLoading();
+ // A failed or slow voice request must never block the public character.
  void mount();
+ checkOwner().then(info=>{
+  voiceReady=Boolean(info.ready);syncAhmedPhone();
+  if(guidePhone&&guideInfo&&voiceReady){guidePhone.hidden=false;guideInfo.textContent='L’appel vocal est disponible pour ta session.';}
+  void upgradeOwnerPortrait();
+ }).catch(()=>{voiceReady=false;syncAhmedPhone();});
 }
 function note(value,error=false){const natural={'Ouverture du micro…':'Un instant…','Je t’écoute.':'Je t’écoute…','Préparation de la voix…':'Je vais te répondre…','La voix arrive…':'Encore un instant…','Le personnage te répond.':'Je te réponds…','Ahmed te répond…':'Je te réponds…'};status.textContent=error?value:(natural[value]||value);status.classList.toggle('ahmed-call-error',error);status.classList.toggle('ahmed-call-live',Boolean(value)&&!error);}
-function syncAhmedPhone(){const phone=host.querySelector('chemins-salon')?.shadowRoot?.querySelector('.maison-phone');if(!phone)return;phone.hidden=false;phone.setAttribute('aria-pressed',String(active));phone.setAttribute('aria-expanded',String(active));phone.title=active?'Raccrocher':'Appeler Ahmed numérique';phone.setAttribute('aria-label',phone.title);}
-async function mount(){
- if(actor)return actor;
- if(mounting)return mounting;
- showRoomLoading();
- mounting=(async()=>{
-  const [,info]=await Promise.all([import('./salon-v27.js?v=eleven70&rev=ahmedstream5'),checkOwner()]);
-  if($('ahmed-3d').hidden){hideRoomLoading();return null;}
-  const originalAhmed=true;
-  const view=document.createElement('chemins-salon');
-  view.setAttribute('scene','salon');view.setAttribute('ahmed-numerique','');view.setAttribute('ahmed-original','');view.className='ahmed-avatar-v27';
-  view.addEventListener('salon-ahmed-call',()=>{if(active)stop();else void begin();});
-  view.addEventListener('salon-ahmed-voice-status',e=>{if(active&&e.detail.message)note(e.detail.message);});
-  view.addEventListener('salon-ahmed-voice-error',e=>{if(active){stop();note(e.detail.message,true);}});
-  view.style.setProperty('--room-height','100%');
-  host.append(view);
-  const phone=view.shadowRoot?.querySelector('.maison-phone');if(phone){phone.hidden=false;phone.title='Appeler Ahmed numérique';phone.setAttribute('aria-label',phone.title);phone.setAttribute('aria-pressed','false');}
-  const style=document.createElement('style');
-  style.textContent='.stage{height:100%!important;min-height:0!important} .scene-viewport{height:100%!important;min-height:0!important;display:block!important;padding:0!important}.v27-frame{display:block!important;height:100%!important;width:100%!important}.conversation-footer,.maison-menu-toggle,.maison-dock,.maison-rail-panel,.studio-drawer,.maison-studio-peek,.v27-actions{display:none!important}:host([ahmed-numerique]) .stage .maison-phone:not([hidden]){display:grid!important;position:absolute!important;top:10px!important;right:10px!important;left:auto!important;bottom:auto!important;z-index:45!important;pointer-events:auto!important}:host([ahmed-numerique]) .stage>.scene-viewport>:not(.v27-frame):not(.maison-phone),:host([ahmed-numerique]) .stage>:not(.scene-viewport){display:none!important}:host([ahmed-numerique]) .stage .maison-phone[aria-pressed=true]{background:#934b40!important;color:white!important}';
-  view.shadowRoot?.append(style);
-  const original=referenceStudio('homme');
-  await view.configure(original,{
+function syncAhmedPhone(){
+ if(!actor)return;
+ actor.toggleAttribute('data-ahmed-voice',voiceReady);
+ const phone=actor.shadowRoot?.querySelector('.maison-phone');if(!phone)return;
+ phone.hidden=!voiceReady;phone.setAttribute('aria-pressed',String(active));phone.setAttribute('aria-expanded',String(active));phone.title=active?'Raccrocher':'Appeler Ahmed numérique';phone.setAttribute('aria-label',phone.title);
+}
+async function createRoom(originalAhmed){
+ await import('./salon-v27.js?v=eleven70&rev=ahmedguide3d2');
+ if($('ahmed-3d').hidden)return null;
+ const view=document.createElement('chemins-salon');
+ view.setAttribute('scene','salon');view.setAttribute('ahmed-numerique','');
+ if(originalAhmed)view.setAttribute('ahmed-original','');
+ view.className='ahmed-avatar-v27';view.style.cssText='position:absolute;inset:0;visibility:hidden;--room-height:100%';
+ view.addEventListener('salon-ahmed-call',()=>{if(active)stop();else void begin();});
+ view.addEventListener('salon-ahmed-voice-status',e=>{if(active&&e.detail.message)note(e.detail.message);});
+ view.addEventListener('salon-ahmed-voice-error',e=>{if(active){stop();note(e.detail.message,true);}});
+ host.append(view);
+ const style=document.createElement('style');
+  style.textContent='.stage{height:100%!important;min-height:0!important} .scene-viewport{height:100%!important;min-height:0!important;display:block!important;padding:0!important}.v27-frame{display:block!important;height:100%!important;width:100%!important}.conversation-footer,.maison-menu-toggle,.maison-dock,.maison-rail-panel,.studio-drawer,.maison-studio-peek,.v27-actions{display:none!important}:host([ahmed-numerique]:not([data-ahmed-voice])) .stage .maison-phone{display:none!important}:host([ahmed-numerique][data-ahmed-voice]) .stage .maison-phone:not([hidden]){display:grid!important;position:absolute!important;top:10px!important;right:10px!important;left:auto!important;bottom:auto!important;z-index:45!important;pointer-events:auto!important}:host([ahmed-numerique]) .stage>.scene-viewport>:not(.v27-frame):not(.maison-phone),:host([ahmed-numerique]) .stage>:not(.scene-viewport){display:none!important}:host([ahmed-numerique]) .stage .maison-phone[aria-pressed=true]{background:#934b40!important;color:white!important}';
+ view.shadowRoot?.append(style);
+ const original=referenceStudio('homme');let deadline;
+ try{
+  await Promise.race([view.configure(original,{
    gender:'homme',memberKey:'ahmed-numerique-reference-v27',temporary:true,
    author:false,plus:false,originalAhmed,savedStudio:original,salonLooks:{homme:original},
    change(){},async saveCharacter(){},async save(){}
-  });
-  actor=view;hideRoomLoading();syncAhmedPhone();if(!info.ready)note('Connexion vocale à vérifier : '+info.missing.join(', '),true);else note('');return view;
- })().catch(error=>{mounting=null;opening=false;hideRoomLoading();host.querySelector('chemins-salon')?.remove();note(error.status===401||error.status===403?'Le véritable Ahmed nécessite ta session auteur. Ouvre le Salon depuis ton administration.':(error.message||'Le modèle original n’a pas pu être chargé.'),true);return null;});
+  }),new Promise((_,reject)=>{deadline=setTimeout(()=>reject(Error('Le salon 3D ne répond pas.')),40000);})]);
+  if($('ahmed-3d').hidden){view.remove();return null;}
+  return view;
+ }catch(error){view.remove();throw error;}finally{clearTimeout(deadline);}
+}
+function showRoom(view){
+ const previous=actor;actor=view;view.style.visibility='';previous?.remove();
+ $('ahmed-room-fallback').hidden=true;hideRoomLoading();syncAhmedPhone();
+}
+async function upgradeOwnerPortrait(){
+ if(!ownerSpeech||!actor||upgrading||active||actor.hasAttribute('ahmed-original'))return;
+ upgrading=true;
+ try{const view=await createRoom(true);if(view){if(active)view.remove();else showRoom(view);}}catch{/* Keep the available public 3D view if the private portrait fails. */}finally{upgrading=false;}
+}
+async function mount(){
+ if(actor)return actor;
+ if(mounting)return mounting;
+ showRoomLoading();$('ahmed-room-fallback').hidden=true;
+ mounting=createRoom(false).then(view=>{
+  if(view){showRoom(view);void upgradeOwnerPortrait();}else hideRoomLoading();
+  return view;
+ }).catch(()=>{
+  opening=false;hideRoomLoading();$('ahmed-room-fallback').hidden=false;$('ahmed-written').open=true;return null;
+ }).finally(()=>{mounting=null;});
  return mounting;
 }
 function stopMic(){

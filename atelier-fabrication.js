@@ -1,4 +1,4 @@
-import baseRecords from './atelier-catalogue.js?v=1';
+import baseRecords from './atelier-catalogue.js?v=journal1';
 import wardrobe from './atelier-vestiaire.js?v=1';
 const records=[...baseRecords,...wardrobe];
 const pages = {

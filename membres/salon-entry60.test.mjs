@@ -81,7 +81,7 @@ test('Les pictogrammes du Salon sont conservés, sans nouvelle vidéo à la plac
  assert.match(icon,/salon-ahmed-call/);
  assert.match(ahmed,/view\.addEventListener\('salon-ahmed-call'/);
  assert.doesNotMatch(ahmed,/intro-prive\.html|location\.replace\(/);
- assert.match(ahmed,/function startOpening\(\)\{[\s\S]*?void mount\(\);\s*\}/);
+ assert.match(ahmed,/function startOpening\(\)\{[\s\S]*?void mount\(\);\s*checkOwner\(\)/);
  assert.match(guest,/\/membres\/intro-prive\.html\?salon=1&retour=invite/);
  assert.match(member,/member\.author&&!wantsPreview/);
  assert.match(src('index.html'),/data-salon-action="invite"/);
@@ -118,14 +118,18 @@ test('Ahmed Numérique réutilise le téléphone existant après création dynam
  assert.match(ahmed,/querySelector\('\.maison-phone'\)/);
  assert.match(ahmed,/if\(active\)stop\(\);else void begin\(\)/);
  assert.match(ahmed,/syncAhmedPhone\(\)/);
- assert.match(src('ahmed-marie.html'),/ahmed-3d\.js\?v=eleven70&amp;rev=guide1/);
+ assert.match(src('ahmed-marie.html'),/ahmed-3d\.js\?v=eleven70&amp;rev=guide3d2/);
  assert.match(ahmed,/salon-conversation-audio\.js\?v=rencontres1&rev=ahmedstream5/);
 });
 
 
 test('Ahmed seul : modèle privé exact pour auteur, aucune commande native ou invité dans la scène',()=>{
  const ahmed=src('membres/ahmed-3d.js'),salon=src('membres/salon-v27.js'),scene=src('membres/v27/scene.js'),members=src('membres/v27/scene-members.js'),html=src('membres/v27/salon.html');
- assert.match(ahmed,/const \[,info\]=await Promise\.all\(\[import\([\s\S]*?checkOwner\(\)\]\)/);
+ assert.match(ahmed,/void mount\(\);\s*checkOwner\(\)/);
+ assert.match(ahmed,/mounting=createRoom\(false\)/);
+ assert.match(ahmed,/if\(!ownerSpeech\|\|!actor[\s\S]*?await createRoom\(true\)/);
+ assert.match(ahmed,/ahmed-room-fallback'\)\.hidden=false/);
+ assert.doesNotMatch(salon,/Session auteur requise pour afficher le modèle original/);
  assert.match(ahmed,/view.setAttribute\('ahmed-original',''\)/);
  assert.match(salon,/ahmed=solo/);assert.match(salon,/portrait=original/);
  assert.match(salon,/if\(!scene.originalLook\('m'\)\)throw/);
@@ -147,7 +151,7 @@ test('Ahmed numérique montre une attente jusqu’au modèle prêt et le statut 
  const page=src('ahmed-marie.html'),js=src('membres/ahmed-3d.js'),css=src('membres/ahmed-3d.css');
  assert.match(page,/id="ahmed-room-loading"/);
  assert.match(page,/class="ahmed-room-progress" role="progressbar"/);
- assert.match(js,/actor=view;hideRoomLoading\(\);syncAhmedPhone\(\)/);
+ assert.match(js,/actor=view;[\s\S]*?hideRoomLoading\(\);syncAhmedPhone\(\)/);
  assert.match(js,/opening=false;hideRoomLoading\(\)/);
  assert.match(css,/top:5px;left:50%/);
  assert.match(css,/prefers-reduced-motion:reduce/);
@@ -164,5 +168,7 @@ test('Le guide ouvre la discussion devant le Salon sans élargir le droit d’ap
  assert.ok(page.includes("post_id:guideEntry?'premier-double':currentPost?.id"));
  assert.ok(page.includes('id="guideCall" type="button" hidden'));
  assert.ok(script.includes("checkOwner().then(info=>{"));
- assert.ok(script.includes('if(!info.ready)return;'));
+ assert.match(script,/voiceReady=Boolean\(info.ready\)/);
+ assert.match(script,/phone.hidden=!voiceReady/);
+ assert.match(script,/if\(guidePhone&&guideInfo&&voiceReady\)/);
 });
