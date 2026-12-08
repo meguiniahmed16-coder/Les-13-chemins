@@ -32,7 +32,7 @@
 `;
  css.textContent+=`
 #boardTargets .rendezvous-card .chapter-literary-part:not(.passed) .chapter-part-state{color:#e1dcc9}
-#boardTargets .rendezvous-card[aria-disabled=true] .chapter-card-title{color:#fff9e5}
+#boardTargets .rendezvous-card[data-game-locked=true] .chapter-card-title{color:#fff9e5}
 #rendezvousDialog{position:fixed;inset:0;box-sizing:border-box;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;border-radius:0;background:#fff9ed;color:#283b36;overflow:auto;overscroll-behavior:contain;text-align:left}
 #rendezvousDialog::backdrop{background:#19332cd9}
 #rendezvousDialog .rendezvous-top{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:15px;padding:13px clamp(14px,3vw,36px);background:#263e3a;color:#fff3dc;font:600 12px/1.4 'DM Sans',sans-serif;border:0}
@@ -142,17 +142,25 @@
   tile.style.backgroundPosition=(x/(1199-width)*100)+'% '+(y/(1312-height)*100)+'%';
  }
  const makeSpan=(name,label)=>{const el=document.createElement('span');el.className=name;el.textContent=label;return el;};
+ function previewStage(n,plateau=1){
+  return window.TreizeUnifiedReader?.openStage(n,{plateau,readingOnly:true});
+ }
  function openChapterOnePart(part){
   if(boardRolling)return;
   const n=flow.chapter1SceneForSelection(state,part);
-  if(n===null)return;
+  if(n===null)return previewStage(part);
   window.TreizeSceneNavigation?.cancelAutomatic?.();
   arriveAtStage(n);
  }
  function openChapterTwoPart(part){
   if(boardRolling||!Number.isInteger(part)||part<1||part>3)return;
   const n=part===1?4:5;
-  if(!flow.canEnter(state,n)||(part===3&&!flow.chapter2PartDone(state,2)))return;
+  if(!flow.canEnter(state,n)||(part===3&&!flow.chapter2PartDone(state,2))){
+   if(part!==3)return previewStage(n);
+   const reader=window.TreizeRendezVous?.readingInfo?.('manifestation');
+   if(reader)return window.TreizeUnifiedReader?.openRendezvous({...reader,readingOnly:true});
+   return;
+  }
   window.TreizeSceneNavigation?.cancelAutomatic?.();
   if(part===1){arriveAtStage(4);return;}
   if(part===3){window.TreizeRendezVous?.openManifestation?.();return;}
@@ -184,6 +192,7 @@
        tile.append(makeSpan('chapter-part-title',flow.PARTS[part-1].title),
         makeSpan('chapter-part-state','Chapitre 1 · Jeu '+part+' / 3'));
        illustrateTile(tile,part-1);
+       if([1,3].includes(part))tile.append(makeSpan('chapter-part-audio','Lecture audio'));
        tile.onclick=()=>openChapterOnePart(part);
        route.append(tile);
       }
@@ -199,6 +208,7 @@
         makeSpan('chapter-part-game',chapterTwoCaptions[p.part-1]),
         makeSpan('chapter-part-state','Jeu '+p.part+' / 3'));
        illustrateTile(tile,p.part+2);
+       if(p.part<=2)tile.append(makeSpan('chapter-part-audio','Lecture audio'));
        route.append(tile);
       }
       button.append(route,makeSpan('chapter-card-status','0 / 3 jeux terminés'));
@@ -209,7 +219,7 @@
      if(boardRolling)return;
      const n=scene===1?flow.chapter1SceneForSelection(state):
       scene===4?(flow.chapter2Done(state)?4:flow.chapter2PartDone(state,1)?5:4):scene;
-     if(!flow.canEnter(state,n))return;
+     if(!flow.canEnter(state,n))return previewStage(n);
      window.TreizeSceneNavigation?.cancelAutomatic?.();
      // Le titre du chemin reprend le parcours ; chaque étiquette ouvre son jeu exact.
      arriveAtStage(n);
@@ -248,7 +258,7 @@
     makeSpan('chapter-availability','Jeux disponibles'),
     makeSpan('chapter-card-title','Les rendez-vous'),
     makeSpan('chapter-card-place','Trois chapitres · Trois jeux narratifs'));
-   thirdMain.onclick=()=>window.TreizeRendezVous?.open?.();
+   thirdMain.onclick=()=>flow.chapter2Done(state)?window.TreizeRendezVous?.open?.():previewStage(5,2);
    const thirdRoute=document.createElement('div');thirdRoute.className='chapter-card-route';
    for(let i=0;i<thirdParts.length;i++){
     const p=thirdParts[i];const tile=document.createElement('button');tile.type='button';
@@ -258,7 +268,8 @@
      makeSpan('chapter-part-game',i===0?'🔒 La prison':i===1?'💌 Cyrano':'❤️ Rencontre'),
      makeSpan('chapter-part-state',i===0?'Jeu 1 / 3':'Jeu '+(i+1)+' / 3'));
     illustrateTile(tile,i+6);
-    tile.onclick=()=>window.TreizeRendezVous?.open?.(i+1);
+    if(i===2)tile.append(makeSpan('chapter-part-audio','Lecture audio'));
+    tile.onclick=()=>window.TreizeRendezVous?.openPublic?.(i+1);
     thirdRoute.append(tile);
    }
    third.append(thirdMain,thirdRoute,makeSpan('chapter-card-status','À découvrir après le chemin II'),makeSpan('board-badge','✦'));
@@ -273,12 +284,12 @@
    const finished=n===1?flow.done(state):n===4?flow.chapter2Done(state):state.completed.includes(n);
    const allowed=n===1||flow.canEnter(state,n),active=n===current;
    button.classList.toggle('done',finished);
-   button.setAttribute('aria-disabled',String(!allowed));
+   button.dataset.gameLocked=String(!allowed);
    if(n===1||n===4){
     button.dataset.active=String(active);
     button.tabIndex=-1;
     const main=button.querySelector('.chapter-card-main');
-    main.disabled=!allowed||!!boardRolling;
+    main.disabled=!!boardRolling;
     main.setAttribute('aria-label',main.textContent.trim().replace(/\s+/g,' ')+' · '+(n===1?'Reprendre : '+flow.PARTS[flow.nextPart(state)-1].title:'Reprendre : '+flow.CHAPTER2_PARTS[flow.chapter2NextPart(state)-1].title));
    }else{
     button.setAttribute('aria-pressed',String(active));
@@ -294,8 +305,8 @@
     for(const badge of button.querySelectorAll('[data-part]')){
      const p=Number(badge.dataset.part);
      badge.classList.toggle('passed',flow.partDone(state,p));
-     badge.disabled=!!boardRolling||!flow.canEnter(state,p);
-     badge.setAttribute('aria-label',(flow.partDone(state,p)?'Rejouer ':'Jouer ')+flow.PARTS[p-1].title);
+     badge.disabled=!!boardRolling;
+     badge.setAttribute('aria-label','Lire '+flow.PARTS[p-1].title);
      badge.querySelector('.chapter-part-state').textContent='Chapitre 1 · Jeu '+p+' / 3'+
       (flow.wasSkipped(state,p)?' · ↷ parcouru':flow.partDone(state,p)?' · ✓ réussi':'');
     }
@@ -308,10 +319,8 @@
      for(const badge of button.querySelectorAll('[data-chapter-two-part]')){
       const part=Number(badge.dataset.chapterTwoPart);
       badge.classList.toggle('passed',flow.chapter2PartDone(state,part));
-      badge.disabled=!!boardRolling||!flow.canEnter(state,part===1?4:5)||
-       (part===3&&!flow.chapter2PartDone(state,2));
-      badge.setAttribute('aria-label',(flow.chapter2PartDone(state,part)?'Rejouer ':'Jouer ')+
-       'au chapitre '+flow.CHAPTER2_PARTS[part-1].chapter+' · '+flow.CHAPTER2_PARTS[part-1].title);
+      badge.disabled=!!boardRolling;
+      badge.setAttribute('aria-label','Lire le chapitre '+flow.CHAPTER2_PARTS[part-1].chapter+' · '+flow.CHAPTER2_PARTS[part-1].title);
       const skipped=part===3?Boolean(state.rdvManifestationSkipped):flow.wasSkipped(state,part===1?'4':'5:dance');
       badge.querySelector('.chapter-part-state').textContent='Jeu '+part+' / 3'+(skipped?' · ↷ parcouru':flow.chapter2PartDone(state,part)?' · ✓ réussi':'');
      }
@@ -322,11 +331,11 @@
   const third=$('boardTargets').querySelector('[data-chemin="3"]');
   if(third){
    const allowed=flow.chapter2Done(state);
-   third.setAttribute('aria-disabled',String(!allowed));
+   third.dataset.gameLocked=String(!allowed);
    third.dataset.active=String(reader.open);
-   third.setAttribute('aria-label',thirdBlockName+' · Chapitres 4, 5 et 6 · '+(allowed?'Lire la première bonne feuille':'À découvrir après le chemin II'));
+   third.setAttribute('aria-label',thirdBlockName+' · Chapitres 4, 5 et 6 · '+(allowed?'Lire la première bonne feuille':'Extraits ouverts à tous'));
    third.tabIndex=-1;
-   third.querySelector('.chapter-card-main').disabled=!allowed||!!boardRolling;
+   third.querySelector('.chapter-card-main').disabled=!!boardRolling;
    third.querySelector('.chapter-card-status').textContent=allowed?
     'La prison disponible · puis Cyrano et Rencontre':'À découvrir après le chemin II';
   }
@@ -399,9 +408,9 @@
     const b=document.createElement('button');b.type='button';b.className='chapter1-part';
     b.classList.toggle('active',n===p.scene);b.classList.toggle('passed',flow.partDone(state,p.scene));
     b.textContent=(flow.partDone(state,p.scene)?'✓ ':'')+(i+1)+' · '+p.title;
-    b.disabled=!flow.canEnter(state,p.scene)||boardRolling;
+    b.disabled=!!boardRolling;
     b.setAttribute('aria-current',n===p.scene?'step':'false');
-    b.onclick=()=>arriveAtStage(p.scene);
+    b.onclick=()=>openChapterOnePart(p.scene);
     return b;
    }));
    const canContinue=flow.partDone(state,n);
@@ -441,10 +450,9 @@
     b.classList.toggle('passed',flow.chapter2PartDone(state,p.part));
     b.append(makeSpan('chapter-sequence-title',(flow.chapter2PartDone(state,p.part)?'✓ ':'')+'Chapitre '+p.chapter+' — « '+p.chapterTitle+' »'),
      makeSpan('chapter-sequence-game','Jeu '+p.part+' / 3 · '+p.title));
-    b.disabled=!flow.canEnter(state,p.scene)||boardRolling||
-     (p.part===3&&!flow.chapter2PartDone(state,2));
+    b.disabled=!!boardRolling;
     b.setAttribute('aria-current',activePart===p.part?'step':'false');
-    b.onclick=()=>arriveAtStage(p.scene);
+    b.onclick=()=>openChapterTwoPart(p.part);
     return b;
    }));
    const finished=n===4?flow.chapter2PartDone(state,1):flow.chapter2Done(state);

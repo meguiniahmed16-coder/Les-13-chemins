@@ -102,7 +102,7 @@
   const done=[prisonTraversed(),cyranoTraversed(),rencontreTraversed].filter(Boolean).length;
   card.querySelector('.chapter-card-status').textContent=allowed?
    (done>=3?'3 / 3 jeux parcourus':done>=2?'2 / 3 jeux parcourus · dernier chapitre accessible':done===1?'1 / 3 jeux parcourus · Cyrano disponible':'0 / 3 jeux parcourus · première bonne feuille disponible'):
-   'À découvrir après le chemin II';
+   'Extraits ouverts à tous · Jeux après le chemin II';
   card.querySelector('.chapter-card-place').textContent='Chapitres 4, 5 et 6 · Jeux et parcours narratif';
   card.setAttribute('aria-label','Chemin III Les rendez-vous · '+done+'/3 jeux parcourus');
   const playable=card.querySelectorAll('[data-rendezvous-part]');
@@ -110,10 +110,10 @@
    const part=Number(tile.dataset.rendezvousPart);
    const permitted=allowed&&!boardRolling&&
     (part===1||part===2&&prisonTraversed()||part===3&&cyranoTraversed());
-   tile.disabled=!permitted;
-   tile.setAttribute('aria-label',permitted?'Lire et '+(tile.classList.contains('passed')?'rejouer ':'jouer ')+'le chapitre '+parts[part-1].chapter+' · '+parts[part-1].title:'Chapitre '+parts[part-1].chapter+' non débloqué');
+   tile.disabled=!!boardRolling;
+   tile.setAttribute('aria-label',permitted?'Lire et '+(tile.classList.contains('passed')?'rejouer ':'jouer ')+'le chapitre '+parts[part-1].chapter+' · '+parts[part-1].title :'Lire le chapitre '+parts[part-1].chapter+' · '+parts[part-1].title);
   }
-  card.querySelector('.chapter-card-main').disabled=!allowed||!!boardRolling;
+  card.querySelector('.chapter-card-main').disabled=!!boardRolling;
   for(const b of partNav.children){
    const n=Number(b.dataset.part);b.disabled=(n===2&&!prisonTraversed())||(n===3&&!cyranoTraversed());
   }
@@ -167,6 +167,14 @@
   if(id==='cyrano')return {id,chapter:parts[1].chapter,chapterTitle:parts[1].title,title:'Des lettres à travers le mur',place:'Quartier d’isolement · Deux cellules mitoyennes',paragraphs:cyranoExtract};
   if(id==='rencontre')return {id,chapter:parts[2].chapter,chapterTitle:parts[2].title,title:'Une rencontre dans la cuisine',place:'Paris · Soirée d’anniversaire',paragraphs:rencontreExtract};
   return null;
+ };
+ app.openPublic=function(part){
+  if(boardRolling||!Number.isInteger(part)||part<1||part>3)return;
+  if(flow.chapter2Done(state)&&(part===1||part===2&&prisonTraversed()||part===3&&cyranoTraversed()))return app.open(part);
+  const reader=window.TreizeUnifiedReader;
+  if(part===1)return reader?.openStage(5,{plateau:2,readingOnly:true});
+  const info=app.readingInfo(part===2?'cyrano':'rencontre');
+  if(info)return reader?.openRendezvous({...info,readingOnly:true});
  };
  const oldOpen=app.open;
  app.open=function(requested){

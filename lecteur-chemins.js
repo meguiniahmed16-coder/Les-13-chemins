@@ -4,7 +4,7 @@
  'use strict';
  const titles=['Les Marmousets','Le départ du lycée','Barcelone','Sarajevo','Le danseur','Camarades !','La prison','Cyrano','Tu veux bien t’occuper de moi ?'];
  const crops=[[68,148,343,340],[435,148,334,340],[789,148,343,340],[68,540,343,337],[431,540,337,337],[789,540,343,337],[68,929,341,355],[430,929,337,355],[789,929,343,355]];
- const art=index=>({src:'assets/board/scene-cards-v1.png',width:1199,height:1312,crop:crops[index]});
+ const art=index=>({src:'assets/perf/board/scene-cards-v1.webp',width:1199,height:1312,crop:crops[index]});
  const narrator=()=>root.TreizeUpcomingData?.profiles?.ahmed;
  const character=id=>root.TreizeUpcomingData?.profiles?.[id];
  function profiles(stage,extra=[]){
@@ -55,19 +55,26 @@
  }
  function stageScene(n,plateau=1){
   const stage=root.TreizeEscale?.getStage(n,plateau);
-  if(!stage||n<1||n>5)return null;
+  if(!stage||n<1||n>5&&![6,7,11].includes(n))return null;
   const index=n===5&&plateau===2?6:n-1;
-  return {id:'jouable-'+n+'-'+plateau,path:n<=3?'I':index===6?'III':'II',title:titles[index],
+  return {id:'jouable-'+n+'-'+plateau,path:n<=3?'I':index===6?'III':'II',title:n<=5?titles[index]:stage.passage.scene,
    chapter:stage.passage.chapter,chapterTitle:stage.passage.title,
    reference:'Extrait du chapitre '+Number(stage.passage.chapter)+' — « '+stage.passage.title+' »'+(stage.passage.pageLabel?' · '+stage.passage.pageLabel:''),
    place:stage.city+' · '+stage.area,lead:stage.passage.scene,
    paragraphs:stage.passage.quote.split(/\n\s*\n/),profiles:profiles(stage),
    route:'jouable-'+n+'-'+plateau,routeData:route(stage),atlasUrl:'carte.html?niveau='+n+'&plateau='+plateau,
-   art:art(index),playable:true};
+   art:n<=5?art(index):null,playable:true};
+ }
+ function readingGate(panel){
+  const note=document.createElement('p');note.className='upcoming-caption';
+  note.textContent='Ce jeu se débloque en suivant les étapes précédentes. Le texte, les personnages et la carte restent accessibles.';
+  panel.append(note);
  }
  function openStage(n,options={}){
   const scene=stageScene(n,Number(options.plateau)||1);if(!scene)return null;
-  scene.renderGame=gamePanel(options);
+  scene.noGame=Boolean(options.noGame)||n>5;
+  scene.readingOnly=Boolean(options.readingOnly)||scene.noGame;
+  scene.renderGame=scene.readingOnly?readingGate:gamePanel(options);
   return root.TreizeCheminsEnCours.openScene(scene,{onDismiss:options.onDismiss});
  }
  function openRendezvous(info,standalone=false){
@@ -82,15 +89,31 @@
   const scene={id:'jouable-'+info.id,path:index===5?'II':'III',title:titles[index],
    chapter:info.chapter,chapterTitle:info.chapterTitle,place:info.place,lead:info.lead||info.title,
    paragraphs:info.paragraphs,profiles:profiles(stage,extra),route:'jouable-'+info.id,
-   routeData:sceneRoute,atlasUrl:'carte.html',art:art(index),playable:true,
+   routeData:sceneRoute,atlasUrl:'carte.html',art:art(index),playable:true,readingOnly:Boolean(info.readingOnly),noGame:Boolean(info.noGame),
    storyGame:standalone?root.TreizeAtlasPersonnages?.storyById.get('jouable-'+info.id)?.game:null,
-   renderGame:standalone?panel=>{
+   renderGame:info.readingOnly?readingGate:standalone?panel=>{
      const action=root.TreizeAtlasPersonnages?.excerptLink(scene.id);
      if(action)panel.append(action);
    }:gamePanel(info)};
   return root.TreizeCheminsEnCours.openScene(scene);
  }
  root.TreizeUnifiedReader={stageScene,gamePanel,openStage,openRendezvous};
+ if(root.document){
+  const directory=root.document.querySelector?.('.voyage-audios');
+  directory?.addEventListener('click',event=>{
+   if(event.defaultPrevented||event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+   const item=event.target.closest('a[data-lecture-voyage]');
+   if(!item||!directory.contains(item))return;
+   const key=item.dataset.lectureVoyage;
+   let result;
+   if(/^(?:1|3|4|5|6|7|11)$/.test(key))result=openStage(Number(key),{noGame:true});
+   else if(key==='rencontre'){
+    const info=root.TreizeRendezVous?.readingInfo(key);
+    if(info)result=openRendezvous({...info,readingOnly:true,noGame:true});
+   }else if(key==='traitre'||key==='demenagement')result=root.TreizeCheminsEnCours?.open(key,'text');
+   if(result)event.preventDefault();
+  });
+ }
  const excerpt=root.location?new URLSearchParams(root.location.search).get('extrait'):null;
  if(['manifestation','cyrano','rencontre'].includes(excerpt)){
   const info=root.TreizeRendezVous?.readingInfo(excerpt);

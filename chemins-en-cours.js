@@ -5,6 +5,34 @@
  const h=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
  const button=(text,fn)=>{const el=h('button','upcoming-button',text);el.type='button';el.onclick=fn;return el;};
  const link=(text,url)=>{const el=h('a','upcoming-button',text);el.href=url;return el;};
+ // Only pair each recording with its own published text.
+ const recordings=Object.freeze({
+  'jouable-1-1':['marmousets-marianne-v1.mp3','Les Marmousets','1 min 38'],
+  'jouable-3-1':['barcelone-marianne-v1.mp3','Barcelone','1 min 47'],
+  'jouable-4-1':['le-ciel-marianne-v1.mp3','Le ciel s’est refermé','1 min 28'],
+  'jouable-5-1':['amitie-marianne-v1.mp3','L’amitié retrouvée','2 min 52'],
+  'jouable-6-1':['alchimiste-marianne-v1.mp3','L’alchimiste','1 min 27'],
+  'jouable-7-1':['papillons-marianne-v1.mp3','Les fruits des papillons','1 min 51'],
+  'jouable-11-1':['san-salvador-louise-v1.mp3','La prière à deux voix','1 min 22'],
+  'jouable-rencontre':['rencontre-marianne-v1.mp3','Tu veux bien t’occuper de moi ?','2 min 25'],
+  'demenagement':['rue-vaneau-louise-v1.mp3','Le déménagement','1 min 35'],
+  'traitre':['traitre-marianne-v1.mp3','Naissance d’un traître','1 min 52'],
+ });
+ function audioFor(scene){
+  if(!Object.hasOwn(recordings,scene.id))return null;
+  const [file,title,time]=recordings[scene.id];
+  const reading=h('section','lecture-audio');
+  reading.dataset.source='/assets/lectures/'+file;
+  reading.setAttribute('aria-label','Lecture audio : '+title);
+  const control=button('',null);control.className='lecture-toggle';control.hidden=true;
+  const id='lecture-'+scene.id+'-lecteur';control.setAttribute('aria-controls',id);control.setAttribute('aria-expanded','false');
+  control.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 13h3v6H6a2 2 0 0 1-2-2zm16 0h-3v6h1a2 2 0 0 0 2-2z"/></svg><span>Écouter le texte</span>';
+  const player=h('div','lecture-player');player.id=id;player.hidden=true;
+  const audio=h('audio');audio.controls=true;audio.preload='none';audio.setAttribute('aria-label',title+' · Voix de Marianne');
+  const status=h('p');status.setAttribute('role','status');
+  player.append(audio,status);reading.append(control,h('small','', 'Voix de Marianne · '+time),player);
+  return reading;
+ }
  let dialog=null,current=null,opener=null,previousOverflow='',dismiss=null,pendingAction=null;
  const panes=new Map();
  function registerRoutes(){if(!window.TreizeMiniAtlas)return;for(const [id,r] of Object.entries(data.routes)){const points=r.points.map(p=>p.slice());if(r.destination)points.destination=r.destination;window.TreizeMiniAtlas.routes['upcoming-'+id]=points;}}
@@ -63,12 +91,14 @@
  function leaveScene(id,action){if(!dialog?.open||current!==id)return false;pendingAction=action;dialog.close();return true;}
  function makePane(scene){
   const pane=h('article','upcoming-pane');pane.dataset.upcomingScene=scene.id;
-  const intro=h('div','upcoming-intro'),art=h('div','upcoming-art');Object.assign(art.style,core.artStyle(scene));art.setAttribute('role','img');art.setAttribute('aria-label','Vignette de '+scene.title);
-  const summary=h('div','upcoming-summary');summary.append(h('span','upcoming-status',(scene.playable||core.isAvailable(scene))?'Jeu disponible':'Travail en cours'),h('p','upcoming-place',scene.place),h('p','upcoming-lead',scene.lead),h('p','upcoming-caption',(scene.playable||core.isAvailable(scene))?'Explorez le texte, les personnages et les lieux, puis ouvrez l’onglet Le jeu.':'Le texte et les personnages sont à découvrir dès maintenant. Le jeu se prépare.'));
-  intro.append(art,summary);pane.append(intro);
+  const intro=h('div','upcoming-intro'),art=h('div','upcoming-art');if(scene.art){Object.assign(art.style,core.artStyle(scene));art.setAttribute('role','img');art.setAttribute('aria-label','Vignette de '+scene.title);}
+  const summary=h('div','upcoming-summary');summary.append(h('span','upcoming-status',scene.readingOnly?'Extrait accessible à tous':(scene.playable||core.isAvailable(scene))?'Jeu disponible':'Travail en cours'),h('p','upcoming-place',scene.place),h('p','upcoming-lead',scene.lead),h('p','upcoming-caption',scene.readingOnly?'Lisez l’extrait sans avoir à jouer. Les étapes du jeu gardent leur ordre.':(scene.playable||core.isAvailable(scene))?'Explorez le texte, les personnages et les lieux, puis ouvrez l’onglet Le jeu.':'Le texte et les personnages sont à découvrir dès maintenant. Le jeu se prépare.'));
+  if(scene.art)intro.append(art);else intro.classList.add('upcoming-intro--text-only');
+  intro.append(summary);pane.append(intro);
   const tabs=h('div','upcoming-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Découvrir '+scene.title);
   const panels=h('div','upcoming-panels');
-  const labels=[['text','Le texte'],['people','Les personnages'],['map','La carte'],['game','Le jeu']];
+  const labels=[['text','Le texte'],['people','Les personnages'],['map','La carte']];
+  if(!scene.noGame)labels.push(['game','Le jeu']);
   function select(key,focus=false){
    for(const t of tabs.children){const selected=t.dataset.tab===key;t.setAttribute('aria-selected',String(selected));t.tabIndex=selected?0:-1;if(selected&&focus)t.focus();}
    for(const p of panels.children){p.hidden=p.dataset.panel!==key;if(p.hidden)p.querySelector('.lecture-player audio')?.pause();}
@@ -85,16 +115,11 @@
    const panel=h('section','upcoming-panel');panel.dataset.panel=key;panel.id='upcoming-'+scene.id+'-'+key;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tab.id);panel.tabIndex=0;
    if(key==='text'){
     panel.append(h('p','upcoming-source',scene.reference||'Extrait du manuscrit · Chapitre '+scene.chapter+' — '+scene.chapterTitle));
-    if(scene.id==='traitre'){
-     const reading=h('div','lecture-audio');
-     reading.dataset.source='/assets/lectures/traitre-marianne-v1.mp3';
-     reading.innerHTML='<button class="lecture-toggle" type="button" aria-expanded="false" aria-controls="traitre-reading-player" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 13h3v6H6a2 2 0 0 1-2-2zm16 0h-3v6h1a2 2 0 0 0 2-2z"/></svg><span>Écouter le texte</span></button><small>Voix de Marianne</small><div class="lecture-player" id="traitre-reading-player" hidden><audio controls preload="none" aria-label="Naissance d’un traître, voix de Marianne"></audio><p role="status"></p></div>';
-     panel.append(reading);
-    }
+    const reading=audioFor(scene);if(reading)panel.append(reading);
     const prose=h('div','upcoming-prose');scene.paragraphs.forEach(p=>prose.append(h('p','',p)));panel.append(prose);window.TreizeAtlasPersonnages?.linkPeople(prose,scene.id,scene.chapter);
     if(scene.id==='demenagement')panel.append(link('Jouer le déménagement',scene.game.url));
     else if(scene.storyGame)panel.append(link('Jouer cette scène',scene.storyGame));
-    else if(scene.renderGame)panel.append(button('Jouer cette scène',()=>select('game',true)));
+    else if(scene.renderGame){if(!scene.readingOnly)panel.append(button('Jouer cette scène',()=>select('game',true)));}
     else if(core.isAvailable(scene))panel.append(link('Jouer cette scène',scene.game.url));
    }
    if(key==='game'&&scene.renderGame)scene.renderGame(panel,{leave:action=>leaveScene(scene.id,action),showTab:key=>select(key)});
@@ -123,7 +148,7 @@
   prepareDialog();current=id;
   if(!panes.has(id)){const pane=makePane(scene);panes.set(id,pane);dialog.querySelector('.upcoming-panes').append(pane);pane.dispatchEvent(new Event('tda-lecture-ready',{bubbles:true}));}
   for(const [key,pane] of panes){pane.hidden=key!==id;if(pane.hidden)pane.querySelector('.lecture-player audio')?.pause();}
-  document.getElementById('upcomingReaderTitle').textContent='Chemin '+scene.path+' · '+scene.title;
+  document.getElementById('upcomingReaderTitle').textContent=(scene.noGame?'Extrait':'Chemin '+scene.path)+' · '+scene.title;
   if(!dialog.open){opener=document.activeElement;previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();}
   panes.get(id).select(['text','people','map','game'].includes(tab)?tab:'text');dialog.scrollTop=0;
   dialog.querySelector('.upcoming-bar button').focus({preventScroll:true});return true;
@@ -133,9 +158,10 @@
   if(dialog.open&&current===scene.id)return dialog;
   panes.get('playable')?.remove();
   const pane=makePane(scene);panes.set('playable',pane);dialog.querySelector('.upcoming-panes').append(pane);
+  pane.dispatchEvent(new Event('tda-lecture-ready',{bubbles:true}));
   current=scene.id;dismiss=onDismiss;pendingAction=null;
   for(const p of panes.values()){p.hidden=p!==pane;if(p.hidden)p.querySelector('.lecture-player audio')?.pause();}
-  document.getElementById('upcomingReaderTitle').textContent='Chemin '+scene.path+' · '+scene.title;
+  document.getElementById('upcomingReaderTitle').textContent=(scene.noGame?'Extrait':'Chemin '+scene.path)+' · '+scene.title;
   if(!dialog.open){opener=document.activeElement;previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();}
   pane.select(['text','people','map','game'].includes(tab)?tab:'text');dialog.scrollTop=0;
   dialog.querySelector('.upcoming-bar button').focus({preventScroll:true});return dialog;
@@ -148,7 +174,7 @@
    const main=button('',()=>open(path.scenes[0]));main.className='chapter-card-main';
    main.append(h('span','chapter-card-kicker','CHEMIN '+path.id),h('span','chapter-availability',ready.length?ready.length+' jeu'+(ready.length>1?'x disponibles':' disponible'):'Travail en cours'));
    const row=h('div','chapter-card-route');
-   for(const id of path.scenes){const scene=core.scene(data,id),tile=button('',()=>open(id));tile.className='chapter-part-label chapter-literary-part upcoming-tile';tile.dataset.sceneArt=id;tile.dataset.gameAvailable=String(core.isAvailable(scene));tile.dataset.upcomingOpen=id;tile.setAttribute('aria-label',scene.title+(core.isAvailable(scene)?' · Jeu disponible · Lire et jouer':' · Travail en cours · Lire et découvrir'));Object.assign(tile.style,core.artStyle(scene));tile.append(h('span','chapter-part-title',scene.title));row.append(tile);}
+   for(const id of path.scenes){const scene=core.scene(data,id),tile=button('',()=>open(id));tile.className='chapter-part-label chapter-literary-part upcoming-tile';tile.dataset.sceneArt=id;tile.dataset.gameAvailable=String(core.isAvailable(scene));tile.dataset.upcomingOpen=id;tile.setAttribute('aria-label',scene.title+(core.isAvailable(scene)?' · Jeu disponible · Lire et jouer':' · Travail en cours · Lire et découvrir'));Object.assign(tile.style,core.artStyle(scene));tile.append(h('span','chapter-part-title',scene.title));if(Object.hasOwn(recordings,id))tile.append(h('span','chapter-part-audio','Lecture audio'));row.append(tile);}
    group.append(main,row,h('p','chapter-card-status',ready.length?ready.map(s=>s.title).join(' · ')+' · Autres jeux en préparation':'Jeux en préparation · Textes, personnages et cartes disponibles'));
    host.append(group);
    const interlude=h('div','upcoming-board-map');interlude.append(h('h3','',path.id==='IV'?'Les lieux du chemin IV · Rue Vaneau':'Les lieux du chemin V · De Plaisance à Vaneau'));

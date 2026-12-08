@@ -100,7 +100,8 @@ test('Atlas keeps 13 historical scenes and the board adds the third path without
  assert.ok(!html.includes('host.replaceChildren(...positions.map'));
  assert.ok(ui.includes("const icons=['🌳','🪖']"));
  assert.ok(ui.includes("arriveAtStage(n);"));
- assert.ok(ui.includes("b.onclick=()=>arriveAtStage(p.scene)"));
+ assert.ok(ui.includes("b.onclick=()=>openChapterOnePart(p.scene)"));
+ assert.ok(ui.includes("if(n===null)return previewStage(part)"));
  assert.ok(ui.includes('scene===1?flow.chapter1SceneForSelection(state):'),'Le chemin reprend sa progression, ses trois jeux gardent un accès direct');
  assert.ok(ui.includes('scene===4?(flow.chapter2Done(state)?4:flow.chapter2PartDone(state,1)?5:4):scene'));
  assert.ok(ui.includes("if(n>=1&&n<=5)"));
@@ -283,7 +284,7 @@ test('Chemin III Les rendez-vous is one board cartouche for book chapters 4, 5, 
  assert.ok(ui.includes("third.dataset.chemin='3';third.id='chemin-iii';"));
  assert.ok(ui.includes("makeSpan('chapter-card-title','Les rendez-vous')"));
  assert.ok(ui.includes("host.append(third);"));
- assert.ok(ui.includes("thirdMain.onclick=()=>window.TreizeRendezVous?.open?.();"));
+ assert.ok(ui.includes("thirdMain.onclick=()=>flow.chapter2Done(state)?window.TreizeRendezVous?.open?.():previewStage(5,2);"));
  assert.ok(ui.includes("if(n===5&&flow.chapter2Done(state)){window.TreizeRendezVous?.open?.();return;}"));
  assert.ok(ui.includes("if(!flow.chapter2Done(state)||boardRolling)return;"));
  for(const title of ['Drapeau rouge','Passe-muraille','Tu veux bien t’occuper de moi ?'])assert.ok(ui.includes(title));
@@ -304,16 +305,16 @@ test('Chemins I, II et III : mêmes cartouches, trois jeux accessibles indépend
  assert.ok(ui.includes("thirdMain.type='button';thirdMain.className='chapter-card-main'"),'Titre principal du chemin III');
  assert.ok(ui.includes("tile.onclick=()=>openChapterOnePart(part)"),'Les trois jeux du chemin I sont indépendants');
  assert.ok(ui.includes("tile.onclick=()=>openChapterTwoPart(p.part)"),'Sarajevo, danse et Camarades sont indépendants');
- assert.ok(ui.includes("tile.onclick=()=>window.TreizeRendezVous?.open?.(i+1)"),'Les trois jeux du chemin III sont indépendants');
+ assert.ok(ui.includes("tile.onclick=()=>window.TreizeRendezVous?.openPublic?.(i+1)"),'Les trois jeux du chemin III sont indépendants');
  assert.ok(ui.includes("if(part===3){window.TreizeRendezVous?.openManifestation?.();return;}"),'Le plateau ouvre Camarades et non la prison après la danse');
  assert.ok(plateaux.includes("openPart(which){"),'Le chemin II accepte une sélection explicite');
  assert.ok(plateaux.includes("const manifestView=danceDone&&!prisonView&&requestedPart!==2"),'Rejouer la danse ne redirige pas vers Camarades par erreur');
  assert.ok(plateaux.includes("TreizeEscale.openReader(5,{plateau:1"),'La danse rouvre sa bonne feuille');
  assert.ok(rdv.includes("app.open=function(requested){"),'Le chemin III rouvre un chapitre précis');
- assert.ok(rdv.includes("if(part===2&&!prisonTraversed()||part===3&&!cyranoTraversed())return"),'Les chapitres non débloqués demeurent fermés');
+ assert.ok(rdv.includes("if(part===2&&!prisonTraversed()||part===3&&!cyranoTraversed())return"),'Les jeux non débloqués demeurent fermés');
  assert.ok(game.includes("plateaux.js?v=20261115-cafe-16s"),'Le navigateur Android reçoit la nouvelle version');
  assert.ok(game.includes("chapitre1-plateau.js?v="));
- assert.ok(game.includes("rendezvous-plateau.js?v=20261204-passages"));
+ assert.ok(game.includes("rendezvous-plateau.js?v=20261208-lectures"));
 });
 test('Le chemin III conserve le texte validé et le contrôleur de jeu',()=>{
  const ui=read('./chapitre1-plateau.js'),controller=read('./rendezvous-plateau.js');
