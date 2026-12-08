@@ -104,3 +104,13 @@ test('catalogue and watch pages give every film visible context without scripts'
  assert.match(native,/<video:content_loc>/);
  assert.doesNotMatch(native,/<video:player_loc>/);
 });
+test('the catalogue describes each thumbnail and keeps the familiar title and URL',()=>{
+ const listing=catalogue();
+ assert.match(listing,/<h1>Les films<\/h1>/);
+ assert.match(listing,/<link rel="canonical" href="https:\/\/tectonique-des-ames.com\/videos\/">/);
+ const images=[...listing.matchAll(/<img src="\/assets\/films\/[^"]+" alt="([^"]+)"/g)];
+ assert.equal(images.length,films.length);
+ assert.equal(new Set(images.map(m=>m[1])).size,films.length);
+ assert.match(listing,/D’autres scènes rejoindront ce chemin au fil des montages/);
+ assert.match(listing,/cinématiques de jeu narratif/);
+});

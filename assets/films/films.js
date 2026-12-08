@@ -80,7 +80,7 @@ function updateCard(card,f,source){
  card.querySelector('h3 a').textContent=f.title;
  card.querySelector('.films-card-summary').textContent=f.blurb;
  renderDay(card,f.date);
- card.querySelectorAll('a[aria-label],.films-card-art,.films-card-link a').forEach(a=>a.setAttribute('aria-label','Regarder '+f.title));
+ card.querySelectorAll('a[aria-label],.films-card-art,.films-card-link a').forEach(a=>{const alt=a.querySelector('img')?.alt;a.setAttribute('aria-label','Regarder '+f.title+(alt?' : '+alt:''));});
 }
 function makePlayer(f,s){
  const box=add('div','films-player films-player--embed '+(s.vertical?'films-player--vertical':'films-player--wide'));
@@ -158,7 +158,7 @@ async function loadManagerFilms(){
   if(!existing&&main.querySelector('.films-hero')?.dataset.filmSlug===f.slug){
    const hero=main.querySelector('.films-hero');
    hero.querySelector('h2').textContent=f.title;hero.querySelector('.films-hero-copy > p:nth-of-type(2)').textContent=f.blurb;
-   renderDay(hero,f.date);hero.querySelector('.films-hero-art').setAttribute('aria-label','Regarder '+f.title);hero.querySelector('.films-duration').textContent=stamp(f);
+   renderDay(hero,f.date);hero.querySelector('.films-hero-art').setAttribute('aria-label','Regarder '+f.title+(hero.querySelector('img')?.alt?' : '+hero.querySelector('img').alt:''));hero.querySelector('.films-duration').textContent=stamp(f);
   }else{
    const card=existing||createCard(f,s);updateCard(card,f,s);if(!existing)added.append(card);
   }
