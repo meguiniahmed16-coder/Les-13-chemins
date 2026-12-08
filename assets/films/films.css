@@ -106,3 +106,14 @@ a{color:inherit;text-underline-offset:.2em}a:focus-visible,button:focus-visible{
 
 .films-card-summary{margin:.45rem 0 0;color:var(--muted);font-size:clamp(.75rem,1.3vw,.91rem);line-height:1.45;text-wrap:pretty}
 .films-watch .films-context-title{font-size:clamp(1.7rem,3vw,2.4rem);margin:0 0 .45rem}
+
+.films-intro>.films-sub+.films-sub{margin-block-start:.7em}
+.films-category-guide{margin:-.2rem 0 1rem;color:var(--muted);font-size:.9rem}
+.films-category-guide summary{width:fit-content;min-height:44px;padding:.65rem .15rem;cursor:pointer;color:var(--ink);font-weight:650}
+.films-category-guide dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem 1.2rem;margin:.25rem 0 1rem;padding:.9rem 1rem;border-block:1px solid var(--line)}
+.films-category-guide dt{font-weight:700;color:var(--ink)}
+.films-category-guide dd{margin:.25rem 0 0;line-height:1.55}
+.films-filter-caption{color:var(--muted);font-size:.9rem;line-height:1.5}
+.films-filter-caption:not(:empty){border-inline-start:2px solid var(--line);margin:0 0 1rem;padding-inline-start:.75rem}
+.films-filter-caption:empty{margin:0}
+@media(max-width:500px){.films-category-guide dl{grid-template-columns:1fr}}

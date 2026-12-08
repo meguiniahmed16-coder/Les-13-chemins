@@ -111,6 +111,23 @@ test('the catalogue describes each thumbnail and keeps the familiar title and UR
  const images=[...listing.matchAll(/<img src="\/assets\/films\/[^"]+" alt="([^"]+)"/g)];
  assert.equal(images.length,films.length);
  assert.equal(new Set(images.map(m=>m[1])).size,films.length);
- assert.match(listing,/D’autres scènes rejoindront ce chemin au fil des montages/);
+ assert.match(listing,/D’autres scènes sont en cours de montage et viendront s’ajouter à ce chemin/);
  assert.match(listing,/cinématiques de jeu narratif/);
+});
+test('the catalogue renders the two-paragraph introduction and all four category notes in HTML',()=>{
+ const listing=catalogue();
+ assert.match(listing,/<div class="films-intro"><p class="films-sub">Des visages croisés/);
+ assert.match(listing,/<p class="films-sub">Chaque film d’Ahmed Marie se regarde sur sa propre page, comme une halte ouverte/);
+ assert.equal((listing.match(/data-film-category-note=/g)||[]).length,4);
+ assert.match(listing,/<summary>Les quatre catégories<\/summary>/);
+ assert.doesNotMatch(watch(films[0]),/data-film-category-note=/);
+});
+test('the featured film keeps its artistic heading, a descriptive page title and the two relevant links',()=>{
+ const film=films.find(f=>f.slug==='the-guy-with-a-trolley');
+ const doc=watch(film);
+ assert.match(doc,/<title>The Guy with a trolley — Film et récit sur les chemins des Pyrénées \| La Tectonique des âmes<\/title>/);
+ assert.match(doc,/<h1>The Guy with a trolley<\/h1>/);
+ assert.match(doc,/href="\/blog\/ou-demarre-le-voyage\/"/);
+ assert.match(doc,/href="\/l-odeur-du-bois\.html"/);
+ assert.equal(JSON.parse(doc.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]).name,film.title);
 });

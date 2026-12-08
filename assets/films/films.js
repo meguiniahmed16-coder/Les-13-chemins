@@ -5,6 +5,8 @@ const grid=document.querySelector('[data-film-grid]');
 const filters=Array.from(document.querySelectorAll('[data-film-filter]'));
 const count=document.querySelector('[data-film-count]');
 const empty=document.querySelector('[data-film-empty]');
+const categoryCaption=document.querySelector('[data-film-filter-caption]');
+const categoryNotes=new Map(Array.from(document.querySelectorAll('[data-film-category-note]'),node=>[node.dataset.filmCategoryNote,node.textContent.trim()]));
 const cats=Object.fromEntries(filters.filter(b=>b.dataset.filmFilter!=='all').map(b=>[b.dataset.filmFilter,b.textContent.trim()]));
 let activeFilter='all';
 function paint(value=activeFilter){
@@ -17,6 +19,7 @@ function paint(value=activeFilter){
  }
  if(count)count.textContent=activeFilter==='all'?n+' autres vidéos':n+' vidéo'+(n===1?'':'s');
  if(empty)empty.hidden=n!==0;
+ if(categoryCaption){const note=categoryNotes.get(activeFilter)||'';if(note!==categoryCaption.textContent)categoryCaption.textContent=note;}
 }
 filters.forEach(b=>b.addEventListener('click',()=>paint(b.dataset.filmFilter)));
 
