@@ -1,0 +1,17 @@
+const email = 'ahmedmarie@tectonique-des-ames.com';
+const request = (subject, body) => 'mailto:' + email + '?subject=' + encodeURIComponent(subject) + '&amp;body=' + encodeURIComponent(body);
+const subscribe = request('Inscription au Journal des chemins', 'Bonjour,\n\nJe souhaite recevoir le Journal des chemins à cette adresse.\n\nMerci !');
+const unsubscribe = request('Désabonnement du Journal des chemins', 'Bonjour,\n\nMerci de retirer cette adresse de la liste du Journal des chemins.\n');
+const icon = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+
+export function journalFooter(filename='') {
+  if (/^(?:membres\/|admin|contact|retractation|editeurs|reservation|paiement|bois\/)/.test(filename)) return '';
+  return `<section class="tda-journal" id="journal-des-chemins" aria-labelledby="titre-journal-des-chemins">
+<p class="tda-journal-kicker"><span aria-hidden="true">✦</span> LA TECTONIQUE DES ÂMES</p>
+<h2 id="titre-journal-des-chemins">Le Journal des chemins</h2>
+<p>Pour garder le lien : les derniers billets, des films, des jeux à essayer et des nouvelles de mon atelier.</p>
+<div class="tda-journal-links"><a class="tda-journal-join" href="${subscribe}">${icon} S’inscrire par e-mail</a>
+<a class="tda-journal-edition" href="/journal/"><span aria-hidden="true">▤</span> Feuilleter le premier numéro <span aria-hidden="true">→</span></a></div>
+<p class="tda-journal-note">L’inscription se demande par un message prérempli. <a href="${unsubscribe}">Se désabonner</a> <span aria-hidden="true">·</span> <a href="/confidentialite.html#journal">Confidentialité</a></p>
+</section>`;
+}

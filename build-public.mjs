@@ -106,7 +106,7 @@ const publicFiles = [
   'assets/intro-sound/effervescence-intro.mp3','assets/intro-sound/foley.mp3','assets/intro-sound/room.mp3','assets/intro-sound/garden.mp3','assets/intro-sound/credits.txt',
   'atlas-personnages.js', 'atlas-discussion.js','atlas-chat-client.js', 'atlas-personnages.css', 'atlas-carte.js', 'atlas-rencontre.js', 'atlas-rencontre.css',
   'atlas-repertoire.json', 'atlas-continuites.json', 'atlas-territoires.svg',
-  'mentions-legales.html','confidentialite.html','retractation.html','retractation.js','legal.css','site-consent.js',
+  'journal/index.html','mentions-legales.html','confidentialite.html','retractation.html','retractation.js','legal.css','site-consent.js',
   'bois-public.js', 'atelier.html', 'l-odeur-du-bois.html', 'atelier.css', 'atelier.js',
   'assets/atelier/pochette-fleurie-tissu.webp',
   'assets/salon-arcade/arcade-machine.glb', 'assets/salon-arcade/Textures/colormap.png', 'assets/salon-arcade/LICENSE-Kenney.txt',
