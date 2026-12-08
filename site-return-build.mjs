@@ -4,8 +4,10 @@ import {join} from 'node:path';
 export const returnAssets='<link rel="stylesheet" href="/site-return.css?v=1"><script type="module" src="/site-return.js?v=1"></script>';
 
 export function withReturnNavigation(html,name=''){
-  if(/(?:^|\/)google[a-f0-9]+\.html$/i.test(name)||/http-equiv\s*=\s*["']?refresh\b/i.test(html)||!/\<\/head>/i.test(html)||html.includes('/site-return.js'))return html;
-  return html.replace(/<\/head>/i,returnAssets+'</head>');
+  if(/(?:^|\/)google[a-f0-9]+\.html$/i.test(name)||/http-equiv\s*=\s*["']?refresh\b/i.test(html)||html.includes('/site-return.js'))return html;
+  if(/<\/head>/i.test(html))return html.replace(/<\/head>/i,returnAssets+'</head>');
+  // Some standalone games use HTML’s optional head tags.
+  return html.replace(/<html\b[^>]*>/i,tag=>tag+returnAssets);
 }
 
 export async function publishReturnNavigation(output){

@@ -34,6 +34,7 @@ test('every real HTML gets the component once without modifying redirects or ver
  const page='<!doctype html><html><head><title>Le journal</title></head><body></body></html>';
  const built=withReturnNavigation(page,'inscription.html');
  assert.match(built,/site-return\.js/);
+ assert.match(withReturnNavigation('<!doctype html><html lang="fr"><title>Jeu</title><body>','arcade-marmousets.html'),/site-return\.js/);
  assert.equal(withReturnNavigation(built,'inscription.html'),built);
  assert.equal(withReturnNavigation(page,'googleabc123.html'),page);
  const redirect=page.replace('<title>','<meta http-equiv="refresh" content="0;url=/"><title>');
