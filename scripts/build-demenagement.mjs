@@ -17,13 +17,19 @@ export function linkDemenagementReading(content) {
     return html.replace(marker, () => replacement);
   }
   let html=replaceOnce(content,'</head>',`<style>
-#read-next:not([hidden]){display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid #ae9c75;border-radius:8px;background:#28473d;color:#fff4dc;font-weight:700}
+#banner #message{flex:1 0 100%}
+#banner #start{flex:0 0 45px}
+#banner #read-next:not([hidden]){display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border:1px solid #ae9c75;border-radius:8px;background:#28473d;color:#fff4dc;font-weight:700;text-decoration:none}
+#banner #read-next:is(:hover,:focus-visible){text-decoration:none}
 #read-next:focus-visible{outline:2px solid #fff4dc;outline-offset:3px}
 </style></head>`);
   const firstBook='Prendre le premier livre</button></div></div>';
   html=replaceOnce(html,firstBook,'Prendre le premier livre</button><a id="read-next" href="/jeu.html?scene=frontiere&amp;vue=text" target="_top" aria-label="Lire la suite : La frontière" hidden>Lire la suite</a></div></div>');
   const endBanner='s("#banner").hidden=F!=="won"&&F!=="lost",';
-  return replaceOnce(html,endBanner,endBanner+'s("#read-next").hidden=F!=="won",');
+  html=replaceOnce(html,endBanner,endBanner+'s("#read-next").hidden=F!=="won",');
+  // The end panel is only visible after a win or a loss. Keep the replay SVG and accessible
+  // name installed by gameIcon; textContent here used to remove the icon on every update.
+  return replaceOnce(html,'s("#start").textContent=F==="won"||F==="lost"?"Rejouer":"Prendre le premier livre",','');
 }
 
 export async function publishDemenagement(root,output) {
