@@ -3,8 +3,8 @@
  const canSpeak=Boolean(window.speechSynthesis&&window.SpeechSynthesisUtterance);
  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  function init({button,sound,state,onQuestion,isOpen,isBusy}){
-   let recognition=null,activeSpeech=null,soundOn=canSpeak;
-   sound.hidden=!canSpeak;
+   let recognition=null,activeSpeech=null,activeGreeting=null,soundOn=true;
+   sound.hidden=false;
    sound.setAttribute('aria-pressed',String(soundOn));
    button.hidden=!Recognition;
    function write(message){state.textContent=message;}
@@ -25,7 +25,22 @@
        speechSynthesis.speak(item);return true;
      }catch{write('La voix n’est pas disponible. La réponse reste écrite.');return false;}
    }
+   function greet(){
+     if(!soundOn||!isOpen())return;
+     stopListening();stopSpeech();
+     const audio=new Audio('/assets/louise-guide/bonjour-louise.mp3?v=1');
+     activeGreeting=audio;
+     const finish=()=>{if(activeGreeting!==audio)return;activeGreeting=null;
+       write(Recognition?'À toi. Touche le micro pour parler.':'Tu peux écrire ta question.');};
+     const fail=()=>{if(activeGreeting!==audio)return;activeGreeting=null;
+       write('Le bonjour audio n’a pas pu être lu. Tu peux poser ta question.');};
+     audio.addEventListener('playing',()=>{if(activeGreeting===audio)write('Louise parle…');},{once:true});
+     audio.addEventListener('ended',finish,{once:true});
+     audio.addEventListener('error',fail,{once:true});
+     try{audio.play().catch(fail);}catch{fail();}
+   }
    function stopSpeech(){
+     if(activeGreeting){const audio=activeGreeting;activeGreeting=null;audio.pause();audio.removeAttribute('src');audio.load();}
      if(!activeSpeech)return;
      activeSpeech=null;
      try{speechSynthesis.cancel();}catch{}
@@ -71,9 +86,9 @@
      soundOn=!soundOn;
      sound.setAttribute('aria-pressed',String(soundOn));sound.querySelector('span').textContent=soundOn?'Voix activée':'Voix coupée';
      if(!soundOn){stopSpeech();write('Voix coupée. Les réponses restent écrites.');}
-     else{write('Voix activée.');speak('La voix est activée.');}
+     else{write('Voix activée.');greet();}
    });
-   return {speak,stop(){stopListening();stopSpeech();},available:canSpeak||Boolean(Recognition)};
+   return {greet,speak,stop(){stopListening();stopSpeech();},available:true};
  }
  Object.defineProperty(window,'LouiseGuideVoice',{value:{init},configurable:false});
 })();

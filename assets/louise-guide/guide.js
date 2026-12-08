@@ -44,7 +44,7 @@
  const close=make('button',{class:'louise-guide-close',type:'button','aria-label':'Raccrocher'},'×');
  head.append(make('img',{src:portrait,alt:'',width:'38',height:'38',decoding:'async',loading:'lazy'}),title,close);
  const log=make('div',{class:'louise-guide-log',role:'log','aria-live':'polite','aria-relevant':'additions text'});
- const greeting='Bonjour, c’est Louise. Tu veux de l’aide pour un jeu, pour te repérer ou pour découvrir le projet ?';
+ const greeting='Bonjour, c’est Louise. Je peux t’aider à te repérer sur les Treize Chemins, à découvrir le récit ou à lancer un jeu. Par où veux-tu commencer ?';
  const intro=make('p',{class:'louise-guide-intro'},greeting);
  const callControls=make('section',{class:'louise-guide-call-controls','aria-label':'Commandes de l’appel'});
  const callState=make('p',{class:'louise-guide-call-state',role:'status'});
@@ -72,7 +72,7 @@
  form.append(label,question,send,working);
  const actions=make('div',{class:'louise-guide-action'});
  const clear=make('button',{type:'button'},'Effacer');
- const notice=make('small',{},'Le micro ne s’active que lorsque tu touches Parler. Selon le navigateur, le son peut être transmis à son service de transcription. Cloudflare reçoit le texte de la question. Tu peux aussi écrire.');
+ const notice=make('small',{},'Le micro ne s’active que lorsque tu touches Parler. Selon le navigateur, le son peut être transmis à son service de transcription. Cloudflare reçoit le texte de la question. Le bonjour est enregistré ; les réponses sont lues par la voix de ton appareil, si elle est disponible. Tu peux aussi écrire.');
  actions.append(notice,clear);
  function fillLog(){log.replaceChildren(intro,suggestions);}
  log.append(intro,suggestions);
@@ -155,7 +155,7 @@
        if(!player.paused&&!player.ended)player.pause();
      }
    }
-   voice?.speak(greeting);
+   voice?.greet();
  });
  close.addEventListener('click',()=>{voice?.stop();dialog.close();});
  dialog.addEventListener('cancel',()=>voice?.stop());
