@@ -1,4 +1,3 @@
-import {pilotAction,googlePilot,configFromEnv,PilotError} from './writing-pilot.mjs';
 import { createHash, randomBytes, timingSafeEqual, scryptSync } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 
@@ -129,8 +128,7 @@ async function sendDocumentPart(store,url,file) {
   return new Response(data,{headers:{...headers,'Content-Type':'application/octet-stream','Content-Disposition':'attachment','X-Content-SHA256':file.parts[part]}});
 }
 
-export function createHandler({ openStore, configuration, now = Date.now, identityFetch = fetch, writingBridge } = {}) {
-  const pilot=writingBridge??googlePilot(configFromEnv());
+export function createHandler({ openStore, configuration, now = Date.now, identityFetch = fetch } = {}) {
   return async (request, context = {}) => {
     try {
       const url = new URL(request.url);
@@ -281,22 +279,6 @@ export function createHandler({ openStore, configuration, now = Date.now, identi
       if (action === 'owner-session') {
         if (request.method !== 'GET') return json({ error: 'Méthode refusée.' }, 405);
         return json({ ok: owner }, owner ? 200 : 401);
-      }
-      if (['owner-writing-load','owner-writing-local','owner-writing-drive','owner-writing-retry','owner-writing-copy'].includes(action)) {
-        if (!owner) return documentError('Connecte-toi à l’espace administrateur.',401);
-        const write=!['owner-writing-load','owner-writing-copy'].includes(action);
-        if (request.method!==(write?'POST':'GET')) return documentError('Méthode refusée.',405);
-        if (write && origin!==url.origin) return documentError('Requête refusée.',403);
-        let body;
-        if(write)try {body=await smallJSON(request, 280000);} catch {return documentError('Le texte est trop volumineux ou illisible.',400);}
-        try {
-          const outcome=await pilotAction({action,store,body,bridge:pilot,now});
-          if(outcome.file) return new Response(outcome.file,{headers:{...headers,'Content-Type':outcome.mime,'Content-Disposition':'attachment; filename="Methode-editoriale-essai.docx"'}});
-          return json(outcome.payload,outcome.status);
-        } catch(e) {
-          if(e instanceof PilotError)return documentError(e.message,e.status);
-          return documentError('L’opération n’a pas été confirmée. Recharge le brouillon avant de réessayer.',503);
-        }
       }
       if (['owner-documents','owner-document-change','owner-document-part'].includes(action)) {
         if (!owner) return documentError('Connecte-toi à l’espace administrateur.',401);

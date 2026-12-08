@@ -1,7 +1,6 @@
 import {useEffect,useRef,useState,type FormEvent,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {EditorialLinks} from './editorial-links';
 import './documents.css';
-import WritingPilot from './writing-pilot';
 
 type Folder={id:string;name:string};
 type Version={id:string;title:string;name:string;mime:string;bytes:number;sha256:string;updatedAt:string;parts:string[]};
@@ -389,7 +388,6 @@ export default function Documents(){
         {!trash&&<button className="amd-btn" type="button" disabled={busy} onClick={()=>pickFile({folderId:virtualFolder?null:folder,category:virtualFolder?folder?.slice('category:'.length):undefined})}><Icon name="upload"/>Importer un fichier</button>}
       </div>
       <div className="amd-tools">
-        {!trash&&<WritingPilot/>}
         {!trash&&<button className="amd-btn amd-btn-secondary" type="button" disabled={busy} onClick={e=>openPanel({mode:'folder',folderId:folder&&!virtualFolder?folder:undefined},e.currentTarget)}><Icon name={folder&&!virtualFolder?'edit':'plus'}/>{folder&&!virtualFolder?'Renommer le dossier':'Nouveau dossier'}</button>}
         {!trash&&<button className="amd-btn amd-btn-secondary" type="button" disabled={busy} onClick={e=>openPanel({mode:'batch'},e.currentTarget)}><Icon name="upload"/>Remplacer en lot</button>}
         <button className="amd-btn amd-btn-secondary" type="button" aria-pressed={trash} disabled={busy} onClick={()=>{setTrash(!trash);setQuery('');setFormat('');}}><Icon name="trash"/>Corbeille</button>

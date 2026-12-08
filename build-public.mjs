@@ -31,7 +31,7 @@ const output = join(root, 'dist');
 // Regenerate, verify grip geometry, and bundle the playable scene before copying it to dist/.
 const run = promisify(execFile);
 for (const args of [
-  ['--test','scripts/check-public-modules.test.mjs','editor-access.test.mjs','writing-pilot.test.mjs','double-admin-src/document-stats.test.mjs','bois/commerce.test.mjs','bois/vente-associee.test.mjs','membres/guest-visit.test.mjs'],
+  ['--test','scripts/check-public-modules.test.mjs','editor-access.test.mjs','double-admin-src/document-stats.test.mjs','bois/commerce.test.mjs','bois/vente-associee.test.mjs','membres/guest-visit.test.mjs'],
   ['--test','membres/member.test.mjs','membres/carnet.test.mjs','membres/companion-gift.test.mjs','membres/journey.test.mjs','membres/salon.test.mjs','membres/salon-dictee.test.mjs','membres/salon-voice.test.mjs','membres/studio-icon-nav.test.mjs'],
   ['--test','membres/salon-conversation.test.mjs','membres/salon-conversation-audio.test.mjs','membres/voice-conversation.test.mjs','membres/voice-proxy.test.mjs'],
   ['--test','membres/salon-rail.test.mjs'],
@@ -391,8 +391,7 @@ if(danseChecks.stderr.trim())console.error(danseChecks.stderr.trim());
 
 // Server code is packaged separately; private documents are never build inputs.
 await mkdir(join(root, '.netlify/functions'), { recursive: true });
-await writeFile(join(root,'.netlify/functions/editor.mjs'),(await readFile(join(root,'editor-api.mjs'),'utf8')).replace("from './writing-pilot.mjs'","from '../writing-pilot.mjs'"));
-await copyFile(join(root,'writing-pilot.mjs'),join(root,'.netlify/writing-pilot.mjs'));
+await copyFile(join(root, 'editor-api.mjs'), join(root, '.netlify/functions/editor.mjs'));
 
 await copyFile(join(root, 'double-admin-api.mjs'), join(root, '.netlify/functions/double-admin.mjs'));
 await copyFile(join(root, 'ga4-report.mjs'), join(root, '.netlify/functions/ga4-report.mjs'));
