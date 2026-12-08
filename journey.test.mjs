@@ -127,7 +127,7 @@ test('Both mini-maps show a small arrow instead of a walking character',()=>{
 
 test('Mini-atlas: one run on reveal, no restart on scrolling, manual replay works',async()=>{
  const source=fs.readFileSync(new URL('./mini-cartes.js',import.meta.url),'utf8');
- let clock=0,nextId=0,observer=null,replay=null,walker=null,trail=null,prefix=null;
+ let clock=0,nextId=0,observer=null,lazyObserver=null,replay=null,walker=null,trail=null,prefix=null;
  const frames=new Map();
  const markerElement={querySelector:()=>({style:{transform:''}})};
  const layer=()=>({addTo(){return this;},setLatLng(p){this.position=Array.from(p);this.calls=(this.calls||0)+1;return this;},
@@ -147,12 +147,16 @@ test('Mini-atlas: one run on reveal, no restart on scrolling, manual replay work
   querySelectorAll:()=>[mapElement],head:{append(){}},
   createElement:()=>({type:'',hidden:false,setAttribute(){}})};
  const ctx=vm.createContext({window:{L,addEventListener(){}},document:doc,matchMedia:()=>({matches:false}),
-  IntersectionObserver:class{constructor(callback){observer=callback;}observe(){}disconnect(){}},
+  IntersectionObserver:class{constructor(callback,options){if(options?.rootMargin)lazyObserver=callback;else observer=callback;}observe(){}unobserve(){}disconnect(){}},
   ResizeObserver:class{observe(){}disconnect(){}},
   requestAnimationFrame:callback=>{const id=++nextId;frames.set(id,callback);return id;},
   cancelAnimationFrame:id=>frames.delete(id)
  });
  vm.runInContext(source,ctx);
+ assert.equal(mapElement.dataset.ready,undefined,"No work offscreen");
+ lazyObserver([{target:mapElement,isIntersecting:false}]);
+ assert.equal(mapElement.dataset.ready,undefined);
+ lazyObserver([{target:mapElement,isIntersecting:true}]);
  await new Promise(resolve=>setImmediate(resolve)); // The Leaflet readiness promise installs the observers.
  assert.equal(mapElement.dataset.ready,'1');
  assert.ok(replay,'The user-visible replay control exists');

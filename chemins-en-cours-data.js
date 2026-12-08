@@ -77,7 +77,7 @@ globalThis.TreizeUpcomingData = {
       ],
       "route": "republique",
       "art": {
-        "src": "assets/board/scene-cards-chemins-iv-v.webp",
+        "src": "assets/perf/board/scene-cards-chemins-iv-v.webp",
         "width": 1409,
         "height": 1116,
         "crop": [
@@ -127,7 +127,7 @@ globalThis.TreizeUpcomingData = {
       ],
       "route": "vaneau",
       "art": {
-        "src": "assets/board/scene-cards-chemins-iv-v.webp",
+        "src": "assets/perf/board/scene-cards-chemins-iv-v.webp",
         "width": 1409,
         "height": 1116,
         "crop": [
@@ -186,7 +186,7 @@ globalThis.TreizeUpcomingData = {
       ],
       "route": "syrie",
       "art": {
-        "src": "assets/board/scene-cards-chemins-iv-v.webp",
+        "src": "assets/perf/board/scene-cards-chemins-iv-v.webp",
         "width": 1409,
         "height": 1116,
         "crop": [
@@ -231,7 +231,7 @@ globalThis.TreizeUpcomingData = {
       ],
       "route": "paris",
       "art": {
-        "src": "assets/board/scene-cards-chemins-iv-v.webp",
+        "src": "assets/perf/board/scene-cards-chemins-iv-v.webp",
         "width": 1409,
         "height": 1116,
         "crop": [
@@ -302,7 +302,7 @@ globalThis.TreizeUpcomingData = {
       ],
       "route": "plaisance-vaneau",
       "art": {
-        "src": "assets/board/le-traitre.webp",
+        "src": "assets/perf/board/le-traitre.webp",
         "width": 1254,
         "height": 1254,
         "crop": null
@@ -361,7 +361,7 @@ globalThis.TreizeUpcomingData = {
       ],
       "route": "chartres",
       "art": {
-        "src": "assets/board/scene-cards-chemins-iv-v.webp",
+        "src": "assets/perf/board/scene-cards-chemins-iv-v.webp",
         "width": 1409,
         "height": 1116,
         "crop": [

@@ -151,3 +151,9 @@ X-Robots-Tag = "noindex, nofollow"
 Referrer-Policy = "same-origin"
 X-Content-Type-Options = "nosniff"
 Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+
+[[headers]]
+for = "/assets/perf/*"
+[headers.values]
+Cache-Control = "public, max-age=604800"
+X-Content-Type-Options = "nosniff"

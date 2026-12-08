@@ -1,3 +1,4 @@
+import {creationImages} from './creation-images.mjs';
 const SHOP='/l-odeur-du-bois.html';
 const detailPages=new Map([
  ['9d49e9e3-3506-439f-a2c8-409e9cf35d9a','/boutique/bague-chene-vert-laiton'],
@@ -97,7 +98,9 @@ function card(p){
  const media=element('div','home-creation-media');
  const photo=p.photos?.[0], src=productPhoto(photo?.src);
  if(src){
-  const img=element('img');img.src=src;img.alt=photo?.caption||p.title;img.width=400;img.height=320;img.loading='lazy';img.decoding='async';
+  const img=element('img'), variant=creationImages(src);
+  if(variant){img.sizes='(max-width: 420px) 118vw, (max-width: 700px) 68vw, 430px';img.srcset=variant.srcset;}
+  img.src=variant?.src||src;img.alt=photo?.caption||p.title;img.width=400;img.height=320;img.loading='lazy';img.decoding='async';
   img.addEventListener('error',()=>{img.remove();media.classList.add('home-creation-no-photo');},{once:true});
   media.append(img);
   const bounds=photoBounds.get(photo.src);

@@ -1,3 +1,4 @@
+import {publishPerformance} from './performance-build.mjs';
 import {publishFilms} from './films-build.mjs';
 import {publishFilmReturns} from './film-returns-build.mjs';
 import {buildDeparture} from './scripts/build-depart.mjs';
@@ -76,7 +77,7 @@ for (const args of [
   ['--test', 'catalogne-park-v2.test.mjs'],
   ['--test', 'ordre-lecture.test.mjs'],
   ['--test', 'chapitre1-flow.test.mjs'],
-  ['--test', 'journey.test.mjs'],
+  ['--test', 'journey.test.mjs','performance.test.mjs'],
   ['--test', 'chemins-en-cours.test.mjs', 'stoppub-publication.test.mjs', 'atlas-personnages.test.mjs', 'atlas-rencontre.test.mjs','atlas-discussion.test.mjs'],
   ['--test', 'lecteur-chemins.test.mjs'],
   ['--test', 'libre-parcours.test.mjs'], // ensure optional challenges never award points
@@ -126,7 +127,7 @@ const publicFiles = [
   'membres/studio-catalog.js','membres/studio-look.js','membres/studio-drawer.js','membres/studio-materials.js','membres/studio-model.js','membres/studio-inspection-geometry.js','membres/salon-inspection.js','membres/studio-assets.js','membres/salon-voice.js','membres/salon-voice-worker.js','membres/salon-voice-credits.txt','membres/salon-dictee.js','membres/salon-dictee-worker.js',
   'membres/salon-performance.js','membres/salon-dialogue.js','membres/salon-chat.js','membres/intro-elevenlabs.js','membres/elevenlabs-voices.js','membres/ahmed-3d.js','membres/ahmed-3d.css','membres/salon-cinema.js','membres/salon-hud-native.js','membres/salon-maison-ui.js','membres/salon-guide.js','membres/salon-rail52.css','membres/salon-call58.css','membres/studio-icon-nav.js','membres/salon-encounter.js','membres/avatar-catalog.js','membres/avatar.js','membres/avatar-software.js','membres/salon-raster.js','membres/salon-navigation.js','membres/salon-controls.js','membres/salon-pose.js','membres/salon-v27-motion.js','membres/salon-plan.js','membres/salon.css','membres/journey.js','membres/journey-clips.js','membres/journey-recorder.js',
   'index.html', 'favicon-tectonique.png', 'poche-sw.js', 'treize-chemins.webmanifest', 'assets/poche/parcours.mjs', 'assets/poche/reprendre.mjs', 'assets/poche/accueil.mjs', 'assets/poche/accueil.css', 'assets/poche/portail-192.png', 'assets/poche/portail-512.png', 'assets/poche/portail-masquable-512.png', 'assets/noel/noel.css', 'assets/noel/noel-site.js', 'assets/noel/noel-blog.css', 'assets/noel/noel-blog.js', 'assets/noel/santons.svg', 'assets/noel/neige-bord.svg', 'assets/noel/houx.svg', 'atelier-fabrication.html', 'atelier-fabrication.css', 'atelier-fabrication.js', 'atelier-catalogue.js', 'atelier-vestiaire.js', 'atelier-exemples-licence.txt', 'robots.txt', 'sitemap.xml', 'google12f48bab1c2bf57c.html',
-  'accueil.css','assets/navigation-editoriale.css','accueil-guide.css','accueil-creations.css','accueil-creations.mjs','salon-invite.html','membres/visite-salon.js','membres/visite-salon.css','membres/visite-salon.vtt','assets/membres/invitation-salon.webp','assets/membres/invitation-salon.mp4',
+  'accueil.css','assets/navigation-editoriale.css','accueil-guide.css','accueil-creations.css','accueil-creations.mjs','creation-images.mjs','salon-invite.html','membres/visite-salon.js','membres/visite-salon.css','membres/visite-salon.vtt','assets/membres/invitation-salon.webp','assets/membres/invitation-salon.mp4',
   'assets/membres/intro-montage-reel22.mp4','assets/membres/intro-montage-reel22.webp',
   'assets/membres/intro-montage-reel23.mp4','assets/membres/intro-montage-reel23.webp',
   'ahmed-marie.html',
@@ -161,7 +162,7 @@ const publicFiles = [
   'chemins-atlas.js',
   'futurs-jeux.js',
   'assets/board/scene-cards-chemins-iv-v.webp','assets/board/marianne-demenagement-coiffure.glb',
-  'assets/board/le-traitre.webp',
+  'assets/board/le-traitre.webp', 'assets/perf/board/le-traitre.webp', 'assets/perf/board/scene-cards-chemins-iv-v.webp',
   'jeu-stoppub.html',
   'assets/stoppub/assets-v16.js',
   'assets/stoppub/asset-couloir-v16.js',
@@ -386,6 +387,7 @@ await publishFilms(output,(html,filename)=>injectLegal(injectSharedNavigation(ht
 await publishFilmReturns(output);
 await publishChristmas(output);
 await publishReturnNavigation(output);
+await publishPerformance(root,output);
 console.log('Build public : ' + (publicFiles.length + 1) + ' fichiers vérifiés dans dist/.');
 const danseChecks=await run(process.execPath,['--test','danse.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});
 if(danseChecks.stdout.trim())console.log(danseChecks.stdout.trim());
@@ -414,9 +416,9 @@ await writeFile(join(root, '.netlify/functions/content-admin.mjs'), (await readF
 await copyFile(join(root,'bois/proxy.mjs'),join(root,'.netlify/functions/creations.mjs'));
 await mkdir(join(root,'.netlify/functions/lib'),{recursive:true});
 await copyFile(join(root,'bois/lib/vente-associee.mjs'),join(root,'.netlify/functions/lib/vente-associee.mjs'));
-await copyFile(join(root,'bois/fiche-chapelet.mjs'),join(root,'.netlify/functions/fiche-chapelet.mjs'));
-await copyFile(join(root,'bois/fiche-bague-chene-vert.mjs'),join(root,'.netlify/functions/fiche-bague-chene-vert.mjs'));
-await copyFile(join(root,'bois/fiche-bagues-50.mjs'),join(root,'.netlify/functions/fiche-bagues-50.mjs'));
+await copyFile(join(root,'creation-images.mjs'),join(root,'.netlify/creation-images.mjs'));
+for (const name of ['fiche-chapelet.mjs','fiche-bague-chene-vert.mjs','fiche-bagues-50.mjs'])
+  await copyFile(join(root,'bois',name),join(root,'.netlify/functions',name));
 
 await copyFile(join(root,'membres/proxy.mjs'),join(root,'.netlify/functions/membres.mjs'));
 await copyFile(join(root,'membres/intro-assets-proxy.mjs'),join(root,'.netlify/functions/intro-assets.mjs'));

@@ -3,8 +3,8 @@ function authorEndpoint(kind,logout=false){
   if(kind==='edition')return '/.netlify/functions/editor?action='+(logout?'logout':'owner-session');
   throw Error('Espace auteur inconnu.');
 }
-export async function hasAuthorSession(kind){
-  const response=await fetch(authorEndpoint(kind),{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});
+export async function hasAuthorSession(kind,{passive=false}={}){
+  const response=await fetch(authorEndpoint(kind)+(kind==='atelier'&&passive?'?passive=1':''),{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});
   if(response.status===401)return false;
   if(!response.ok)throw Error('La session auteur n’a pas pu être vérifiée.');
   return (await response.json()).ok===true;

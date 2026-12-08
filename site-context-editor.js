@@ -98,7 +98,7 @@ if(typeof document!=='undefined'){
       document.getElementById('site-page-edit-tools')?.remove();
       document.getElementById('site-post-edit')?.remove();
       try{
-        if(!await hasAuthorSession('atelier')||run!==authorRequest)return;
+        if(!await hasAuthorSession('atelier',{passive:true})||run!==authorRequest)return;
         author=true;render();
       }catch{/* never show controls when author session cannot be confirmed */}
     }

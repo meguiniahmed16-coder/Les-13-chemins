@@ -37,7 +37,7 @@ export function injectSharedNavigation(html, filename) {
     && /<(?:h[1-6]|p|figcaption|blockquote)\b/i.test(html)) {
     const path='/'+filename.replace(/(?:^|\/)index\.html$/,match=>match.startsWith('/')?'/':'');
     const navSheet=/href=["'][^"']*site-nav\.css/.test(html)?'':'<link rel="stylesheet" href="/site-nav.css?v=20261208-auteur">';
-    html=html.replace(/<\/head>/i,navSheet+'<meta name="site-editor-page" content="'+path+'"><script type="module" src="/site-context-editor.js?v=20261208-auteur"></script></head>');
+    html=html.replace(/<\/head>/i,navSheet+'<meta name="site-editor-page" content="'+path+'"><script type="module" src="/site-context-editor.js?v=20261208-probe2"></script></head>');
   }
   if (!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename) && !/src=["'](?:\.\/|\/)?site-visits\.js/.test(html)) {
     const pathPrefix = filename.includes('/') ? '/' : '';

@@ -1,3 +1,4 @@
+import {creationImages} from '../creation-images.mjs';
 import {pouchOffer,renderPouchOffer,pairOffer,renderPairOffer} from './lib/vente-associee.mjs';
 const site = 'https://tectonique-des-ames.com';
 const catalog = 'https://odeur-du-bois.meguiniahmed16.workers.dev/catalog';
@@ -16,6 +17,7 @@ export function render(piece, freshShare = false, pieces = [], discount) {
   const title = `${piece.title} · ${euros} | Ahmed Marie`;
   const summary = `Anneau large en chêne vert, façonné à la main par Ahmed Marie. Pièce unique, ${piece.variants[0].label.toLowerCase()}.`;
   const photograph = piece.photos[0];
+  const responsive = creationImages(photograph.src);
   const photo = site + (photograph.src.startsWith('/media/') ? '/api/creations' : '') + photograph.src;
   const useCard = piece.price === 3200 && piece.title === 'Bague en chêne vert' && piece.variants.length === 1 && piece.variants[0].label === 'Taille 60' && photograph.src === '/media/ec03ae72-e8d5-497f-8faa-f7c8dbf67285.webp';
   const card = site + '/assets/atelier/bague-chene-vert-partage-32.jpg';
@@ -41,7 +43,7 @@ ${meta('name','site-editor-piece',id)}
 <script type="module" src="/site-context-editor.js?v=20261208-edit"></script><link rel="stylesheet" href="/site-return.css?v=1"><script type="module" src="/site-return.js?v=1"></script>
 </head>
 <body><main class="atelier"><header class="atelier-heading"><h1>${escape(piece.title)}</h1><a href="${shop}">L’odeur du bois</a></header>
-<article class="piece"><div class="gallery"><figure><a href="${escape(photo)}" aria-label="Agrandir la photographie"><img class="piece-photo original" src="${escape(photo)}" alt="${escape(photograph.caption)}" fetchpriority="high"></a></figure></div>
+<article class="piece"><div class="gallery"><figure><a href="${escape(photo)}" aria-label="Agrandir la photographie"><img class="piece-photo original" src="${escape(responsive?.src||photo)}"${responsive?` srcset="${escape(responsive.srcset)}" sizes="(max-width: 700px) 94vw, 560px"`:""} alt="${escape(photograph.caption)}" fetchpriority="high" decoding="async"></a></figure></div>
 <div class="piece-copy"><p class="kind">${escape(piece.category)} · Ahmed Marie</p><p class="prix-propose">${escape(euros)}</p><div class="fiche-texte">${description}</div><div class="commande">
 ${stock ? `<a class="action" href="${shop}#commander-${id}">Commander la bague · ${escape(euros)}</a>` : `<p>${reserved ? 'Cette bague est actuellement réservée.' : 'Cette pièce unique est vendue.'}</p>`}
 </div>${renderPairOffer(pairOffer(piece,pieces,discount)) || renderPouchOffer(pouchOffer(piece,pieces))}</div></article><footer><a href="${shop}">Toutes les créations</a><a href="/conditions-de-vente.html">Conditions de vente</a><a href="/">La tectonique des âmes</a></footer></main></body></html>`;

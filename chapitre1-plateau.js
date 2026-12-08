@@ -137,7 +137,7 @@
  function illustrateTile(tile,index){
   const [x,y,width,height]=sceneArtwork[index];
   tile.dataset.sceneArt=String(index+1);
-  if(index===3){tile.style.backgroundImage="url(assets/board/sarajevo-un-v2.webp)";tile.style.backgroundSize="cover";tile.style.backgroundPosition="center";return;}
+  if(index===3){tile.style.backgroundImage="url(/assets/perf/board/sarajevo-un-v2.webp)";tile.style.backgroundSize="cover";tile.style.backgroundPosition="center";return;}
   tile.style.backgroundSize=(1199/width*100)+'% '+(1312/height*100)+'%';
   tile.style.backgroundPosition=(x/(1199-width)*100)+'% '+(y/(1312-height)*100)+'%';
  }
@@ -473,7 +473,8 @@
    (flow.chapterHasSkips(state,2)?' · parcouru':'')+'</span>');
   for(const number of state.completed.filter(n=>n>=6).sort((a,b)=>a-b))
    rewards.push('<span class="item">✦ '+esc(LEVELS[number-1].reward)+'</span>');
-  $('inventory').innerHTML=rewards.length?rewards.join(''):'<span class="muted">Le sac est encore vide. Termine les trois parties du premier chapitre !</span>';
+  if(rewards.length)$('inventory').setAttribute('role','list');else $('inventory').removeAttribute('role');
+  $('inventory').innerHTML=rewards.length?rewards.map(item=>item.replace('<span class="item">','<span class="item" role="listitem">')).join(''):'<span class="muted">Le sac est encore vide. Termine les trois parties du premier chapitre !</span>';
   paintTargets();
  }
  const oldRender=render;

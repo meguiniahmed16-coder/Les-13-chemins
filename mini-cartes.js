@@ -80,10 +80,10 @@
   route.forEach((p,i)=>{
    L.circleMarker(points[i],{radius:4.5,weight:1.5,color:'#fff8e9',fillColor:'#8c6840',fillOpacity:1,interactive:false}).addTo(map);
   });
-  const marker=L.marker(points[0],{interactive:false,zIndexOffset:600,
+  const marker=L.marker(points[0],{interactive:false,keyboard:false,zIndexOffset:600,
    icon:L.divIcon({className:'mini-atlas-arrow',html:arrowSVG,iconSize:[24,24],iconAnchor:[12,12]})
   }).addTo(map);
-  const name=L.marker(points[0],{interactive:false,zIndexOffset:550,
+  const name=L.marker(points[0],{interactive:false,keyboard:false,zIndexOffset:550,
    icon:L.divIcon({className:'mini-atlas-label',html:route[0][0],iconSize:null,iconAnchor:[-14,12]})
   }).addTo(map);
   // Chaque traversée ne joue qu'une fois par affichage de la page.
@@ -164,9 +164,16 @@
  function mount(){
   const nodes=[...document.querySelectorAll('.mini-atlas-map:not([data-ready])')];
   if(!nodes.length)return;
-  leaflet().then(L=>nodes.forEach(node=>init(node,L))).catch(()=>{
-   nodes.forEach(node=>{node.textContent='Carte temporairement indisponible · '+ROUTES[node.dataset.route].map(p=>p[0]).join(' → ');node.style.padding='22px';});
+  const load=node=>leaflet().then(L=>init(node,L)).catch(()=>{
+   node.textContent='Carte temporairement indisponible · '+(ROUTES[node.dataset.route]||[]).map(p=>p[0]).join(' → ');
+   node.style.padding='22px';
   });
+  const visibility=typeof IntersectionObserver==='function'
+   ? new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
+    if(isIntersecting){visibility.unobserve(target);void load(target);}
+   }),{rootMargin:'220px'})
+   :null;
+  nodes.forEach(node=>{if(visibility)visibility.observe(node);else void load(node);});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
  window.TreizeMiniAtlas={routes:ROUTES,mount};

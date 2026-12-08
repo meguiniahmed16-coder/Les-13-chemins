@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {destinations,offersForCountry} from './livraison.mjs';
 import {termsVersion} from './conditions.mjs';
 import {freeFrance} from './lib/vente-associee.mjs';
+import {creationImages} from '../creation-images.mjs';
 import {money} from './model.mjs';
 export const imageSrc=(src,admin=false)=>src.startsWith('/media/')?(admin?'/api/atelier':'/api/creations')+src:src;
 const countryName=new Intl.DisplayNames(['fr'],{type:'region'});
@@ -26,7 +27,7 @@ export function clearReservation(piece,reservation){
  sessionStorage.removeItem(reservation.storageKey);
  sessionStorage.removeItem(reservationKey(piece));
 }
-export function Piece({p,preview=false,onRefresh=()=>{},workshopNote=undefined,pouch=null,duo=null}){
+export function Piece({p,preview=false,priority=false,onRefresh=()=>{},workshopNote=undefined,pouch=null,duo=null}){
  const [photo,selectPhoto]=useState(0),[size,selectSize]=useState(''),[delivery,setDelivery]=useState(''),[destination,setDestination]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [reservation,setReservation]=useState(()=>preview?null:getReservation(p.id));
  useEffect(()=>{
@@ -66,6 +67,7 @@ export function Piece({p,preview=false,onRefresh=()=>{},workshopNote=undefined,p
  }
  const [agreed,setAgreed]=useState(false);
  const picked=p.photos[photo]||p.photos[0];const v=p.variants.find(v=>v.id===size)||p.variants.find(v=>v.stock>0)||p.variants[0];const places=sortCountries(destinations(p.zones));
+ const responsive=creationImages(picked?.src,preview);
  const pickup=p.zones.some(zone=>zone.pickup);
  const chosen=places.includes(destination)||pickup&&destination==='pickup'?destination:places.includes('FR')?'FR':places[0]||(pickup?'pickup':'');
  const options=offersForCountry(p.zones,chosen);
@@ -88,10 +90,10 @@ export function Piece({p,preview=false,onRefresh=()=>{},workshopNote=undefined,p
   }catch(e){setError(e.message);if(e.status===409){sessionStorage.removeItem(storageKey);onRefresh();}}finally{setBusy(false);}
  }
  return <article className="piece" id={'piece-'+p.id} aria-label={p.title}>
-  <div className="gallery">{picked&&<><figure><a href={imageSrc(picked.src,preview)} aria-label={'Agrandir la photo de '+p.title}><img className="piece-photo" src={imageSrc(picked.src,preview)} alt={picked.caption||p.title} width="1150" height="1536"/></a>{picked.caption&&<figcaption aria-live="polite">{picked.caption}</figcaption>}</figure>{p.photos.length>1&&<div className="vues" role="group" aria-label="Photographies">{p.photos.map((im,i)=><button key={im.src} type="button" aria-label={im.caption||'Photographie '+(i+1)} aria-pressed={picked.src===im.src} onClick={()=>selectPhoto(i)}><img alt="" src={imageSrc(im.src,preview)}/></button>)}</div>}</>}</div>
+  <div className="gallery">{picked&&<><figure><a href={imageSrc(picked.src,preview)} aria-label={'Agrandir la photo de '+p.title}><img className="piece-photo" src={responsive?.src||imageSrc(picked.src,preview)} srcSet={responsive?.srcset} sizes={responsive?"(max-width: 560px) 96vw, 540px":undefined} loading={priority?"eager":"lazy"} decoding="async" alt={picked.caption||p.title} width="1150" height="1536"/></a>{picked.caption&&<figcaption aria-live="polite">{picked.caption}</figcaption>}</figure>{p.photos.length>1&&<div className="vues" role="group" aria-label="Photographies">{p.photos.map((im,i)=><button key={im.src} type="button" aria-label={im.caption||'Photographie '+(i+1)} aria-pressed={picked.src===im.src} onClick={()=>selectPhoto(i)}><img alt="" src={creationImages(im.src,preview)?.tiny||imageSrc(im.src,preview)} loading="lazy" decoding="async"/></button>)}</div>}</>}</div>
   <div className="piece-copy"><p className="kind">{p.category||'Création en bois'}</p><h2>{!preview && p.id === '9d49e9e3-3506-439f-a2c8-409e9cf35d9a' ? <a href="/boutique/bague-chene-vert-laiton">{p.title}</a> : !preview && p.id === '74e03ca2-0548-48c1-bb16-bbb1ffad4d40' ? <a href="/boutique/bague-noyer-noir">{p.title}</a> : !preview && p.id === 'santal-rose' ? <a href="/boutique/santal-rose">{p.title}</a> : !preview && p.id === '7cac210e-723f-4bae-a901-1106556a0143' ? <a href="/boutique/bague-chene-vert">{p.title}</a> : !preview && p.id === '11408b3b-908d-41fd-87b3-a4e26ac47644' ? <a href="/boutique/chapelet-aux-roses-rouges">{p.title}</a> : p.title||'Nouvelle création'}</h2><p className="description">{p.description}</p>{workshopNote&&<p className="description atelier-note">{workshopNote} <a href="/jeu.html">Découvrir le récit</a></p>}
   {(p.dimensions||p.material)&&<dl className="details">{p.material&&<div><dt>Matière</dt><dd>{p.material}</dd></div>}{p.dimensions&&<div><dt>Dimensions</dt><dd>{p.dimensions}</dd></div>}</dl>}
-  {!preview&&!activeDuo&&pouch&&<a className="bois-pochette" href={pouch.href}>{pouch.photo&&<img src={pouch.photo} alt="" width="58" height="58" loading="lazy"/>}<span><small>En complément, vendue séparément</small><strong>Pochette à bijoux fleurie</strong></span><b>{pouch.price} <span aria-hidden="true">›</span></b></a>}
+  {!preview&&!activeDuo&&pouch&&<a className="bois-pochette" href={pouch.href}>{pouch.photo&&<img src={creationImages(pouch.photo)?.tiny||pouch.photo} alt="" width="58" height="58" loading="lazy"/>}<span><small>En complément, vendue séparément</small><strong>Pochette à bijoux fleurie</strong></span><b>{pouch.price} <span aria-hidden="true">›</span></b></a>}
   <div className="commande" id={'commander-'+p.id}><h3 className="prix">{money(p.price||0)}</h3>
   <p className="bc-delai">Création d’Ahmed Marie · <a href="/mentions-legales.html#creations-en-bois">Coopérative Oriú</a> · SIRET 812 311 405 00011</p>
   {(p.variants.length>1||v?.label!=='Pièce unique')&&<label className="bois-choice">Taille ou format<select value={v?.id} disabled={!!reservation} onChange={e=>selectSize(e.target.value)}>{p.variants.map(v=><option key={v.id} value={v.id} disabled={!v.stock}>{v.label}{!v.stock?(v.reserved?' · réservé':' · épuisé'):''}</option>)}</select></label>}
@@ -99,7 +101,7 @@ export function Piece({p,preview=false,onRefresh=()=>{},workshopNote=undefined,p
   {options.length>1&&<label className="bois-choice">Mode de livraison ou de retrait<select value={z?.id} onChange={e=>setDelivery(e.target.value)}>{options.map(z=><option key={z.id} value={z.id}>{z.label} · {z.fee?money(z.fee):'inclus'}</option>)}</select></label>}
   {z&&<p className="livraison" aria-live="polite">{z.label}{z.pickup?'':z.fee?' · '+money(z.fee):' · port inclus'}</p>}
   {!p.legacy&&<><p className="bc-delai">{z?.pickup?'Le retrait est organisé avec Ahmed.':'Livraison au plus tard 30 jours après la commande.'} <a href="/conditions-de-vente.html" target="_blank" rel="noopener">Livraison, retours et garanties</a>.</p><label className="bois-accord"><input type="checkbox" checked={agreed} onChange={e=>setAgreed(e.target.checked)}/> J’accepte les <a href="/conditions-de-vente.html" target="_blank" rel="noopener">conditions de vente</a>.</label></>}
-  {activeDuo&&<div className="bois-duo"><div className="bois-duo-photos"><img src={activeDuo.photos[0]} alt="" width="58" height="58" loading="lazy"/><span aria-hidden="true">+</span><img src={activeDuo.photos[1]} alt="" width="58" height="58" loading="lazy"/></div><div className="bois-duo-copy"><strong>Le bijou et sa pochette</strong><small className="bois-duo-gain">Économisez {activeDuo.saving}</small><p><strong>{activeDuo.total}</strong> au lieu de <s>{activeDuo.compare}</s> à l’unité</p><button className="action" type="button" disabled={busy||!agreed} onClick={()=>buy('standard',true)}>Acheter ensemble</button><small>Envoi suivi inclus en France</small><a className="bois-duo-solo" href={pouch?.href}>Voir la pochette seule</a></div></div>}
+  {activeDuo&&<div className="bois-duo"><div className="bois-duo-photos"><img src={creationImages(activeDuo.photos[0])?.tiny||activeDuo.photos[0]} alt="" width="58" height="58" loading="lazy"/><span aria-hidden="true">+</span><img src={creationImages(activeDuo.photos[1])?.tiny||activeDuo.photos[1]} alt="" width="58" height="58" loading="lazy"/></div><div className="bois-duo-copy"><strong>Le bijou et sa pochette</strong><small className="bois-duo-gain">Économisez {activeDuo.saving}</small><p><strong>{activeDuo.total}</strong> au lieu de <s>{activeDuo.compare}</s> à l’unité</p><button className="action" type="button" disabled={busy||!agreed} onClick={()=>buy('standard',true)}>Acheter ensemble</button><small>Envoi suivi inclus en France</small><a className="bois-duo-solo" href={pouch?.href}>Voir la pochette seule</a></div></div>}
   {internationalRequest?<>{!preview?<a className="action" href={contact+'&body='+encodeURIComponent(requestMessage)}>Demander la bague · {total}</a>:<button className="action" disabled>Demander la bague · {total}</button>}<p>Commande internationale par e-mail.</p></>:!preview&&p.legacy?<a className="action" href="/api/creations/buy/santal-rose">Acheter cette bague · {total}</a>:<div className="bois-paiement">
    <button type="button" className="action" disabled={preview||busy||!z||!agreed} onClick={()=>buy('express')}>
     <span>{busy?'Ouverture de Stripe…':'Paiement express · '+total}</span>

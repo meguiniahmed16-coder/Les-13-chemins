@@ -34,7 +34,7 @@
  min-width:0;min-height:0;aspect-ratio:1;padding:0;margin:0;border:0;
  border-radius:8px;overflow:hidden;
  background-color:#243e37;
- background-image:url('assets/board/scene-cards-v1.png');
+ background-image:url('/assets/perf/board/scene-cards-v1.webp');
  background-repeat:no-repeat;
  box-shadow:0 3px 8px #49382020;
  opacity:1;filter:none;transition:box-shadow .16s,transform .16s;
