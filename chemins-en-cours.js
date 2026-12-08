@@ -36,9 +36,9 @@
   const id='lecture-'+scene.id+'-lecteur';control.setAttribute('aria-controls',id);control.setAttribute('aria-expanded','false');
   control.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 13h3v6H6a2 2 0 0 1-2-2zm16 0h-3v6h1a2 2 0 0 0 2-2z"/></svg><span>Écouter le texte</span>';
   const player=h('div','lecture-player');player.id=id;player.hidden=true;
-  const audio=h('audio');audio.controls=true;audio.preload='none';audio.setAttribute('aria-label',title+' · Voix de Marianne');
+  const audio=h('audio');audio.controls=true;audio.preload='none';audio.setAttribute('aria-label',title+' · Voix de Louise');
   const status=h('p');status.setAttribute('role','status');
-  player.append(audio,status);reading.append(control,h('small','', 'Voix de Marianne · '+time),player);
+  player.append(audio,status);reading.append(control,h('small','', 'Voix de Louise · '+time),player);
   return reading;
  }
  let dialog=null,current=null,opener=null,previousOverflow='',dismiss=null,pendingAction=null;
