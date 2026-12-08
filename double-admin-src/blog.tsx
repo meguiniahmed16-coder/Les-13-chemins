@@ -114,7 +114,7 @@ export default function BlogBackoffice() {
   const [data, setData] = useState<BlogData>(EMPTY);
   const [editor, setEditor] = useState<Editor>(BLANK);
   const [baseline, setBaseline] = useState<Editor>(BLANK);
-  const [view, setView] = useState<View>('write');
+  const [view, setView] = useState<View>(()=>location.hash==='#visites'?'visits':'write');
   const [loading, setLoading] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);

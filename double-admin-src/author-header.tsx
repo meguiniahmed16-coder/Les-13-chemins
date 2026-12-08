@@ -9,6 +9,7 @@ const salon='/membre.html?auteur=atelier';
 const destinations=[
   ['Tableau de bord',home+'?view=dashboard'],
   ['Blog et billets',home+'?view=blog'],
+  ['Le Journal des chemins',home+'?view=journal'],
   ['L’odeur du bois',home+'?view=creations'],
   ['Documents et éditeurs',home+'?view=documents'],
   ['Membres',home+'?view=members'],

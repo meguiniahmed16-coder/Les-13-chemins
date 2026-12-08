@@ -1,6 +1,7 @@
 import {useEffect,useState, type FormEvent} from 'react';
 import {createRoot} from 'react-dom/client';
 import Blog from './blog';
+import JournalAdmin from './journal';
 import Creations from './creations';
 import Atelier from './atelier';
 import Archives from './archives';
@@ -63,6 +64,7 @@ function App(){
     const header=<AuthorHeader onLogout={()=>{history.replaceState(null,'','/admin-blog.html');setError('');setState('login');}}/>;
     return <>{header}{
       view==='creations'?<Creations/>:
+      view==='journal'?<JournalAdmin/>:
       view==='archives'?<Archives/>:
       view==='atelier'||view==='review'?<Atelier/>:
       view==='members'||view==='membres'?<MembersAdmin/>:

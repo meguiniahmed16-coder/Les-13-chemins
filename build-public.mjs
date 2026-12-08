@@ -40,7 +40,7 @@ for (const args of [
   ['--test','membres/salon-call58.test.mjs'],
   ['--test','membres/salon-entry60.test.mjs'],
   ['--test','membres/incarnations-dialog.test.mjs','membres/v27/reference-groom.test.mjs'],
-  ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','double-archives.test.mjs'],
+  ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs'],
   ['build-double-admin.mjs'],
   ['--test', 'site-analytics.test.mjs', 'site-nav.test.mjs', 'site-origin.test.mjs', 'soutien.test.mjs'],
   ['build-a410-3d.mjs'],
@@ -106,7 +106,7 @@ const publicFiles = [
   'assets/intro-sound/effervescence-intro.mp3','assets/intro-sound/foley.mp3','assets/intro-sound/room.mp3','assets/intro-sound/garden.mp3','assets/intro-sound/credits.txt',
   'atlas-personnages.js', 'atlas-discussion.js','atlas-chat-client.js', 'atlas-personnages.css', 'atlas-carte.js', 'atlas-rencontre.js', 'atlas-rencontre.css',
   'atlas-repertoire.json', 'atlas-continuites.json', 'atlas-territoires.svg',
-  'journal/index.html','journal/inscription.html','journal-inscription.js','mentions-legales.html','confidentialite.html','retractation.html','retractation.js','legal.css','site-consent.js',
+  'journal/index.html','journal/inscription.html','journal-inscription.js','mentions-legales.html','confidentialite.html','retractation.html','retractation.js','legal.css','site-consent.js','site-ga4.js',
   'bois-public.js', 'atelier.html', 'l-odeur-du-bois.html', 'atelier.css', 'atelier.js',
   'assets/atelier/pochette-fleurie-tissu.webp',
   'assets/salon-arcade/arcade-machine.glb', 'assets/salon-arcade/Textures/colormap.png', 'assets/salon-arcade/LICENSE-Kenney.txt',
@@ -389,6 +389,8 @@ await mkdir(join(root, '.netlify/functions'), { recursive: true });
 await copyFile(join(root, 'editor-api.mjs'), join(root, '.netlify/functions/editor.mjs'));
 
 await copyFile(join(root, 'double-admin-api.mjs'), join(root, '.netlify/functions/double-admin.mjs'));
+await copyFile(join(root, 'ga4-report.mjs'), join(root, '.netlify/functions/ga4-report.mjs'));
+await copyFile(join(root, 'journal-admin-api.mjs'), join(root, '.netlify/functions/journal-admin.mjs'));
 
 await copyFile(join(root,'bois/proxy.mjs'),join(root,'.netlify/functions/creations.mjs'));
 await mkdir(join(root,'.netlify/functions/lib'),{recursive:true});
