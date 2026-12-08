@@ -111,7 +111,7 @@
    else if(['manifestation','cyrano','rencontre'].includes(key)){
     const info=root.TreizeRendezVous?.readingInfo(key);
     if(info)result=openRendezvous({...info,readingOnly:true,noGame:true});
-   }else if(['traitre','demenagement','rire','peguy'].includes(key))result=root.TreizeCheminsEnCours?.open(key,'text');
+   }else if(['stoppub','traitre','demenagement','rire','peguy'].includes(key))result=root.TreizeCheminsEnCours?.open(key,'text');
    if(result)event.preventDefault();
   });
  }

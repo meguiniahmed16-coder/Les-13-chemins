@@ -20,6 +20,7 @@
   'jouable-cyrano':['cyrano-marianne-v1.mp3','Des lettres à travers le mur','1 min 49'],
   'jouable-rencontre':['rencontre-marianne-v1.mp3','Tu veux bien t’occuper de moi ?','2 min 25'],
   'demenagement':['rue-vaneau-louise-v1.mp3','Le déménagement','1 min 35'],
+  'stoppub':['stoppub-marianne-v1.mp3','À vos marqueurs !','3 min 16'],
   'traitre':['traitre-marianne-v1.mp3','Naissance d’un traître','1 min 52'],
   'rire':['alchimiste-marianne-v1.mp3','L’alchimiste','1 min 27'],
   'peguy':['papillons-marianne-v1.mp3','Les fruits des papillons','1 min 51'],
