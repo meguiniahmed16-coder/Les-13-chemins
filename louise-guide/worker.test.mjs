@@ -8,13 +8,14 @@ function request(data,{origin=approved,method='POST',path='/api/louise-guide'}={
 const quota={idFromName(){return 'site'},get(){return {fetch:async()=>new Response(null,{status:204})}}};
 test('requests use Gemma with bounded public evidence and server-chosen relative links',async()=>{
  let call;
- const env={AI:{run:async (...args)=>{call=args;return {response:'Ahmed Marie signe ainsi depuis son baptême.'};}},QUOTA:quota};
- const response=await worker.fetch(request({page:'/auteur',question:'Qui est l’auteur Ahmed Meguini ?'}),env);
+ const env={AI:{run:async (...args)=>{call=args;return {response:'Bonjour ! C’est Louise. Les Treize Chemins prolongent un manuscrit par des jeux et des cartes.'};}},QUOTA:quota};
+ const response=await worker.fetch(request({page:'/presentation',question:'Pourquoi existe le site des Treize Chemins ?'}),env);
  const body=await response.json();
  assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');
  assert.equal(body.mode,'gemma');assert.equal(call[0],MODEL);
  assert.match(call[1].messages[0].content,/Ahmed Marie/);
- assert(body.sources.some(s=>s.href==='/auteur.html'));
+ assert.equal(body.answer,'Les Treize Chemins prolongent un manuscrit par des jeux et des cartes.');
+ assert(body.sources.some(s=>s.href==='/presentation.html'));
  assert(body.sources.every(s=>s.href.startsWith('/')&&!s.href.startsWith('//')));
 });
 test('requests from other origins, private routes and oversized questions never reach AI',async()=>{
@@ -49,4 +50,46 @@ test('a deictic question uses the explicit scene first, not unrelated film links
  const f=findFiches({question:'Comment jouer ici ?',page:'/jeu',scene:'demenagement'});
  assert.equal(f[0].id,'demenagement');assert.match(f[0].liens[0][1],/demenagement/);
  assert.equal(findFiches({question:'Est-ce qu’on peut jouer ici ?',page:'/jeu',scene:'frontiere'})[0].id,'preparation');
+});
+
+test('portrait public direct, pas de réintroduction ni de déni d’identité',async()=>{
+ const env={AI:{run:async()=>{throw new Error('portrait must not depend on Gemma');}},QUOTA:quota};
+ const response=await worker.fetch(request({page:'/auteur',question:'Qui est Ahmed Meguini ?'}),env);
+ const body=await response.json();
+ assert.equal(body.mode,'guide');
+ assert.match(body.answer,/Ahmed Meguini signe aujourd’hui Ahmed Marie, son nom de baptême/);
+ assert.match(body.answer,/La Tectonique des âmes/);
+ assert.doesNotMatch(body.answer,/bonjour|je ne suis pas/i);
+ assert(body.sources.some(x=>x.href==='/auteur.html'));
+});
+test('le portrait sait poursuivre, ou distingue Louise du double numérique',async()=>{
+ const history=[{role:'user',content:'Qui est Ahmed Meguini ?'}];
+ for(const [question,expected] of [
+  ['Et son enfance ?',/placement en famille d’accueil/],
+  ['Et son parcours à la télévision ?',/Grand Journal sur Canal/],
+  ['Pourquoi ce nom de baptême ?',/signature qu’il a choisie/],
+ ]){
+  const body=await (await worker.fetch(request({page:'/',question,history}),{})).json();
+  assert.match(body.answer,expected,question);
+ }
+ const body=await (await worker.fetch(request({page:'/',question:'Qui est Ahmed Numérique ?'}),{})).json();
+ assert.match(body.answer,/double numérique/);
+ assert.doesNotMatch(body.answer,/baptême/);
+});
+test('le tour suivant réutilise le jeu nommé, sans le confondre avec un nouveau jeu',()=>{
+ const history=[{role:'user',content:'Comment entrer dans le jeu Sarajevo ?'}];
+ assert.equal(findFiches({question:'Et ensuite ?',page:'/',history})[0].id,'sarajevo');
+ assert.equal(findFiches({question:'Comment jouer à Cyrano ?',page:'/',history})[0].id,'cyrano');
+});
+test('les formulations orales et la route d’appel donnent la même réponse publique',async()=>{
+ const received=[];
+ const env={AI:{run:async()=>{throw new Error('portrait must not depend on Gemma');}},LOUISE_PILOT_OPEN:'true',QUOTA:quota,
+   LOUISE_VOICE:{synthesize(spoken){received.push(spoken);return new Response('faux WAV',{headers:{'content-type':'audio/wav'}});}}};
+ for(const question of ['C’est qui, Ahmed Meguini ?', 'Parle-moi d’Ahmed Meguini.']){
+  const response=await worker.fetch(request({page:'/auteur',question,call:true}),env);
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get('content-type'),'audio/wav');
+ }
+ assert(received.every(s=>/Ahmed Meguini.*Ahmed Marie.*baptême/.test(s)&&!/bonjour/i.test(s)));
+ assert(received.every(s=>new TextEncoder().encode(s).length<=320));
 });

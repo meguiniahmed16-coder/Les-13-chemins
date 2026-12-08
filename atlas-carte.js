@@ -4,6 +4,7 @@
  if(!A)return;
  const {element:el,button:btn,normal}=A;
  const params=()=>new URL(location.href);
+ const canonicalCityId=id=>id==='lac'?'hyeres':id;
 
  // First page of each chapter in the body of V17, followed by the first page of the annexes.
  const chapterPages=[7,27,46,61,73,82,88,119,133,134,141,147,152,155,158,169,171,175,180,184,190,196,204,211,218,222,225,231,235,244,260,264,268,277,287,297,301,308,315,327];
@@ -53,7 +54,7 @@
      if(view)url.searchParams.set('vue','personnages');
      else if(scene)url.searchParams.set('vue','chemins');
      else url.searchParams.delete('vue');
-     for(const [k,v] of [['ville',city],['personnage',person]]){if(v)url.searchParams.set(k,v);else url.searchParams.delete(k);}
+     for(const [k,v] of [['ville',canonicalCityId(city)],['personnage',person]]){if(v)url.searchParams.set(k,v);else url.searchParams.delete(k);}
      history.replaceState(history.state,'',url);
    }
    let data,started=false,cityId=null;
@@ -170,7 +171,12 @@
        data=scene?chapterDirectory(all,scene):all;
        home();renderSearch();draw();
        const url=standalone?params().searchParams:new URLSearchParams();
-       const city=data.cities.find(c=>c.id===url.get('ville'));
+       const requestedCity=url.get('ville');
+       const city=data.cities.find(c=>canonicalCityId(c.id)===canonicalCityId(requestedCity));
+       if(standalone&&city&&canonicalCityId(city.id)!==requestedCity){
+         const canonical=params();canonical.searchParams.set('ville',canonicalCityId(city.id));
+         history.replaceState(history.state,'',canonical);
+       }
        if(city)pickCity(city,false,false);
        const person=data.people.find(p=>p.id&&p.id===Number(url.get('personnage')));
        if(person&&!panel.hidden){
@@ -242,7 +248,7 @@
    });
    return select;
  }
- window.TreizeCartesPersonnages={mount,chapterDirectory,bindTabs};
+ window.TreizeCartesPersonnages={mount,chapterDirectory,bindTabs,canonicalCityId};
  const panel=document.getElementById('atlas-personnages');
  if(!panel)return;
  const route=document.getElementById('atlas-chemins');

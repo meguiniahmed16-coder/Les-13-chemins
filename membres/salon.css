@@ -617,3 +617,7 @@ svg{display:block;width:19px;height:19px;stroke:currentColor;stroke-width:1.6;fi
 .stage:has(.studio-drawer.studio-icon-only:not([hidden])) .studio-drawer .studio-rail{flex-basis:100%!important}
 .stage:has(.studio-drawer.studio-icon-only:not([hidden])) .studio-drawer .studio-rail.studio-labels button span{display:none!important}
 .stage:has(.studio-drawer.studio-icon-only:not([hidden])) .studio-rail-labels{display:flex!important}
+
+/* Mention visible seulement pour les conversations accessibles hors espace auteur. */
+.guest-compose:has(.salon-chat-ai){flex-wrap:wrap}
+.salon-chat-ai{display:block;flex:0 0 100%;font:550 .72rem/1.26 system-ui,sans-serif;color:#345348}

@@ -128,7 +128,7 @@ test('Step two keeps a single featured card and distinguishes the three book cha
  assert.ok(ui.includes("scene===1||scene===4?' chapter-featured'"));
  assert.ok(ui.includes('if(scene===1||scene===4)'));
  assert.ok(ui.includes("const currentPart")===false||ui.includes('state.selected<=5?4'));
- assert.ok(ui.includes("' / 3 chemins · '"));
+ assert.ok(ui.includes("' sur 3 · '"), 'Progress retains the three playable paths');
  assert.ok(ui.includes("chapterTwoCaptions=['🪖 Sarajevo','🕺 Le danseur','📣 Camarades !']"));
  assert.ok(ui.includes('Chapitre '),'The active game retains its book chapter heading');
  assert.ok(ui.includes("n===4?'Sarajevo':secondDone?'Camarades !':'Le danseur'"));
@@ -264,7 +264,7 @@ test('One step groups the three games while each page and dialog names its own b
  assert.ok(u.includes("const changed2=state.selected===5&&flow.prepareChapter2Dance(state)"));
  assert.ok(u.includes("'bosnie:won':4"));
  assert.ok(u.includes("'bosnieClose'"));
- assert.ok(game.includes('id="shared-progress">✦ 0 / 13 trésors · 0 points'), 'Progress indicator uses thirteen treasures');
+ assert.match(game, /id="shared-progress" role="status" aria-atomic="true">0 chemin terminé sur 3 · 0 point/, 'Initial and live progress both count the three playable paths');
  assert.ok(game.includes('class="site-links"'), 'Plateau uses the homepage navigation');
  assert.ok(game.includes('class="voyager-inventory"'), 'Symbolic inventory is at the bottom of the plateau');
  assert.ok(game.includes('const REWARD_ICONS='), 'Every treasure has a vector pictogram');

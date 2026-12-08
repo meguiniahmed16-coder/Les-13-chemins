@@ -52,3 +52,15 @@ a.site-context-edit,a.site-context-edit:visited,.site-context-edit-post{display:
 a.site-context-edit:before{content:"";height:16px;width:16px;flex:none;background:#886b3b;mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' d='m3 17 12-12 4 4L7 21H3zm10-10 4 4m0-8 1-1 4 4-1 1'/%3E%3C/svg%3E")}
 a.site-context-edit:is(:hover,:focus-visible){outline:2px solid #916b31;outline-offset:2px;background:#f5e5c4;color:#172c24}
 .site-context-edit-post{margin:0 0 1rem}
+
+
+/* Le nom du compte reste visible et ne dépend ni d’une icône ni d’un survol. */
+nav.site-nav:not(.site-member-nav) .site-nav-inner{grid-template-columns:minmax(0,1fr) auto}
+nav.site-nav:not(.site-member-nav) .site-links{grid-column:1 / -1}
+nav.site-nav:not(.site-member-nav) .site-brand{min-width:0;justify-self:start;text-align:left;padding:0;overflow-wrap:anywhere}
+nav.site-nav:not(.site-member-nav) .site-account{grid-area:1 / 2;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:44px;height:auto;min-height:44px;padding:4px 8px;border-radius:8px;font:650 clamp(11px,2.4vw,14px)/1.15 system-ui,sans-serif;text-align:left}
+nav.site-nav:not(.site-member-nav) .site-account svg{flex:0 0 19px;width:19px;height:19px}
+@media(max-width:500px){
+ nav.site-nav:not(.site-member-nav) .site-account{padding:4px 5px}
+ nav.site-nav:not(.site-member-nav) .site-account span{max-width:11ch}
+}

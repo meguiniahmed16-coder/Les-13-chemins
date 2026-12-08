@@ -258,5 +258,6 @@ test('No original board bitmap or thirteen old hitboxes appear before the two gr
  assert.ok(ui.includes('host.replaceChildren(...flow.CARDS.map'));
  assert.ok(ui.includes("const icons=['🌳','🪖']"));
  assert.ok(ui.includes('marmousetsReadingStart'));
- assert.ok(ui.includes('b.onclick=()=>arriveAtStage(p.scene)'));
+ assert.match(ui,/b\.onclick=\(\)=>openChapterOnePart\(p\.scene\)/);
+ assert.match(ui,/b\.setAttribute\('aria-current',n===p\.scene\?'step':'false'\)/);
 });

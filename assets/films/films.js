@@ -1,5 +1,5 @@
 import {filmSlug,getFilmSource} from './platforms.mjs';
-import {filmDay,filmDayLabel} from './film-dates.mjs';
+import {FILM_DATE_UNCONFIRMED,filmDay,filmDayLabel} from './film-dates.mjs?v=20261208-date';
 
 const grid=document.querySelector('[data-film-grid]');
 const filters=Array.from(document.querySelectorAll('[data-film-filter]'));
@@ -44,8 +44,10 @@ function renderDay(container,input){
  const wrap=container.querySelector('[data-films-date]');
  if(!wrap)return;
  const day=filmDay(input);
- wrap.hidden=!day;wrap.replaceChildren();
- if(day){const displayed=add('time','',filmDayLabel(day));displayed.dateTime=day;wrap.append(displayed);}
+ wrap.hidden=false;
+ wrap.classList.toggle('films-date--unconfirmed',!day);
+ if(day){const displayed=add('time','',filmDayLabel(day));displayed.dateTime=day;wrap.replaceChildren(displayed);}
+ else wrap.textContent=FILM_DATE_UNCONFIRMED;
 }
 const createAnchor=(title,path,cls)=>{
  const a=add('a',cls,title);a.href=path;return a;

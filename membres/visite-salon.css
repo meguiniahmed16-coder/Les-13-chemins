@@ -39,3 +39,6 @@
 /* These shortcuts are outside the salon's shadow tree. Leave the call controls
    unobstructed, then restore the shortcuts as soon as the call closes. */
 #live-room:has(chemins-salon[data-salon-public-call-open]) .guest-shortcuts{display:none!important}
+
+.salon-ai-notice{margin:.5rem 0 0;font:500 .8rem/1.35 system-ui,sans-serif;color:#314a40}
+#live-room .salon-ai-notice{margin:0;padding:3px 12px 5px;border-bottom:1px solid #d5c9ad;background:#f8f3e7;text-align:center}

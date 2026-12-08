@@ -96,3 +96,40 @@ test('the public author page shows its active menu link without exposing the pri
  assert.doesNotMatch(html,/chatgpt\.com|docs\.google\.com|owner-document/);
  assert.match(html,/name="site-editor-page" content="\/auteur\.html"/);
 });
+
+test('Le lien Compagnon de route est lisible sans survol ni icône',()=>{
+ const html=injectSharedNavigation('<html><head></head><body></body></html>','index.html');
+ const link=html.match(/<a class="site-account"[\s\S]*?<\/a>/)?.[0];
+ assert.match(link,/<svg aria-hidden="true" focusable="false"/);
+ assert.match(link,/<span>Compagnon de route<\/span>/);
+ assert.doesNotMatch(link,/title=|aria-label=/);
+});
+
+test('Le voyage annonce sa progression et ne lit pas le pictogramme du lien de lecture',()=>{
+ const html=readFileSync(new URL('./jeu.html',import.meta.url),'utf8');
+ const runtime=readFileSync(new URL('./chapitre1-plateau.js',import.meta.url),'utf8');
+ assert.match(html,/id="shared-progress" role="status" aria-atomic="true"/);
+ assert.match(html,/id="read-stage-link"[^>]*><span aria-hidden="true">📖<\/span> Lire/);
+ assert.match(runtime,/if\(summary&&summary.textContent!==message\)summary.textContent=message/);
+ assert.match(runtime,/badge\.setAttribute\('aria-label',[^;]+stepStatus\)/);
+ assert.match(runtime,/Jeu passé.*Jeu réussi.*Étape ouverte.*À découvrir/);
+});
+
+test('Le salon annonce le rôle de l’IA à l’entrée et auprès des commandes',()=>{
+ const html=readFileSync(new URL('./salon-invite.html',import.meta.url),'utf8');
+ assert.match(html,/class="salon-ai-notice">Les personnages.*intelligence artificielle\.<\/p>/);
+ assert.match(html,/id="salon-ai-live"[^>]*>Les réponses des personnages sont générées par une intelligence artificielle\./);
+ assert.match(html,/id="quick-call"[^>]*aria-describedby="salon-ai-live"/);
+ const chat=readFileSync(new URL('./membres/salon-chat.js',import.meta.url),'utf8');
+ assert.match(chat,/if\(publicCall\)\{[\s\S]*?disclosure\.textContent='Réponses générées par une intelligence artificielle\.'/);
+ assert.match(chat,/phoneStart\.setAttribute\('aria-describedby',callDisclosure\.id\)/);
+
+});
+
+test('L’aide pour installer le site repose sur une commande native utilisable sans script',async()=>{
+ const {injectPoche}=await import('./poche-build.mjs');
+ const html=injectPoche('<html><head></head><body><p class="hero-caption">Suite</p></body></html>','index.html');
+ assert.match(html,/<details class="home-poche-install"><summary data-poche-install>[\s\S]*?Installer le site<\/summary>/);
+ assert.match(html,/<p class="home-poche-mode" id="poche-mode-emploi"><b>Sur Android/);
+ assert.match(html,/Sur iPhone/);
+});

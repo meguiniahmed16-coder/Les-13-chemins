@@ -64,3 +64,18 @@ test('Chaque carte de jeu conserve sa distribution, ses lieux du chapitre et les
  const salon=ctx.TreizeCartesPersonnages.chapterDirectory(all,{id:'traitre',chapter:7});
  assert.equal(salon.byCity.get('lieu-adaptation').length,6);
 });
+
+test('Hyères possède un identifiant canonique sans casser les anciens liens',()=>{
+ const ctx={document:{readyState:'loading',addEventListener(){},getElementById(){return null;}}};
+ ctx.window=ctx;
+ for(const file of ['atlas-personnages.js','atlas-carte.js'])vm.runInNewContext(read(file),ctx);
+ assert.equal(ctx.TreizeCartesPersonnages.canonicalCityId('lac'),'hyeres');
+ assert.equal(ctx.TreizeCartesPersonnages.canonicalCityId('hyeres'),'hyeres');
+ assert.equal(ctx.TreizeCartesPersonnages.canonicalCityId('poi'),'poi');
+ assert.equal(cities.find(c=>c.id==='hyeres').name,'Hyères · La Capte');
+ assert.equal(cities.some(c=>c.id==='lac'),false);
+ assert.deepEqual(people.filter(p=>p.places.some(x=>x.city==='hyeres')).map(p=>p.name),['Ahmed Marie','Cécile']);
+ const doc=read('carte.html');
+ assert.match(doc,/ville=hyeres[^>]*>[^\n]*Voir Hyères sur la carte/);
+ assert.doesNotMatch(doc,/ville=lac/);
+});

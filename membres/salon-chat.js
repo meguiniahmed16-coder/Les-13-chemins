@@ -87,6 +87,17 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
   let publicMic=null,publicCallActive=false,publicCallGeneration=0,publicMicAnswered=false;
   if(publicCall){
     phonePanel.querySelector('.voice-conversation-settings').hidden=true;
+    // Visible where visitors choose a character, type to them or start a call.
+    picker.querySelector('small').textContent='Réponses générées par une intelligence artificielle d’après le livre.';
+    const disclosure=document.createElement('small');
+    disclosure.id='salon-chat-ai';disclosure.className='salon-chat-ai';
+    disclosure.textContent='Réponses générées par une intelligence artificielle.';
+    input.setAttribute('aria-describedby',disclosure.id);
+    input.closest('form').append(disclosure);
+    const callDisclosure=phonePanel.querySelector('.voice-call-presence');
+    callDisclosure.id='salon-call-ai';
+    callDisclosure.textContent='Réponses générées par une intelligence artificielle.';
+    phoneStart.setAttribute('aria-describedby',callDisclosure.id);
     const hint=phonePanel.querySelector('.voice-call-hint');
     const privacy=document.createElement('details'), summary=document.createElement('summary');
     privacy.className='public-call-privacy';

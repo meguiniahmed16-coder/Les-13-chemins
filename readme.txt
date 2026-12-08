@@ -1,8 +1,10 @@
 Les Treize Chemins — La Tectonique des âmes
 
-Site : https://tectonique-des-ames.netlify.app/
+Site : https://tectonique-des-ames.com/
 Production : branche main, déploiement automatique Netlify.
 Construction : npm ci puis npm run build. Le dossier dist contient uniquement les fichiers autorisés par build-public.mjs.
+
+Droits et licences : consulter LICENSE.md à la racine du dépôt.
 
 Lecture : treize extraits du livre, avec titres de chapitre et pagination du PDF de lecture du 7 novembre 2026. Les titres de scènes sont propres au jeu.
 

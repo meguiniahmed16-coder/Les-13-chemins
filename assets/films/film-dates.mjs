@@ -1,3 +1,4 @@
+export const FILM_DATE_UNCONFIRMED='Date de publication non renseignée';
 const parisZone='Europe/Paris';
 const parisClock=new Intl.DateTimeFormat('sv-SE',{timeZone:parisZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const dayText=new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'UTC'});

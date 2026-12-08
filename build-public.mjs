@@ -396,6 +396,8 @@ await publishMediaLoading(root,output);
 const {publishLouiseGuide}=await import("./louise-guide-build.mjs");
 await publishLouiseGuide(root,output);
 await publishPerformance(root,output);
+const {publishPublicEditorial}=await import('./public-editorial-build.mjs');
+await publishPublicEditorial(root,output);
 console.log('Build public : ' + (publicFiles.length + 1) + ' fichiers vérifiés dans dist/.');
 const danseChecks=await run(process.execPath,['--test','danse.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});
 if(danseChecks.stdout.trim())console.log(danseChecks.stdout.trim());

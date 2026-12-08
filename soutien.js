@@ -40,6 +40,7 @@ export function initializeSupportAmount(doc, base) {
   const input = doc.getElementById('support-amount');
   const error = doc.getElementById('support-amount-error');
   const link = doc.getElementById('support-pay');
+  const label = doc.getElementById('support-pay-label');
   const decrease = doc.getElementById('support-decrease');
   const presets = [...doc.querySelectorAll('[data-support-amount]')];
   const format = new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2});
@@ -51,7 +52,7 @@ export function initializeSupportAmount(doc, base) {
     link.setAttribute('aria-disabled', String(!url));
     if (url) link.href = url;
     else link.removeAttribute('href');
-    link.textContent = url ? `Je soutiens à ${format.format(cents / 100)} ↗` : 'Je soutiens le projet ↗';
+    label.textContent = url ? `Je soutiens à ${format.format(cents / 100)}` : 'Je soutiens le projet';
     decrease.disabled = cents === null || cents <= 500;
     for (const preset of presets) preset.setAttribute('aria-pressed', String(supportAmountCents(preset.dataset.supportAmount) === cents && cents !== null));
   };
@@ -80,7 +81,6 @@ export async function initializeSupport(doc = document, request = fetch) {
     const link = doc.getElementById('support-pay');
     link.href = options.support;
     link.hidden = false;
-    doc.getElementById('support-pending').hidden = true;
     initializeSupportAmount(doc, options.support);
     doc.getElementById('payment-info').hidden = false;
     const list = doc.getElementById('payment-methods');
@@ -90,7 +90,7 @@ export async function initializeSupport(doc = document, request = fetch) {
       list.appendChild(item);
     }
   } catch {
-    // The truthful opening notices remain visible if payment configuration is unavailable.
+    // Keep the existing hosted Stripe link usable if the amount controls cannot be loaded.
   }
 }
 if (typeof document !== 'undefined') initializeSupport();

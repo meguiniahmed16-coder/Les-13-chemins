@@ -17,11 +17,18 @@ test('the site offers voluntary contributions only, even with an older configura
   assert.deepEqual(checkoutOptions(null), {support:null, methods:[]});
   const html = readFileSync(new URL('./soutien.html', import.meta.url), 'utf8');
   const home = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
-  assert.match(html, /id="support-pay"[^>]*hidden/);
+  const link = html.match(/<a\b[^>]*\bid="support-pay"[^>]*>/)?.[0];
+  assert.ok(link);
+  assert.equal(link.match(/\bhref="([^"]+)"/)?.[1], config.supportPaymentLink);
+  assert.doesNotMatch(link, /\bhidden\b/);
+  assert.doesNotMatch(html, /Ouverture des soutiens prochainement/);
+  assert.match(html, /décors 3D/);
+  assert.match(html, /intelligence artificielle/);
+  assert.match(html, /voix de synthèse/);
   assert.doesNotMatch(html + home, /book-pay|préachat|préachet|prévente|précommande/i);
   assert.match(injectSharedNavigation(html,'soutien.html'), /site-support-link"[^>]*aria-current="page"/);
 });
-test('network failures leave the opening notices intact', async () => {
+test('network failures leave the static hosted contribution link intact', async () => {
   let touched=false;
   const doc={getElementById(){touched=true;throw new Error('must not enable payments')}};
   await initializeSupport(doc,async()=>{throw new Error('offline')});

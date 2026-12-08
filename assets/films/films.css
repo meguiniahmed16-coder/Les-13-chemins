@@ -54,6 +54,7 @@ a{color:inherit;text-underline-offset:.2em}a:focus-visible,button:focus-visible{
 
 .films-date,.films-card-copy .films-date,.films-hero-copy .films-date{margin:.35rem 0 .65rem;font-size:.83rem;color:#526058;font-weight:550;letter-spacing:.015em}
 .films-date[hidden]{display:none}
+.films-date--unconfirmed,.films-card-copy .films-date--unconfirmed,.films-hero-copy .films-date--unconfirmed{font-style:italic;font-weight:450}
 
 .films-player--embed{position:relative;overflow:hidden}
 .films-player--embed .films-player-poster{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}

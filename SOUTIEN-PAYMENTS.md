@@ -18,6 +18,6 @@ Si une livraison ou un autre traitement automatisé est ajouté, il devra s’ap
 
 ## Configuration du site
 
-`soutien-config.json` contient le lien de contribution libre et les moyens de paiement affichés. Aucun secret ni renseignement bancaire ne doit être placé dans le dépôt.
+`soutien-config.json` contient le lien de contribution libre et les moyens de paiement affichés. Le même lien figure dans le bouton HTML de `soutien.html` afin que le paiement reste accessible sans JavaScript ; le test vérifie que les deux adresses concordent. Aucun secret ni renseignement bancaire ne doit être placé dans le dépôt.
 
 Le suivi du compte bancaire et le calendrier des virements restent dans le Dashboard privé de l’auteur.

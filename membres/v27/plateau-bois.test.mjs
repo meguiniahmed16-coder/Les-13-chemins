@@ -19,7 +19,8 @@ test('le parcours du bois relie la boutique au récit et distingue l’étape ac
  const read=file=>readFileSync(new URL('../../'+file,import.meta.url),'utf8');
  const section=read('carte.html').match(/<section id="chemin-du-bois"[\s\S]+?<\/section>/)[0];
  assert.match(section,/Poitiers[\s\S]+Pyrénées[\s\S]+La Rochelle · Le Marucca[\s\S]+Hors du manuscrit[\s\S]+Hyères/);
- for(const id of ['poi','rochelle','lac'])assert.match(section,new RegExp('ville='+id));
+ for(const id of ['poi','rochelle','hyeres'])assert.match(section,new RegExp('ville='+id));
+ assert.doesNotMatch(section,/ville=lac/);
  for(const page of ['jeu.html','l-odeur-du-bois.html'])assert.match(read(page),/carte\.html#chemin-du-bois/);
  assert.doesNotMatch(section,/commander-|Acheter/);
 });

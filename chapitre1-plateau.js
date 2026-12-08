@@ -214,7 +214,7 @@
       button.append(route,makeSpan('chapter-card-status','0 / 3 jeux terminés'));
      }
     }
-    button.append(makeSpan('board-badge',icons[i]));
+    const ornament=makeSpan('board-badge',icons[i]);ornament.setAttribute('aria-hidden','true');button.append(ornament);
     const openMain=()=>{
      if(boardRolling)return;
      const n=scene===1?flow.chapter1SceneForSelection(state):
@@ -272,7 +272,8 @@
     tile.onclick=()=>window.TreizeRendezVous?.openPublic?.(i+1);
     thirdRoute.append(tile);
    }
-   third.append(thirdMain,thirdRoute,makeSpan('chapter-card-status','À découvrir après le chemin II'),makeSpan('board-badge','✦'));
+   const ornament=makeSpan('board-badge','✦');ornament.setAttribute('aria-hidden','true');
+   third.append(thirdMain,thirdRoute,makeSpan('chapter-card-status','À découvrir après le chemin II'),ornament);
    host.append(makeInterlude('two-three',
     'Entre les chemins II et III · Du retour de Sarajevo à la prison',
     'Carte animée : Sarajevo, Genève, Lyon, Louvain-la-Neuve, Paris et Strasbourg'));
@@ -290,39 +291,44 @@
     button.tabIndex=-1;
     const main=button.querySelector('.chapter-card-main');
     main.disabled=!!boardRolling;
-    main.setAttribute('aria-label',main.textContent.trim().replace(/\s+/g,' ')+' · '+(n===1?'Reprendre : '+flow.PARTS[flow.nextPart(state)-1].title:'Reprendre : '+flow.CHAPTER2_PARTS[flow.chapter2NextPart(state)-1].title));
+    if(active)main.setAttribute('aria-current','step');else main.removeAttribute('aria-current');
+    const chapterSkipped=flow.chapterHasSkips(state,n===1?1:2);
+    const progressState=finished?(chapterSkipped?'Chemin parcouru':'Chemin réussi'):allowed?'Étape ouverte':'À découvrir';
+    const nextTitle=n===1?flow.PARTS[flow.nextPart(state)-1].title:flow.CHAPTER2_PARTS[flow.chapter2NextPart(state)-1].title;
+    main.setAttribute('aria-label',(n===1?chapterName:secondBlockName)+' · '+progressState+' · Reprendre : '+nextTitle);
    }else{
-    button.setAttribute('aria-pressed',String(active));
     button.tabIndex=allowed?0:-1;
    }
-   button.setAttribute('aria-label',n===1?chapterName+' · '+flow.scenePassedCount(state)+'/3 scènes terminées':
-    n===4?secondBlockName+' · '+flow.CHAPTER2_PARTS.map(p=>'Chapitre '+p.chapter+' — '+p.chapterTitle).join(' ; ')+' · '+flow.CHAPTER2_PARTS.filter(p=>flow.chapter2PartDone(state,p.part)).length+'/3 scènes terminées':
-    'Chemin '+pathNumeral(i)+' — '+LEVELS[n-1].title+(finished?' terminé':!allowed?' verrouillé':''));
+   button.setAttribute('aria-label',n===1?chapterName+' · '+flow.scenePassedCount(state)+' scènes terminées sur 3':
+    n===4?secondBlockName+' · '+flow.CHAPTER2_PARTS.filter(p=>flow.chapter2PartDone(state,p.part)).length+' scènes terminées sur 3':
+    'Chemin '+pathNumeral(i)+' — '+LEVELS[n-1].title+' · '+(finished?'Trésor acquis':allowed?'Étape ouverte':'À découvrir'));
    if(n===1){
     button.querySelector('.chapter-card-status').textContent=finished?
-     (flow.chapterHasSkips(state,1)?'↷ Les trois scènes sont parcourues':'✓ Les trois scènes sont réussies'):
+     (flow.chapterHasSkips(state,1)?'Les trois scènes sont parcourues':'Les trois scènes sont réussies'):
      flow.scenePassedCount(state)+' / 3 scènes parcourues · ouvrir pour continuer';
     for(const badge of button.querySelectorAll('[data-part]')){
      const p=Number(badge.dataset.part);
      badge.classList.toggle('passed',flow.partDone(state,p));
      badge.disabled=!!boardRolling;
-     badge.setAttribute('aria-label','Lire '+flow.PARTS[p-1].title);
-     badge.querySelector('.chapter-part-state').textContent='Chapitre 1 · Jeu '+p+' / 3'+
-      (flow.wasSkipped(state,p)?' · ↷ parcouru':flow.partDone(state,p)?' · ✓ réussi':'');
+     const stepStatus=flow.wasSkipped(state,p)?'Jeu passé':flow.partDone(state,p)?'Jeu réussi':flow.canEnter(state,p)?'Étape ouverte':'À découvrir';
+     badge.setAttribute('aria-label','Lire '+flow.PARTS[p-1].title+' · '+stepStatus);
+     badge.querySelector('.chapter-part-state').textContent='Jeu '+p+' sur 3 · '+stepStatus;
     }
    }else{
     if(n===4){
      const count=flow.CHAPTER2_PARTS.filter(p=>flow.chapter2PartDone(state,p.part)).length;
      button.querySelector('.chapter-card-status').textContent=finished?
-      (flow.chapterHasSkips(state,2)?'↷ Les trois scènes sont parcourues':'✓ Les trois scènes sont réussies'):
+      (flow.chapterHasSkips(state,2)?'Les trois scènes sont parcourues':'Les trois scènes sont réussies'):
       count+' / 3 scènes parcourues · ouvrir pour continuer';
      for(const badge of button.querySelectorAll('[data-chapter-two-part]')){
       const part=Number(badge.dataset.chapterTwoPart);
       badge.classList.toggle('passed',flow.chapter2PartDone(state,part));
       badge.disabled=!!boardRolling;
-      badge.setAttribute('aria-label','Lire le chapitre '+flow.CHAPTER2_PARTS[part-1].chapter+' · '+flow.CHAPTER2_PARTS[part-1].title);
       const skipped=part===3?Boolean(state.rdvManifestationSkipped):flow.wasSkipped(state,part===1?'4':'5:dance');
-      badge.querySelector('.chapter-part-state').textContent='Jeu '+part+' / 3'+(skipped?' · ↷ parcouru':flow.chapter2PartDone(state,part)?' · ✓ réussi':'');
+      const open=flow.canEnter(state,part===1?4:5)&&(part!==3||flow.chapter2PartDone(state,2));
+      const stepStatus=skipped?'Jeu passé':flow.chapter2PartDone(state,part)?'Jeu réussi':open?'Étape ouverte':'À découvrir';
+      badge.setAttribute('aria-label','Lire le chapitre '+flow.CHAPTER2_PARTS[part-1].chapter+' · '+flow.CHAPTER2_PARTS[part-1].title+' · '+stepStatus);
+      badge.querySelector('.chapter-part-state').textContent='Jeu '+part+' sur 3 · '+stepStatus;
      }
     }
     button.querySelector('.board-badge').textContent=finished?'✓':icons[i-1];
@@ -388,7 +394,8 @@
  save=function(){oldSave();updateProgressBar();};
  function updateProgressBar(){
   const count=Number(flow.done(state))+Number(flow.chapter2Done(state)); // Le troisième chemin reste en construction.
-  if($('shared-progress'))$('shared-progress').textContent='✦ '+count+' / 3 chemins · '+state.points+' points';
+  const summary=$('shared-progress'),message=count+' chemin'+(count>1?'s terminés':' terminé')+' sur 3 · '+state.points+' point'+(state.points>1?'s':'');
+  if(summary&&summary.textContent!==message)summary.textContent=message;
   $('count').textContent=count+'/3';
   $('stage').textContent=pathNumeral(flow.chapter2Done(state)?3:flow.done(state)?2:1);
  }

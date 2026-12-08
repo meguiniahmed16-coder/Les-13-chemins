@@ -73,3 +73,15 @@ test('the five films with a playable scene use true on-demand embeds, never eage
    }else assert.ok(!html.includes('data-film-game'),f.slug);
  }
 });
+test('the five unverified dates are honest in both catalogue and watch pages',()=>{
+ const unavailable=films.filter(f=>!f.date);
+ assert.deepEqual(unavailable.map(f=>f.slug),['le-demenagement','portrait-d-atelier','visages-du-chemin','bagues-en-bois','je-suis-fatigue']);
+ const listing=catalogue();
+ assert.equal((listing.match(/Date de publication non renseignée/g)||[]).length,unavailable.length);
+ for(const f of unavailable){
+   const html=watch(f);
+   assert.match(html,/<p class="films-date films-date--unconfirmed" data-films-date>Date de publication non renseignée<\/p>/);
+   assert.doesNotMatch(html,/<time datetime=|"uploadDate"/);
+ }
+ for(const f of films.filter(f=>f.date))assert.ok(watch(f).includes('<time datetime="'+f.date.slice(0,10)+'"'));
+});
