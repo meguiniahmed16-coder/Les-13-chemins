@@ -120,3 +120,6 @@
 .amd-file-details dl{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);margin:10px 0;gap:8px 10px;padding:12px;background:#efe9d9;border:1px solid var(--amd-border);border-radius:8px}
 .amd-file-details dt{color:var(--amd-muted)}.amd-file-details dd{margin:0;font-weight:650;overflow-wrap:anywhere}
 .amd-file-details p{color:var(--amd-muted);font-size:12px}
+
+.amd-batch-file strong{overflow-wrap:anywhere}
+.amd-batch-file span{color:var(--amd-muted);font-size:12px}

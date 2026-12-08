@@ -7,8 +7,9 @@ type Version={id:string;title:string;name:string;mime:string;bytes:number;sha256
 type Doc=Version&{folderId:string|null;category:string;trashedAt:string|null;visibility:'owner'|'editor';versions:Version[]};
 type Vault={revision:string;folders:Folder[];documents:Doc[]};
 type View='files'|'access';
-type PanelMode='details'|'actions'|'move'|'versions'|'trash'|'rename'|'order'|'open'|'folder';
+type PanelMode='details'|'actions'|'move'|'versions'|'trash'|'rename'|'order'|'open'|'folder'|'batch';
 type Panel={mode:PanelMode;id?:string;folderId?:string};
+type UploadEntry={file:File;folderId:string|null;category?:string;replacement?:Doc};
 type Grant={id:string;label:string;status:'active'|'expired'|'revoked';expiresAt:number};
 type Generated={id:string;code:string;label:string;expiresAt:number};
 const ENDPOINT='/.netlify/functions/editor';
@@ -136,6 +137,8 @@ export default function Documents(){
   const [vault,setVault]=useState<Vault|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [folder,setFolder]=useState<string|null>(null),[query,setQuery]=useState(''),[format,setFormat]=useState(''),[trash,setTrash]=useState(false);
   const [panel,setPanel]=useState<Panel|null>(null),[chosenFolder,setChosenFolder]=useState(''),[rename,setRename]=useState(''),[preview,setPreview]=useState<{url:string;name:string}|null>(null);
+  const [batchFiles,setBatchFiles]=useState<File[]>([]),[batchTargets,setBatchTargets]=useState<string[]>([]);
+  const batchPicker=useRef<HTMLInputElement>(null);
   const [progress,setProgress]=useState(''),[busy,setBusy]=useState(false);
   const [dragView,setDragView]=useState<{id:string;target:string}|null>(null);
   const latest=useRef<Vault|null>(null), working=useRef<AbortController|null>(null), dialog=useRef<HTMLDialogElement>(null), picker=useRef<HTMLInputElement>(null);
@@ -191,7 +194,7 @@ export default function Documents(){
     setChosenFolder(chosen?.folderId||'');setRename(next.mode==='folder'?(next.folderId?byFolder[next.folderId]||'':''):chosen?.title||'');
     setPanel(next);
   }
-  function closePanel(){if(busy)return;setPanel(null);setPreview(null);setError('');restoreFocus();}
+  function closePanel(){if(busy)return;setPanel(null);setPreview(null);setError('');setBatchFiles([]);setBatchTargets([]);restoreFocus();}
   async function change(operation:string,args:Record<string,unknown>,success:string,keep=false){
     const snapshot=latest.current;if(!snapshot||busy)return;
     setBusy(true);setError('');setNotice('');
@@ -291,46 +294,79 @@ export default function Documents(){
     if(busy||!vault)return;
     uploadPlan.current=opts;if(picker.current){picker.current.value='';picker.current.click();}
   }
+  function selectionError(files:File[]){
+    if(!files.length||files.length>7||files.reduce((n,f)=>n+f.size,0)>400000000)return 'Sélectionne 1 à 7 fichiers, pour un maximum de 400 Mo au total.';
+    if(new Set(files.map(f=>f.name)).size!==files.length)return 'Deux fichiers portent le même nom. Renomme l’un des deux avant de recommencer.';
+    if(files.some(f=>!Object.hasOwn(MIME,ext(f.name))||!f.size||f.size>MAX))return 'Choisis des fichiers PDF, DOCX, XLSX ou TXT de 200 Mo maximum chacun.';
+    return '';
+  }
+  function selectBatch(files:File[]){
+    if(!files.length)return;
+    const err=selectionError(files);if(err){setError(err);setBatchFiles([]);setBatchTargets([]);return;}
+    setError('');setBatchFiles(files);setBatchTargets(files.map(()=> ''));
+  }
+  const eligible=(file:File)=>documents.filter(d=>!d.trashedAt&&ext(d.name)===ext(file.name));
+  const batchReady=batchFiles.length>0&&batchTargets.every(t=>!!t)&&new Set(batchTargets).size===batchFiles.length;
+  async function submitBatch(event:FormEvent){
+    event.preventDefault();
+    if(!batchReady||busy)return;
+    const matches=batchFiles.map((f,i)=>eligible(f).find(d=>d.id===batchTargets[i]));
+    if(matches.some(d=>!d)){setError('Un des documents a changé. Vérifie les fichiers à remplacer.');return;}
+    await sendUploads(batchFiles.map((file,i)=>({file,folderId:matches[i]!.folderId,replacement:matches[i]!})),true);
+  }
   async function upload(file:File){
-    const plan=uploadPlan.current,snapshot=latest.current;if(!plan||!snapshot||busy)return;
-    const suffix=ext(file.name);
-    if(!Object.hasOwn(MIME,suffix)||file.size<1||file.size>MAX){setError('Choisis un PDF, DOCX, XLSX ou TXT de 200 Mo maximum.');return;}
-    if(plan.replacement&&ext(plan.replacement.name)!==suffix){setError('Choisis un fichier du même format pour garder cette fiche et son historique.');return;}
+    const plan=uploadPlan.current;
+    if(plan)await sendUploads([{...plan,file}],false);
+    uploadPlan.current=null;
+  }
+  async function sendUploads(entries:UploadEntry[],isBatch:boolean){
+    const snapshot=latest.current;if(!snapshot||busy)return;
+    const selection=selectionError(entries.map(e=>e.file));
+    if(selection){setError(selection);return;}
+    if(entries.some(({file,replacement})=>replacement&&ext(replacement.name)!==ext(file.name))){setError('Choisis un fichier du même format pour garder cette fiche et son historique.');return;}
     const controller=new AbortController();working.current=controller;setBusy(true);setError('');setNotice('');
+    const postHeaders=(mime:string)=>({'Content-Type':mime});
+    const options=()=>({method:'POST',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(120000)])});
     try{
-      setProgress('Vérification du fichier…');
-      const name=file.name;
-      const title=plan.replacement?.title||file.name.replace(/\.[^.]+$/,'');
-      const category=plan.replacement?.category||plan.category||CATEGORIES.find(c=>c===byFolder[plan.folderId||''])||'Présentation';
-      const opts={method:'POST',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(120000)])};
-      const checksum=await sha(await file.arrayBuffer());const parts:string[]=[];
-      for(let offset=0;offset<file.size;offset+=PART){
-        if(controller.signal.aborted)return;
-        parts.push(await sha(await file.slice(offset,offset+PART).arrayBuffer()));
+      const payload=[];
+      for(const [i,{file,folderId,category,replacement}] of entries.entries()){
+        setProgress(isBatch?`Vérification : fichier ${i+1} sur ${entries.length}…`:'Vérification du fichier…');
+        const checksum=await sha(await file.arrayBuffer());const parts:string[]=[];
+        for(let offset=0;offset<file.size;offset+=PART){
+          if(controller.signal.aborted)return;
+          parts.push(await sha(await file.slice(offset,offset+PART).arrayBuffer()));
+        }
+        payload.push({name:file.name,title:replacement?.title||file.name.replace(/\.[^.]+$/,''),category:replacement?.category||category||CATEGORIES.find(c=>c===byFolder[folderId||''])||'Présentation',mime:MIME[ext(file.name)],bytes:file.size,parts,sha256:checksum,folderId,...(replacement?{id:replacement.id,expectedSha256:replacement.sha256}:{})});
       }
       const draft=await request<{uploadId:string;files:{id:string}[]}>('owner-begin-upload',{
-        ...opts,headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:snapshot.revision,files:[{name,title,category,mime:MIME[suffix],bytes:file.size,parts,sha256:checksum,folderId:plan.folderId,...(plan.replacement?{id:plan.replacement.id,expectedSha256:plan.replacement.sha256}:{})}]}),
+        ...options(),headers:postHeaders('application/json'),body:JSON.stringify({revision:snapshot.revision,files:payload}),
       });
-      if(!draft.uploadId||!draft.files?.[0]?.id)throw new Error('L’import n’a pas été préparé.');
-      const id=draft.files[0].id;
-      for(let part=0;part<parts.length;part++){
-        setProgress(`Import du fichier : ${part+1} / ${parts.length}…`);
-        await request('owner-upload-part',{...opts,headers:{'X-Content-SHA256':parts[part],'Content-Type':'application/octet-stream'},body:file.slice(part*PART,(part+1)*PART)},{
-          upload:draft.uploadId,id,part:String(part)
-        });
+      if(!draft.uploadId||draft.files?.length!==entries.length||draft.files.some(f=>!f.id))throw new Error('L’import n’a pas été préparé.');
+      let sent=0;const total=payload.reduce((n,p)=>n+p.parts.length,0);
+      for(const [i,{file}] of entries.entries()){
+        const {id}=draft.files[i];const {parts}=payload[i];
+        for(let part=0;part<parts.length;part++){
+          setProgress(`Import : ${++sent} / ${total}…`);
+          await request('owner-upload-part',{...options(),headers:{'X-Content-SHA256':parts[part],'Content-Type':'application/octet-stream'},body:file.slice(part*PART,(part+1)*PART)},{
+            upload:draft.uploadId,id,part:String(part)
+          });
+        }
       }
       setProgress('Vérification et rangement…');
-      await request('owner-publish-upload',{...opts,headers:{'Content-Type':'application/json'},body:JSON.stringify({uploadId:draft.uploadId})});
+      await request('owner-publish-upload',{...options(),headers:postHeaders('application/json'),body:JSON.stringify({uploadId:draft.uploadId})});
       put(await request<Vault>('owner-documents',{signal:controller.signal}));
-      setPanel(null);restoreFocus();
-      setNotice(plan.replacement?'Nouvelle version enregistrée. L’ancienne reste dans l’historique.':'Document importé. Il reste privé.');
-      void import('./document-stats').then(({analyseDocument})=>analyseDocument(file,file.name)).then(stats=>{if(!controller.signal.aborted)setStatsById(old=>({...old,[checksum]:stats}));}).catch(()=>{});
+      setPanel(null);setBatchFiles([]);setBatchTargets([]);restoreFocus();
+      setNotice(entries.length>1?`${entries.length} nouvelles versions enregistrées. Les anciennes restent dans l’historique.`:entries[0].replacement?'Nouvelle version enregistrée. L’ancienne reste dans l’historique.':'Document importé. Il reste privé.');
+      if(!isBatch){
+        const {file}=entries[0];const checksum=payload[0].sha256;
+        void import('./document-stats').then(({analyseDocument})=>analyseDocument(file,file.name)).then(stats=>{if(!controller.signal.aborted)setStatsById(old=>({...old,[checksum]:stats}));}).catch(()=>{});
+      }
     }catch(e){if(!controller.signal.aborted)setError(errorMessage(e));}
-    finally{if(working.current===controller)working.current=null;setBusy(false);setProgress('');uploadPlan.current=null;}
+    finally{if(working.current===controller)working.current=null;setBusy(false);setProgress('');}
   }
 
   function goFolder(id:string|null){setFolder(id);setQuery('');setFormat('');setTrash(false);setError('');}
-  const panelTitle=panel?.mode==='folder'?(panel.folderId?'Renommer le dossier':'Nouveau dossier'):panel?.mode==='move'?'Déplacer dans un dossier':panel?.mode==='versions'?'Historique des versions':panel?.mode==='trash'?'Mettre à la corbeille':panel?.mode==='rename'?'Renommer le document':panel?.mode==='order'?'Changer la position':panel?.mode==='open'?'Ouvrir le document':panel?.mode==='details'?'Détails du document':item?.title||'Actions du fichier';
+  const panelTitle=panel?.mode==='batch'?'Remplacer des fichiers':panel?.mode==='folder'?(panel.folderId?'Renommer le dossier':'Nouveau dossier'):panel?.mode==='move'?'Déplacer dans un dossier':panel?.mode==='versions'?'Historique des versions':panel?.mode==='trash'?'Mettre à la corbeille':panel?.mode==='rename'?'Renommer le document':panel?.mode==='order'?'Changer la position':panel?.mode==='open'?'Ouvrir le document':panel?.mode==='details'?'Détails du document':item?.title||'Actions du fichier';
   return <main className="amd-documents">
     <header className="amd-hero"><p>Espace d’auteur · Privé</p><h1>Documents et éditeurs</h1><p>Tes fichiers et les accès éditeurs, au même endroit.</p></header>
     <nav className="amd-tabs" aria-label="Documents et autorisations">
@@ -353,6 +389,7 @@ export default function Documents(){
       </div>
       <div className="amd-tools">
         {!trash&&<button className="amd-btn amd-btn-secondary" type="button" disabled={busy} onClick={e=>openPanel({mode:'folder',folderId:folder&&!virtualFolder?folder:undefined},e.currentTarget)}><Icon name={folder&&!virtualFolder?'edit':'plus'}/>{folder&&!virtualFolder?'Renommer le dossier':'Nouveau dossier'}</button>}
+        {!trash&&<button className="amd-btn amd-btn-secondary" type="button" disabled={busy} onClick={e=>openPanel({mode:'batch'},e.currentTarget)}><Icon name="upload"/>Remplacer en lot</button>}
         <button className="amd-btn amd-btn-secondary" type="button" aria-pressed={trash} disabled={busy} onClick={()=>{setTrash(!trash);setQuery('');setFormat('');}}><Icon name="trash"/>Corbeille</button>
       </div>
       {!!shownFolders.length&&<><h2 className="amd-section-label">{q?'Dossiers trouvés':'Dossiers'}</h2><ul className="amd-list amd-folders" role="list">
@@ -378,6 +415,16 @@ export default function Documents(){
         {error&&<p className="amd-error" role="alert">{error}</p>}
         {progress&&<p className="amd-note" role="status">{progress}</p>}
         {notice&&<p className="amd-note" role="status">{notice}</p>}
+        {panel.mode==='batch'&&<form className="amd-dialog-form" onSubmit={submitBatch}>
+          <p>Choisis jusqu’à 7 fichiers d’un coup, puis indique le document à remplacer pour chacun. Les anciennes versions restent récupérables.</p>
+          <input ref={batchPicker} type="file" multiple accept=".pdf,.docx,.xlsx,.txt" tabIndex={-1} aria-hidden="true" hidden onChange={e=>selectBatch(Array.from(e.target.files||[]))}/>
+          <button type="button" className="amd-btn amd-btn-secondary" disabled={busy} onClick={()=>{if(batchPicker.current){batchPicker.current.value='';batchPicker.current.click();}}}><Icon name="upload"/>{batchFiles.length?'Modifier la sélection':'Choisir les fichiers'}</button>
+          {batchFiles.map((file,i)=><label className="amd-batch-file" key={file.name}><strong>{file.name}</strong><span>{size(file.size)} · Remplacer :</span><select aria-label={'Document à remplacer par '+file.name} disabled={busy} value={batchTargets[i]} onChange={e=>{const target=e.target.value;setBatchTargets(old=>old.map((id,j)=>i===j?target:id));}}>
+            <option value="">Choisir le document existant</option>
+            {eligible(file).map(d=><option key={d.id} value={d.id} disabled={batchTargets.some((id,j)=>j!==i&&id===d.id)}>{d.title} · {d.category}</option>)}
+          </select></label>)}
+          {batchFiles.length>0&&<button type="submit" className="amd-btn" disabled={!batchReady||busy}>{batchFiles.length===1?'Remplacer le fichier':`Remplacer les ${batchFiles.length} fichiers`}</button>}
+        </form>}
         {panel.mode==='actions'&&item&&<div className="amd-action-list">
           {item.trashedAt?
             <Action name="restore" disabled={busy} onClick={()=>void change('restore',{id:item.id},'Document restauré.')}>Restaurer le document</Action>:
