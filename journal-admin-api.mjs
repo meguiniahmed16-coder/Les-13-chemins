@@ -116,4 +116,4 @@ export function createJournalHandler({readKey=()=>process.env.EMAILOCTOPUS_API_K
   };
 }
 export default createJournalHandler();
-export const config={path:endpoint};
+export const config={path:'/api/admin/journal'};
