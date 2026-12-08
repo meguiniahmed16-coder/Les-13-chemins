@@ -24,6 +24,7 @@ const portal=Object.freeze({
   '/presentation':['Le voyage','/jeu.html'],
   '/le-depart-a-deux':['Le voyage','/jeu.html'],
   '/le-livre':['Le voyage','/jeu.html'],
+  '/auteur':['Accueil','/'],
   '/mode_emploi':['Le voyage','/jeu.html'],
   '/mode_emploi_treize_chemins':['Le voyage','/jeu.html'],
   '/atelier-fabrication':['L’odeur du bois','/l-odeur-du-bois.html'],

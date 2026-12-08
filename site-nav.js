@@ -5,6 +5,7 @@ export function activeSection(pathname, hash = '') {
   if (page === 'dialogues') return 'blog';
   if (page === 'ahmed-marie') return ['#ahmed-numerique', '#conversationSection'].includes(hash) ? 'digital' : 'blog';
   if (page === 'l-odeur-du-bois') return 'atelier';
+  if (page === 'auteur') return 'auteur';
   if (page === 'soutien') return 'support';
   return '';
 }

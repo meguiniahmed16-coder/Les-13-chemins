@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { injectSharedNavigation } from './site-nav-build.mjs';
 import { activeSection } from './site-nav.js';
-test('one public menu gives five clear destinations and preserves the page', () => {
+test('one public menu gives six clear destinations and preserves the page', () => {
   const source = '<html><head></head><body><nav class="site-nav"><a>Old menu</a></nav><main>Keep this text</main></body></html>';
   const out = injectSharedNavigation(source,'ahmed-marie.html');
   assert.equal((out.match(/<nav /g)||[]).length,1);
-  assert.equal((out.match(/data-nav-section=/g)||[]).length,5);
+  assert.equal((out.match(/data-nav-section=/g)||[]).length,6);
   assert.match(out, /La tectonique des âmes/);
   assert.match(out, /data-nav-section="voyage">Le voyage/);
   assert.match(out, /data-nav-section="blog" aria-current="page">Blog/);
@@ -15,13 +15,13 @@ test('one public menu gives five clear destinations and preserves the page', () 
   assert.match(out, /<main>Keep this text<\/main>/);
   assert.equal(injectSharedNavigation(out,'ahmed-marie.html'),out);
 });
-test('the three equal-width main links precede the split wood and films row',()=>{
+test('the three main links precede the equal-width wood, films and author row',()=>{
   const css=readFileSync(new URL('./site-nav.css',import.meta.url),'utf8');
   assert.match(css,/grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
-  assert.match(css,/site-atelier-link,\.site-films-link\)\{grid-column:span 3/);
+  assert.match(css,/site-atelier-link,\.site-films-link,\.site-auteur-link\)\{grid-column:span 2/);
   const menu=injectSharedNavigation('<html><head></head><body></body></html>', 'index.html');
-  assert.deepEqual([...menu.matchAll(/data-nav-section="([^"]+)"/g)].map(match=>match[1]),['voyage','blog','support','atelier','films']);
-  assert.match(menu,/Soutenir<\/a><a [^>]*data-nav-section="atelier">L’odeur du bois<\/a><a [^>]*data-nav-section="films">Les films<\/a><\/div>/);
+  assert.deepEqual([...menu.matchAll(/data-nav-section="([^"]+)"/g)].map(match=>match[1]),['voyage','blog','support','atelier','films','auteur']);
+  assert.match(menu,/Soutenir<\/a><a [^>]*data-nav-section="atelier">L’odeur du bois<\/a><a [^>]*data-nav-section="films">Les films<\/a><a [^>]*data-nav-section="auteur">L’auteur<\/a><\/div>/);
   assert.match(css,/min-height:46px/);
 });
 test('current section distinguishes the blog from its conversation anchor',()=>{
@@ -37,6 +37,8 @@ test('current section distinguishes the blog from its conversation anchor',()=>{
   assert.equal(activeSection('/'),'');
   assert.equal(activeSection('/videos/'),'films');
   assert.equal(activeSection('/videos/la-mansarde/'),'films');
+  assert.equal(activeSection('/auteur'),'auteur');
+  assert.equal(activeSection('/auteur.html'),'auteur');
 });
 test('redirects and embedded game layouts keep their behavior',()=>{
   const redirect='<html><head><meta http-equiv="refresh" content="0;url=jeu.html"></head></html>';
@@ -82,4 +84,15 @@ test('contextual tools attach once to real editorial pages, not admin or standal
   for(const file of ['admin-blog.html','membre.html','membres/intro-prive.html','jeux/demenagement/index.html']){
     assert.doesNotMatch(injectSharedNavigation(html,file), /site-editor-page/);
   }
+});
+
+test('the public author page shows its active menu link without exposing the private dossier',()=>{
+ const source=readFileSync(new URL('./auteur.html',import.meta.url),'utf8');
+ const html=injectSharedNavigation(source,'auteur.html');
+ assert.match(html,/data-nav-section="auteur" aria-current="page">L’auteur/);
+ assert.match(html,/<h1>Ahmed Marie<\/h1>/);
+ assert.match(html,/nom de baptême/);
+ assert.match(html,/Réservé|réservé à la lecture éditoriale/);
+ assert.doesNotMatch(html,/chatgpt\.com|docs\.google\.com|owner-document/);
+ assert.match(html,/name="site-editor-page" content="\/auteur\.html"/);
 });
