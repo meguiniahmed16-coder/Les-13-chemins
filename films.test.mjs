@@ -27,7 +27,7 @@ test('each detail page has a first party URL and an in-page player',()=>{
     assert.ok(html.includes('rel="canonical" href="https://tectonique-des-ames.com/videos/'+f.slug+'/'));
     assert.match(html,/<iframe src="https:\/\/www\.(youtube-nocookie\.com\/embed|instagram\.com\/reel|tiktok\.com\/player\/v1)\//);
     assert.doesNotMatch(html,/autoplay=1/);
-    assert.ok(html.includes('/videos/#films-explore'));
+    assert.ok(html.includes('/films/#films-explore'));
     assert.ok(html.includes('Toutes les vidéos'));
     if(f.yt)assert.ok(JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]).uploadDate);
     if(!f.date)assert.doesNotMatch(html,/"@type":"VideoObject"/);
@@ -107,7 +107,7 @@ test('catalogue and watch pages give every film visible context without scripts'
 test('the catalogue describes each thumbnail and keeps the familiar title and URL',()=>{
  const listing=catalogue();
  assert.match(listing,/<h1>Les films<\/h1>/);
- assert.match(listing,/<link rel="canonical" href="https:\/\/tectonique-des-ames.com\/videos\/">/);
+ assert.match(listing,/<link rel="canonical" href="https:\/\/tectonique-des-ames.com\/films\/">/);
  const images=[...listing.matchAll(/<img src="\/assets\/films\/[^"]+" alt="([^"]+)"/g)];
  assert.equal(images.length,films.length);
  assert.equal(new Set(images.map(m=>m[1])).size,films.length);

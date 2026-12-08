@@ -412,7 +412,7 @@ await copyFile(join(root, 'ga4-report.mjs'), join(root, '.netlify/functions/ga4-
 await copyFile(join(root, 'journal-admin-api.mjs'), join(root, '.netlify/functions/journal-admin.mjs'));
 await copyFile(join(root,'backup-xml.mjs'),join(root,'.netlify/backup-xml.mjs'));
 const backupPages=new Set();
-for(const name of [...publicFiles.filter(file=>file.endsWith('.html')),'videos/index.html','conditions-de-vente.html']){
+for(const name of [...publicFiles.filter(file=>file.endsWith('.html')),'films/index.html','conditions-de-vente.html']){
   const built=await readFile(join(output,name),'utf8').catch(()=> '');
   const match=built.match(/<meta name="site-editor-page" content="([^"]+)">/);
   if(match)backupPages.add(match[1]);

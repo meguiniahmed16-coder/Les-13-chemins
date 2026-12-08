@@ -103,7 +103,7 @@ const editingFilmRevision=(state,projection)=>{
 function pageIdentity(path){
  if(typeof path!=='string'||path.length>180||!/^\/(?:[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?(?:\/|$))*$/.test(path)||path.includes('//'))return null;
  if(/^\/(?:api|admin[^/]*|membres|atelier-prive|\.netlify|editeurs|connexion)(?:\/|\.|$)/i.test(path))return null;
- return path==='/index.html'?'/':path;
+ return path==='/index.html'?'/':/^\/films(?:\/index\.html|\/)?$/i.test(path)?'/videos/':path;
 }
 function cleanFields(fields){
  if(!Array.isArray(fields)||fields.length>100)return null;

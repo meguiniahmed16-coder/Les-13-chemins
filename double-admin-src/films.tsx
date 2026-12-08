@@ -144,10 +144,10 @@ export default function Films(){
   catch(e){setError(e instanceof Error?e.message:'Modification impossible.');}
   finally{setBusy(false);}
  }
- const publicHref=known?'/videos/'+selection+'/':'/videos/?film='+encodeURIComponent(selection);
+ const publicHref=known?'/videos/'+selection+'/':'/films/?film='+encodeURIComponent(selection);
  return <main className="am-films-manager">
   <header className="am-films-heading"><p className="am-eyebrow">Espace d’auteur · Vidéothèque</p><h1>Les films</h1><p>Ajoute une vidéo depuis YouTube, Instagram ou TikTok. Elle reste consultable depuis le site.</p><EditorialLinks label="Raccourcis de la vidéothèque" links={[
-   {href:'/videos/',label:'Voir la vidéothèque',icon:'films'},
+   {href:'/films/',label:'Voir la vidéothèque',icon:'films'},
    {href:'/admin-blog.html?view=pages&page=%2Fvideos%2F',label:'Éditer l’introduction',icon:'edit'}
   ]}/></header>
   {error&&<p role="alert" className="am-films-error">{error}</p>}

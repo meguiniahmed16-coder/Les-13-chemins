@@ -16,7 +16,7 @@ test('destinations separate the current admin rubric from its dashboard',()=>{
  assert.ok(!admin('view=__proto__').admin);
 });
 test('public details point to their own section including direct and pretty links',()=>{
- for(const [path,parent] of [['/videos/la-mansarde/','/videos/'],['/videos/?film=la-mansarde','/videos/'],['/blog/ou-demarre-le-voyage/','/ahmed-marie.html#blog'],['/boutique/bague','/l-odeur-du-bois.html'],['/journal/inscription','/journal/'],['/jeu-demenagement','/jeu.html']]){
+ for(const [path,parent] of [['/videos/la-mansarde/','/films/'],['/videos/?film=la-mansarde','/films/'],['/films/?film=la-mansarde','/films/'],['/blog/ou-demarre-le-voyage/','/ahmed-marie.html#blog'],['/boutique/bague','/l-odeur-du-bois.html'],['/journal/inscription','/journal/'],['/jeu-demenagement','/jeu.html']]){
    const result=returnPlan(web+path);
    assert.equal(result.parent.href,parent,path);
    assert.ok(!result.admin);

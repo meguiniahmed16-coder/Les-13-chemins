@@ -10,7 +10,8 @@ const STOP='[contenteditable], [data-site-editor-exclude], [hidden], [aria-hidde
 
 export function normalizePagePath(raw) {
   if(typeof raw!=='string'||raw.length>180||!/^\/(?:[a-z0-9][a-z0-9/_-]*(?:\.html)?\/?)?$/i.test(raw)||raw.includes('//'))return '';
-  return raw.replace(/\/index\.html$/i,'/')||'/';
+  const page=raw.replace(/\/index\.html$/i,'/')||'/';
+  return /^\/films\/?$/i.test(page)?'/videos/':page;
 }
 
 function hashField(value) {

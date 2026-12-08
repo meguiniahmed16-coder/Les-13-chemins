@@ -3,7 +3,7 @@ import {join} from 'node:path';
 
 const origin='https://tectonique-des-ames.com';
 const sheets=new Set(['accueil.css','accueil-creations.css','accueil-guide.css','legal.css','site-nav.css','site-return.css','assets/navigation-editoriale.css','assets/poche/accueil.css','assets/noel/noel.css']);
-const leadingPages=new Map([['index.html',[]],['jeu.html',['vignettes.css','chemins-en-cours.css']],['carte.html',[]],['lecture.html',[]],['l-odeur-du-bois.html',['atelier.css']],['blog/ou-demarre-le-voyage/index.html',['blog-content.css']],['videos/index.html',['assets/films/films.css']]]);
+const leadingPages=new Map([['index.html',[]],['jeu.html',['vignettes.css','chemins-en-cours.css']],['carte.html',[]],['lecture.html',[]],['l-odeur-du-bois.html',['atelier.css']],['blog/ou-demarre-le-voyage/index.html',['blog-content.css']],['films/index.html',['assets/films/films.css']]]);
 const googleImports=/@import\s+url\(['"]?(https:\/\/fonts\.googleapis\.com\/css2\?[^)'"]+)['"]?\)\s*;/g;
 const fontFiles=new Map([['Cormorant Garamond','cormorant-garamond'],['DM Sans','dm-sans']]);
 export function localFonts(source,css){

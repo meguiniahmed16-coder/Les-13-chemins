@@ -3,7 +3,7 @@ import {activeSection} from './site-nav.js';
 const pages = new Set(['auteur.html','mentions-legales.html','confidentialite.html','conditions-de-vente.html','retractation.html','l-odeur-du-bois.html','soutien.html','dialogues.html','admin-blog.html','index.html','carte.html','jeu.html','ahmed-marie.html','contact.html','presentation.html','parcours-editeurs.html','admin.html','editeurs.html','lecture.html','mode_emploi.html','mode_emploi_treize_chemins.html']);
 export function navigation(filename, memberMenu = '') {
   const links = [['jeu.html','Le voyage','voyage'],['ahmed-marie.html#blog','Blog','blog'],['soutien.html','Soutenir','support'],['l-odeur-du-bois.html','L’odeur du bois','atelier']];
-  if(!memberMenu&&!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename))links.push(['videos/','Les films','films'],['auteur.html','L’auteur','auteur']);
+  if(!memberMenu&&!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename))links.push(['films/','Les films','films'],['auteur.html','L’auteur','auteur']);
   const current = activeSection('/'+filename);
   const brand='<a class="site-brand" href="'+pageURL('index.html')+'"'+(filename==='index.html'?' aria-current="page"':'')+'><span aria-hidden="true">✦</span> La tectonique des âmes</a>';
   const destinations=links.map(([path,label,section])=>'<a href="'+pageURL(path)+'" class="site-'+section+'-link" data-nav-section="'+section+'"'+(section===current?' aria-current="page"':'')+'>'+label+'</a>').join('');
@@ -18,24 +18,24 @@ export function navigation(filename, memberMenu = '') {
 }
 export function injectSharedNavigation(html, filename) {
   if (!filename.endsWith('.html') || /<meta\b[^>]*http-equiv\s*=\s*['"]refresh['"]/i.test(html)) return html;
-  if (pages.has(filename) || filename.startsWith('videos/') || /<nav\b[^>]*class=["'][^"']*\bsite-nav\b/i.test(html)) {
+  if (pages.has(filename) || (filename.startsWith('videos/')||filename==='films/index.html') || /<nav\b[^>]*class=["'][^"']*\bsite-nav\b/i.test(html)) {
     const memberMenu=['membre.html','admin-blog.html'].includes(filename)?html.match(/<details id="(?:member|author)-menu"[^>]*>[\s\S]*?<\/details>/)?.[0]:'';
     const nav = navigation(filename,memberMenu);
     const oldNav = /<nav\b[^>]*class=["'][^"']*\bsite-nav\b[^"']*["'][^>]*>[\s\S]*?<\/nav>/i;
     html = oldNav.test(html) ? html.replace(oldNav,nav) : html.replace(/<body\b[^>]*>/i, m=>m+nav);
-    const prefix=filename.startsWith('videos/')?'/':'';
+    const prefix=(filename.startsWith('videos/')||filename==='films/index.html')?'/':'';
     html = html.replace(/<link\b[^>]*href=["'](?:\.\/|\/)?site-nav\.css[^"']*["'][^>]*>/gi,'');
     html = html.replace(/<script\b[^>]*src=["'](?:\.\/|\/)?site-nav\.js[^"']*["'][^>]*>[\s\S]*?<\/script>/gi,'');
     if(/name=["']site-editor-page["']/.test(html))html=html.replace(/<meta name="site-editor-page"[^>]*><script type="module" src="\/site-context-editor\.js[^"]*"><\/script>/,'');
-    html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261208-a11y1"><script type="module" src="'+prefix+'site-nav.js?v=20261208-a11y1"></script></head>');
+    html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261208-a11y1"><script type="module" src="'+prefix+'site-nav.js?v=20261208-films1"></script></head>');
   }
   // Editorial documents only, not admin, private routes or standalone packs.
   // A page need not have the shared navigation (e.g. a permalink to a billet).
-  if (/^(?:[a-z0-9][a-z0-9-]*\.html|(?:blog|boutique|videos)\/[a-z0-9-]+\/index\.html|videos\/index\.html)$/.test(filename)
+  if (/^(?:[a-z0-9][a-z0-9-]*\.html|(?:blog|boutique|videos)\/[a-z0-9-]+\/index\.html|(?:videos|films)\/index\.html)$/.test(filename)
     && !/^(?:admin(?:-.+)?|editeurs|membre(?:-.+)?|salon-invite|google[a-f0-9]+|404)\.html$/.test(filename)
     && !/name=["']site-editor-page["']/.test(html)
     && /<(?:h[1-6]|p|figcaption|blockquote)\b/i.test(html)) {
-    const path='/'+filename.replace(/(?:^|\/)index\.html$/,match=>match.startsWith('/')?'/':'');
+    const path=filename==='films/index.html'?'/videos/':'/'+filename.replace(/(?:^|\/)index\.html$/,match=>match.startsWith('/')?'/':'');
     const navSheet=/href=["'][^"']*site-nav\.css/.test(html)?'':'<link rel="stylesheet" href="/site-nav.css?v=20261208-a11y1">';
     html=html.replace(/<\/head>/i,navSheet+'<meta name="site-editor-page" content="'+path+'"><script type="module" src="/site-context-editor.js?v=20261208-probe2"></script></head>');
   }

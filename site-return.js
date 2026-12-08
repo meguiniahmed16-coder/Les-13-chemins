@@ -56,7 +56,7 @@ export function returnPlan(url, {signedAuthor=false}={}){
   if(immersive){
     return {parent:site(p.startsWith('/membres/')?['Mon espace','/membre.html']:['Le voyage','/jeu.html']),immersive};
   }
-  if(/^\/videos\//.test(p)||p==='/videos'&&u.searchParams.has('film'))return {parent:site(['Les films','/videos/']),immersive};
+  if(/^\/videos\//.test(p)||(p==='/videos'||p==='/films')&&u.searchParams.has('film'))return {parent:site(['Les films','/films/']),immersive};
   if(/^\/blog\//.test(p))return {parent:site(portal['/dialogues']),immersive};
   if(/^\/boutique\//.test(p)||p==='/l-odeur-du-bois'&&u.searchParams.has('piece'))return {parent:site(['L’odeur du bois','/l-odeur-du-bois.html']),immersive};
   if(p.startsWith('/membres/'))return {parent:site(['Mon espace','/membre.html']),immersive};

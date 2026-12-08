@@ -10,7 +10,7 @@ const editorLink=(path:string)=>'/admin-blog.html?view=pages&page='+encodeURICom
 const contentApi=(path:string)=>'/api/admin/pages?page='+encodeURIComponent(path);
 const parse=(text:string,type:'text/html'|'application/xml')=>new DOMParser().parseFromString(text,type);
 const home:PageEntry={path:'/',label:'Page d’accueil'};
-const shortcuts:PageEntry[]=[home,{path:'/presentation.html',label:'Comprendre le projet'},{path:'/le-livre.html',label:'Le livre'},{path:'/jeu.html',label:'Le voyage et les jeux'},{path:'/videos/',label:'Les films · texte de présentation'},{path:'/ahmed-marie.html',label:'Le blog · présentation'},{path:'/soutien.html',label:'Soutenir'},{path:'/l-odeur-du-bois.html',label:'L’odeur du bois · présentation'}];
+const shortcuts:PageEntry[]=[home,{path:'/presentation.html',label:'Comprendre le projet'},{path:'/le-livre.html',label:'Le livre'},{path:'/jeu.html',label:'Le voyage et les jeux'},{path:'/films/',label:'Les films · texte de présentation'},{path:'/ahmed-marie.html',label:'Le blog · présentation'},{path:'/soutien.html',label:'Soutenir'},{path:'/l-odeur-du-bois.html',label:'L’odeur du bois · présentation'}];
 const fixedTitles=new Map(shortcuts.map(x=>[x.path,x.label]));
 
 export default function PagesEditor(){

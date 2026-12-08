@@ -58,7 +58,7 @@ const svg=(d,cls)=>{
  const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',d);icon.append(path);
  return icon;
 };
-const route=(f)=>'/videos/?film='+encodeURIComponent(f.slug);
+const route=(f)=>'/films/?film='+encodeURIComponent(f.slug);
 function createCard(f,source){
  const card=add('article','films-card');
  card.dataset.filmSlug=f.slug;
@@ -99,7 +99,7 @@ function watchManaged(main,f,s){
  main.classList.add('films-watch');
  const wrap=add('section','films-managed-watch');
  const nav=add('nav','contact-feature contact-feature--one films-back');nav.setAttribute('aria-label','Retour à la vidéothèque');
- const back=createAnchor('','/videos/#films-explore');
+ const back=createAnchor('','/films/#films-explore');
  back.append(svg('M19 12H5m5-5-5 5 5 5','contact-feature-mark'),add('span','','Toutes les vidéos'));
  nav.append(back);
  const body=add('div','films-watch-text');

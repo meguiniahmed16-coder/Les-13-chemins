@@ -9,7 +9,7 @@ export function ga4Config(env=process.env) {
 const editorial = new Set([
   'index.html','ahmed-marie.html','presentation.html','le-livre.html','parcours-editeurs.html',
   'dialogues.html','carte.html','lecture.html','mode_emploi.html','mode_emploi_treize_chemins.html',
-  'l-odeur-du-bois.html','atelier-fabrication.html','soutien.html','journal/index.html','videos/index.html'
+  'l-odeur-du-bois.html','atelier-fabrication.html','soutien.html','journal/index.html','films/index.html'
 ]);
 export function ga4Page(filename) {
   return editorial.has(filename) || /^(?:(?:blog|videos)\/[a-z\d-]+\/index|(?:jeu|extrait|arcade)-[a-z\d-]+|jeu)\.html$/.test(filename);
