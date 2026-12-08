@@ -1,5 +1,5 @@
 import {publishPerformance} from './performance-build.mjs';
-import {publishFilms} from './films-build.mjs';
+import {filmsAssets,publishFilms} from './films-build.mjs';
 import {publishFilmReturns} from './film-returns-build.mjs';
 import {buildDeparture} from './scripts/build-depart.mjs';
 import {salonLectures} from './scripts/salon-lectures.mjs';
@@ -97,7 +97,7 @@ for (const args of [
 }
 // Liste fermée : aucun autre document du dépôt n'est copié sur le site.
 const publicFiles = [
-  'assets/films/bagues-en-bois.webp', 'assets/films/charrette.webp', 'assets/films/du-bois-au-fil.webp', 'assets/films/films.css', 'assets/films/films.js', 'assets/films/je-suis-fatigue.webp', 'assets/films/la-mansarde.webp', 'assets/films/le-demenagement.webp', 'assets/films/made-in-trottoir.webp', 'assets/films/portrait-d-atelier.webp', 'assets/films/partage-les-films.jpg', 'assets/films/sarajevo.webp', 'assets/films/visages-du-chemin.webp',
+  ...new Set(filmsAssets),
   'le-livre.html', 'auteur.html', 'extrait-chemin-de-compostelle.html', 'extrait-sarajevo.html', 'assets/livre.css', 'assets/lectures/lecture.css', 'assets/lectures/lecture.js', 'assets/lectures/san-salvador-louise-v1.mp3', 'assets/lectures/rue-vaneau-louise-v1.mp3', 'assets/lectures/rencontre-marianne-v1.mp3', 'assets/lectures/marmousets-marianne-v1.mp3', 'assets/lectures/barcelone-marianne-v1.mp3', 'assets/lectures/le-ciel-marianne-v1.mp3', 'assets/lectures/amitie-marianne-v1.mp3', 'assets/lectures/alchimiste-marianne-v1.mp3', 'assets/lectures/papillons-marianne-v1.mp3', 'assets/lectures/traitre-marianne-v1.mp3', 'assets/lectures/lycee-marianne-v1.mp3', 'assets/lectures/camarades-marianne-v1.mp3', 'assets/lectures/prison-marianne-v1.mp3', 'assets/lectures/cyrano-marianne-v1.mp3', 'assets/lectures/stoppub-marianne-v1.mp3', 'assets/lectures/frontiere-marianne-v1.mp3',
   'assets/lectures/louise.js', 'assets/lectures/louise-portrait-1080-v1.webp', 'assets/lectures/louise-gestes-1080-v1.webp',
   ...['alchimiste-marianne-v1', 'amitie-marianne-v1', 'barcelone-marianne-v1', 'camarades-marianne-v1', 'cyrano-marianne-v1', 'frontiere-marianne-v1', 'le-ciel-marianne-v1', 'lycee-marianne-v1', 'marmousets-marianne-v1', 'papillons-marianne-v1', 'prison-marianne-v1', 'rencontre-marianne-v1', 'rue-vaneau-louise-v1', 'san-salvador-louise-v1', 'stoppub-marianne-v1', 'traitre-marianne-v1'].map(name => `assets/lectures/louise-cues/${name}.json`),
