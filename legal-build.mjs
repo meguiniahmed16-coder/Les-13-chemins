@@ -6,8 +6,12 @@ const footer = `<div class="tda-legal-footer" role="group" aria-label="Informati
 <div><button type="button" data-refuse>Tout refuser</button><button type="button" data-accept>Tout accepter</button></div></section>`;
 export function injectLegal(html, filename='') {
   if (/<meta\b[^>]*http-equiv\s*=\s*['"]refresh['"]/i.test(html) || html.includes('id="choix-traceurs"')) return html;
-  const assets='<link rel="stylesheet" href="/legal.css?v=2"><script src="/site-consent.js?v=1"></script>';
+  const assets='<link rel="stylesheet" href="/legal.css?v=3"><script src="/site-consent.js?v=1"></script>';
   html=/<head(?:\s[^>]*)?>/i.test(html)?html.replace(/<head(?:\s[^>]*)?>/i,tag=>tag+assets):html.replace(/(<(?:meta|title)\b)/i,assets+'$1');
-  const content = journalFooter(filename) + footer;
+  const slot = "<!-- journal-dans-suivre-le-chemin -->";
+  const inHome = filename === "index.html" && html.includes(slot);
+  const journal = journalFooter(filename);
+  if (inHome) html = html.replace(slot, () => journal);
+  const content = (inHome ? "" : journal) + footer;
   return /<\/body>/i.test(html)?html.replace(/<\/body>/i,content+'\n</body>'):html+content;
 }

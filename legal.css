@@ -22,3 +22,12 @@
 .tda-journal a:focus-visible{outline:2px solid #9a773c;outline-offset:3px}
 .legal-embedded .tda-journal{display:none!important}
 @media print{.tda-journal{display:none!important}}
+/* Sur l’accueil, le Journal prolonge directement les réseaux du même bloc. */
+#suivre-le-chemin .tda-journal{width:min(100%,36rem);margin:1.35rem auto 0}
+#suivre-le-chemin .tda-journal h2{color:#203b34;margin:.4rem 0;font:normal clamp(1.7rem,5vw,2.4rem)/1.12 Georgia,serif}
+#suivre-le-chemin .tda-journal-links a{font-size:.9rem;min-height:44px;padding:.45rem .8rem}
+#suivre-le-chemin .tda-journal-links .tda-journal-join{color:#fff4d8}
+#suivre-le-chemin .tda-journal-links .tda-journal-edition{color:#203b34}
+#suivre-le-chemin .tda-journal-note a{font:inherit;text-decoration:underline;color:inherit}
+#suivre-le-chemin .tda-journal-join svg{width:17px;height:17px;fill:none}
+#suivre-le-chemin .tda-journal a:focus-visible{outline-color:#9a773c}
