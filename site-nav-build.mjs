@@ -17,14 +17,15 @@ export function navigation(filename, memberMenu = '') {
 }
 export function injectSharedNavigation(html, filename) {
   if (!filename.endsWith('.html') || /<meta\b[^>]*http-equiv\s*=\s*['"]refresh['"]/i.test(html)) return html;
-  if (pages.has(filename) || /<nav\b[^>]*class=["'][^"']*\bsite-nav\b/i.test(html)) {
+  if (pages.has(filename) || filename.startsWith('videos/') || /<nav\b[^>]*class=["'][^"']*\bsite-nav\b/i.test(html)) {
     const memberMenu=['membre.html','admin-blog.html'].includes(filename)?html.match(/<details id="(?:member|author)-menu"[^>]*>[\s\S]*?<\/details>/)?.[0]:'';
     const nav = navigation(filename,memberMenu);
     const oldNav = /<nav\b[^>]*class=["'][^"']*\bsite-nav\b[^"']*["'][^>]*>[\s\S]*?<\/nav>/i;
     html = oldNav.test(html) ? html.replace(oldNav,nav) : html.replace(/<body\b[^>]*>/i, m=>m+nav);
-    html = html.replace(/<link\b[^>]*href=["'](?:\.\/)?site-nav\.css[^"']*["'][^>]*>/gi,'');
-    html = html.replace(/<script\b[^>]*src=["'](?:\.\/)?site-nav\.js[^"']*["'][^>]*>[\s\S]*?<\/script>/gi,'');
-    html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="site-nav.css?v=20261121-menu"><script type="module" src="site-nav.js?v=20261120-compagnon"></script></head>');
+    const prefix=filename.startsWith('videos/')?'/':'';
+    html = html.replace(/<link\b[^>]*href=["'](?:\.\/|\/)?site-nav\.css[^"']*["'][^>]*>/gi,'');
+    html = html.replace(/<script\b[^>]*src=["'](?:\.\/|\/)?site-nav\.js[^"']*["'][^>]*>[\s\S]*?<\/script>/gi,'');
+    html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261121-menu"><script type="module" src="'+prefix+'site-nav.js?v=20261120-compagnon"></script></head>');
   }
   if (!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename) && !/src=["'](?:\.\/|\/)?site-visits\.js/.test(html)) {
     const pathPrefix = filename.includes('/') ? '/' : '';

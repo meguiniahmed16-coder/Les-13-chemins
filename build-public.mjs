@@ -1,3 +1,4 @@
+import {publishFilms} from './films-build.mjs';
 import {buildDeparture} from './scripts/build-depart.mjs';
 import {salonLectures} from './scripts/salon-lectures.mjs';
 import {buildSalonVoices} from './scripts/build-salon-voices.mjs';
@@ -93,6 +94,7 @@ for (const args of [
 }
 // Liste fermée : aucun autre document du dépôt n'est copié sur le site.
 const publicFiles = [
+  'assets/films/bagues-en-bois.webp', 'assets/films/charrette.webp', 'assets/films/du-bois-au-fil.webp', 'assets/films/films.css', 'assets/films/films.js', 'assets/films/je-suis-fatigue.webp', 'assets/films/la-mansarde.webp', 'assets/films/le-demenagement.webp', 'assets/films/made-in-trottoir.webp', 'assets/films/portrait-d-atelier.webp', 'assets/films/partage-les-films.jpg', 'assets/films/sarajevo.webp', 'assets/films/visages-du-chemin.webp',
   'le-livre.html', 'extrait-chemin-de-compostelle.html', 'extrait-sarajevo.html', 'assets/livre.css',
   'assets/accueil/accueil-hero-480.webp', 'assets/accueil/accueil-hero-720.webp', 'assets/accueil/accueil-hero-1122.webp',
   ...Array.from({ length: 13 }, (_, index) => `assets/blog/visages/rencontre-${String(index + 1).padStart(2, '0')}.webp`),
@@ -375,6 +377,7 @@ await publishHarmonizedGames(root,output);
 const {publishStoryNav}=await import('./passages-jeux-build.mjs');
 await run(process.execPath,['--test','passages-jeux.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});
 await publishStoryNav(output);
+await publishFilms(output,(html,filename)=>injectLegal(injectSharedNavigation(html,filename),filename));
 await publishChristmas(output);
 console.log('Build public : ' + (publicFiles.length + 1) + ' fichiers vérifiés dans dist/.');
 const danseChecks=await run(process.execPath,['--test','danse.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});

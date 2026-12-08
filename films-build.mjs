@@ -1,0 +1,68 @@
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {join,dirname} from 'node:path';
+import {films,cats} from './films-data.mjs';
+import {SITE_ORIGIN} from './site-origin-build.mjs';
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const url = film => '/videos/'+film.slug+'/';
+const poster = film => '/assets/films/'+(film.poster||film.slug)+'.webp';
+const igURL = film => 'https://www.instagram.com/reel/'+film.ig+'/';
+const ytURL = film => 'https://www.youtube.com/watch?v='+film.yt;
+const embed = (film, vertical=false) => film.yt&&!vertical
+  ? 'https://www.youtube-nocookie.com/embed/'+film.yt+'?rel=0'
+  : igURL(film)+'embed/';
+const time = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const iso = s => 'PT'+Math.floor(s/60)+'M'+s%60+'S';
+const play = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3v18l15-9z"/></svg>';
+const arrow = '<svg class="contact-feature-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg>';
+const mark = '<svg class="contact-feature-mark" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>';
+export const filmsHomeLink = '<a href="/videos/">'+mark+'<span>Voir les films</span>'+arrow+'</a>';
+const social = [
+ ['YouTube','https://www.youtube.com/@ahmed_marie','<path d="M22.2 7.1a2.8 2.8 0 0 0-2-2c-1.8-.5-8.2-.5-8.2-.5s-6.4 0-8.2.5a2.8 2.8 0 0 0-2 2c-.5 1.8-.5 4.9-.5 4.9s0 3.1.5 4.9a2.8 2.8 0 0 0 2 2c1.8.5 8.2.5 8.2.5s6.4 0 8.2-.5a2.8 2.8 0 0 0 2-2c.5-1.8.5-4.9.5-4.9s0-3.1-.5-4.9ZM9.8 15.3V8.7l5.8 3.3z"/>'],
+ ['Instagram','https://www.instagram.com/bon_grain_malgre/','<g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></g><circle cx="17.5" cy="6.8" r="1.1"/>'],
+ ['TikTok','https://www.tiktok.com/@ahmed.marie26','<path d="M14 2h3a5 5 0 0 0 4 4.3v3.1a8 8 0 0 1-4-1.4v7.5a6.1 6.1 0 1 1-6-6.1c.3 0 .6 0 .9.1v3.2a3.1 3.1 0 1 0 2.1 3V2Z"/>']
+];
+function follow(){
+ return `<section class="films-social" aria-labelledby="films-follow">${season}<h2 id="films-follow">Suivre les films</h2><nav aria-label="Abonnements aux réseaux sociaux">${social.map(([name,href,icon])=>`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="S’abonner sur ${name} (nouvel onglet)"><i><svg aria-hidden="true" viewBox="0 0 24 24">${icon}</svg></i><span>${name}</span></a>`).join('')}</nav></section><p class="films-foot">La tectonique des âmes · Ahmed Marie</p>`;
+}
+function shell({title,description,path,image,body,data,script=false}){
+ const canonical=SITE_ORIGIN+path;
+ return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} | La Tectonique des âmes</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}"><meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="La Tectonique des âmes"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${SITE_ORIGIN+image}"><meta property="og:image:alt" content="${esc(title)} · La Tectonique des âmes">${script?'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">':''}<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${SITE_ORIGIN+image}"><link rel="icon" href="/favicon-tectonique.png"><link rel="stylesheet" href="/assets/films/films.css?v=1"><link rel="stylesheet" href="/assets/navigation-editoriale.css?v=2"><link rel="stylesheet" href="/site-nav.css?v=20261121-menu"><script type="module" src="/site-nav.js?v=20261120-compagnon"></script>${script?'<script defer src="/assets/films/films.js?v=1"></script>':''}${data?`<script type="application/ld+json">${JSON.stringify(data).replace(/</g,'\\u003c')}</script>`:''}</head><body><main class="films-wrap${script?'':' films-watch'}">${body}${follow()}</main></body></html>`;
+}
+const season='<span class="neige-bord" aria-hidden="true"></span><span class="noel-houx" aria-hidden="true"></span>';
+const homeCrumb='<p class="films-crumb"><a href="/">Le voyage</a><span aria-hidden="true">›</span>Les films</p>';
+function card(f){
+ return `<article class="films-card${f.yt?'':' films-card--vertical'}" data-film-category="${f.cat}"><a href="${url(f)}" class="films-card-art" aria-label="Regarder ${esc(f.title)}"><img src="${poster(f)}" alt="" width="480" height="270" loading="lazy" decoding="async"><span class="films-duration">${time(f.seconds)}</span></a><div class="films-card-copy"><p class="films-kicker">${cats[f.cat]}</p><h3><a href="${url(f)}">${esc(f.title)}</a></h3><a href="${url(f)}" aria-label="Découvrir le film ${esc(f.title)}">Découvrir le film →</a></div></article>`;
+}
+export function catalogue(){
+ const f=films[0]; const body=`${homeCrumb}<p class="films-kicker">De la route à l’écran</p><h1>Les films</h1><p class="films-sub">Des visages croisés en chemin, des gestes d’atelier, des scènes du récit qui prennent vie.</p><article class="films-hero">${season}<a class="films-hero-art" href="${url(f)}" aria-label="Regarder ${esc(f.title)}"><img src="${poster(f)}" alt="Titre du film sur les montagnes et la brume" width="960" height="540" fetchpriority="high"><span class="films-play">${play}</span><span class="films-duration">${time(f.seconds)}</span></a><div class="films-hero-copy"><p class="films-kicker">À la une · Pèlerinage</p><h2>${esc(f.title)}</h2><p>${esc(f.blurb)}</p><a class="films-button" href="${url(f)}">Découvrir le film&nbsp; →</a><a href="${url(f)}#version-verticale" class="films-variant">Voir la version verticale</a></div></article><section class="films-list" aria-labelledby="films-explore"><div class="films-list-head"><h2 id="films-explore">À explorer</h2><p class="films-count" data-film-count aria-live="polite">${films.length-1} autres vidéos</p></div><div class="films-filters" aria-label="Filtrer les films"><button type="button" data-film-filter="all" aria-pressed="true">Tout</button>${Object.entries(cats).map(([k,v])=>`<button type="button" data-film-filter="${k}" aria-pressed="false">${esc(v)}</button>`).join('')}</div><div class="films-grid" data-film-grid>${films.slice(1).map(card).join('')}</div><p data-film-empty hidden>Aucun autre film dans cette catégorie pour le moment.</p></section>`;
+ return shell({title:'Les films',description:'Pèlerinage, sculpture sur bois, récit et cinématiques : retrouvez les films et les formats courts d’Ahmed Marie, à regarder sur le site.',path:'/videos/',image:'/assets/films/partage-les-films.jpg',body,script:true});
+}
+function player(f,variant=false){
+ const vertical=!f.yt||variant;
+ return `<div class="films-player ${vertical?'films-player--vertical':'films-player--wide'}"><iframe src="${esc(embed(f,variant))}" title="${esc(f.title)}${variant?' · version verticale':''}" ${variant?'loading="lazy" ':''}allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+}
+export function watch(f){
+ const body=`<p class="films-crumb"><a href="/">Le voyage</a><span aria-hidden="true">›</span><a href="/videos/">Les films</a></p><p class="films-kicker">${cats[f.cat]} · ${time(f.seconds)}</p><h1>${esc(f.title)}</h1><p class="films-sub">${esc(f.blurb)}</p>${player(f)}<div class="films-watch-text"><p>${esc(f.text)}</p><nav class="contact-feature contact-feature--stacked" aria-label="Pour aller plus loin">${f.links.map(([label,href])=>`<a href="${esc(href)}">${mark}<span>${esc(label)}</span>${arrow}</a>`).join('')}</nav><a class="films-source" href="${esc(f.yt?ytURL(f):igURL(f))}" target="_blank" rel="noopener noreferrer">Ouvrir sur ${f.yt?'YouTube':'Instagram'} si le lecteur ne s’affiche pas&nbsp; ↗</a>${f.yt&&f.ig?`<details id="version-verticale"><summary>Voir la version verticale</summary><template data-film-variant>${player(f,true)}</template><div data-film-variant-slot></div><a class="films-source" href="${esc(igURL(f))}" target="_blank" rel="noopener noreferrer">Ouvrir la version verticale sur Instagram&nbsp; ↗</a></details><script defer src="/assets/films/films.js?v=1"></script>`:''}</div>`;
+ const data=f.date?{'@context':'https://schema.org','@type':'VideoObject',name:f.title,description:f.blurb,thumbnailUrl:[SITE_ORIGIN+poster(f)],uploadDate:f.date,duration:iso(f.seconds),embedUrl:embed(f),url:SITE_ORIGIN+url(f)}:null;
+ return shell({title:f.title,description:f.blurb,path:url(f),image:poster(f),body,data});
+}
+export function videoSitemap(){
+ return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n${films.filter(f=>f.yt&&f.date).map(f=>`  <url><loc>${SITE_ORIGIN+url(f)}</loc><video:video><video:thumbnail_loc>${SITE_ORIGIN+poster(f)}</video:thumbnail_loc><video:title>${esc(f.title)}</video:title><video:description>${esc(f.blurb)}</video:description><video:player_loc>${esc(embed(f))}</video:player_loc><video:duration>${f.seconds}</video:duration><video:publication_date>${f.date}</video:publication_date></video:video></url>`).join('\n')}\n</urlset>\n`;
+}
+export const filmsAssets=['assets/films/films.css','assets/films/films.js','assets/films/partage-les-films.jpg',...films.map(f=>poster(f).slice(1))];
+export async function publishFilms(output,layout=x=>x){
+ const documents=new Map([['videos/index.html',catalogue()],...films.map(f=>[`videos/${f.slug}/index.html`,watch(f)])]);
+ for(const [path,html] of documents){
+  await mkdir(dirname(join(output,path)),{recursive:true});
+  await writeFile(join(output,path),layout(html,path));
+ }
+ await writeFile(join(output,'sitemap-videos.xml'),videoSitemap());
+ const sitemap=join(output,'sitemap.xml');
+ const current=await readFile(sitemap,'utf8');
+ const urls=['/videos/', ...films.map(url)];
+ await writeFile(sitemap,current.replace('</urlset>',urls.map(x=>`  <url><loc>${SITE_ORIGIN+x}</loc></url>`).join('\n')+'\n</urlset>'));
+ const robots=join(output,'robots.txt');
+ const currentRobots=await readFile(robots,'utf8');
+ if(!currentRobots.includes('/sitemap-videos.xml')) await writeFile(robots,currentRobots.trimEnd()+'\nSitemap: '+SITE_ORIGIN+'/sitemap-videos.xml\n');
+}
