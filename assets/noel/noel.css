@@ -41,7 +41,7 @@
 @media(prefers-reduced-motion:reduce){.noel-mode.noel-neige-active:not(.noel-motion-opt-in) .noel-neige{display:none}}
 .noel-mode nav.site-nav{border-bottom-color:#bca371}
 .noel-mini{display:none}
-.noel-mode .noel-mini{display:flex;align-items:center;justify-content:center;gap:12px;padding:7px 18px;position:relative;background:linear-gradient(105deg,#24423b,#34534a 70%,#2b453e);border-bottom:1px solid #bca371;color:#fff4d8;font:500 13px/1.35 system-ui,sans-serif}
+:is(.noel-avant-peinture,.noel-mode) .noel-mini{display:flex;align-items:center;justify-content:center;gap:12px;padding:7px 18px;position:relative;background:linear-gradient(105deg,#24423b,#34534a 70%,#2b453e);border-bottom:1px solid #bca371;color:#fff4d8;font:500 13px/1.35 system-ui,sans-serif}
 .noel-mini .noel-message{margin:0;color:inherit;text-wrap:pretty}
 .noel-mini .noel-etoile{color:#ffe0a2;padding-inline-end:5px}
 .noel-mini .noel-neige-bouton:not([hidden]){margin:0;flex-shrink:0;white-space:nowrap;min-height:44px}
@@ -52,6 +52,6 @@
 .noel-mini-stage .noel-neige-bouton svg{width:17px;height:17px}
 .noel-mode .noel-givre-relative{position:relative}
 .noel-mode .noel-givre>.noel-rebord{display:block;position:absolute;z-index:2;inset:0 0 auto;height:clamp(7px,1.3vw,12px);background:url('neige-bord.svg') top left/100% 100% no-repeat;opacity:.82;pointer-events:none}
-@media(max-width:600px){.noel-mode .noel-mini:not(.noel-mini-stage){padding:6px 12px;gap:8px;font-size:12px;justify-content:space-between}.noel-mini .noel-mini-houx{display:none}}
+@media(max-width:600px){:is(.noel-avant-peinture,.noel-mode) .noel-mini:not(.noel-mini-stage){padding:6px 12px;gap:8px;font-size:12px;justify-content:space-between}.noel-mini .noel-mini-houx{display:none}}
 .noel-avant-peinture .noel-band .noel-neige-bouton[hidden]{display:inline-flex;visibility:hidden;align-items:center;gap:6px;min-height:32px;margin-top:8px;padding:4px 8px;border:1px solid transparent;border-radius:20px;font:500 11px/1.2 system-ui,sans-serif}
 @media(max-width:600px){.noel-avant-peinture .noel-band .noel-neige-bouton[hidden]{min-height:36px;margin-top:5px}}

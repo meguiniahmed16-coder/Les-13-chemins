@@ -11,6 +11,7 @@
       || /^\/membres\/v27\/salon(?:\.html)?\/?$/.test(location.pathname)
       || /^\/sarajevo-v\d+\//.test(location.pathname);
   let banner, flakes, choice, deadline, decorations = [];
+  const prebuilt=body.querySelector('[data-noel-prebuilt]');
   const flakeSvg='<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3"/></svg>';
 
   function readChoice(){
@@ -33,13 +34,15 @@
   }
 
   function buildBanner(){
-    banner=document.createElement('aside');
+    banner=prebuilt?.isConnected?prebuilt:document.createElement('aside');
     banner.className='noel-mini'+(stage?' noel-mini-stage':'');
     banner.setAttribute('aria-label','Noël sur les chemins');
     banner.innerHTML='<span class="noel-mini-houx" aria-hidden="true"></span><p class="noel-message"><span class="noel-etoile" aria-hidden="true">✦</span><strong>Joyeux Noël !</strong> Que la joie de la naissance de Jésus vous accompagne.</p><button class="noel-neige-bouton" data-neige-bouton type="button">'+flakeSvg+'<span>Arrêter la neige</span></button>';
     const nav = body.querySelector(':scope > nav.site-nav, :scope > header.mast');
-    if (!stage && nav) nav.after(banner);
-    else body.prepend(banner);
+    if(!banner.isConnected){
+      if (!stage && nav) nav.after(banner);
+      else body.prepend(banner);
+    }
     if (!stage) cappedSections();
     banner.querySelector('button').addEventListener('click',toggle);
   }
