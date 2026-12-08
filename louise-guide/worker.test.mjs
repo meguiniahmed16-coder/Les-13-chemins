@@ -44,3 +44,9 @@ test('durable quota permits seven rapid reservations and stores only counters',a
  assert.deepEqual(statuses,[204,204,204,204,204,204,204,429]);
  assert.deepEqual(Object.keys(model.get('quota')).sort(),['burst','count','day','minute']);
 });
+
+test('a deictic question uses the explicit scene first, not unrelated film links',()=>{
+ const f=findFiches({question:'Comment jouer ici ?',page:'/jeu',scene:'demenagement'});
+ assert.equal(f[0].id,'demenagement');assert.match(f[0].liens[0][1],/demenagement/);
+ assert.equal(findFiches({question:'Est-ce qu’on peut jouer ici ?',page:'/jeu',scene:'frontiere'})[0].id,'preparation');
+});
