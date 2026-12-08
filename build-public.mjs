@@ -110,7 +110,7 @@ const publicFiles = [
   'atlas-personnages.js', 'atlas-discussion.js','atlas-chat-client.js', 'atlas-personnages.css', 'atlas-carte.js', 'atlas-rencontre.js', 'atlas-rencontre.css',
   'atlas-repertoire.json', 'atlas-continuites.json', 'atlas-territoires.svg',
   'journal/index.html','journal/inscription.html','journal-inscription.js','mentions-legales.html','confidentialite.html','retractation.html','retractation.js','legal.css','site-consent.js','site-ga4.js',
-  'bois-public.js', 'atelier.html', 'l-odeur-du-bois.html', 'atelier.css', 'atelier.js',
+  'bois-public.js', 'atelier.html', 'l-odeur-du-bois.html', 'atelier.css', 'atelier.js', 'atelier-video.js',
   'assets/atelier/pochette-fleurie-tissu.webp',
   'assets/salon-arcade/arcade-machine.glb', 'assets/salon-arcade/Textures/colormap.png', 'assets/salon-arcade/LICENSE-Kenney.txt',
   'assets/atelier/bague-sur-letabli.webp', 'assets/atelier/bague-sur-le-bloc.webp',

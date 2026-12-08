@@ -3,6 +3,7 @@ import {join} from 'node:path';
 
 const origin='https://tectonique-des-ames.com';
 const sheets=new Set(['accueil.css','accueil-creations.css','accueil-guide.css','legal.css','site-nav.css','site-return.css','assets/navigation-editoriale.css','assets/poche/accueil.css','assets/noel/noel.css']);
+const leadingPages=new Map([['index.html',[]],['jeu.html',['vignettes.css','chemins-en-cours.css']],['carte.html',[]],['lecture.html',[]],['l-odeur-du-bois.html',['atelier.css']],['blog/ou-demarre-le-voyage/index.html',['blog-content.css']],['videos/index.html',['assets/films/films.css']]]);
 const googleImports=/@import\s+url\(['"]?(https:\/\/fonts\.googleapis\.com\/css2\?[^)'"]+)['"]?\)\s*;/g;
 const fontFiles=new Map([['Cormorant Garamond','cormorant-garamond'],['DM Sans','dm-sans']]);
 export function localFonts(source,css){
@@ -32,18 +33,20 @@ export async function publishPerformance(root,out){
     const file=join(out,name);
     await writeFile(file,localFonts(await readFile(file,'utf8'),fontCSS));
   }
-  // These small sheets are critical on the first screen of the homepage.
+  // Inline only the small, known styles needed by these public first screens.
   // Keep the exact cascade order and rewrite relative asset URLs before inlining.
-  const path=join(out,'index.html');
+  for(const [page,extra] of leadingPages){
+  const path=join(out,page);
   let html=await readFile(path,'utf8');
   const links=[...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi)];
   for(const [tag,href] of links){
     if(/^(?:https?:|\/\/)/i.test(href)||/\b(?:media|integrity|disabled)\b/i.test(tag))continue;
-    const name=resolveAsset(href,'/index.html');
-    if(!sheets.has(name))continue;
+    const name=resolveAsset(href,'/'+page);
+    if(!sheets.has(name)&&!extra.includes(name))continue;
     const css=await readFile(join(out,name),'utf8');
     if(/@import\b/i.test(css)||/<\/style/i.test(css))continue;
     html=html.replace(tag,()=>'<style data-critical="'+name+'">'+rootUrls(css,name)+'</style>');
   }
   await writeFile(path,html);
+  }
 }

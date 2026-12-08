@@ -230,7 +230,7 @@
      card.append(secretTitle);
     }
     const heading=document.createElement('p');heading.className='chapter-journey-title';heading.textContent=title;
-    const map=document.createElement('div');map.className='mini-atlas-map';map.dataset.route=kind;
+    const map=document.createElement('div');map.className='mini-atlas-map';map.setAttribute('role','img');map.dataset.route=kind;
     map.setAttribute('aria-label',description);
     const note=document.createElement('p');note.className='mini-atlas-caption';
     note.textContent='Repères du récit · liaisons indicatives, non GPS';
@@ -279,8 +279,7 @@
     button.tabIndex=-1;
     const main=button.querySelector('.chapter-card-main');
     main.disabled=!allowed||!!boardRolling;
-    main.setAttribute('aria-label',n===1?'Reprendre le chemin I · '+flow.PARTS[flow.nextPart(state)-1].title:
-     'Reprendre le chemin II · '+flow.CHAPTER2_PARTS[flow.chapter2NextPart(state)-1].title);
+    main.setAttribute('aria-label',main.textContent.trim().replace(/\s+/g,' ')+' · '+(n===1?'Reprendre : '+flow.PARTS[flow.nextPart(state)-1].title:'Reprendre : '+flow.CHAPTER2_PARTS[flow.chapter2NextPart(state)-1].title));
    }else{
     button.setAttribute('aria-pressed',String(active));
     button.tabIndex=allowed?0:-1;

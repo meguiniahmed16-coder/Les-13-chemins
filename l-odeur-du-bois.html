@@ -22,7 +22,11 @@
   <style>
     .atelier-parcours{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:center;gap:clamp(20px,3vw,40px);margin:clamp(18px,3vw,32px) 0 16px;padding:clamp(14px,2.4vw,25px);border:1px solid var(--rule);border-radius:8px;background:#fffbf2}
     .atelier-parcours__media,.atelier-parcours__recit{min-width:0;margin:0}
-    .atelier-parcours__media iframe{display:block;width:100%;height:auto;aspect-ratio:16/9;border:0;border-radius:4px;background:var(--ink)}
+    .atelier-parcours__cover,.atelier-parcours__media iframe{display:block;width:100%;height:auto;aspect-ratio:16/9;border:0;border-radius:4px;background:var(--ink)}
+    .atelier-parcours__cover{display:grid;place-items:center;position:relative;overflow:hidden;color:#fff4df;text-decoration:none}
+    .atelier-parcours__cover img{display:block;width:100%;height:100%;object-fit:cover}
+    .atelier-parcours__cover span{position:absolute;background:#203b33ee;border:1px solid #d6bd8b;border-radius:4px;padding:.65rem .9rem;font-weight:650}
+    .atelier-parcours__cover:focus-visible{outline:3px solid #6c4a26;outline-offset:3px}
     .atelier-parcours__media figcaption{margin-top:5px;font-size:.82rem}
     .atelier-parcours__media figcaption a{display:inline-flex;align-items:center;min-height:44px}
     .atelier-parcours__recit h2{margin:0 0 .45rem;font:600 clamp(1.95rem,3.4vw,2.8rem)/1.02 'Cormorant Garamond',Georgia,serif;letter-spacing:-.02em}
@@ -31,7 +35,7 @@
     .commande-salon .atelier-parcours{display:none}
     @media(max-width:740px){.atelier-parcours{grid-template-columns:minmax(0,1fr);gap:10px}}
   </style>
-  <script defer src="atelier.js"></script>
+  <script defer src="atelier.js"></script><script defer src="/atelier-video.js?v=1"></script>
   <script type="module" src="bois-public.js?v=20261206-duo"></script>
 <link rel="stylesheet" href="/assets/navigation-editoriale.css?v=2"></head>
 <body>
@@ -42,7 +46,7 @@
     </header>
     <section class="atelier-parcours" aria-labelledby="atelier-parcours-titre">
       <figure class="atelier-parcours__media">
-        <iframe src="https://www.youtube-nocookie.com/embed/Ljhm-nOS3-Y" title="Made in trottoir : mon chemin de sculpteur sur bois" width="560" height="315" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+        <a class="atelier-parcours__cover" data-atelier-video href="https://youtu.be/Ljhm-nOS3-Y"><img src="/assets/films/made-in-trottoir.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span><span aria-hidden="true" style="position:static;background:none;border:0;padding:0">▶ </span>Regarder Made in trottoir</span></a>
         <figcaption><a href="https://youtu.be/Ljhm-nOS3-Y">Ouvrir la vidéo sur YouTube</a></figcaption>
       </figure>
       <div class="atelier-parcours__recit">
