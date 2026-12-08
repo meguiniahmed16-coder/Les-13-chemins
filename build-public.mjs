@@ -331,7 +331,7 @@ const terms=await readFile(join(root,termsFile.slice(1)),'utf8');
 const termsPage='conditions-de-vente.html';
 const currentOrderContact = '<p>Pour écrire au service des commandes, utilisez <a href="mailto:ahmedmarie@tectonique-des-ames.com">ahmedmarie@tectonique-des-ames.com</a>.</p>';
 const termsWithContact = terms.replace('</h1>', '</h1>' + currentOrderContact);
-await writeFile(join(output,termsPage),canonicalizeSource(injectLegal(injectSharedNavigation(injectAnalytics(termsWithContact,termsPage),termsPage)),termsPage));
+await writeFile(join(output,termsPage),canonicalizeSource(injectLegal(injectSharedNavigation(injectAnalytics(termsWithContact,termsPage),termsPage),termsPage),termsPage));
 await writeFile(join(output,termsFile.slice(1)),terms.replace('<head>','<head><base href="https://tectonique-des-ames.com/"><style>body{max-width:48rem;margin:2rem auto;padding:1rem;font:16px/1.6 Georgia,serif}.legal-box{padding:1rem;border:1px solid}</style>'));
 const directory=await characterDirectory();
 await writeFile(join(output,'atlas-dialogues.json'),JSON.stringify(directory));
@@ -352,7 +352,7 @@ for (const name of publicFiles) {
       const alreadyStyled=html.includes('atlas-personnages.css'),alreadyScripted=html.includes('atlas-personnages.js');
       html = html.replace('</head>',(alreadyStyled?'':'<link rel="stylesheet" href="atlas-personnages.css">')+extras+(alreadyScripted?'':'<script defer src="atlas-personnages.js"></script>')+'</head>');
     }
-    await writeFile(join(output, name), canonicalizeSource(injectLegal(injectSharedNavigation(injectAnalytics(html, name), name)),name));
+    await writeFile(join(output, name), canonicalizeSource(injectLegal(injectSharedNavigation(injectAnalytics(html, name), name),name),name));
   } else if (/\.(?:js|json|css)$/.test(name)) {
     await writeFile(join(output,name),canonicalizeSource(await readFile(join(root,name),'utf8'),name));
   } else {
