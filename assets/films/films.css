@@ -88,11 +88,12 @@ a{color:inherit;text-underline-offset:.2em}a:focus-visible,button:focus-visible{
  .films-watch .film-louise.lecture-louise-active>button.lecture-louise-control{min-height:clamp(90px,31vw,125px);padding-inline-end:0}}
 .films-watch .film-louise .lecture-louise-play-mark svg{color:inherit}
 @media(hover:none){.films-watch .film-louise .lecture-louise-control:hover .lecture-louise-label>span{text-decoration:none}}
-.film-game{margin-block:1.15rem 1.4rem}
-.film-game summary{display:flex;align-items:center;gap:.7rem;list-style:none;padding:.75rem .8rem;min-height:44px;background:#203b33;color:#f8efd9;border:1px solid #aa9366;border-radius:.5rem;font:700 1rem/1.3 system-ui;cursor:pointer}
+.scene-bridge.film-game{margin-block:1.15rem 1.4rem;padding:0;border:0;background:transparent}
+.film-game summary{display:flex;align-items:center;gap:.7rem;list-style:none;padding:.75rem .8rem;min-height:44px;background:#fbf3df;color:#203b33;border:1px solid #a68a55;border-radius:.5rem;font:700 1rem/1.3 system-ui;cursor:pointer}
 .film-game summary::-webkit-details-marker{display:none}
 .film-game summary:focus-visible,.film-game-panel a:focus-visible{outline:2px solid #a87d2d;outline-offset:3px}
-.film-game summary svg{flex:none;width:1.2rem;height:1.2rem;color:#e5cc91}
+.film-game summary:hover{background:#f3e7c9}
+.film-game summary svg{flex:none;width:1.3rem;height:1.3rem;color:#775824;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .film-game summary svg:last-child{margin-left:auto}
 .film-game details[open] summary svg:last-child{transform:rotate(180deg)}
 .film-game-panel iframe{display:block;width:100%;height:clamp(340px,78dvh,740px);border:1px solid #aa9366;border-radius:.45rem;background:#203b33;margin-top:.55rem}
