@@ -86,3 +86,5 @@ a{color:inherit;text-underline-offset:.2em}a:focus-visible,button:focus-visible{
 .film-louise .lecture-louise-stop[hidden]{display:none}
 @media(max-width:700px){.films-watch .film-louise.lecture-louise>button.lecture-louise-control{min-height:46px;padding-inline:9px 5px}
  .films-watch .film-louise.lecture-louise-active>button.lecture-louise-control{min-height:clamp(90px,31vw,125px);padding-inline-end:0}}
+.films-watch .film-louise .lecture-louise-play-mark svg{color:inherit}
+@media(hover:none){.films-watch .film-louise .lecture-louise-control:hover .lecture-louise-label>span{text-decoration:none}}
