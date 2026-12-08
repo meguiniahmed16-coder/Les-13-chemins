@@ -116,6 +116,13 @@ to = "https://tectonique-des-ames.com/:splat"
 status = 301
 force = true
 
+# Louise receives only public guide questions and a sanitized page, not account context.
+[[redirects]]
+from = "/api/louise-guide"
+to = "https://louise-guide.meguiniahmed16.workers.dev/api/louise-guide"
+status = 200
+force = true
+
 # Same-origin access for the blog counters. This worker exposes aggregates only.
 [[redirects]]
 from = "/api/statistiques-billet/voyage"
