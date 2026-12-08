@@ -20,3 +20,9 @@
 .am-films-manager .am-editorial-links{margin-top:1rem}
 .am-films-manager .am-editorial-links>a{min-height:44px;padding-inline:.35rem}
 .am-films-manager .am-editorial-links>a:hover,.am-films-manager .am-editorial-links>a:focus-visible{background:#e8ede2}
+
+.am-films-plan{margin:1rem 0;padding:.6rem 1rem 1rem;border:1px solid #c8b787;border-radius:.45rem;background:#fff9e8}
+.am-films-plan legend{font-weight:680;padding:0 .4rem}.am-films-plan .am-films-remove{margin:0}
+.am-films-hint{margin:.5rem 0;color:#51645c;font-size:.88rem}
+.am-films-plan-visible,.am-films-planning-list{background:#e8efe7;border-left:3px solid #446c5b;padding:.75rem;margin:.75rem 0}
+.am-films-planning-list h3{margin:0}

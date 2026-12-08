@@ -1,4 +1,5 @@
 import {filmSlug,getFilmSource} from './platforms.mjs';
+import {filmDay,filmDayLabel} from './film-dates.mjs';
 
 const grid=document.querySelector('[data-film-grid]');
 const filters=Array.from(document.querySelectorAll('[data-film-filter]'));
@@ -36,6 +37,16 @@ const label=(f,source)=>[source.network,stamp(f)].filter(Boolean).join(' · ');
 const add=(tag,cls,value)=>{
  const el=document.createElement(tag);if(cls)el.className=cls;if(value)el.textContent=value;return el;
 };
+function datePlaceholder(){
+ const node=add('p','films-date');node.dataset.filmsDate='';return node;
+}
+function renderDay(container,input){
+ const wrap=container.querySelector('[data-films-date]');
+ if(!wrap)return;
+ const day=filmDay(input);
+ wrap.hidden=!day;wrap.replaceChildren();
+ if(day){const displayed=add('time','',filmDayLabel(day));displayed.dateTime=day;wrap.append(displayed);}
+}
 const createAnchor=(title,path,cls)=>{
  const a=add('a',cls,title);a.href=path;return a;
 };
@@ -57,7 +68,7 @@ function createCard(f,source){
  const name=add('h3','');name.append(createAnchor('',path));
  const nav=add('nav','contact-feature contact-feature--one films-card-link');nav.setAttribute('aria-label','Accès au film');
  const link=createAnchor('',path);link.append(svg('M3 5h18v14H3zm7 4 5 3-5 3z','contact-feature-mark'),add('span','','Regarder la vidéo'),svg('M5 12h13m-4-4 4 4-4 4','contact-feature-arrow'));
- nav.append(link);copy.append(add('p','films-kicker'),name,nav);card.append(art,copy);return card;
+ nav.append(link);copy.append(add('p','films-kicker'),name,datePlaceholder(),nav);card.append(art,copy);return card;
 }
 function updateCard(card,f,source){
  card.classList.toggle('films-card--vertical',source.vertical);
@@ -65,6 +76,7 @@ function updateCard(card,f,source){
  card.querySelector('.films-duration').textContent=label(f,source);
  card.querySelector('.films-kicker').textContent=cats[f.cat];
  card.querySelector('h3 a').textContent=f.title;
+ renderDay(card,f.date);
  card.querySelectorAll('a[aria-label],.films-card-art,.films-card-link a').forEach(a=>a.setAttribute('aria-label','Regarder '+f.title));
 }
 function makePlayer(f,s){
@@ -92,7 +104,8 @@ function watchManaged(main,f,s){
  source.target='_blank';source.rel='noopener noreferrer';
  source.append(svg('M13 5h6v6m0-6-8 8m6 0v6H5V7h6','contact-feature-mark'),add('span','','Ouvrir sur '+s.network),svg('M5 12h13m-4-4 4 4-4 4','contact-feature-arrow'));
  const links=add('nav','contact-feature contact-feature--one');links.setAttribute('aria-label','Source du film');links.append(source);body.append(links);
- wrap.append(nav,add('p','films-kicker',[cats[f.cat],stamp(f)].filter(Boolean).join(' · ')),add('h1','',f.title));
+ wrap.append(nav,add('p','films-kicker',[cats[f.cat],stamp(f)].filter(Boolean).join(' · ')),add('h1','',f.title),datePlaceholder());
+ renderDay(wrap,f.date);
  if(f.blurb)wrap.append(add('p','films-sub',f.blurb));
  wrap.append(makePlayer(f,s),body);main.prepend(wrap);updateHead(f,s);
  // The clean static catalogue remains canonical to avoid indexing arbitrary query strings.
@@ -101,6 +114,7 @@ function overrideWatch(main,f,s){
  main.querySelector('h1').textContent=f.title;
  main.querySelector('.films-kicker').textContent=[f.categoryLabel,stamp(f)].filter(Boolean).join(' · ');
  main.querySelector('.films-sub').textContent=f.blurb;
+ renderDay(main,f.date);
  main.querySelector('.films-player').replaceWith(makePlayer(f,s));
  main.querySelector('.films-watch-text > p').textContent=f.text;
  const a=main.querySelector('.films-watch-text a.films-source');
@@ -139,7 +153,7 @@ async function loadManagerFilms(){
   if(!existing&&main.querySelector('.films-hero')?.dataset.filmSlug===f.slug){
    const hero=main.querySelector('.films-hero');
    hero.querySelector('h2').textContent=f.title;hero.querySelector('.films-hero-copy > p:nth-of-type(2)').textContent=f.blurb;
-   hero.querySelector('.films-hero-art').setAttribute('aria-label','Regarder '+f.title);hero.querySelector('.films-duration').textContent=stamp(f);
+   renderDay(hero,f.date);hero.querySelector('.films-hero-art').setAttribute('aria-label','Regarder '+f.title);hero.querySelector('.films-duration').textContent=stamp(f);
   }else{
    const card=existing||createCard(f,s);updateCard(card,f,s);if(!existing)added.append(card);
   }

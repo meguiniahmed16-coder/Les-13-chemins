@@ -7,10 +7,10 @@ import {createContentHandler,normalizeFilmUrl} from './content-admin-api.mjs';
 const origin='https://tectonique-des-ames.com';
 const auth='__Host-am_site_admin=verified';
 const film={slug:'demo',cat:'play',title:'Le déménagement',url:'https://youtu.be/yELjP3Mt8ew?is=example',seconds:30};
-function setup(){
+function setup(now){
  const values=new Map(), outgoing=[];
  let attempts=0;
- const handler=createContentHandler({store:()=>({
+ const handler=createContentHandler({now,store:()=>({
   getWithMetadata:async k=>values.get(k)??null,
   setJSON:async(k,data,condition)=>{
    const current=values.get(k);
@@ -44,7 +44,7 @@ test('only an authenticated same-origin write publishes; stale revisions and dup
  assert.equal(payload.films[0].url,'https://www.youtube.com/watch?v=yELjP3Mt8ew');
  assert.equal((await call('/api/admin/films',{admin:true,body:{films:[],revision:null}})).status,409);
  assert.equal((await call('/api/admin/films',{admin:true,body:{films:[film,{...film,slug:'demo2'}],revision:payload.revision}})).status,400);
- assert.deepEqual(await (await call('/api/films')).json(),payload);
+ const publicPayload=await (await call('/api/films')).json();assert.deepEqual(publicPayload.films,payload.films);assert.deepEqual(payload.scheduledFilms,[]);assert.ok(!Object.hasOwn(publicPayload,'scheduledFilms'));
 });
 test('TikTok uses only the approved short host, never forwarding the session cookie',async()=>{
  const {call,outgoing}=setup();const query=encodeURIComponent('https://vm.tiktok.com/ZGd4a5SfD/?tracking=x');
@@ -107,4 +107,49 @@ test('protected cadence updates do not alter any content, and invalid XML does n
  const unsupported=generateXML({films:[],pages:[{path:'/admin-blog.html',fields:[]}]});
  assert.equal((await call(base+'/inspect',{admin:true,method:'POST',raw:unsupported})).status,400);
  assert.deepEqual([...values.keys()],['backup-settings-v1']);
+});
+
+test('a scheduled film is private until its instant; the displayed date does not determine release',async()=>{
+ let time=new Date('2026-12-08T11:59:59Z');const {call}=setup(()=>time);
+ const plan={film:{...film,date:'2025-11-02'},publishAt:'2026-12-08T12:00:00.000Z'};
+ const saved=await (await call('/api/admin/films',{admin:true,body:{films:[],scheduledFilms:[plan],revision:null}})).json();
+ assert.equal(saved.scheduledFilms[0].film.title,film.title);
+ assert.deepEqual(await (await call('/api/films')).json(),{films:[],revision:null});
+ assert.deepEqual(readXML(await (await call('/api/sauvegardes/publiques')).text()).snapshot.films,[]);
+ time=new Date('2026-12-08T12:00:00Z');
+ const live=await (await call('/api/films')).json();
+ assert.equal(live.films[0].date,'2025-11-02');
+ assert.equal(live.films[0].url,'https://www.youtube.com/watch?v=yELjP3Mt8ew');
+ assert.deepEqual(Object.keys(live),['films','revision']);
+ assert.deepEqual(await (await call('/api/admin/films',{admin:true})).json().then(x=>x.scheduledFilms),[]);
+ assert.equal((await call('/api/admin/films',{admin:true,body:{films:[],scheduledFilms:saved.scheduledFilms,revision:saved.revision}})).status,409);
+});
+test('a scheduled edit preserves its old public version and may be cancelled',async()=>{
+ let time=new Date('2026-12-08T10:00:00Z');const {call}=setup(()=>time);
+ const original=await (await call('/api/admin/films',{admin:true,body:{films:[film],scheduledFilms:[],revision:null}})).json();
+ const next={film:{...film,title:'Titre futur confidentiel'},publishAt:'2026-12-08T12:00:00.000Z'};
+ const before=await (await call('/api/films')).json();
+ const queued=await (await call('/api/admin/films',{admin:true,body:{films:original.films,scheduledFilms:[next],revision:original.revision}})).json();
+ assert.deepEqual(await (await call('/api/films')).json(),before);
+ const cancelled=await call('/api/admin/films',{admin:true,body:{films:queued.films,scheduledFilms:[],revision:queued.revision}});
+ assert.equal(cancelled.status,200);
+ time=new Date('2026-12-08T12:00:00Z');
+ assert.deepEqual(await (await call('/api/films')).json(),before);
+});
+test('restore only affects released entries and keeps future schedules private',async()=>{
+ const time=new Date('2026-12-08T10:00:00Z');const {call}=setup(()=>time),base='/api/admin/sauvegardes';
+ const queued={film:{...film,slug:'program-me',title:'Film futur'},publishAt:'2026-12-08T12:00:00.000Z'};
+ assert.equal((await call('/api/admin/films',{admin:true,body:{films:[],scheduledFilms:[queued],revision:null}})).status,200);
+ const snapshot={films:[{...film,slug:'restored',url:'https://youtu.be/Ljhm-nOS3-Y'}],pages:[]};
+ const upload={admin:true,method:'POST',raw:generateXML(snapshot)};
+ const inspected=await (await call(base+'/inspect',upload)).json();
+ const restored=await call(base+'/restore',{...upload,extra:{'x-backup-confirm':'RESTAURER','x-backup-fingerprint':inspected.fingerprint}});
+ assert.equal(restored.status,200);
+ const reply=await restored.json();
+ const data=await (await call('/api/admin/films',{admin:true})).json();
+ assert.equal(data.scheduledFilms[0].film.title,queued.film.title);
+ assert.equal(data.films[0].slug,'restored');
+ for(const url of ['/api/sauvegardes/publiques',base+'/xml',base+'/avant-restauration?id='+reply.recoveryId]){
+  const xml=await (await call(url,{admin:true})).text();assert.ok(!xml.includes('Film futur'));assert.ok(!xml.includes('program-me'));
+ }
 });

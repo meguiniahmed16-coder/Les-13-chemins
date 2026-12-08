@@ -68,3 +68,14 @@
  .amb-refresh{justify-self:end;padding:6px 10px;font-size:12px}
  .amb-panel .amb-mail-settings .amb-select{font-size:14px}
 }
+
+.amb-date-panel{min-width:0;margin:20px 0 0;padding:14px;border:1px solid var(--amb-line);border-radius:8px;background:#fbfaf3}
+.amb-date-panel legend{padding:0 6px;font-weight:600;color:var(--amb-forest)}
+.amb-date-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.amb-date-grid>div{min-width:0}
+.amb-date-grid input{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;padding:8px;border:1px solid #c5d0ba;border-radius:6px;color:var(--amb-ink);background:#fffefa;font-size:16px}
+.amb-date-grid p:not(.amb-field-label){font-size:12px;color:#52654e;line-height:1.55;margin:6px 0 0}
+.amb-date-grid .amb-online-at{font-weight:600}
+.amb-badge-scheduled{color:#634b24;border-color:#d5c293;background:#f6edd6}
+.amb-badge-scheduled:before{content:'';width:5px;height:5px;border-radius:50%;background:#a07b36}
+@media(max-width:680px){.amb-date-grid{grid-template-columns:minmax(0,1fr)}}

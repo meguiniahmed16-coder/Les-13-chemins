@@ -7,7 +7,7 @@ import {blogPost} from './double-backend/blog.js';
 import {readImage,uploadImage} from './double-backend/media.js';
 const imageId='11111111-2222-3333-4444-555555555555.webp';
 const image={src:'/media/'+imageId,alt:'Photo <test>',caption:'Une légende',layout:'left',width:45,frame:'paper',ratio:'square',x:20,y:30};
-function fixture(){const database=new DatabaseSync(':memory:');database.exec(`CREATE TABLE posts(id TEXT PRIMARY KEY,title TEXT,body TEXT,status TEXT,created_at TEXT,updated_at TEXT,published_at TEXT);CREATE TABLE post_revisions(id TEXT PRIMARY KEY,post_id TEXT,title TEXT,body TEXT,status TEXT,created_at TEXT);`);database.exec(readFileSync(new URL('./double-backend/rich-blog-schema.sql',import.meta.url),'utf8'));
+function fixture(){const database=new DatabaseSync(':memory:');database.exec(`CREATE TABLE posts(id TEXT PRIMARY KEY,title TEXT,body TEXT,status TEXT,created_at TEXT,updated_at TEXT,published_at TEXT);CREATE TABLE post_revisions(id TEXT PRIMARY KEY,post_id TEXT,title TEXT,body TEXT,status TEXT,created_at TEXT);`);database.exec(readFileSync(new URL('./double-backend/rich-blog-schema.sql',import.meta.url),'utf8'));database.exec(readFileSync(new URL('./double-backend/blog-scheduling-schema.sql',import.meta.url),'utf8'));
  const DB={prepare(sql){const st=database.prepare(sql);function bound(params=[]){return{bind(...args){return bound(args);},async first(){return st.get(...params)||null;},async all(){return {results:st.all(...params)};},async run(){return {meta:{changes:Number(st.run(...params).changes)}};}};}return bound();},async batch(statements){database.exec('BEGIN');try{const result=[];for(const st of statements)result.push(await st.run());database.exec('COMMIT');return result;}catch(e){database.exec('ROLLBACK');throw e;}}};
  const objects=new Map();const BLOG_IMAGES={async put(key,bytes){objects.set(key,bytes);},async get(key){const bytes=objects.get(key);return bytes?{body:bytes,size:bytes.length}:null;},async delete(key){objects.delete(key);}};
  return {DB,database,objects,env:{DB,BLOG_IMAGES}};}
@@ -22,16 +22,16 @@ test('save and reload formatted draft, image captions, crop and revisions; draft
  const content={type:'doc',content:[{type:'paragraph',attrs:{textAlign:'justify'},content:[{type:'text',text:'Un brouillon privé.',marks:[{type:'italic'}]}]},{type:'image',attrs:image}]};
  let r=await blogPost('/admin/blog',{title:'Le billet',content,cover:image,status:'draft'},f.DB,true,'2026-11-15T17:00:00Z',reply);assert.equal(r.status,200);const post=(await r.json()).post;assert.equal(post.status,'draft');assert.equal(JSON.parse(post.content_json).content[1].attrs.caption,'Une légende');assert.equal(JSON.parse(post.cover_json).x,20);assert.equal(f.database.prepare('SELECT count(*) AS n FROM post_revisions').get().n,1);
  assert.equal((await readImage(imageId,f.env)).status,404);assert.equal((await readImage(imageId,f.env,true)).status,200);
- r=await blogPost('/blog',{},f.DB,false,'2026-11-15',reply);assert.equal((await r.json()).posts.length,0);
+ r=await blogPost('/blog',{},f.DB,false,'2026-11-15T20:00:00Z',reply);assert.equal((await r.json()).posts.length,0);
  r=await blogPost('/admin/blog',{id:post.id,title:post.title,content,cover:image,status:'published'},f.DB,true,'2026-11-15T18:00:00Z',reply);assert.equal(r.status,200);assert.equal((await readImage(imageId,f.env)).status,200);
- r=await blogPost('/blog',{},f.DB,false,'2026-11-15',reply);assert.equal(JSON.parse((await r.json()).posts[0].cover_json).y,30);
+ r=await blogPost('/blog',{},f.DB,false,'2026-11-15T20:00:00Z',reply);assert.equal(JSON.parse((await r.json()).posts[0].cover_json).y,30);
  r=await blogPost('/admin/blog',{id:post.id,title:post.title,content,cover:image,status:'draft'},f.DB,true,'2026-11-15T18:01:00Z',reply);assert.equal(r.status,200);assert.equal((await readImage(imageId,f.env)).status,404);
 });
 test('upload bounds and media signature are enforced, and editor cannot save missing assets',async()=>{
  const f=fixture();let r=await uploadImage(new Request('https://site.test/upload',{method:'POST',headers:{'content-type':'image/webp'},body:'<svg>bad</svg>'}),f.env);assert.equal(r.status,415);assert.equal(f.objects.size,0);
  const bytes=new Uint8Array(32);bytes.set(new TextEncoder().encode('RIFF'));bytes.set(new TextEncoder().encode('WEBP'),8);r=await uploadImage(new Request('https://site.test/upload',{method:'POST',headers:{'content-type':'image/webp'},body:bytes}),f.env);assert.equal(r.status,200);const saved=await r.json();assert.match(saved.src,/^\/media\//);assert.equal(f.objects.size,1);
  r=await blogPost('/admin/blog',{title:'Invalide',content:{type:'doc',content:[{type:'image',attrs:image}]},status:'draft'},f.DB,true,'2026-11-15',reply);assert.equal(r.status,400);
- r=await blogPost('/admin/blog',{title:'Interdit',body:'Non',status:'published'},f.DB,false,'2026-11-15',reply);assert.equal(r.status,401);
+ r=await blogPost('/admin/blog',{title:'Interdit',body:'Non',status:'published'},f.DB,false,'2026-11-15T20:00:00Z',reply);assert.equal(r.status,401);
 });
 
 test('editorial link uses the shared style and a local allowlisted icon',async()=>{
@@ -65,11 +65,72 @@ test('server round trip retains the editorial-link block; unauthorized or unsafe
  const post=(await result.json()).post;
  assert.equal(post.body,'Lire la carte');
  assert.deepEqual(JSON.parse(post.content_json),content);
- result=await blogPost('/blog',{},f.DB,false,'2026-11-15',reply);
+ result=await blogPost('/blog',{},f.DB,false,'2026-11-15T20:00:00Z',reply);
  const published=(await result.json()).posts;
  assert.equal(published.length,1);
  assert.match(renderDoc(JSON.parse(published[0].content_json)),/href="https:\/\/example.test\/atlas">/);
  const forged=structuredClone(content);forged.content[0].attrs.icon='"><script>';
  assert.equal(normalizeDoc(forged).content[0].attrs.icon,'book-open');
  assert.doesNotMatch(renderDoc(forged),/<script>/);
+});
+
+test('Paris scheduling rejects spring gaps, fall duplicates and false dates',async()=>{
+ const {parisDateTimeToUTC,normalizeDisplayDate,normalizePublicationTime,visibleDateLabel}=await import('./double-backend/publication-date.js');
+ assert.equal(parisDateTimeToUTC('2027-01-21T09:00'),'2027-01-21T08:00:00.000Z');
+ assert.equal(parisDateTimeToUTC('2027-07-21T09:00'),'2027-07-21T07:00:00.000Z');
+ assert.throws(()=>parisDateTimeToUTC('2027-03-28T02:30'),/heure d’été/);
+ assert.throws(()=>parisDateTimeToUTC('2027-10-31T02:30'),/existe deux fois/);
+ assert.equal(normalizeDisplayDate('2026-02-29'),'');
+ assert.equal(normalizeDisplayDate('2028-02-29'),'2028-02-29');
+ assert.equal(normalizePublicationTime('2027-01-01T24:00:00Z'),'');
+ assert.equal(visibleDateLabel('', '2027-01-01T23:15:00Z').day,'2027-01-02');
+ assert.equal(visibleDateLabel('2025-11-30', '2027-01-01T23:15:00Z').day,'2025-11-30');
+});
+test('future title, text, comments and image stay private until the exact UTC instant',async()=>{
+ const {publicPostById,blogGet}=await import('./double-backend/blog.js');
+ const f=fixture();
+ f.database.exec('CREATE TABLE comments(id TEXT PRIMARY KEY,post_id TEXT,invite_id TEXT,name TEXT,body TEXT,created_at TEXT,hidden INTEGER); CREATE TABLE invitations(id TEXT, label TEXT, token TEXT, active INTEGER);');
+ f.database.prepare('INSERT INTO blog_media VALUES(?,?,?,?,?)').run(imageId,'blog/'+imageId,'image/webp',20,'2026-12-01');f.objects.set('blog/'+imageId,new Uint8Array(20));
+ const now='2026-12-08T12:00:00.000Z', activation='2027-01-01T08:15:00.000Z', before='2027-01-01T08:14:59.999Z';
+ const request={title:'Bientôt',body:'Le texte',status:'published',display_date:'2025-10-25',schedule_for:activation,cover:image};
+ const save=(value,at=now)=>blogPost('/admin/blog',value,f.DB,true,at,reply);
+ const read=(at)=>blogPost('/blog',{},f.DB,false,at,reply).then(r=>r.json()).then(x=>x.posts);
+ assert.equal((await save({...request,schedule_for:now})).status,400);
+ assert.equal((await save({...request,display_date:'2026-02-31'})).status,400);
+ let r=await save(request);assert.equal(r.status,200);
+ const post=(await r.json()).post;
+ assert.equal((await blogGet(f.DB)).posts[0].display_date,request.display_date);
+ assert.equal(f.database.prepare('SELECT publication_at FROM post_revisions').get().publication_at,activation);
+ assert.deepEqual(await read(before),[]);
+ assert.equal(await publicPostById(f.DB,post.id,before,true),null);
+ assert.equal((await blogPost('/comments',{post_id:post.id},f.DB,false,before,reply)).status,404);
+ assert.equal((await blogPost('/comment',{post_id:post.id},f.DB,false,before,reply)).status,404);
+ assert.equal((await readImage(imageId,f.env,false,before)).status,404);
+ assert.equal((await readImage(imageId,f.env,true,before)).status,200);
+ const publicRow=(await read(activation))[0];
+ assert.equal(publicRow.published_at,activation);
+ assert.equal(publicRow.display_date,request.display_date);
+ assert.equal((await publicPostById(f.DB,post.id,activation,true)).body,'Le texte');
+ assert.equal((await blogPost('/comments',{post_id:post.id},f.DB,false,activation,reply)).status,200);
+ assert.equal((await readImage(imageId,f.env,false,activation)).status,200);
+ assert.equal((await save({...request,id:post.id,schedule_for:'2027-01-02T03:00:00.000Z'},activation)).status,409);
+});
+test('scheduled post can be postponed, cancelled and explicitly published now with a backdate',async()=>{
+ const f=fixture();
+ const now='2026-12-08T12:00:00.000Z';
+ const first='2027-01-01T08:15:00.000Z',next='2027-01-02T08:15:00.000Z';
+ const save=(payload,at=now)=>blogPost('/admin/blog',payload,f.DB,true,at,reply);
+ const list=(at)=>blogPost('/blog',{},f.DB,false,at,reply).then(r=>r.json()).then(x=>x.posts);
+ const request={title:'A venir',body:'Le contenu',status:'published',display_date:'2025-10-25'};
+ let r=await save({...request,schedule_for:first});const id=(await r.json()).post.id;
+ r=await save({...request,id,schedule_for:next});assert.equal((await r.json()).post.published_at,next);
+ assert.deepEqual(await list(first),[]);
+ r=await save({...request,id});assert.equal((await r.json()).post.published_at,next,'preserve schedule when saved with a legacy client');
+ r=await save({...request,id,status:'draft'});assert.equal((await r.json()).post.published_at,null);
+ assert.deepEqual(await list(next),[]);
+ r=await save({...request,id,schedule_for:next});assert.equal(r.status,200);
+ r=await save({...request,id,schedule_for:null});assert.equal(r.status,200);
+ const [row]=await list(now);
+ assert.equal(row.published_at,now);
+ assert.equal(row.display_date,request.display_date);
 });

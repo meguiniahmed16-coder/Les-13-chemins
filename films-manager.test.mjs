@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {filmSlug,getFilmSource,isShortTikTok} from './assets/films/platforms.mjs';
+import {filmDayLabel,parisScheduleInput,fromParisScheduleInput,canonicalPublishAt} from './assets/films/film-dates.mjs';
 import {catalogue,watch,videoSitemap} from './films-build.mjs';
 import {films} from './films-data.mjs';
 
@@ -30,4 +31,20 @@ test('la démo ordinateur est indexée séparément de la cinématique',()=>{
  assert.match(watch(f),/Jouer la scène/);
  assert.match(videoSitemap(),/videos\/du-film-au-jeu-puis-au-recit\//);
  assert.ok(films.some(f=>f.slug==='le-demenagement'));
+});
+
+test('rend la date des cartes SSR et de la fiche en français',()=>{
+ const film=films.find(f=>f.yt==='yELjP3Mt8ew');
+ assert.match(catalogue(),/<time datetime="2026-12-08">8 décembre 2026<\/time>/);
+ assert.match(watch(film),/<time datetime="2026-12-08">8 décembre 2026<\/time>/);
+ assert.equal(filmDayLabel('2025-02-29'),'');
+ assert.equal(filmDayLabel('2024-02-29'),'29 février 2024');
+});
+test('convertit l’heure de Paris été et hiver; protège les créneaux de changement d’heure',()=>{
+ assert.equal(fromParisScheduleInput('2026-12-08T13:00').publishAt,'2026-12-08T12:00:00.000Z');
+ assert.equal(fromParisScheduleInput('2027-06-08T13:00').publishAt,'2027-06-08T11:00:00.000Z');
+ assert.equal(parisScheduleInput('2026-12-08T12:00:00.000Z'),'2026-12-08T13:00');
+ assert.ok(fromParisScheduleInput('2027-03-28T02:30').error);
+ assert.ok(fromParisScheduleInput('2027-10-31T02:30').error);
+ assert.equal(canonicalPublishAt('2026-02-30T12:00:00.000Z'),'');
 });

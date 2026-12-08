@@ -5,7 +5,7 @@ import {isArchiveStatusRequest,archiveStatus,isArchiveRequest,archiveChat,readAr
 import {readImage} from './media.js';
 import {VOICE, VOICE_VERSION, MAX_REPLY_TOKENS, SPOKEN_REPLY_TOKENS, FINAL_STYLE, cleanAhmedAnswer, addressPreference, turnVoiceContext, repeatedGreetingContext} from './voice.js';
 import BANK from './bank.js';
-import {blogGet,blogPost} from './blog.js';
+import {blogGet,blogPost,publicPostById} from './blog.js';
 import {recordVisit,sendVisitMail,visitStats,notificationSettings,updateNotificationSettings,mailConfigured} from './visits.js';
 
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
@@ -73,7 +73,7 @@ export default {async fetch(request,env,ctx){const origin=request.headers.get('o
  const blogResult=await blogPost(u.pathname,p,db,isAdmin,now,reply);if(blogResult)return blogResult;
  if(u.pathname==='/start'){
 
-  if(!isAdmin&&!(await db.prepare("SELECT id FROM posts WHERE id=? AND status='published'").bind(p.post_id||'').first()))return reply({error:'Billet indisponible.'},404);
+  if(!isAdmin&&!(await publicPostById(db,p.post_id||'',now)))return reply({error:'Billet indisponible.'},404);
   if(!isAdmin&&p.consent!==true)return reply({error:'L’accord sur l’enregistrement est nécessaire.'},400);
   if(!isAdmin){const ip=await hash(day+'|'+(request.headers.get('cf-connecting-ip')||'unknown')+'|'+env.ADMIN_TOKEN);const k=day+':'+ip;const a=await db.prepare('INSERT INTO daily_access(key,count) VALUES(?,1) ON CONFLICT(key) DO UPDATE SET count=count+1 WHERE count<12 RETURNING count').bind(k).first();if(!a)return reply({error:'Limite de nouvelles conversations atteinte pour aujourd’hui.'},429);}
   const id=crypto.randomUUID(),token=crypto.randomUUID()+crypto.randomUUID();await db.prepare('INSERT INTO sessions(id,token_hash,kind,created_at,last_at,consent_version,invite_id,post_id) VALUES(?,?,?,?,?,?,?,?)').bind(id,await hash(token),isAdmin?'private':'public',now,now,'2026-11-15-v3-archives',null,p.post_id||null).run();ctx.waitUntil(cleanupConversations(db).catch(()=>{}));return reply({session_id:id,token});
@@ -107,7 +107,7 @@ export default {async fetch(request,env,ctx){const origin=request.headers.get('o
  if(!hasQuote&&isArchiveRequest(p.message)){const r=await archiveChat(db,s,p,now,existing);return reply(r.data,r.status);}
  const num=await db.prepare('SELECT count(*) AS n FROM turns WHERE session_id=?').bind(s.id).first();if(Number(num.n)>=120)return reply({error:'Cette conversation est complète. Tu peux en ouvrir une nouvelle.'},429);
  if(!hasQuote){const preference=await handleVoicePreference(db,s,p,now,isAdmin);if(preference)return reply(preference.data,preference.status);}else await db.prepare('DELETE FROM voice_preference_proposals WHERE session_id=?').bind(s.id).run();
- const [recent,memories,blogContext,voicePreferences]=await Promise.all([db.prepare("SELECT * FROM turns WHERE session_id=? AND state='complete' ORDER BY created_at DESC LIMIT 20").bind(s.id).all(),db.prepare('SELECT * FROM memory ORDER BY updated_at DESC LIMIT 2000').all(),s.post_id?db.prepare("SELECT title,body FROM posts WHERE id=? AND status='published'").bind(s.post_id).first():null,voicePreferenceContext(db)]);
+ const [recent,memories,blogContext,voicePreferences]=await Promise.all([db.prepare("SELECT * FROM turns WHERE session_id=? AND state='complete' ORDER BY created_at DESC LIMIT 20").bind(s.id).all(),db.prepare('SELECT * FROM memory ORDER BY updated_at DESC LIMIT 2000').all(),s.post_id?publicPostById(db,s.post_id,now,true):null,voicePreferenceContext(db)]);
  const pastTurns=recent.results.reverse();const history=pastTurns.slice(spoken?-4:-8);const retrieval=match(p.message+' '+history.slice(-1).map(t=>t.prompt).join(' '),memories.results);
  const selected=retrieval.found.slice(0,spoken?3:5).map(({q})=>({id:q.id,question:q.question,answers:q.answers.map(a=>{const m=memories.results.find(m=>m.id===a.id);return m?.state==='refused'?null:{id:a.id,text:m?.answer||a.text,status:m?.state||a.status};}).filter(Boolean)}));
  const positives=retrieval.mem.filter(m=>m.state!=='refused'),negatives=retrieval.mem.filter(m=>m.state==='refused');

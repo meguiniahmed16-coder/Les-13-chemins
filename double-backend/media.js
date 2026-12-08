@@ -13,9 +13,9 @@ export async function uploadImage(request,env){
  try{await env.DB.prepare('INSERT INTO blog_media(id,object_key,mime,size,created_at) VALUES(?,?,?,?,?)').bind(id,key,'image/webp',size,now).run();}catch(e){await env.BLOG_IMAGES.delete(key);throw e;}
  return Response.json({src:'/media/'+id},{headers:{'cache-control':'no-store'}});
 }
-export async function readImage(id,env,privateAccess=false){
+export async function readImage(id,env,privateAccess=false,now=new Date().toISOString()){
  if(!ID.test(id))return reply('Image introuvable.',404);
- const row=privateAccess?await env.DB.prepare('SELECT * FROM blog_media WHERE id=?').bind(id).first():await env.DB.prepare("SELECT m.* FROM blog_media m WHERE m.id=? AND EXISTS (SELECT 1 FROM post_media pm JOIN posts p ON p.id=pm.post_id WHERE pm.media_id=m.id AND p.status='published')").bind(id).first();
+ const row=privateAccess?await env.DB.prepare('SELECT * FROM blog_media WHERE id=?').bind(id).first():await env.DB.prepare("SELECT m.* FROM blog_media m WHERE m.id=? AND EXISTS (SELECT 1 FROM post_media pm JOIN posts p ON p.id=pm.post_id WHERE pm.media_id=m.id AND p.status='published' AND julianday(COALESCE(p.published_at,p.created_at))<=julianday(?))").bind(id,now).first();
  if(!row||!env.BLOG_IMAGES)return reply('Image introuvable.',404);
  const object=await env.BLOG_IMAGES.get(row.object_key);if(!object)return reply('Image introuvable.',404);
  return new Response(object.body,{headers:{'content-type':'image/webp','cache-control':'private, no-store','x-content-type-options':'nosniff','content-length':String(object.size)}});

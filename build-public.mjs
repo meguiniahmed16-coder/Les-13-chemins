@@ -402,7 +402,8 @@ for(const name of [...publicFiles.filter(file=>file.endsWith('.html')),'videos/i
 
 await mkdir(join(root, '.netlify/assets/films'),{recursive:true});
 await copyFile(join(root, 'assets/films/platforms.mjs'), join(root, '.netlify/assets/films/platforms.mjs'));
-await writeFile(join(root, '.netlify/functions/content-admin.mjs'), (await readFile(join(root,'content-admin-api.mjs'),'utf8')).replace('./assets/films/platforms.mjs','../assets/films/platforms.mjs').replace('./backup-xml.mjs','../backup-xml.mjs').replace('const editablePaths = null;', 'const editablePaths = new Set('+JSON.stringify([...backupPages])+');'));
+await copyFile(join(root, 'assets/films/film-dates.mjs'), join(root, '.netlify/assets/films/film-dates.mjs'));
+await writeFile(join(root, '.netlify/functions/content-admin.mjs'), (await readFile(join(root,'content-admin-api.mjs'),'utf8')).replace('./assets/films/platforms.mjs','../assets/films/platforms.mjs').replace('./assets/films/film-dates.mjs','../assets/films/film-dates.mjs').replace('./backup-xml.mjs','../backup-xml.mjs').replace('const editablePaths = null;', 'const editablePaths = new Set('+JSON.stringify([...backupPages])+');'));
 
 await copyFile(join(root,'bois/proxy.mjs'),join(root,'.netlify/functions/creations.mjs'));
 await mkdir(join(root,'.netlify/functions/lib'),{recursive:true});

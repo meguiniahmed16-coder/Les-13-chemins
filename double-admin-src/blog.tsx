@@ -4,16 +4,18 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import './blog-backoffice.css';
 import NotificationSettings from './notification-settings';
 import {EditorialLinks} from './editorial-links';
+import {normalizeDisplayDate,parisLocalDateTime,parisDateTimeToUTC,parisPublicationLabel,publicationState,visibleDateLabel} from '../double-backend/publication-date.js';
 import RichEditor from './rich-editor';
 import {BannerPicker,PostPreview} from './banner-preview';
 import {plainDoc,parseStored,docText,normalizeDoc,normalizeCover,mediaIds} from '../blog-content.js';
 
 type PostStatus = 'draft' | 'published';
-type Post = { content:any;cover:any; id: string; title: string; body: string; status: PostStatus; created_at: string; updated_at: string; published_at: string | null };
+type PublicationState=PostStatus|'scheduled';
+type Post = { content:any;cover:any; id: string; title: string; body: string; status: PostStatus; created_at: string; updated_at: string; published_at: string | null; display_date: string | null };
 type Invite = { id: string; label: string; token: string; active: boolean };
 type Comment = { id: string; post_id: string; name: string; body: string; created_at: string; hidden: boolean };
 type BlogData = { posts: Post[]; invites: Invite[]; comments: Comment[] };
-type Editor = { content:any;cover:any; id?: string; title: string; body: string; status: PostStatus };
+type Editor = { content:any;cover:any; id?: string; title: string; body: string; status: PostStatus; display_date:string; scheduleAt:string };
 type View = 'write' | 'invites' | 'comments' | 'visits';
 type VisitStats = { total24h: number; total1h: number; unusual: boolean; mailConfigured: boolean; pending: number; visits: {id:string;page:string;created_at:string;mail_state:string}[] };
 type CountChannel = { views:number; shareStarts:number };
@@ -39,7 +41,7 @@ function readVoyageStats(value:unknown):VoyageStats {
 
 
 const PUBLIC_URL = new URL('/ahmed-marie.html', window.location.origin).href;
-const BLANK: Editor = { content:plainDoc(''),cover:null,title: '', body: '', status: 'draft' };
+const BLANK: Editor = { content:plainDoc(''),cover:null,title: '', body: '', status: 'draft', display_date:'', scheduleAt:'' };
 const EMPTY: BlogData = { posts: [], invites: [], comments: [] };
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const text = (v: unknown): string => typeof v === 'string' ? v : '';
@@ -50,7 +52,7 @@ function decodeBlog(value: unknown): BlogData {
   if (!isRecord(value) || !Array.isArray(value.posts) || !Array.isArray(value.invites) || !Array.isArray(value.comments)) throw new Error('La réponse du service est incomplète. Réessaie de charger le carnet.');
   const posts = value.posts.map((v: unknown): Post => {
     if (!isRecord(v) || !id(v.id) || typeof v.title !== 'string' || typeof v.body !== 'string' || (v.status !== 'draft' && v.status !== 'published')) throw new Error('Un billet reçu est incomplet. Le carnet n’a pas été mis à jour.');
-    return { content:parseStored(v.content_json,plainDoc(v.body)),cover:parseStored(v.cover_json),id: id(v.id), title: v.title, body: v.body, status: v.status, created_at: text(v.created_at), updated_at: text(v.updated_at), published_at: typeof v.published_at === 'string' ? v.published_at : null };
+    return { content:parseStored(v.content_json,plainDoc(v.body)),cover:parseStored(v.cover_json),id: id(v.id), title: v.title, body: v.body, status: v.status, created_at: text(v.created_at), updated_at: text(v.updated_at), published_at: typeof v.published_at === 'string' ? v.published_at : null, display_date: normalizeDisplayDate(v.display_date)||null };
   });
   const invites = value.invites.map((v: unknown): Invite => {
     if (!isRecord(v) || !id(v.id) || typeof v.token !== 'string') throw new Error('Une invitation reçue est incomplète. Réessaie de charger le carnet.');
@@ -95,7 +97,13 @@ async function api(path: string, body?: unknown, signal?: AbortSignal): Promise<
 
 const readBlog = async (signal?: AbortSignal): Promise<BlogData> => decodeBlog(await api('blog', undefined, signal));
 const message = (error: unknown): string => error instanceof Error ? error.message : 'Une erreur est survenue. Réessaie.';
-const asEditor = (post: Post): Editor => ({ id: post.id, title: post.title, body: post.body, status: post.status,content:post.content,cover:post.cover });
+const asEditor = (post: Post): Editor => ({ id: post.id, title: post.title, body: post.body, status: post.status,content:post.content,cover:post.cover,display_date:post.display_date||'',scheduleAt:publicationState(post)==='scheduled'?parisLocalDateTime(post.published_at):'' });
+const stateOf=(post:Post|undefined,now:number)=>publicationState(post,now) as PublicationState;
+const STATE_LABEL:Record<PublicationState,string>={draft:'Brouillon',published:'Publié',scheduled:'Programmé'};
+function PublicationBadge({state}:{state:PublicationState}){
+  return <span className={`amb-badge amb-badge-${state}`}>{STATE_LABEL[state]}</span>;
+}
+
 const inviteLink = (invite: Invite): string => `${PUBLIC_URL}#invitation=${encodeURIComponent(invite.token)}`;
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -183,12 +191,19 @@ export default function BlogBackoffice() {
   const [rotating, setRotating] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [showHidden, setShowHidden] = useState(false);
-  const [postFilter, setPostFilter] = useState<'all' | PostStatus>('all');
+  const [postFilter, setPostFilter] = useState<'all' | PublicationState>('all');
+  const [clock,setClock]=useState(Date.now);
+  useEffect(()=>{
+    const tick=()=>setClock(Date.now());
+    const timer=window.setInterval(tick,10_000);
+    window.addEventListener('focus',tick);
+    return ()=>{window.clearInterval(timer);window.removeEventListener('focus',tick);};
+  },[]);
   const [postSearch, setPostSearch] = useState('');
   const requestedPost = useRef(new URLSearchParams(location.search).get('post'));
   const openedRequestedPost = useRef(false);
   const titleRef = useRef<HTMLInputElement>(null);
-  const dirty = editor.title !== baseline.title || editor.body !== baseline.body || editor.status !== baseline.status || JSON.stringify(editor.content)!==JSON.stringify(baseline.content) || JSON.stringify(editor.cover)!==JSON.stringify(baseline.cover);
+  const dirty = editor.title !== baseline.title || editor.body !== baseline.body || editor.status !== baseline.status || editor.display_date!==baseline.display_date || editor.scheduleAt!==baseline.scheduleAt || JSON.stringify(editor.content)!==JSON.stringify(baseline.content) || JSON.stringify(editor.cover)!==JSON.stringify(baseline.cover);
   const disabled = busy || loading || mediaBusy;
   const hasContent=Boolean(editor.body.trim()||mediaIds(editor.content,editor.cover).length);
 
@@ -245,10 +260,20 @@ export default function BlogBackoffice() {
     requestAnimationFrame(() => titleRef.current?.focus());
   }
 
-  async function save(status: PostStatus) {
+  async function save(action: PublicationState) {
     if (disabled) return;
-    let candidate: Editor;
-    try { candidate = { ...editor, title: editor.title.trim(), body: docText(editor.content), content:normalizeDoc(editor.content),cover:normalizeCover(editor.cover),status }; }
+    let candidate: Omit<Editor,'scheduleAt'> & {schedule_for:string|null};
+    try {
+      const shown=editor.display_date?normalizeDisplayDate(editor.display_date):'';
+      if(editor.display_date&&!shown)throw new Error('Choisis une date visible valide.');
+      let schedule_for:string|null=null;
+      if(action==='scheduled'){
+        schedule_for=parisDateTimeToUTC(editor.scheduleAt);
+        if(Date.parse(schedule_for)<=Date.now())throw new Error('Choisis un horaire futur, heure de Paris.');
+      }
+      const {scheduleAt: _scheduleAt,...draft}=editor;
+      candidate={...draft,display_date:shown,title:editor.title.trim(),body:docText(editor.content),content:normalizeDoc(editor.content),cover:normalizeCover(editor.cover),status:action==='draft'?'draft':'published',schedule_for};
+    }
     catch (e) { setError(message(e)); return; }
     if (!candidate.title || !hasContent) { setError('Ajoute un titre et un texte avant d’enregistrer ton billet.'); return; }
     setBusy(true); setError(''); setNotice('');
@@ -260,10 +285,11 @@ export default function BlogBackoffice() {
       const savedId = id(result.post.id);
       const refreshed = await readBlog();
       const verified = refreshed.posts.find(post => post.id === savedId);
-      if (!verified || verified.title !== candidate.title || verified.body !== candidate.body || verified.status !== status || JSON.stringify(verified.content)!==JSON.stringify(candidate.content) || JSON.stringify(verified.cover)!==JSON.stringify(candidate.cover)) throw new Error('Le texte relu ne correspond pas entièrement à ta demande. Ton texte reste dans l’éditeur ; recharge le carnet pour vérifier.');
-      setData(refreshed);
+      const exactSchedule=action!=='scheduled'||verified?.published_at===candidate.schedule_for;
+      if (!verified || !exactSchedule || (verified.display_date||'')!==candidate.display_date || verified.title !== candidate.title || verified.body !== candidate.body || verified.status !== candidate.status || JSON.stringify(verified.content)!==JSON.stringify(candidate.content) || JSON.stringify(verified.cover)!==JSON.stringify(candidate.cover)) throw new Error('Le texte ou la date relue ne correspond pas à ta demande. Ton texte reste dans l’éditeur ; recharge le carnet pour vérifier.');
+      setData(refreshed);setClock(Date.now());
       const next = asEditor(verified); setEditor(next); setBaseline(next);
-      setNotice(status === 'published' ? 'Billet publié. Le texte enregistré a été vérifié.' : baseline.status === 'published' ? 'Billet dépublié. Il est conservé dans les brouillons.' : 'Brouillon enregistré. Tu peux le reprendre quand tu veux.');
+      setNotice(action==='scheduled'?`Programmation enregistrée : ${parisPublicationLabel(verified.published_at)} (Paris).`:action==='published'?'Billet publié. Le texte et la date ont été vérifiés.':editState==='scheduled'?'Programmation annulée. Le billet reste dans les brouillons.':editState==='published'?'Billet dépublié. Il est conservé dans les brouillons.':'Brouillon enregistré. Tu peux le reprendre quand tu veux.');
     } catch (e) {
       setError(`${accepted ? 'La demande a été reçue, mais sa vérification n’a pas abouti. ' : ''}${message(e)}`);
     } finally { setBusy(false); }
@@ -311,11 +337,14 @@ export default function BlogBackoffice() {
     } catch (e) { setError(e instanceof Error && e.message.startsWith('La copie') ? e.message : 'Le navigateur n’a pas autorisé la copie. Sélectionne le lien affiché et copie-le manuellement.'); }
   }
 
-  const posts = newest(data.posts, post => post.updated_at).filter(post => (postFilter === 'all' || post.status === postFilter) && post.title.toLocaleLowerCase('fr').includes(postSearch.toLocaleLowerCase('fr')));
+  const posts = newest(data.posts, post => post.updated_at).filter(post => (postFilter === 'all' || stateOf(post,clock) === postFilter) && post.title.toLocaleLowerCase('fr').includes(postSearch.toLocaleLowerCase('fr')));
   const comments = newest(data.comments, comment => comment.created_at).filter(comment => showHidden || !comment.hidden);
-  const publishedCount = data.posts.filter(post => post.status === 'published').length;
+  const publishedCount = data.posts.filter(post => stateOf(post,clock)==='published').length;
   const visibleComments = data.comments.filter(comment => !comment.hidden).length;
   const selected = editor.id ? data.posts.find(post => post.id === editor.id) : undefined;
+  const editState=stateOf(selected,clock);
+  const canSave=!disabled&&!!editor.title.trim()&&hasContent;
+  const displayedDay=visibleDateLabel(editor.display_date,editState==='published'?selected?.published_at||selected?.created_at:undefined);
   const words = editor.body.trim() ? editor.body.trim().split(/\s+/u).length : 0;
 
   return (
@@ -336,20 +365,49 @@ export default function BlogBackoffice() {
 
         {loaded && view === 'write' && <div className="amb-writing-layout">
           <section className="amb-editor amb-card" aria-labelledby="amb-editor-title" aria-busy={busy}>
-            <div className="amb-card-heading"><div><p className="amb-eyebrow">À la table de travail</p><h2 id="amb-editor-title">{editor.id ? 'Reprendre le fil' : 'Un nouveau billet'}</h2></div><span className={`amb-badge ${editor.status === 'published' ? 'amb-badge-published' : ''}`}>{editor.status === 'published' ? 'Publié' : 'Brouillon'}</span></div>
-            <form onSubmit={event => { event.preventDefault(); void save(editor.status); }}>
+            <div className="amb-card-heading"><div><p className="amb-eyebrow">À la table de travail</p><h2 id="amb-editor-title">{editor.id ? 'Reprendre le fil' : 'Un nouveau billet'}</h2></div><PublicationBadge state={editState}/></div>
+            <form onSubmit={event => { event.preventDefault(); void save(editState); }}>
               <label className="amb-field-label" htmlFor="amb-title">Le titre</label>
               <input ref={titleRef} className="amb-title-input" id="amb-title" value={editor.title} onChange={event => setEditor(current => ({ ...current, title: event.target.value }))} placeholder="Quelques mots pour commencer…" disabled={disabled} required />
               <BannerPicker value={editor.cover} onChange={cover=>setEditor(current=>({...current,cover}))} disabled={disabled} onBusy={setMediaBusy}/>
               <label className="amb-field-label">Le texte</label>
               <RichEditor value={editor.content} onChange={(content,body)=>setEditor(current=>({...current,content,body}))} disabled={disabled} onBusy={setMediaBusy}/>
               <div className="amb-editor-meta"><span id="amb-writing-hint">Sélectionne du texte pour le mettre en forme ou une photo pour l’organiser.</span><span>{words} {words === 1 ? 'mot' : 'mots'}</span></div>
-              <div className="amb-save-row"><div className="amb-actions"><button className="amb-button amb-button-secondary" type="button" disabled={disabled} onClick={()=>setPreview(true)}>Prévisualiser</button><button className="amb-button amb-button-secondary" type="submit" disabled={disabled || !editor.title.trim() || !hasContent}>{busy ? 'Vérification…' : editor.status === 'published' ? 'Enregistrer les modifications' : 'Enregistrer le brouillon'}</button>{editor.status === 'draft' ? <button className="amb-button" type="button" onClick={() => void save('published')} disabled={disabled || !editor.title.trim() || !hasContent}>Publier le billet ↗</button> : <button className="amb-button amb-button-quiet" type="button" onClick={() => void save('draft')} disabled={disabled}>Dépublier</button>}</div><p className={`amb-save-state ${dirty ? 'amb-save-state-dirty' : ''}`} aria-live="polite">{dirty ? 'Modifications non enregistrées' : selected ? `Enregistré le ${formatDate(selected.updated_at)}` : 'Ce texte est encore dans l’éditeur.'}</p></div>
-              {editor.status === 'published' && <p className="amb-publishing-note">Enregistrer les modifications mettra aussi à jour le billet public. Dépublier le retire du carnet public et le conserve ici.</p>}
+              <fieldset className="amb-date-panel" disabled={disabled}>
+                <legend>Dates du billet</legend>
+                <div className="amb-date-grid">
+                  <div>
+                    <label className="amb-field-label" htmlFor="amb-public-day">Date affichée aux lecteurs</label>
+                    <input id="amb-public-day" type="date" min="1900-01-01" max="2199-12-31" value={editor.display_date} onChange={event=>setEditor(current=>({...current,display_date:event.target.value}))} aria-describedby="amb-visible-date-hint"/>
+                    <p id="amb-visible-date-hint">{displayedDay?`Sur le billet : ${displayedDay.label}.`:'Facultative. Si tu la laisses vide, le billet portera la date de sa publication.'} Cette date ne déclenche pas la mise en ligne.</p>
+                  </div>
+                  <div>
+                    {editState==='published'?
+                      <><p className="amb-field-label">Mise en ligne · heure de Paris</p><p className="amb-online-at">{parisPublicationLabel(selected?.published_at||selected?.created_at)}</p><p>Pour retenir un nouvel horaire, dépublie d’abord ce billet.</p></>:
+                      <><label className="amb-field-label" htmlFor="amb-schedule-at">Programmer · heure de Paris</label>
+                      <input id="amb-schedule-at" type="datetime-local" step="60" min={parisLocalDateTime(clock)} max="2199-12-31T23:59" value={editor.scheduleAt} onChange={event=>setEditor(current=>({...current,scheduleAt:event.target.value}))} aria-describedby="amb-schedule-hint"/>
+                      <p id="amb-schedule-hint">{editState==='scheduled'?`Horaire enregistré : ${parisPublicationLabel(selected?.published_at)}. Le billet reste privé jusqu’à cet horaire.`:'Facultatif. Le billet reste privé jusqu’à l’horaire programmé.'}</p></>}
+                  </div>
+                </div>
+              </fieldset>
+              <div className="amb-save-row">
+                <div className="amb-actions">
+                  <button className="amb-button amb-button-secondary" type="button" disabled={disabled} onClick={()=>setPreview(true)}>Prévisualiser</button>
+                  {editState==='published'?
+                    <><button className="amb-button" type="submit" disabled={!canSave}>Enregistrer les modifications</button>
+                    <button className="amb-button amb-button-quiet" type="button" onClick={()=>void save('draft')} disabled={disabled}>Dépublier</button></>:
+                    <><button className={`amb-button ${editState==='draft'?'amb-button-secondary':''}`} type="submit" disabled={!canSave||(editState==='scheduled'&&!editor.scheduleAt)}>{editState==='scheduled'?'Enregistrer la programmation':'Enregistrer le brouillon'}</button>
+                    {editState==='draft'&&editor.scheduleAt&&<button className="amb-button" type="button" disabled={!canSave} onClick={()=>void save('scheduled')}>Programmer le billet</button>}
+                    <button className={`amb-button ${editState==='scheduled'||editor.scheduleAt?'amb-button-secondary':''}`} type="button" disabled={!canSave} onClick={()=>void save('published')}>Publier maintenant</button>
+                    {editState==='scheduled'&&<button className="amb-button amb-button-quiet" type="button" onClick={()=>void save('draft')} disabled={disabled}>Annuler la programmation</button>}</>}
+                </div>
+                <p className={`amb-save-state ${dirty ? 'amb-save-state-dirty' : ''}`} aria-live="polite">{busy?'Vérification…':dirty?'Modifications non enregistrées':selected?`Enregistré le ${formatDate(selected.updated_at)}`:'Ce texte est encore dans l’éditeur.'}</p>
+              </div>
+              {editState==='published'&&<p className="amb-publishing-note">Enregistrer les modifications met aussi à jour le billet public. Le dépublier le retire du carnet et le conserve dans les brouillons.</p>}
             </form>
           </section>
 
-          <aside className="amb-history amb-card" aria-labelledby="amb-history-title"><div className="amb-card-heading"><div><p className="amb-eyebrow">Les pages du carnet</p><h2 id="amb-history-title">Les billets <span>{data.posts.length}</span></h2></div></div><button type="button" className="amb-button amb-button-secondary amb-new" onClick={() => choosePost()} disabled={disabled}>＋ Nouveau billet</button><label className="amb-sr-only" htmlFor="amb-search">Chercher un billet par titre</label><input id="amb-search" className="amb-search" type="search" placeholder="Chercher un titre…" value={postSearch} onChange={event => setPostSearch(event.target.value)} /><label className="amb-sr-only" htmlFor="amb-post-filter">État des billets</label><select id="amb-post-filter" className="amb-select" value={postFilter} onChange={event => setPostFilter(event.target.value as 'all' | PostStatus)}><option value="all">Tous les billets</option><option value="draft">Brouillons</option><option value="published">Publiés</option></select><div className="amb-post-list">{posts.length ? posts.map(post => <button type="button" className={`amb-post ${editor.id === post.id ? 'is-selected' : ''}`} key={post.id} onClick={() => choosePost(post)} disabled={disabled} aria-current={editor.id === post.id ? 'true' : undefined}><span className={`amb-badge ${post.status === 'published' ? 'amb-badge-published' : ''}`}>{post.status === 'published' ? 'Publié' : 'Brouillon'}</span><strong>{post.title}</strong><span className="amb-post-excerpt">{post.body.slice(0, 105)}{post.body.length > 105 ? '…' : ''}</span><time dateTime={post.updated_at}>{formatDate(post.updated_at)}</time></button>) : <p className="amb-small-empty">{data.posts.length ? 'Aucun billet ne correspond à cette recherche.' : 'Le premier billet attend ses premiers mots.'}</p>}</div></aside>
+          <aside className="amb-history amb-card" aria-labelledby="amb-history-title"><div className="amb-card-heading"><div><p className="amb-eyebrow">Les pages du carnet</p><h2 id="amb-history-title">Les billets <span>{data.posts.length}</span></h2></div></div><button type="button" className="amb-button amb-button-secondary amb-new" onClick={() => choosePost()} disabled={disabled}>＋ Nouveau billet</button><label className="amb-sr-only" htmlFor="amb-search">Chercher un billet par titre</label><input id="amb-search" className="amb-search" type="search" placeholder="Chercher un titre…" value={postSearch} onChange={event => setPostSearch(event.target.value)} /><label className="amb-sr-only" htmlFor="amb-post-filter">État des billets</label><select id="amb-post-filter" className="amb-select" value={postFilter} onChange={event => setPostFilter(event.target.value as 'all' | PublicationState)}><option value="all">Tous les billets</option><option value="draft">Brouillons</option><option value="published">Publiés</option><option value="scheduled">Programmés</option></select><div className="amb-post-list">{posts.length ? posts.map(post => <button type="button" className={`amb-post ${editor.id === post.id ? 'is-selected' : ''}`} key={post.id} onClick={() => choosePost(post)} disabled={disabled} aria-current={editor.id === post.id ? 'true' : undefined}><PublicationBadge state={stateOf(post,clock)}/><strong>{post.title}</strong><span className="amb-post-excerpt">{post.body.slice(0, 105)}{post.body.length > 105 ? '…' : ''}</span>{stateOf(post,clock)==='scheduled'&&<time dateTime={post.published_at||undefined}>En ligne le {parisPublicationLabel(post.published_at)} (Paris)</time>}<time dateTime={post.updated_at}>{formatDate(post.updated_at)}</time></button>) : <p className="amb-small-empty">{data.posts.length ? 'Aucun billet ne correspond à cette recherche.' : 'Le premier billet attend ses premiers mots.'}</p>}</div></aside>
         </div>}
 
         {loaded && view === 'invites' && <PublicLinkCard/>}
