@@ -62,6 +62,72 @@ function cleanCatalog(value) {
   return { updatedAt: new Date().toISOString(), files };
 }
 
+const DOC_CATEGORIES = ['Manuscrits','Cartes et atlas','Présentation','Méthodes et révisions','Personnages et repères'];
+const DOC_TYPES = {
+  pdf:'application/pdf',
+  docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  txt:'text/plain',
+};
+const documentError = (msg,status=400) => json({error:msg},status);
+const changedDocument = () => documentError('Le document a changé. Recharge les documents avant de réessayer.',409);
+const missingDocument = () => documentError('Document introuvable.',404);
+const workCatalog = snapshot => structuredClone(snapshot?.data || {files:[]});
+function management(catalog) {
+  return catalog.management ||= {folders:[],trash:[],entries:{}};
+}
+function revisionOf(snapshot) {
+  return snapshot?.data?.management?.revision || snapshot?.etag || 'empty';
+}
+function documentEntry(state,id) {
+  return state?.entries?.[id] || {folderId:null,visibility:'editor',versions:[]};
+}
+function publicFile(catalog,file) {
+  return documentEntry(catalog.management,file.id).visibility !== 'owner';
+}
+function documentView(snapshot) {
+  const {files=[],management:state} = snapshot?.data || {};
+  const view = (file,trashedAt) => {
+    const {folderId,visibility,versions} = documentEntry(state,file.id);
+    return {...file,folderId,visibility,trashedAt,versions};
+  };
+  return {revision:revisionOf(snapshot),folders:state?.folders||[],
+    documents:[...files.map(file=>view(file,null)),...(state?.trash||[]).map(({file,trashedAt})=>view(file,trashedAt))]};
+}
+async function setDocumentCatalog(store,snapshot,catalog,now) {
+  const state=management(catalog);
+  state.revision=randomBytes(16).toString('hex');
+  catalog.updatedAt=new Date(now()).toISOString();
+  if (catalog.files.length>120 || catalog.files.length+state.trash.length>240
+      || Buffer.byteLength(JSON.stringify(catalog))>4200000) return null;
+  const result=await store.setJSON('catalog-v1',catalog,snapshot?{onlyIfMatch:snapshot.etag}:{onlyIfNew:true});
+  if (!result.modified) return null;
+  return {data:catalog};
+}
+const fileSuffix = name => typeof name==='string' ? name.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase() : undefined;
+function insertVersion(state,previous,file) {
+  const existing=documentEntry(state,previous.id);
+  if(existing.versions.length>=50) return false;
+  state.entries[file.id]={...existing,versions:[previous,...existing.versions]};
+  delete state.entries[previous.id];
+  return true;
+}
+function validDisplay(text,limit) {
+  return typeof text==='string' && text.trim().length>0 && text.trim().length<=limit && !/[\x00-\x1f\x7f]/.test(text);
+}
+function catalogIds(catalog) {
+  const state=catalog.management;
+  return new Set([...catalog.files.map(f=>f.id),...(state?.trash||[]).map(x=>x.file.id),
+    ...Object.values(state?.entries||{}).flatMap(entry=>entry.versions.map(file=>file.id))]);
+}
+async function sendDocumentPart(store,url,file) {
+  const id=url.searchParams.get('id'), partText=url.searchParams.get('part');
+  if (!file || file.id!==id || !/^(0|[1-9]\d{0,2})$/.test(partText||'') || Number(partText)>=file.parts.length) return missingDocument();
+  const part=Number(partText), data=await store.get(`files/${id}/${part}`,{type:'arrayBuffer'});
+  if (!data) return documentError('Document indisponible.',404);
+  return new Response(data,{headers:{...headers,'Content-Type':'application/octet-stream','Content-Disposition':'attachment','X-Content-SHA256':file.parts[part]}});
+}
+
 export function createHandler({ openStore, configuration, now = Date.now, identityFetch = fetch } = {}) {
   return async (request, context = {}) => {
     try {
@@ -133,7 +199,12 @@ export function createHandler({ openStore, configuration, now = Date.now, identi
           if (!bytes.byteLength || bytes.byteLength > PART_BYTES) return json({ error: 'Taille invalide.' }, 413);
           const sha256 = digest(Buffer.from(bytes));
           if (!matches(Buffer.from(bytes), request.headers.get('x-content-sha256'))) return json({ error: 'Contrôle d’intégrité échoué.' }, 400);
-          await store.set(`files/${id}/${part}`, bytes, { metadata: { sha256, bytes: bytes.byteLength } });
+          const key=`files/${id}/${part}`;
+          const saved=await store.set(key,bytes,{onlyIfNew:true,metadata:{sha256,bytes:bytes.byteLength}});
+          if(!saved.modified){
+            const existing=await store.getMetadata(key);
+            if(existing?.metadata?.sha256!==sha256||existing?.metadata?.bytes!==bytes.byteLength) return documentError('Cette partie ne peut pas être remplacée.',409);
+          }
           return json({ ok: true, sha256 });
         }
         const catalog = cleanCatalog(await smallJSON(request));
@@ -145,7 +216,36 @@ export function createHandler({ openStore, configuration, now = Date.now, identi
           }));
           if (checks.some(x => !x)) return json({ error: 'Un document est incomplet.' }, 409);
         }
-        await store.setJSON('catalog-v1', catalog);
+        const snapshot=await store.getWithMetadata('catalog-v1',{type:'json'});
+        const current=workCatalog(snapshot),state=management(current),managedIds=catalogIds(current);
+        const incoming=new Map();
+        for (const file of catalog.files) {
+          if (incoming.has(file.name)) return documentError('Le lot contient un nom en double.',409);
+          const active=current.files.find(old=>old.id===file.id);
+          const named=current.files.find(old=>old.name===file.name);
+          if (
+            (managedIds.has(file.id)&&!active)
+            || (active&&!publicFile(current,active))
+            || (named&&!publicFile(current,named))
+            || (active&&named&&active.id!==named.id)
+            || state.trash.some(row=>row.file.name===file.name)
+          ) return documentError('Une référence correspond à un document protégé ou à la corbeille.',409);
+          incoming.set(file.name,file);
+        }
+        const combined=[];
+        for (const [index,old] of current.files.entries()) {
+          if (!publicFile(current,old)) { combined.push(old);continue; }
+          const next=incoming.get(old.name);
+          if (!next) {
+            state.trash.unshift({file:old,index,trashedAt:new Date(now()).toISOString()});
+            continue;
+          }
+          if (next.id!==old.id&&!insertVersion(state,old,next)) return documentError('Limite de versions atteinte ; aucune modification effectuée.',409);
+          combined.push(next);incoming.delete(old.name);
+        }
+        if ([...incoming.values()].some(file=>combined.some(old=>old.id===file.id)||state.trash.some(row=>row.file.id===file.id))) return documentError('Une référence de document est déjà utilisée.',409);
+        const saved=await setDocumentCatalog(store,snapshot,{...current,files:[...combined,...incoming.values()]},now);
+        if (!saved) return changedDocument();
         return json({ ok: true, count: catalog.files.length });
       }
 
@@ -180,6 +280,81 @@ export function createHandler({ openStore, configuration, now = Date.now, identi
         if (request.method !== 'GET') return json({ error: 'Méthode refusée.' }, 405);
         return json({ ok: owner }, owner ? 200 : 401);
       }
+      if (['owner-documents','owner-document-change','owner-document-part'].includes(action)) {
+        if (!owner) return documentError('Connecte-toi à l’espace administrateur.',401);
+        const mutation = action==='owner-document-change';
+        if (request.method!==(mutation?'POST':'GET')) return documentError('Méthode refusée.',405);
+        if (mutation && origin!==url.origin) return documentError('Requête refusée.',403);
+        const snapshot=await store.getWithMetadata('catalog-v1',{type:'json'});
+        if (action==='owner-documents') return json(documentView(snapshot));
+        const catalog=workCatalog(snapshot), state=management(catalog);
+        if (action==='owner-document-part') {
+          const id=url.searchParams.get('id');
+          if (!ID.test(id||'')) return missingDocument();
+          const files=[...catalog.files,...state.trash.map(row=>row.file),...Object.values(state.entries).flatMap(row=>row.versions)];
+          return sendDocumentPart(store,url,files.find(file=>file.id===id));
+        }
+        let body;
+        try { body=await smallJSON(request,25000); } catch { return documentError('Demande invalide.'); }
+        if (!body||typeof body.operation!=='string') return documentError('Demande invalide.');
+        if (body.revision!==revisionOf(snapshot)) return changedDocument();
+        const {id,operation}=body;
+        if (['create-folder','rename-folder'].includes(operation)) {
+          if (!validDisplay(body.name,80)||/[\\/]/.test(body.name)) return documentError('Indique un nom de dossier valide.');
+          const name=body.name.trim();
+          if (state.folders.some(folder=>(operation!=='rename-folder'||folder.id!==id) && folder.name.toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))) return documentError('Ce dossier existe déjà.',409);
+          if (operation==='create-folder') {
+            if (state.folders.length>=80) return documentError('Limite de dossiers atteinte.',409);
+            state.folders.push({id:randomBytes(16).toString('hex'),name});
+          } else {
+            const folder=state.folders.find(row=>row.id===id);
+            if (!folder) return documentError('Dossier introuvable.',404);
+            folder.name=name;
+          }
+        } else if (operation==='reorder') {
+          if (!Array.isArray(body.ids)||body.ids.length!==catalog.files.length||new Set(body.ids).size!==body.ids.length) return documentError('Ordre invalide.');
+          const byId=new Map(catalog.files.map(file=>[file.id,file]));
+          if (!body.ids.every(id=>byId.has(id))) return documentError('Ordre invalide.');
+          catalog.files=body.ids.map(id=>byId.get(id));
+        } else {
+          if (!ID.test(id||'')) return missingDocument();
+          const index=catalog.files.findIndex(file=>file.id===id);
+          const trashIndex=state.trash.findIndex(row=>row.file.id===id);
+          const entry=documentEntry(state,id);
+          if (operation==='restore') {
+            if (trashIndex<0) return missingDocument();
+            if (catalog.files.length>=120) return documentError('La liste des documents est pleine.',409);
+            const {file,index:originalIndex}=state.trash[trashIndex];
+            if (catalog.files.some(current=>current.name===file.name)) return documentError('Un document porte déjà ce nom.',409);
+            catalog.files.splice(Math.max(0,Math.min(originalIndex,catalog.files.length)),0,file);
+            state.trash.splice(trashIndex,1);
+          } else {
+            if (index<0) return missingDocument();
+            const file=catalog.files[index];
+            if (operation==='edit') {
+              if (!validDisplay(body.title,180)||!DOC_CATEGORIES.includes(body.category??file.category)) return documentError('Indique un titre et une catégorie valides.');
+              catalog.files[index]={...file,title:body.title.trim(),category:body.category??file.category,updatedAt:new Date(now()).toISOString()};
+            } else if (operation==='move') {
+              if (body.folderId!==null&&!state.folders.some(folder=>folder.id===body.folderId)) return documentError('Dossier introuvable.',404);
+              state.entries[id]={...entry,folderId:body.folderId};
+            } else if (operation==='trash') {
+              state.trash.unshift({file,index,trashedAt:new Date(now()).toISOString()});
+              catalog.files.splice(index,1);
+            } else if (operation==='restore-version') {
+              const selected=entry.versions.find(version=>version.id===body.versionId);
+              if (!selected) return missingDocument();
+              if ([...catalog.files,...state.trash.map(row=>row.file)].some(other=>other.id!==id&&other.name===selected.name)) return documentError('Un document porte déjà ce nom.',409);
+              const restored={...selected,category:file.category,updatedAt:new Date(now()).toISOString()};
+              state.entries[restored.id]={...entry,versions:[file,...entry.versions.filter(version=>version.id!==restored.id)]};
+              delete state.entries[id];
+              catalog.files[index]=restored;
+            } else return documentError('Action inconnue.');
+          }
+        }
+        const saved=await setDocumentCatalog(store,snapshot,catalog,now);
+        return saved ? json(documentView(saved)) : changedDocument();
+      }
+
       // The owner's existing private-document permission also supports large
       // replacements. Immutable new parts remain invisible until one catalogue CAS.
       if (['owner-begin-upload', 'owner-upload-part', 'owner-publish-upload'].includes(action)) {
@@ -190,26 +365,38 @@ export function createHandler({ openStore, configuration, now = Date.now, identi
           let body;
           try { body = await smallJSON(request); } catch { return json({ error: 'Lot invalide.' }, 400); }
           if (!Array.isArray(body?.files) || !body.files.length || body.files.length > OWNER_UPLOAD_MAX_FILES) return json({ error: 'Lot invalide.' }, 400);
-          const catalog = await store.get('catalog-v1', { type: 'json' });
-          if (!catalog?.files) return json({ error: 'Catalogue indisponible.' }, 409);
-          const names = new Set(), ids = new Set(catalog.files.map(f => f.id)), files = [];
-          let total = 0;
+          const snapshot=await store.getWithMetadata('catalog-v1',{type:'json'});
+          const catalog=workCatalog(snapshot), state=management(catalog);
+          if (body.revision!==undefined&&body.revision!==revisionOf(snapshot)) return changedDocument();
+          const names=new Set(),ids=catalogIds(catalog),files=[];
+          let total=0;
           for (const item of body.files) {
-            if (!item || typeof item.name !== 'string' || names.has(item.name) || !HEX.test(item.expectedSha256 || '')) return json({ error: 'Référence du document invalide.' }, 400);
+            if (!item || typeof item.name !== 'string' || names.has(item.name)) return documentError('Référence du document invalide.');
             names.add(item.name);
-            const matches = catalog.files.filter(f => f.name === item.name);
-            if (matches.length !== 1 || matches[0].sha256 !== item.expectedSha256) return json({ error: 'Le document a changé. Recharge sa version actuelle.' }, 409);
-            const previous = matches[0];
+            const hasPrevious=item.id!==undefined||item.expectedSha256!==undefined;
+            let previous=null;
+            if (hasPrevious) {
+              if ((item.id!==undefined&&!ID.test(item.id))||!HEX.test(item.expectedSha256||'')) return documentError('Référence du document invalide.');
+              const matches=catalog.files.filter(file=>item.id ? file.id===item.id : file.name===item.name);
+              if (matches.length!==1||matches[0].sha256!==item.expectedSha256 || (item.id && fileSuffix(item.name)!==fileSuffix(matches[0].name))) return changedDocument();
+              previous=matches[0];
+            }
+            const folderId=item.folderId??null;
+            if (!previous && folderId!==null&&!state.folders.some(folder=>folder.id===folderId)) return documentError('Dossier introuvable.',404);
+            if ([...catalog.files,...state.trash.map(row=>row.file)].some(file=>file.id!==previous?.id&&file.name===item.name)) return documentError('Un document porte déjà ce nom.',409);
+            const mime=Object.hasOwn(DOC_TYPES,fileSuffix(item.name))?DOC_TYPES[fileSuffix(item.name)]:null;
+            if (!previous && (!mime||(item.mime&&item.mime!==mime))) return documentError('Type de fichier non pris en charge.');
             let id;
             do { id = randomBytes(16).toString('hex'); } while (ids.has(id));
             ids.add(id);
             let file;
             try {
-              file = cleanCatalog({ files: [{ ...previous, id, bytes: item.bytes, parts: item.parts, sha256: item.sha256 }] }).files[0];
-            } catch { return json({ error: 'Document invalide.' }, 400); }
+              const details=previous?{...previous,name:item.name}:{name:item.name,title:item.title,category:item.category,mime};
+              file=cleanCatalog({files:[{...details,id,bytes:item.bytes,parts:item.parts,sha256:item.sha256}]}).files[0];
+            } catch { return documentError('Document invalide.'); }
             total += file.bytes;
-            if (total > OWNER_UPLOAD_MAX_BYTES) return json({ error: 'Lot trop volumineux.' }, 413);
-            files.push({ file, previousEntryHash: digest(JSON.stringify(previous)) });
+            if (total > OWNER_UPLOAD_MAX_BYTES) return documentError('Lot trop volumineux.',413);
+            files.push({file,previousId:previous?.id??null,previousEntryHash:previous?digest(JSON.stringify(previous)):null,folderId});
           }
           const uploadId = randomBytes(16).toString('hex');
           const draft = { sessionHash, revision: ownerRevision, expires: Math.min(ownerSession.expires, now() + 2 * 60 * 60 * 1000), files };
@@ -258,21 +445,32 @@ export function createHandler({ openStore, configuration, now = Date.now, identi
           }
           if (hash.digest('hex') !== file.sha256) return json({ error: 'Contrôle du document échoué.' }, 409);
         }
-        const snapshot = await store.getWithMetadata('catalog-v1', { type: 'json' });
-        if (!snapshot?.data?.files) return json({ error: 'Catalogue indisponible.' }, 409);
-        const replacements = new Map();
-        for (const { file, previousEntryHash } of draft.files) {
-          const matches = snapshot.data.files.filter(f => f.name === file.name);
-          if (matches.length !== 1 || digest(JSON.stringify(matches[0])) !== previousEntryHash) return json({ error: 'Le document a changé. Recharge sa version actuelle.' }, 409);
-          replacements.set(file.name, { ...file, updatedAt: new Date(now()).toISOString() });
+        const snapshot=await store.getWithMetadata('catalog-v1',{type:'json'});
+        const catalog=workCatalog(snapshot), state=management(catalog), replacements=[];
+        for (const row of draft.files) {
+          const {file,previousEntryHash,folderId=null}=row;
+          // Old upload sessions prepared just before deployment remain usable.
+          const index=previousEntryHash?catalog.files.findIndex(old=>row.previousId?old.id===row.previousId:old.name===file.name):-1;
+          const previous=catalog.files[index];
+          const next={...file,updatedAt:new Date(now()).toISOString()};
+          if (previousEntryHash) {
+            if (!previous || digest(JSON.stringify(previous))!==previousEntryHash) return changedDocument();
+            if (!insertVersion(state,previous,next)) return documentError('Limite de versions atteinte ; aucune modification effectuée.',409);
+            catalog.files[index]=next;
+          } else {
+            if (folderId!==null&&!state.folders.some(folder=>folder.id===folderId)) return documentError('Dossier introuvable.',404);
+            if ([...catalog.files,...state.trash.map(row=>row.file)].some(old=>old.name===file.name)) return changedDocument();
+            catalog.files.push(next);
+            state.entries[next.id]={folderId,visibility:'owner',versions:[]};
+          }
+          replacements.push(next);
         }
-        const catalog = cleanCatalog({ files: snapshot.data.files.map(file => replacements.get(file.name) || file) });
-        const saved = await store.setJSON('catalog-v1', catalog, { onlyIfMatch: snapshot.etag });
-        if (!saved.modified) return json({ error: 'Le catalogue a changé. Réessaie la publication.' }, 409);
+        const saved=await setDocumentCatalog(store,snapshot,catalog,now);
+        if (!saved) return documentError('Le catalogue a changé ou atteint sa taille limite. Recharge la page.',409);
         // Do not delete file parts on a failed or concurrent publication.
         // They may already belong to the active catalogue.
         try { await store.delete('owner-uploads/' + uploadId); } catch {}
-        return json({ ok: true, count: catalog.files.length, updated: [...replacements.values()].map(({ id, name, sha256 }) => ({ id, name, sha256 })) });
+        return json({ ok: true, count: catalog.files.length, updated: replacements.map(({ id, name, sha256 }) => ({ id, name, sha256 })) });
       }
       // Owner-authenticated updates append or replace one small private document.
       // The catalogue is updated atomically; unrelated documents are preserved.
@@ -289,17 +487,24 @@ export function createHandler({ openStore, configuration, now = Date.now, identi
         const previous = snapshot.data.files.find(f => f.name === body.name);
         if (previous && body.expectedSha256 !== previous.sha256 || !previous && body.expectedSha256) return json({ error: 'Le document a changé. Recharge sa version actuelle.' }, 409);
         const sha256 = digest(bytes), id = randomBytes(16).toString('hex');
-        let catalog;
+        const catalog=workCatalog(snapshot),state=management(catalog);
+        let file;
         try {
-          const file = { id, name: body.name, title: body.title, category: body.category, mime: body.mime, bytes: bytes.length, parts: [sha256], sha256, updatedAt: new Date(now()).toISOString() };
-          catalog = cleanCatalog({ files: previous ? snapshot.data.files.map(f => f.id === previous.id ? file : f) : [...snapshot.data.files, file] });
-        } catch { return json({ error: 'Référence du document invalide.' }, 400); }
-        await store.set(`files/${id}/0`, bytes, { metadata: { sha256, bytes: bytes.length } });
-        const saved = await store.setJSON('catalog-v1', catalog, { onlyIfMatch: snapshot.etag });
-        if (!saved.modified) {
-          await store.delete(`files/${id}/0`);
-          return json({ error: 'Le catalogue a changé. Recharge sa version actuelle.' }, 409);
+          file=cleanCatalog({files:[{id,name:body.name,title:body.title,category:body.category,mime:body.mime,bytes:bytes.length,parts:[sha256],sha256,updatedAt:new Date(now()).toISOString()}]}).files[0];
+        } catch { return documentError('Référence du document invalide.'); }
+        if (previous) {
+          if (!insertVersion(state,previous,file)) return documentError('Limite de versions atteinte ; aucune modification effectuée.',409);
+          catalog.files=catalog.files.map(entry=>entry.id===previous.id?file:entry);
+        } else {
+          if (state.trash.some(row=>row.file.name===file.name)) return documentError('Un document porte déjà ce nom dans la corbeille.',409);
+          catalog.files.push(file);
+          // Keep the pre-existing separate writer contract; the new manager uses the private multipart route.
+          state.entries[id]={folderId:null,visibility:body.ownerOnly===true?'owner':'editor',versions:[]};
         }
+        const part=await store.set(`files/${id}/0`,bytes,{onlyIfNew:true,metadata:{sha256,bytes:bytes.length}});
+        if (!part.modified) return changedDocument();
+        const saved=await setDocumentCatalog(store,snapshot,catalog,now);
+        if (!saved) return changedDocument();
         return json({ ok: true, id, sha256, count: catalog.files.length });
       }
       const grantActive = async id => {
@@ -415,15 +620,9 @@ export function createHandler({ openStore, configuration, now = Date.now, identi
       if (request.method !== 'GET') return json({ error: 'Méthode refusée.' }, 405);
       const catalog = await store.get('catalog-v1', { type: 'json' });
       if (!catalog) return json({ error: 'Les documents sont en cours de préparation.' }, 503);
-      if (action === 'list') return json(catalog);
-      if (action === 'part') {
-        const id = url.searchParams.get('id'), partText = url.searchParams.get('part');
-        const file = catalog.files.find(f => f.id === id);
-        if (!file || !/^(0|[1-9]\d{0,2})$/.test(partText || '') || Number(partText) >= file.parts.length) return json({ error: 'Document introuvable.' }, 404);
-        const part = Number(partText), data = await store.get(`files/${id}/${part}`, { type: 'arrayBuffer' });
-        if (!data) return json({ error: 'Document indisponible.' }, 404);
-        return new Response(data, { headers: { ...headers, 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment', 'X-Content-SHA256': file.parts[part] } });
-      }
+      const files=owner?catalog.files:catalog.files.filter(file=>publicFile(catalog,file));
+      if (action === 'list') return json({updatedAt:catalog.updatedAt||null,files});
+      if (action === 'part') return sendDocumentPart(store,url,files.find(file=>file.id===url.searchParams.get('id')));
       return json({ error: 'Page introuvable.' }, 404);
     } catch (error) {
       // Never log request bodies, codes, tokens, document content or provider URLs.

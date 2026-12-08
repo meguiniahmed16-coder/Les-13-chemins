@@ -30,7 +30,7 @@ const output = join(root, 'dist');
 // Regenerate, verify grip geometry, and bundle the playable scene before copying it to dist/.
 const run = promisify(execFile);
 for (const args of [
-  ['--test','scripts/check-public-modules.test.mjs','editor-access.test.mjs','bois/commerce.test.mjs','bois/vente-associee.test.mjs','membres/guest-visit.test.mjs'],
+  ['--test','scripts/check-public-modules.test.mjs','editor-access.test.mjs','double-admin-src/document-stats.test.mjs','bois/commerce.test.mjs','bois/vente-associee.test.mjs','membres/guest-visit.test.mjs'],
   ['--test','membres/member.test.mjs','membres/carnet.test.mjs','membres/companion-gift.test.mjs','membres/journey.test.mjs','membres/salon.test.mjs','membres/salon-dictee.test.mjs','membres/salon-voice.test.mjs','membres/studio-icon-nav.test.mjs'],
   ['--test','membres/salon-conversation.test.mjs','membres/salon-conversation-audio.test.mjs','membres/voice-conversation.test.mjs','membres/voice-proxy.test.mjs'],
   ['--test','membres/salon-rail.test.mjs'],
@@ -136,6 +136,7 @@ const publicFiles = [
   'admin-blog.html', 'admin-edition.html', 'admin-redirect.js',
   'double-admin.js',
   'double-admin.css',
+  'admin-document-pdf.mjs', 'admin-document-pdf-worker.mjs', 'admin-document-pdf-LICENSE.txt',
   'site-nav.css',
   'site-nav.js',
   'site-editor-content.js', 'site-context-editor.js',

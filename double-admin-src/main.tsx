@@ -9,7 +9,8 @@ import Creations from './creations';
 import Atelier from './atelier';
 import Archives from './archives';
 import AuthorHeader from './author-header';
-import {Documents,Statistics} from './dashboard';
+import {Statistics} from './dashboard';
+import Documents from './documents';
 import DashboardHome from './dashboard-home';
 import MembersAdmin from './members';
 
