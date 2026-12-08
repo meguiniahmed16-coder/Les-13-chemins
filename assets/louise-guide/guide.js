@@ -37,6 +37,7 @@
  const shape=document.createElementNS('http://www.w3.org/2000/svg','path');
  svg.setAttribute('viewBox','0 0 24 24');shape.setAttribute('d','M19 11a7 7 0 0 1-7 7H9l-4 3v-6a7 7 0 1 1 14-4ZM9 11h6m-6 3h4');svg.append(shape);mark.append(svg);
  launch.append(photo,mark,make('span',{class:'louise-guide-tooltip','aria-hidden':'true'},'Demander à Louise'));
+ if(window.LouiseTelephone?.mount({launch,make,portrait,path,currentScene}))return;
 
  const dialog=make('dialog',{class:'louise-guide-dialog',id:'louise-guide-dialog','aria-labelledby':'louise-guide-title'});
  const head=make('header',{class:'louise-guide-head'});

@@ -4,6 +4,7 @@
   "compatibility_date": "2026-12-08",
   "workers_dev": true,
   "preview_urls": false,
+  "services": [{ "binding": "LOUISE_VOICE", "service": "treize-chemins-membres", "entrypoint": "LouiseVoice" }],
   "ai": { "binding": "AI" },
   "durable_objects": { "bindings": [{ "name": "QUOTA", "class_name": "GuideQuota" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GuideQuota"] }],

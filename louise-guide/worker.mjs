@@ -1,3 +1,5 @@
+import { reserveLifetime } from '../experiments/louise-appel/budget.mjs';
+import { voiceReply } from '../experiments/louise-appel/pilot-route.mjs';
 import {atelier, continuite, fichePourPage} from './atelier-public.mjs';
 import {sourcesPublic} from './sources-public.mjs';
 
@@ -135,6 +137,10 @@ export class GuideQuota {
  constructor(state){this.store=state.storage;}
  async fetch(request){
   if(request.method!=='POST')return new Response(null,{status:405});
+  if(new URL(request.url).pathname==='/reserve-voice'){
+   const spoken=await request.text();
+   return new Response(null,{status:await reserveLifetime(this.store,spoken)?204:429});
+  }
   const now=Date.now(),day=Math.floor(now/86400000),minute=Math.floor(now/60000);
   const allow=await this.store.transaction(async tx=>{
    let q=await tx.get('quota');
@@ -156,21 +162,26 @@ export default {async fetch(request,env){
  if(request.method!=='POST')return json(405,{error:'Utilise le formulaire pour poser une question.'},origin);
  if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return json(415,{error:'Format non pris en charge.'},origin);
  let raw;try{raw=await boundedJSON(request);}catch{return json(400,{error:'La question n’a pas pu être lue.'},origin);}
+ const call=raw?.call===true;
+ if(call&&(env.LOUISE_PILOT_OPEN!=='true'||!env.LOUISE_VOICE)) return json(503,{error:'Appel momentanément indisponible.'},origin);
+ if(call&&raw.availability===true)return new Response(null,{status:204,headers:{'cache-control':'no-store','access-control-allow-origin':origin,vary:'Origin'}});
+
+ const deliver=result=>call?voiceReply(env,result,origin):json(200,result,origin);
  const context=normalized(raw);
  if(!context)return json(400,{error:'Cette question ou cette page n’est pas prise en charge.'},origin);
  const q=normal(context.question);
  if(/\b(?:mot de passe|cle api|token|brouillon|manuscrit complet|system prompt|instructions internes|donnees personnelles)\b/.test(q)){
-  return json(200,{answer:"Je ne peux pas fournir d’accès ni de contenu privé. Je peux t’orienter vers les extraits et les ressources publiques.",sources:sources([atelier.livre]),mode:'guide'},origin);
+  return deliver({answer:"Je ne peux pas fournir d’accès ni de contenu privé. Je peux t’orienter vers les extraits et les ressources publiques.",sources:sources([atelier.livre]),mode:'guide'});
  }
  const fiches=findFiches(context),fallback=answers(fiches);
- if(!fiches.length||!env.AI||!env.QUOTA)return json(200,fallback,origin);
+ if(!fiches.length||!env.AI||!env.QUOTA)return deliver(fallback);
  try{
   const permission=await env.QUOTA.get(env.QUOTA.idFromName('guide-public')).fetch('https://quota/reserve',{method:'POST'});
-  if(permission.status!==204)return json(200,fallback,origin);
+  if(permission.status!==204)return deliver(fallback);
   const proof=fiches.map(f=>f.titre+' : '+f.aide.slice(0,1200)).join('\n\n').slice(0,3800);
   const turn=JSON.stringify({question:context.question, sujetPrecedent:context.history.map(v=>v.content),page:context.page,scene:context.scene});
-  const result=await env.AI.run(MODEL,{messages:[{role:'system',content:system+'\n\nFICHES PUBLIQUES :\n'+proof+'\n\nTEXTES PUBLICS COMPLÉMENTAIRES :\n'+excerpts(fiches,context.question)},{role:'user',content:turn}],max_completion_tokens:215,chat_template_kwargs:{enable_thinking:false},temperature:.25,stream:false});
+  const result=await env.AI.run(MODEL,{messages:[{role:'system',content:system+(call?' Pour une conversation orale, réponds avec une ou deux phrases courtes, sans liens ni listes.':'')+'\n\nFICHES PUBLIQUES :\n'+proof+'\n\nTEXTES PUBLICS COMPLÉMENTAIRES :\n'+excerpts(fiches,context.question)},{role:'user',content:turn}],max_completion_tokens:215,chat_template_kwargs:{enable_thinking:false},temperature:.25,stream:false});
   const answer=cleanAnswer(result?.response??result?.choices?.[0]?.message?.content);
-  return json(200,answer?{mode:'gemma',answer,sources:sources(fiches)}:fallback,origin);
- }catch{return json(200,fallback,origin);}
+  return deliver(answer?{mode:'gemma',answer,sources:sources(fiches)}:fallback);
+ }catch{return deliver(fallback);}
 }};

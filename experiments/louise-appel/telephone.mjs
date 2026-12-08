@@ -1,0 +1,116 @@
+import {createCall} from './call-client.mjs';
+function mount({launch,make,portrait,path,currentScene}) {
+ const dial=make('dialog',{class:'louise-guide-dialog louise-telephone',id:'louise-guide-dialog','aria-labelledby':'louise-guide-title'});
+ const head=make('div',{class:'louise-telephone-info'});
+ const state=make('p',{class:'louise-guide-call-state',role:'status'},'Connexion…');
+ head.append(make('strong',{id:'louise-guide-title'},'Louise'),state);
+ const buttons=make('div',{class:'louise-telephone-actions','aria-label':'Commandes de l’appel'});
+ const hang=make('button',{class:'louise-guide-hang',type:'button','aria-label':'Raccrocher',title:'Raccrocher'});
+ const mute=make('button',{type:'button','aria-label':'Couper le micro','aria-pressed':'false',title:'Couper le micro',disabled:''});
+ function icon(button,shape){
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+   const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',shape);svg.append(p);button.replaceChildren(svg);
+ }
+ const mic='M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3m-6-4v1a6 6 0 0 0 12 0v-1m-6 7v3m-3 0h6';
+ const end='M2 14c0-3 4-6 10-6s10 3 10 6v2h-5v-3a16 16 0 0 0-10 0v3H2z';
+ icon(mute,mic);icon(hang,end);
+ buttons.append(mute,hang);dial.append(head,buttons);
+ let frame=0,probe=null;
+ function position(){
+   cancelAnimationFrame(frame);
+   frame=requestAnimationFrame(()=>{
+    if(!dial.open)return;
+    const rect=launch.getBoundingClientRect(),width=dial.offsetWidth,height=dial.offsetHeight;
+    const v=window.visualViewport,left=v?.offsetLeft||0,top=v?.offsetTop||0;
+    const right=left+(v?.width||document.documentElement.clientWidth),bottom=top+(v?.height||window.innerHeight);
+    const gap=9,lim=9;
+    let x,y;
+    if(rect.right+gap+width<=right-lim){x=rect.right+gap;y=rect.top+(rect.height-height)/2;}
+    else if(rect.left-gap-width>=left+lim){x=rect.left-gap-width;y=rect.top+(rect.height-height)/2;}
+    else{x=rect.left+(rect.width-width)/2;y=rect.top-height-gap>=top+lim?rect.top-height-gap:rect.bottom+gap;}
+    dial.style.setProperty('--louise-phone-x',Math.max(left+lim,Math.min(x,right-width-lim))+'px');
+    dial.style.setProperty('--louise-phone-y',Math.max(top+lim,Math.min(y,bottom-height-lim))+'px');
+   });
+ }
+ new MutationObserver(position).observe(launch,{attributes:true,attributeFilter:['style','class']});
+ window.addEventListener('resize',position,{passive:true});
+ window.visualViewport?.addEventListener('resize',position,{passive:true});
+ window.visualViewport?.addEventListener('scroll',position,{passive:true});
+ document.body.append(launch,dial);
+ launch.setAttribute('aria-label','Appeler Louise');
+ launch.querySelector('.louise-guide-tooltip').textContent='Appeler Louise';
+ launch.querySelector('path').setAttribute('d','M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2c-3-1.6-5.4-4-7-7l2-2-2-5Z');
+ if(/^\/(?:jeu|jeu-rencontre)(?:\.html)?\/?$/.test(path)){
+   const place=()=>{
+     const bar=document.querySelector('#upcomingReader[open] .upcoming-bar,#standaloneReader[open] .rendezvous-top');
+     const reader=bar?.closest('dialog');
+     const host=bar||document.body;
+     if(dial.open&&dial.parentNode!==(reader||document.body))finish();
+     if(dial.parentNode!==(reader||document.body))(reader||document.body).append(dial);
+     if(launch.parentNode!==host)host.append(launch);
+     launch.classList.toggle('louise-guide-in-reader',Boolean(bar));
+   };
+   new MutationObserver(place).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+   place();
+ }
+ const player = new Audio();
+ const call=createCall({
+   getRecognition:()=>window.SpeechRecognition||window.webkitSpeechRecognition,
+   status(label){state.textContent=label;dial.dataset.phase=label;mute.disabled=!['Louise écoute','Louise réfléchit','Micro coupé'].includes(label);position();},
+   setMuted(value){const label=value?'Réactiver le micro':'Couper le micro';mute.setAttribute('aria-pressed',String(value));mute.setAttribute('aria-label',label);mute.title=label;icon(mute,value?mic+'M3 3l18 18':mic);},
+   async respond(question,history,signal){
+     const payload={call:true,question,history,page:path};
+     const scene=currentScene();if(scene)payload.scene=scene;
+     const r=await fetch('/api/louise-guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),credentials:'omit',cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
+     if(!r.ok||!r.headers.get('content-type')?.startsWith('audio/wav'))throw Object.assign(Error('no audio'),{code:r.status===429?'limit':'call'});
+     const blob=await r.blob();if(!blob.size||blob.size>2500000)throw Error('audio size');
+     return blob;
+   },
+   play(data,signal){return new Promise((resolve,reject)=>{
+     let src;const clean=()=>{
+       player.removeEventListener('ended',end);player.removeEventListener('error',fail);signal.removeEventListener('abort',cancel);
+       player.pause();player.removeAttribute('src');player.load();if(src&&typeof data!=='string')URL.revokeObjectURL(src);
+     };
+     const end=()=>{clean();resolve();},fail=()=>{clean();reject(Error('audio indisponible'));};
+     const cancel=()=>{clean();reject(new DOMException('Appel interrompu','AbortError'));};
+     if(signal.aborted){cancel();return;}
+     src=typeof data==='string'?data:URL.createObjectURL(data);
+     player.addEventListener('ended',end,{once:true});player.addEventListener('error',fail,{once:true});signal.addEventListener('abort',cancel,{once:true});
+     player.src=src;player.play().catch(fail);
+   });}
+ });
+ function finish(focus=false){
+   probe?.abort();probe=null;
+   call.stop();
+   if(dial.open)dial.close();
+   document.body.classList.remove('louise-guide-calling');
+   launch.setAttribute('aria-expanded','false');
+   if(focus){
+     const dock=document.querySelector('.louise-guide-dock-button');
+     if(launch.classList.contains('louise-guide-dock-visible')&&dock)dock.focus({preventScroll:true});
+     else launch.focus({preventScroll:true});
+   }
+ }
+ launch.setAttribute('aria-expanded','false');
+ launch.addEventListener('click',()=>{
+   if(dial.open){hang.focus();return;}
+   for(const audio of document.querySelectorAll('.lecture-audio audio'))if(!audio.paused)audio.pause();
+   document.body.classList.add('louise-guide-calling');
+   launch.setAttribute('aria-expanded','true');
+   dial.show();position();hang.focus({preventScroll:true});
+   const check=new AbortController();probe=check;
+   // This check never submits a question or requests a Cartesia generation.
+   const available=fetch('/api/louise-guide',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'omit',
+     body:JSON.stringify({call:true,availability:true}),signal:AbortSignal.any([check.signal,AbortSignal.timeout(6000)])})
+     .then(r=>r.status===204).catch(()=>false);
+   void call.start('/assets/louise-guide/bonjour-louise.mp3?v=1',available);
+ });
+ mute.addEventListener('click',()=>call.toggleMute());
+ hang.addEventListener('click',()=>finish(true));
+ document.addEventListener('keydown',e=>{if(dial.open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(true);}},{capture:true});
+ dial.addEventListener('cancel',e=>{e.preventDefault();finish(true);});
+ addEventListener('pagehide',()=>finish());
+ return true;
+}
+window.LouiseTelephone=Object.freeze({mount});

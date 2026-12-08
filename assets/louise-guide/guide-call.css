@@ -5,3 +5,19 @@
 .louise-guide-dialog .louise-guide-call-controls svg{width:1.04rem;height:1.04rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .louise-guide-dialog .louise-guide-call-state{margin:0;padding:.3rem .8rem;min-height:1.1em;color:#654918;font-size:.81rem}
 .louise-guide-dialog .louise-guide-call-state:empty{display:none}
+
+/* Appel non bloquant : la commande suit le portrait que l’on peut déplacer. */
+.louise-guide-dialog.louise-telephone{inset:var(--louise-phone-y,auto) auto auto var(--louise-phone-x,10px);position:fixed;z-index:76;width:min(224px,calc(100vw - 20px));height:auto;margin:0;padding:7px;box-shadow:0 6px 20px #211b2040;border-radius:12px;background:#fff8e9;overscroll-behavior:contain}
+.louise-guide-dialog.louise-telephone[open]{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:6px}
+.louise-telephone-info{min-width:0;padding-left:4px}
+.louise-telephone-info strong{display:block;color:#233c34;font:700 1rem/1.1 Georgia,serif}
+.louise-telephone-info .louise-guide-call-state{padding:3px 0 0;min-height:0;font:500 .68rem/1.2 system-ui}
+.louise-telephone-actions{display:flex;gap:4px;flex-shrink:0}
+.louise-telephone-actions button{width:44px;min-width:44px;height:44px;padding:0;display:grid;place-items:center}
+.louise-telephone-actions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.louise-telephone-actions button[aria-pressed="true"]{background:#e8c788}
+.louise-telephone-actions .louise-guide-hang{background:#814035;color:#fff8e9;border-color:#814035}
+.louise-telephone-actions .louise-guide-hang:hover{background:#6b3027}
+body.louise-guide-calling .louise-guide-dock{visibility:hidden}
+body.louise-guide-calling .louise-guide-launch.louise-guide-dock-visible:not(.louise-guide-in-reader){display:grid}
+@media (max-width:320px){.louise-guide-dialog.louise-telephone{width:min(205px,calc(100vw - 20px))}}

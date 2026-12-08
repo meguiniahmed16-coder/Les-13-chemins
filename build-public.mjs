@@ -425,6 +425,7 @@ await copyFile(join(root,'bois/proxy.mjs'),join(root,'.netlify/functions/creatio
 await mkdir(join(root,'.netlify/functions/lib'),{recursive:true});
 await copyFile(join(root,'bois/lib/vente-associee.mjs'),join(root,'.netlify/functions/lib/vente-associee.mjs'));
 await copyFile(join(root,'creation-images.mjs'),join(root,'.netlify/creation-images.mjs'));
+await copyFile(join(root,'louise-telephone-release.mjs'),join(root,'.netlify/louise-telephone-release.mjs'));
 for (const name of ['fiche-chapelet.mjs','fiche-bague-chene-vert.mjs','fiche-bagues-50.mjs'])
   await copyFile(join(root,'bois',name),join(root,'.netlify/functions',name));
 

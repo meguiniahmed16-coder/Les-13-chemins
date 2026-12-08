@@ -1,3 +1,4 @@
+import {louisePhoneRelease,louiseGuideAssets} from './louise-telephone-release.mjs';
 import {mkdir,readFile,readdir,writeFile,copyFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
@@ -9,12 +10,19 @@ export function isLouiseGuidePage(file){
   return /^(?:videos|blog|jeux|boutique|journal|sarajevo-v31)\/(?:[a-z0-9][a-z0-9_-]*\/)*[a-z0-9][a-z0-9_-]*\.html$/i.test(file);
 }
 export function withLouiseGuide(html,file){
+ const phone=louisePhoneRelease||process.env.LOUISE_BUILD_TELEPHONE==='1';
  if(!isLouiseGuidePage(file)||html.includes('/assets/louise-guide/guide.js')||!/<\/head\s*>/i.test(html)||/http-equiv\s*=\s*['"]?refresh\b/i.test(html)||/<meta[^>]*name=['"]robots['"][^>]*content=['"][^'"]*noindex/i.test(html)&&!/^(?:arcade-|jeu-|jeux\/|sarajevo-v31\/|prison-3d-)/.test(file))return html;
- return html.replace(/<\/head\s*>/i,'<link rel="stylesheet" href="/assets/louise-guide/guide.css?v=4"><link rel="stylesheet" href="/assets/louise-guide/guide-call.css?v=1"><script src="/assets/louise-guide/guide-voice.js?v=2" defer></script><script src="/assets/louise-guide/guide.js?v=5" defer></script><script src="/assets/louise-guide/guide-drag.js?v=2" defer></script>$&');
+ if(phone&&file==='confidentialite.html')html=html.replace(/(<h2 id="demander-louise">)[\s\S]*?<\/p>/,
+    '$1Appeler Louise</h2><p>Le micro peut être activé après votre demande d’appel et avec l’autorisation du navigateur. Selon le navigateur, le son peut être transmis à son service de transcription. Cloudflare reçoit le texte de la question, le contexte de la page publique et, si nécessaire, les deux dernières questions de cet appel. Cartesia ne reçoit pas le son du micro ; le texte de la réponse à prononcer lui est transmis pour produire l’audio. Le site ne conserve pas de transcription des appels et ne publie aucune réponse à l’écrit. Vous pouvez couper le micro ou raccrocher à tout moment. <a href="https://cartesia.ai/legal/privacy.html">Confidentialité de Cartesia</a>.</p>');
+ return html.replace(/<\/head\s*>/i,louiseGuideAssets(phone)+'$&');
 }
 export async function publishLouiseGuide(root,output){
  const dir=join(output,'assets/louise-guide');await mkdir(dir,{recursive:true});
  for(const name of ['guide.css','guide-call.css','guide.js','guide-voice.js','guide-drag.js','bonjour-louise.mp3'])await copyFile(join(root,'assets/louise-guide',name),join(dir,name));
+ if(louisePhoneRelease||process.env.LOUISE_BUILD_TELEPHONE==='1'){
+   const {build}=await import('esbuild');
+   await build({entryPoints:[join(root,'experiments/louise-appel/telephone.mjs')],bundle:true,format:'iife',outfile:join(dir,'telephone.js')});
+ }
  async function visit(path=''){
   for(const entry of await readdir(join(output,path),{withFileTypes:true})){
    const file=path?path+'/'+entry.name:entry.name;
