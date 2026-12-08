@@ -1,4 +1,5 @@
 import {publishFilms} from './films-build.mjs';
+import {publishFilmReturns} from './film-returns-build.mjs';
 import {buildDeparture} from './scripts/build-depart.mjs';
 import {salonLectures} from './scripts/salon-lectures.mjs';
 import {buildSalonVoices} from './scripts/build-salon-voices.mjs';
@@ -41,7 +42,7 @@ for (const args of [
   ['--test','membres/salon-call58.test.mjs'],
   ['--test','membres/salon-entry60.test.mjs'],
   ['--test','membres/incarnations-dialog.test.mjs','membres/v27/reference-groom.test.mjs'],
-  ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','content-admin-api.test.mjs','films-manager.test.mjs'],
+  ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','content-admin-api.test.mjs','films-manager.test.mjs','film-returns.test.mjs'],
   ['build-double-admin.mjs'],
   ['--test', 'site-analytics.test.mjs', 'site-nav.test.mjs', 'site-return.test.mjs', 'site-origin.test.mjs', 'soutien.test.mjs'],
   ['build-a410-3d.mjs'],
@@ -382,6 +383,7 @@ const {publishStoryNav}=await import('./passages-jeux-build.mjs');
 await run(process.execPath,['--test','passages-jeux.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});
 await publishStoryNav(output);
 await publishFilms(output,(html,filename)=>injectLegal(injectSharedNavigation(html,filename),filename));
+await publishFilmReturns(output);
 await publishChristmas(output);
 await publishReturnNavigation(output);
 console.log('Build public : ' + (publicFiles.length + 1) + ' fichiers vérifiés dans dist/.');
