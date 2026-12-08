@@ -15,6 +15,7 @@ import { join, dirname } from 'node:path';
 import {termsFile} from './bois/conditions.mjs';
 import {injectLegal} from './legal-build.mjs';
 import { injectAnalytics } from './site-analytics-build.mjs';
+import {publishReturnNavigation} from './site-return-build.mjs';
 import { injectSharedNavigation } from './site-nav-build.mjs';
 import {salonDirectory} from './salon-directory.mjs';
 import {characterDirectory} from './atlas-dialogues-data.mjs';
@@ -42,7 +43,7 @@ for (const args of [
   ['--test','membres/incarnations-dialog.test.mjs','membres/v27/reference-groom.test.mjs'],
   ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','content-admin-api.test.mjs','films-manager.test.mjs'],
   ['build-double-admin.mjs'],
-  ['--test', 'site-analytics.test.mjs', 'site-nav.test.mjs', 'site-origin.test.mjs', 'soutien.test.mjs'],
+  ['--test', 'site-analytics.test.mjs', 'site-nav.test.mjs', 'site-return.test.mjs', 'site-origin.test.mjs', 'soutien.test.mjs'],
   ['build-a410-3d.mjs'],
   ['build-yoyo-hands.mjs'],
   ['--test','membres/intro-opening.test.mjs','membres/intro-seat-contact.test.mjs','membres/intro-flow.test.mjs','membres/intro-startup.test.mjs','membres/intro-arrival.test.mjs','membres/studio-assets.test.mjs','membres/studio-inspection.test.mjs','membres/studio-inspection-geometry.test.mjs','membres/salon-inspection.test.mjs','membres/v27/salon-runtime.test.mjs','membres/v27/intro-finale.test.mjs','membres/intro-bubbles.test.mjs','membres/intro-elevenlabs.test.mjs','membres/intro-dojo-director.test.mjs','membres/intro-dojo-wardrobe.test.mjs','membres/intro-dojo-ui.test.mjs','membres/arrival-personalization.test.mjs','membres/v27/cinema-ahmed.test.mjs','membres/intro-television.test.mjs','membres/intro-dojo-camera.test.mjs','membres/intro-film.test.mjs','membres/intro-sound.test.mjs','membres/intro-invitation-data.test.mjs','membres/v27/intro-invitation-scene.test.mjs'],
@@ -139,6 +140,7 @@ const publicFiles = [
   'admin-document-pdf.mjs', 'admin-document-pdf-worker.mjs', 'admin-document-pdf-LICENSE.txt',
   'site-nav.css',
   'site-nav.js',
+  'site-return.css', 'site-return.js',
   'site-editor-content.js', 'site-context-editor.js',
   'site-visits.js',
   'site-analytics.js',
@@ -381,6 +383,7 @@ await run(process.execPath,['--test','passages-jeux.test.mjs'],{cwd:root,maxBuff
 await publishStoryNav(output);
 await publishFilms(output,(html,filename)=>injectLegal(injectSharedNavigation(html,filename),filename));
 await publishChristmas(output);
+await publishReturnNavigation(output);
 console.log('Build public : ' + (publicFiles.length + 1) + ' fichiers vérifiés dans dist/.');
 const danseChecks=await run(process.execPath,['--test','danse.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});
 if(danseChecks.stdout.trim())console.log(danseChecks.stdout.trim());

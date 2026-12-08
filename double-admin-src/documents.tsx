@@ -370,7 +370,7 @@ export default function Documents(){
   return <main className="amd-documents">
     <header className="amd-hero"><p>Espace d’auteur · Privé</p><h1>Documents et éditeurs</h1><p>Tes fichiers et les accès éditeurs, au même endroit.</p></header>
     <nav className="amd-tabs" aria-label="Documents et autorisations">
-      <button type="button" aria-pressed={view==='files'} onClick={()=>setView('files')}>Documents</button>
+      <button type="button" aria-pressed={view==='files'} data-site-return-action={view==='access'||undefined} onClick={()=>setView('files')}>Documents</button>
       <button type="button" aria-pressed={view==='access'} onClick={()=>setView('access')}>Accès éditeurs</button>
     </nav>
     {loading&&<p className="amd-note" role="status">Ouverture des documents privés…</p>}
@@ -384,7 +384,7 @@ export default function Documents(){
         <label className="amd-filter"><span className="am-sr-only">Filtrer par type de document</span><select value={format} onChange={e=>setFormat(e.target.value)}><option value="">Tous les types</option>{Object.keys(MIME).map(t=><option key={t} value={t}>{t.toUpperCase()}</option>)}</select></label>
       </div>
       <div className="amd-toolbar">
-        <div className="amd-crumb" id="amd-folder-crumb" tabIndex={-1}>{folder||trash?<button className="amd-crumb-back" type="button" onClick={()=>goFolder(null)}><Icon name="left"/>Dossiers</button>:'Mes documents'}{folder&&<span> / {folderLabel}</span>}{trash&&<span> / Corbeille</span>}</div>
+        <div className="amd-crumb" id="amd-folder-crumb" tabIndex={-1}>{folder||trash?<button className="amd-crumb-back" type="button" data-site-return-action disabled={busy} onClick={()=>goFolder(null)}><Icon name="left"/>Dossiers</button>:'Mes documents'}{folder&&<span> / {folderLabel}</span>}{trash&&<span> / Corbeille</span>}</div>
         {!trash&&<button className="amd-btn" type="button" disabled={busy} onClick={()=>pickFile({folderId:virtualFolder?null:folder,category:virtualFolder?folder?.slice('category:'.length):undefined})}><Icon name="upload"/>Importer un fichier</button>}
       </div>
       <div className="amd-tools">
