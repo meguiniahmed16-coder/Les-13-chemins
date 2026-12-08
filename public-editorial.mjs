@@ -47,7 +47,7 @@ export function blogHTML(template, posts, requested) {
   const exact = available.find(p=>p.id === requested);
   const post = exact || available[0];
   const baseMeta = {title:'Le blog et Ahmed numérique — Ahmed Marie',
-    description:'Les billets d’Ahmed Marie, auteur de La tectonique des âmes, et les dialogues publiés avec son double numérique.',
+    description:'Lisez le blog d’Ahmed Marie et ses dialogues avec un double numérique : une expérience littéraire qui rend visible le rôle de l’intelligence artificielle.',
     url:SITE+BLOG};
   if (!post) return metadata(template,baseMeta);
 
