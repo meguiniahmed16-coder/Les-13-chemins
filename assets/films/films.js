@@ -189,6 +189,13 @@ for(const game of document.querySelectorAll('details[data-film-game]')){
   },10000);
   frame.src=local.href;
   slot.append(frame);
+  requestAnimationFrame(()=>{
+   if(!frame.isConnected)return;
+   const nav=document.querySelector('.site-nav');
+   const top=nav?.getBoundingClientRect().bottom||0;
+   const y=slot.getBoundingClientRect().top+(window.scrollY||0);
+   window.scrollTo({top:Math.max(0,y-Math.max(8,top+8)),behavior:'instant'});
+  });
  };
  game.addEventListener('toggle',update);
  update();
