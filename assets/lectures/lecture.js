@@ -10,6 +10,7 @@
     const save=time=>{try{localStorage.setItem(key,String(Math.floor(time)));}catch{}};
     let lastSaved=-1;
     button.hidden=false;
+    root.closest('dialog')?.addEventListener('close',()=>audio.pause());
     const disclosure=root.closest('details');
     disclosure?.addEventListener('toggle',()=>{if(!disclosure.open)audio.pause();});
     button.addEventListener('click',()=>{
@@ -21,6 +22,7 @@
       panel.hidden=false;button.setAttribute('aria-expanded','true');
       button.querySelector('span').textContent='Fermer le lecteur';
       if(!audio.hasAttribute('src'))audio.src=source.href;
+      else if(audio.error)audio.load();
       void audio.play().catch(()=>{});
     });
     audio.addEventListener('loadedmetadata',()=>{
@@ -37,6 +39,6 @@
     });
     audio.addEventListener('pause',()=>{if(!audio.ended)save(audio.currentTime);});
     audio.addEventListener('ended',()=>save(0));
-    audio.addEventListener('error',()=>{status.textContent='La piste ne se charge pas. Essaie le lien audio sous le lecteur.';});
+    audio.addEventListener('error',()=>{status.textContent='La piste ne se charge pas. Ferme le lecteur, puis relance l’écoute.';});
   }
 })();
