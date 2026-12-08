@@ -43,7 +43,7 @@ html:fullscreen .louise-guide-launch,body:has(:fullscreen) .louise-guide-launch{
 
 /* The guide uses the unaltered portrait on a gold field. A scalable SVG mask cuts
    only the green backdrop; unlike tinting, it preserves Louise's skin and hair. */
-.louise-guide-launch,.louise-guide-head img{
+.louise-guide-launch,.louise-guide-head img,.louise-guide-dock-portrait{
  --louise-guide-cutout:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1080 1080'%3E%3Cpath d='M0 825Q93 779 220 756Q325 739 394 715Q404 659 405 587Q371 533 363 472Q342 471 335 444Q319 411 325 374Q309 352 302 303L301 270Q316 216 345 177Q373 134 410 108Q447 84 483 72Q530 63 564 72Q602 76 643 89Q679 108 712 130Q744 164 760 196Q770 218 771 249Q781 276 777 317Q774 348 758 373Q760 406 747 440Q739 465 718 475Q708 536 673 589Q674 661 690 718Q777 736 851 751Q1000 778 1080 846V1080H0Z'/%3E%3C/svg%3E");
 }
 .louise-guide-launch{
@@ -95,4 +95,24 @@ html:fullscreen .louise-guide-launch,body:has(:fullscreen) .louise-guide-launch{
 @media(max-width:500px){
  .louise-guide-launch{--louise-guide-size:74px}
  #upcomingReader .upcoming-bar,#standaloneReader .rendezvous-top{gap:7px}
+}
+
+/* Un seuil éditorial léger : une seule entrée visible dans l'aide. */
+.louise-guide-dock{box-sizing:border-box;display:flex;justify-content:flex-end;align-items:center;width:min(100% - 32px,1120px);min-height:77px;margin:6px auto 16px;isolation:isolate}
+main>.louise-guide-dock{width:100%;margin:4px 0 12px}
+.louise-guide-dock-button{appearance:none;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 36px 62px;align-items:center;gap:12px;max-width:100%;padding:5px 8px 5px 16px;border:1px solid #bca371;border-radius:4px 38px 38px 4px;background:#fff8e9;color:#233c34;text-align:left;cursor:pointer;box-shadow:0 3px 12px #3a2d1810}
+.louise-guide-dock-button:hover{background:#fff1d2;border-color:#967340}
+.louise-guide-dock-button:focus-visible{outline:2px solid #8e6327;outline-offset:3px}
+.louise-guide-dock-copy{display:grid;align-content:center;gap:3px;padding-block:4px}
+.louise-guide-dock-question{font:500 clamp(.74rem,2.7vw,.88rem)/1.28 system-ui;color:#594b33}
+.louise-guide-dock-copy strong{font:700 clamp(1.02rem,4vw,1.3rem)/1.12 Georgia,serif;color:#233c34}
+.louise-guide-dock-arrow{width:100%;height:auto;fill:none;stroke:#9b773b;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.louise-guide-dock-portrait{display:block;box-sizing:border-box;width:62px;height:62px;overflow:hidden;border:1px solid #ae8a4b;border-radius:50%;background:#e8c788}
+.louise-guide-dock-portrait img{display:block;width:100%;height:100%;object-fit:cover;-webkit-mask:var(--louise-guide-cutout) center/100% 100% no-repeat;mask:var(--louise-guide-cutout) center/100% 100% no-repeat;mix-blend-mode:normal}
+.louise-guide-launch.louise-guide-dock-visible:not(.louise-guide-in-reader){display:none}
+html:fullscreen .louise-guide-dock,body:has(:fullscreen) .louise-guide-dock{display:none}
+@media(max-width:500px){
+ .louise-guide-dock{width:calc(100% - 24px);min-height:67px;margin:5px auto 10px}
+ .louise-guide-dock-button{grid-template-columns:minmax(0,1fr) 29px 54px;gap:8px;padding:4px 6px 4px 12px}
+ .louise-guide-dock-portrait{width:54px;height:54px}
 }

@@ -6,6 +6,46 @@
  const positions=new Map();
  let gesture=null,suppressAt=0,slot=null,layoutFrame=0;
  const scene=()=>launcher.closest('#upcomingReader[open],#standaloneReader[open]');
+ // L'accueil place la pastille juste entre Noël et le livre. Les autres pages
+ // utilisent le même repère avant leur contenu, sans recouvrir leurs contrôles.
+ const dock=document.createElement('aside');
+ dock.className='louise-guide-dock';
+ dock.setAttribute('aria-label','Aide du site et des jeux');
+ const proxy=document.createElement('button');
+ proxy.className='louise-guide-dock-button';proxy.type='button';
+ proxy.setAttribute('aria-haspopup','dialog');proxy.setAttribute('aria-controls',launcher.getAttribute('aria-controls'));
+ const copy=document.createElement('span');copy.className='louise-guide-dock-copy';
+ const question=document.createElement('span');question.className='louise-guide-dock-question';question.textContent='Une question sur le site ou les jeux ?';
+ const prompt=document.createElement('strong');prompt.textContent='Demande à Louise';
+ copy.append(question,prompt);
+ const arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ arrow.setAttribute('class','louise-guide-dock-arrow');arrow.setAttribute('viewBox','0 0 42 21');arrow.setAttribute('aria-hidden','true');
+ const line=document.createElementNS(arrow.namespaceURI,'path');line.setAttribute('d','M2 14c13-7 24-7 37-3m-7-6 7 6-7 5');arrow.append(line);
+ const portrait=document.createElement('span');portrait.className='louise-guide-dock-portrait';portrait.setAttribute('aria-hidden','true');
+ const photo=launcher.querySelector('img')?.cloneNode();if(photo){photo.removeAttribute('class');portrait.append(photo);}
+ proxy.append(copy,arrow,portrait);dock.append(proxy);
+ const main=document.querySelector('main,[role="main"]');
+ const christmas=main?.querySelector(':scope > .noel-band');
+ const mast=document.querySelector('nav.site-nav,header.mast,header.site-header');
+ if(christmas)christmas.after(dock);else if(main)main.before(dock);else if(mast)mast.after(dock);else document.body.prepend(dock);
+ let dockFrame=0,fromDock=false;
+ const dialog=document.getElementById(launcher.getAttribute('aria-controls'));
+ function syncDock(){
+   cancelAnimationFrame(dockFrame);
+   dockFrame=requestAnimationFrame(()=>{
+    const r=proxy.getBoundingClientRect();
+    const sticky=getComputedStyle(mast||document.body).position;
+    const top=sticky==='fixed'||sticky==='sticky'?Math.max(0,mast.getBoundingClientRect().bottom):0;
+    const inView=r.width>0&&r.top>=top-2&&r.bottom<=window.innerHeight+2;
+    launcher.classList.toggle('louise-guide-dock-visible',inView&&!scene());
+   });
+ }
+ proxy.addEventListener('click',()=>{fromDock=true;launcher.click();if(!dialog?.open)fromDock=false;});
+ dialog?.addEventListener('close',()=>{if(fromDock){fromDock=false;proxy.focus({preventScroll:true});}});
+ window.addEventListener('scroll',syncDock,{passive:true});
+ window.addEventListener('resize',syncDock,{passive:true});
+ if(window.ResizeObserver){const layout=new ResizeObserver(syncDock);layout.observe(dock);if(mast)layout.observe(mast);}
+
  function viewport(){
   const v=window.visualViewport;
   return {x:v?.offsetLeft||0,y:v?.offsetTop||0,w:v?.width||document.documentElement.clientWidth,h:v?.height||document.documentElement.clientHeight};
@@ -50,6 +90,7 @@
     if(saved)render(saved.x,saved.y);
     else{slot?.remove();launcher.classList.remove('louise-guide-positioned');}
    });
+   syncDock();
  }
  function end(ev){
    if(!gesture||gesture.id!==ev.pointerId)return;
