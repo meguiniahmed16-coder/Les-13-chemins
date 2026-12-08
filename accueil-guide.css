@@ -9,7 +9,7 @@
 .home-spaces.home-blog-only{grid-template-columns:1fr}
 .guide-entry #blog,.guide-entry .blog-note,.guide-entry #postSelect,.guide-entry .blog-comments,.guide-entry .aside-card,.guide-entry .quote,.guide-entry #ahmed-numerique,.guide-entry #ahmed-3d{display:none!important}
 .guide-entry #conversationSection{margin-top:24px;scroll-margin-top:calc(var(--site-nav-offset,100px) + 10px)}
-.guide-entry #ahmed-3d:has(chemins-salon){display:block!important}
+.guide-entry #ahmed-3d:not([hidden]){display:grid!important}
 .guide-entry #conversationSection:focus{outline:none}
 .guide-entry .guide-quick{padding:10px 20px 14px;border-top:1px solid var(--line);background:#f4f3e7}
 .guide-quick small{display:block;line-height:1.5;color:#465548;margin:5px 0}

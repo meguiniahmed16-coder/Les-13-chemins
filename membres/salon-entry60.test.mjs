@@ -167,6 +167,7 @@ test('Le guide ouvre la discussion devant le Salon sans élargir le droit d’ap
  assert.ok(page.includes("if(guideEntry)openGuide();else openBlog()"));
  assert.ok(page.includes("post_id:guideEntry?'premier-double':currentPost?.id"));
  assert.ok(page.includes('id="guideCall" type="button" hidden'));
+ assert.match(src('accueil-guide.css'),/\.guide-entry #ahmed-3d:not\(\[hidden\]\)\{display:grid!important\}/);
  assert.ok(script.includes("checkOwner().then(info=>{"));
  assert.match(script,/voiceReady=Boolean\(info.ready\)/);
  assert.match(script,/phone.hidden=!voiceReady/);
