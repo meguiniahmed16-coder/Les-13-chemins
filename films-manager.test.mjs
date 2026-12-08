@@ -28,7 +28,8 @@ test('la démo ordinateur est indexée séparément de la cinématique',()=>{
  assert.ok(f);
  assert.match(catalogue(),/data-film-slug="du-film-au-jeu-puis-au-recit"/);
  assert.match(watch(f),/youtube-nocookie.com\/embed\/yELjP3Mt8ew/);
- assert.match(watch(f),/Jouer la scène/);
+ assert.match(watch(f),/data-film-game data-game-src="\/jeux\/demenagement\/index\.html"/);
+ assert.match(watch(f),/<span>Jouer<\/span>/);
  assert.match(videoSitemap(),/videos\/du-film-au-jeu-puis-au-recit\//);
  assert.ok(films.some(f=>f.slug==='le-demenagement'));
 });
