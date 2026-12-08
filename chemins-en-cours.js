@@ -42,6 +42,11 @@
   return reading;
  }
  let dialog=null,current=null,opener=null,previousOverflow='',dismiss=null,pendingAction=null;
+ function stopHiddenReading(pane){
+  const audio=pane?.querySelector('.lecture-player audio');
+  if(audio){audio.dispatchEvent(new Event('tda-lecture-hide'));audio.pause();}
+ }
+
  const panes=new Map();
  function registerRoutes(){if(!window.TreizeMiniAtlas)return;for(const [id,r] of Object.entries(data.routes)){const points=r.points.map(p=>p.slice());if(r.destination)points.destination=r.destination;window.TreizeMiniAtlas.routes['upcoming-'+id]=points;}}
  registerRoutes();
@@ -109,7 +114,7 @@
   if(!scene.noGame)labels.push(['game','Le jeu']);
   function select(key,focus=false){
    for(const t of tabs.children){const selected=t.dataset.tab===key;t.setAttribute('aria-selected',String(selected));t.tabIndex=selected?0:-1;if(selected&&focus)t.focus();}
-   for(const p of panels.children){p.hidden=p.dataset.panel!==key;if(p.hidden)p.querySelector('.lecture-player audio')?.pause();}
+   for(const p of panels.children){p.hidden=p.dataset.panel!==key;if(p.hidden)stopHiddenReading(p);}
    if(key==='people'||key==='game'){
     const panel=panels.querySelector('[data-panel="'+key+'"]');
     window.TreizeAtlasPersonnages.mountRoster(panel,scene.id,scene.chapter,key==='game');
@@ -156,7 +161,7 @@
   dismiss=null;pendingAction=null;
   prepareDialog();current=id;
   if(!panes.has(id)){const pane=makePane(scene);panes.set(id,pane);dialog.querySelector('.upcoming-panes').append(pane);pane.dispatchEvent(new Event('tda-lecture-ready',{bubbles:true}));}
-  for(const [key,pane] of panes){pane.hidden=key!==id;if(pane.hidden)pane.querySelector('.lecture-player audio')?.pause();}
+  for(const [key,pane] of panes){pane.hidden=key!==id;if(pane.hidden)stopHiddenReading(pane);}
   document.getElementById('upcomingReaderTitle').textContent=(scene.noGame?'Extrait':'Chemin '+scene.path)+' · '+scene.title;
   if(!dialog.open){opener=document.activeElement;previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();}
   panes.get(id).select(['text','people','map','game'].includes(tab)?tab:'text');dialog.scrollTop=0;
@@ -165,11 +170,11 @@
  function openScene(scene,{onDismiss=null,tab='text'}={}){
   prepareDialog();
   if(dialog.open&&current===scene.id)return dialog;
-  panes.get('playable')?.remove();
+  stopHiddenReading(panes.get('playable'));panes.get('playable')?.remove();
   const pane=makePane(scene);panes.set('playable',pane);dialog.querySelector('.upcoming-panes').append(pane);
   pane.dispatchEvent(new Event('tda-lecture-ready',{bubbles:true}));
   current=scene.id;dismiss=onDismiss;pendingAction=null;
-  for(const p of panes.values()){p.hidden=p!==pane;if(p.hidden)p.querySelector('.lecture-player audio')?.pause();}
+  for(const p of panes.values()){p.hidden=p!==pane;if(p.hidden)stopHiddenReading(p);}
   document.getElementById('upcomingReaderTitle').textContent=(scene.noGame?'Extrait':'Chemin '+scene.path)+' · '+scene.title;
   if(!dialog.open){opener=document.activeElement;previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();}
   pane.select(['text','people','map','game'].includes(tab)?tab:'text');dialog.scrollTop=0;
