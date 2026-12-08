@@ -12,7 +12,7 @@ test('navigation and canonical metadata always use the principal HTTPS domain',(
  const menu=navigation('jeu.html');
  const hrefs=[...menu.matchAll(/href="([^"]+)"/g)].map(m=>m[1]);
  assert.equal(hrefs.length,8);
- assert.ok(hrefs.includes(pageURL('videos/')));
+ assert.ok(hrefs.includes(pageURL('films/')));
  assert.ok(hrefs.includes(pageURL('auteur.html')));
  assert.ok(hrefs.includes(pageURL('membre.html')));
  assert.ok(hrefs.every(h=>new URL(h).origin==='https://tectonique-des-ames.com'));
