@@ -1,7 +1,7 @@
 import {mkdir,readFile,readdir,writeFile,copyFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
-const pages=new Set(`index presentation jeu carte lecture dialogues l-odeur-du-bois atelier-fabrication atelier auteur le-livre extrait-chemin-de-compostelle extrait-sarajevo extraits-a-emporter ahmed-marie soutien le-depart-a-deux mode_emploi mode_emploi_treize_chemins mentions-legales confidentialite conditions-de-vente retractation arcade-a410 arcade-catalogne-3d arcade-catalogne arcade-marmousets jeu-bosnie jeu-chemin-peguy jeu-cyrano-bd jeu-cyrano jeu-danse jeu-demenagement jeu-faire-rire jeu-frontiere jeu-le-traitre jeu-manifestation jeu-rencontre jeu-stoppub jeu-yoyo prison-3d-prototype`.split(' '));
+const pages=new Set(`index presentation parcours-editeurs jeu carte lecture dialogues l-odeur-du-bois atelier-fabrication atelier auteur le-livre extrait-chemin-de-compostelle extrait-sarajevo extraits-a-emporter ahmed-marie soutien le-depart-a-deux mode_emploi mode_emploi_treize_chemins mentions-legales confidentialite conditions-de-vente retractation arcade-a410 arcade-catalogne-3d arcade-catalogne arcade-marmousets jeu-bosnie jeu-chemin-peguy jeu-cyrano-bd jeu-cyrano jeu-danse jeu-demenagement jeu-faire-rire jeu-frontiere jeu-le-traitre jeu-manifestation jeu-rencontre jeu-stoppub jeu-yoyo prison-3d-prototype`.split(' '));
 const sections=['videos','blog','jeux','boutique','journal','sarajevo-v31'];
 export function isLouiseGuidePage(file){
   if(/(?:^|\/)(?:admin(?:[-.][^/]*)?|membres?|editeurs|connexion|inscription|desinscription|prive|checkout|paiement|drafts?|brouillons?|invites?|preview|api|assets)(?:\/|\.|$)/i.test(file))return false;
@@ -10,7 +10,7 @@ export function isLouiseGuidePage(file){
 }
 export function withLouiseGuide(html,file){
  if(!isLouiseGuidePage(file)||html.includes('/assets/louise-guide/guide.js')||!/<\/head\s*>/i.test(html)||/http-equiv\s*=\s*['"]?refresh\b/i.test(html)||/<meta[^>]*name=['"]robots['"][^>]*content=['"][^'"]*noindex/i.test(html)&&!/^(?:arcade-|jeu-|jeux\/|sarajevo-v31\/|prison-3d-)/.test(file))return html;
- return html.replace(/<\/head\s*>/i,'<link rel="stylesheet" href="/assets/louise-guide/guide.css?v=1"><script src="/assets/louise-guide/guide.js?v=1" defer></script>$&');
+ return html.replace(/<\/head\s*>/i,'<link rel="stylesheet" href="/assets/louise-guide/guide.css?v=2"><script src="/assets/louise-guide/guide.js?v=2" defer></script>$&');
 }
 export async function publishLouiseGuide(root,output){
  const dir=join(output,'assets/louise-guide');await mkdir(dir,{recursive:true});

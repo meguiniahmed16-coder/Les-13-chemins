@@ -1,7 +1,7 @@
 (() => {
  'use strict';
  if(window.self!==window.top||typeof HTMLDialogElement==='undefined'||typeof HTMLDialogElement.prototype.showModal!=='function')return;
- const rootPages=new Set(`index presentation jeu carte lecture dialogues l-odeur-du-bois atelier-fabrication atelier auteur le-livre extrait-chemin-de-compostelle extrait-sarajevo extraits-a-emporter ahmed-marie soutien le-depart-a-deux mode_emploi mode_emploi_treize_chemins mentions-legales confidentialite conditions-de-vente retractation arcade-a410 arcade-catalogne-3d arcade-catalogne arcade-marmousets jeu-bosnie jeu-chemin-peguy jeu-cyrano-bd jeu-cyrano jeu-danse jeu-demenagement jeu-faire-rire jeu-frontiere jeu-le-traitre jeu-manifestation jeu-rencontre jeu-stoppub jeu-yoyo prison-3d-prototype`.split(' '));
+ const rootPages=new Set(`index presentation parcours-editeurs jeu carte lecture dialogues l-odeur-du-bois atelier-fabrication atelier auteur le-livre extrait-chemin-de-compostelle extrait-sarajevo extraits-a-emporter ahmed-marie soutien le-depart-a-deux mode_emploi mode_emploi_treize_chemins mentions-legales confidentialite conditions-de-vente retractation arcade-a410 arcade-catalogne-3d arcade-catalogne arcade-marmousets jeu-bosnie jeu-chemin-peguy jeu-cyrano-bd jeu-cyrano jeu-danse jeu-demenagement jeu-faire-rire jeu-frontiere jeu-le-traitre jeu-manifestation jeu-rencontre jeu-stoppub jeu-yoyo prison-3d-prototype`.split(' '));
  function allowed(path){
    if(path==='/'||/^[a-z0-9_-]+$/i.test(path.slice(1).replace(/\.html\/?$|\/$/,''))
        &&rootPages.has(path.slice(1).replace(/\.html\/?$|\/$/,'')))return true;
@@ -17,6 +17,8 @@
  function currentScene(){
    const params=new URLSearchParams(location.search);
    if(/^\/(?:jeu|lecture|carte)(?:\.html)?\/?$/.test(path)){
+     const activeScene=document.querySelector('#upcomingReader[open] [data-upcoming-scene]:not([hidden])')?.dataset.upcomingScene;
+     if(scenes.has(activeScene))return activeScene;
      const scene=params.get('scene');if(scenes.has(scene))return scene;
      if(/^\/lecture(?:\.html)?\/?$/.test(path)){
         const n=params.get('niveau'),p=params.get('plateau')||'1';
@@ -63,6 +65,21 @@
  log.append(intro,suggestions);
  dialog.append(head,log,form,actions);
  document.body.append(launch,dialog);
+ // A modal reading panel is in the browser's top layer. Put the same launcher in its
+ // header while it is open so it remains genuinely clickable, not behind the backdrop.
+ if(/^\/(?:jeu|jeu-rencontre)(?:\.html)?\/?$/.test(path)){
+   const place=()=>{
+     const bar=document.querySelector('#upcomingReader[open] .upcoming-bar, #standaloneReader[open] .rendezvous-top');
+     const host=bar||document.body;
+     if(launch.parentNode!==host){
+       host.append(launch);
+     }
+     launch.classList.toggle('louise-guide-in-reader',Boolean(bar));
+   };
+   const observer=new MutationObserver(records=>{if(records.some(r=>r.target.id==='upcomingReader'||r.target.id==='standaloneReader'))place();});
+   observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+   place();
+ }
  let history=[],current=null;
  function appendMessage(t,visitor=false){
    const msg=make('div',{class:'louise-guide-msg'+(visitor?' louise-guide-visitor':'')});
