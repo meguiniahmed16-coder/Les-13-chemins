@@ -17,6 +17,8 @@
   'jouable-rencontre':['rencontre-marianne-v1.mp3','Tu veux bien t’occuper de moi ?','2 min 25'],
   'demenagement':['rue-vaneau-louise-v1.mp3','Le déménagement','1 min 35'],
   'traitre':['traitre-marianne-v1.mp3','Naissance d’un traître','1 min 52'],
+  'rire':['alchimiste-marianne-v1.mp3','L’alchimiste','1 min 27'],
+  'peguy':['papillons-marianne-v1.mp3','Les fruits des papillons','1 min 51'],
  });
  function audioFor(scene){
   if(!Object.hasOwn(recordings,scene.id))return null;
@@ -92,7 +94,7 @@
  function makePane(scene){
   const pane=h('article','upcoming-pane');pane.dataset.upcomingScene=scene.id;
   const intro=h('div','upcoming-intro'),art=h('div','upcoming-art');if(scene.art){Object.assign(art.style,core.artStyle(scene));art.setAttribute('role','img');art.setAttribute('aria-label','Vignette de '+scene.title);}
-  const summary=h('div','upcoming-summary');summary.append(h('span','upcoming-status',scene.readingOnly?'Extrait accessible à tous':(scene.playable||core.isAvailable(scene))?'Jeu disponible':'Travail en cours'),h('p','upcoming-place',scene.place),h('p','upcoming-lead',scene.lead),h('p','upcoming-caption',scene.readingOnly?'Lisez l’extrait sans avoir à jouer. Les étapes du jeu gardent leur ordre.':(scene.playable||core.isAvailable(scene))?'Explorez le texte, les personnages et les lieux, puis ouvrez l’onglet Le jeu.':'Le texte et les personnages sont à découvrir dès maintenant. Le jeu se prépare.'));
+  const summary=h('div','upcoming-summary');summary.append(h('span','upcoming-status',scene.readingOnly?'Extrait accessible à tous':(scene.playable||core.isAvailable(scene))?'Jeu disponible':'Travail en cours'),h('p','upcoming-place',scene.place),h('p','upcoming-lead',scene.textTitle?'Lire et écouter « '+scene.textTitle+' »':scene.lead),h('p','upcoming-caption',scene.readingOnly?'Lisez l’extrait sans avoir à jouer. Les étapes du jeu gardent leur ordre.':(scene.playable||core.isAvailable(scene))?'Explorez le texte, les personnages et les lieux, puis ouvrez l’onglet Le jeu.':'Le texte et les personnages sont à découvrir dès maintenant. Le jeu se prépare.'));
   if(scene.art)intro.append(art);else intro.classList.add('upcoming-intro--text-only');
   intro.append(summary);pane.append(intro);
   const tabs=h('div','upcoming-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Découvrir '+scene.title);
@@ -114,9 +116,10 @@
    tabs.append(tab);
    const panel=h('section','upcoming-panel');panel.dataset.panel=key;panel.id='upcoming-'+scene.id+'-'+key;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tab.id);panel.tabIndex=0;
    if(key==='text'){
+    if(scene.textTitle)panel.append(h('h3','upcoming-reading-title',scene.textTitle));
     panel.append(h('p','upcoming-source',scene.reference||'Extrait du manuscrit · Chapitre '+scene.chapter+' — '+scene.chapterTitle));
     const reading=audioFor(scene);if(reading)panel.append(reading);
-    const prose=h('div','upcoming-prose');scene.paragraphs.forEach(p=>prose.append(h('p','',p)));panel.append(prose);window.TreizeAtlasPersonnages?.linkPeople(prose,scene.id,scene.chapter);
+    const prose=h('div','upcoming-prose');scene.paragraphs.forEach(p=>prose.append(h('p','',p)));panel.append(prose);window.TreizeAtlasPersonnages?.linkPeople(prose,scene.id,scene.textChapter||scene.chapter);
     if(scene.id==='demenagement')panel.append(link('Jouer le déménagement',scene.game.url));
     else if(scene.storyGame)panel.append(link('Jouer cette scène',scene.storyGame));
     else if(scene.renderGame){if(!scene.readingOnly)panel.append(button('Jouer cette scène',()=>select('game',true)));}

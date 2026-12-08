@@ -110,7 +110,7 @@
    else if(key==='rencontre'){
     const info=root.TreizeRendezVous?.readingInfo(key);
     if(info)result=openRendezvous({...info,readingOnly:true,noGame:true});
-   }else if(key==='traitre'||key==='demenagement')result=root.TreizeCheminsEnCours?.open(key,'text');
+   }else if(['traitre','demenagement','rire','peguy'].includes(key))result=root.TreizeCheminsEnCours?.open(key,'text');
    if(result)event.preventDefault();
   });
  }

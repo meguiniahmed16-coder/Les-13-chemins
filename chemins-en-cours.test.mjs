@@ -65,3 +65,18 @@ test('A broken adapter fails cleanly and preparation does not write historical p
   const src=fs.readFileSync(new URL(file,import.meta.url),'utf8');assert.ok(!src.includes('localStorage.setItem'));assert.ok(!src.includes('state.completed'));
  }
 });
+
+test('Péguy and La faire rire use the recorded excerpts without changing the game links',()=>{
+ const passages=JSON.parse(fs.readFileSync(new URL('passages.json',import.meta.url),'utf8'));
+ const reader=fs.readFileSync(new URL('chemins-en-cours.js',import.meta.url),'utf8');
+ for(const [id,level,audio,game] of [
+  ['peguy',7,'papillons-marianne-v1.mp3','jeu-chemin-peguy.html'],
+  ['rire',6,'alchimiste-marianne-v1.mp3','jeu-faire-rire.html'],
+ ]){
+  const scene=core.scene(data,id), passage=passages.find(item=>item.level===level);
+  assert.equal(scene.textTitle,passage.scene);
+  assert.deepEqual(Array.from(scene.paragraphs),passage.quote.split(/\n\s*\n/));
+  assert.equal(scene.game.url,game);
+  assert.ok(reader.includes("'"+id+"':['"+audio+"','"+passage.scene+"'"));
+ }
+});
