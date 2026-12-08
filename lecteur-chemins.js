@@ -108,7 +108,7 @@
    let result;
    if(/^(?:1|2|3|4|5|6|7|11)$/.test(key))result=openStage(Number(key),{noGame:true});
    else if(key==='prison')result=openStage(5,{plateau:2,noGame:true});
-   else if(['manifestation','rencontre'].includes(key)){
+   else if(['manifestation','cyrano','rencontre'].includes(key)){
     const info=root.TreizeRendezVous?.readingInfo(key);
     if(info)result=openRendezvous({...info,readingOnly:true,noGame:true});
    }else if(['traitre','demenagement','rire','peguy'].includes(key))result=root.TreizeCheminsEnCours?.open(key,'text');

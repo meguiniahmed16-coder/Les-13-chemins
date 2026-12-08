@@ -17,6 +17,7 @@
   'jouable-6-1':['alchimiste-marianne-v1.mp3','L’alchimiste','1 min 27'],
   'jouable-7-1':['papillons-marianne-v1.mp3','Les fruits des papillons','1 min 51'],
   'jouable-11-1':['san-salvador-louise-v1.mp3','La prière à deux voix','1 min 22'],
+  'jouable-cyrano':['cyrano-marianne-v1.mp3','Des lettres à travers le mur','1 min 49'],
   'jouable-rencontre':['rencontre-marianne-v1.mp3','Tu veux bien t’occuper de moi ?','2 min 25'],
   'demenagement':['rue-vaneau-louise-v1.mp3','Le déménagement','1 min 35'],
   'traitre':['traitre-marianne-v1.mp3','Naissance d’un traître','1 min 52'],
