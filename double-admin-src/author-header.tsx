@@ -25,7 +25,7 @@ const destinations=[
 
 ];
 
-export default function AuthorHeader({onLogout}:{onLogout:()=>void}){
+export default function AuthorHeader({onLogout,compact=false}:{onLogout:()=>void,compact?:boolean}){
   const [passwordOpen,setPasswordOpen]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
@@ -48,6 +48,10 @@ export default function AuthorHeader({onLogout}:{onLogout:()=>void}){
     <button type="button" ref={inMenu?undefined:passwordButton} aria-expanded={passwordOpen} aria-controls="password-panel" onClick={togglePassword}>Changer le mot de passe</button>
     <button type="button" onClick={signOut} disabled={busy}>{busy?'Déconnexion…':'Se déconnecter'}</button>
   </>;
+  if(compact)return <details className="account-control"><summary>Compte et sécurité</summary><div role="group" aria-label="Mon compte"><a href={salon+'&apercu=abonne'}>Voir comme un membre</a><a href={salon+'&apercu=non-abonne'}>Voir comme un visiteur</a>{accountActions(false)}</div>
+    {error&&<p role="alert">{error}</p>}
+    {passwordOpen&&<PasswordSettings onClose={()=>{setPasswordOpen(false);passwordButton.current?.focus();}}/>}
+  </details>;
   return <><header className="author-header"><div className="author-content">
     <div className="author-row"><a className="author-signature" href={home}><span className="am-mark" aria-hidden="true">a</span>Ahmed Marie</a>
       <div className="author-actions" role="group" aria-label="Mon compte">{accountActions(false)}</div></div>

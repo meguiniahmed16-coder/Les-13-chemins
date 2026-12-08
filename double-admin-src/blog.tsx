@@ -157,7 +157,11 @@ export default function BlogBackoffice() {
   useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
   useEffect(() => {
     const id=requestedPost.current;
-    if(!id||!loaded||openedRequestedPost.current)return;
+    if(!loaded||openedRequestedPost.current)return;
+    if(!id){
+      if(new URLSearchParams(location.search).get('new')==='1'){openedRequestedPost.current=true;requestAnimationFrame(()=>{titleRef.current?.scrollIntoView({block:'center'});if(matchMedia('(pointer:fine)').matches)titleRef.current?.focus({preventScroll:true});});}
+      return;
+    }
     openedRequestedPost.current=true;
     const post=data.posts.find(item=>item.id===id);
     if(!post){setError('Ce billet n’existe plus dans l’éditeur. Sélectionne un autre billet dans la liste.');return;}

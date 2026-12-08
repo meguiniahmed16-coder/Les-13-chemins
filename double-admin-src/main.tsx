@@ -8,7 +8,8 @@ import Creations from './creations';
 import Atelier from './atelier';
 import Archives from './archives';
 import AuthorHeader from './author-header';
-import Dashboard,{Documents} from './dashboard';
+import {Documents,Statistics} from './dashboard';
+import DashboardHome from './dashboard-home';
 import MembersAdmin from './members';
 
 import './base.css';
@@ -63,7 +64,9 @@ function App(){
   }
   if(state==='ready'){
     const view=new URLSearchParams(location.search).get('view');
-    const header=<AuthorHeader onLogout={()=>{history.replaceState(null,'','/admin-blog.html');setError('');setState('login');}}/>;
+    const onLogout=()=>{history.replaceState(null,'','/admin-blog.html');setError('');setState('login');};
+    if(!view||view==='dashboard')return <DashboardHome account={<AuthorHeader compact onLogout={onLogout}/>}/>;
+    const header=<AuthorHeader onLogout={onLogout}/>;
     return <>{header}{
       view==='creations'?<Creations/>:
       view==='films'?<Films/>:
@@ -74,7 +77,8 @@ function App(){
       view==='members'||view==='membres'?<MembersAdmin/>:
       view==='logiciel'?<LegacySoftwareRedirect/>:
       view==='documents'?<Documents/>:
-      view==='blog'?<Blog/>:<Dashboard/>
+      view==='statistics'?<Statistics/>:
+      view==='blog'?<Blog/>:<DashboardHome account={<AuthorHeader compact onLogout={onLogout}/>}/>
     }</>;
   }
   return <main className="am-login"><p className="am-eyebrow">Ahmed Marie · Espace d’auteur</p><h1>Connexion administrateur</h1>{opensDemenagement&&<p>Connecte-toi pour ouvrir l’atelier Ahmed et Marianne · Le déménagement.</p>}{state==='loading'?<p role="status">Ouverture de ton espace…</p>:state==='error'?<><p role="alert">{error}</p><button className="am-button" onClick={()=>void check()}>Réessayer</button></>:<form onSubmit={login}><label htmlFor="username">Adresse e-mail ou identifiant</label><input id="username" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required/><label htmlFor="password">Mot de passe</label><input id="password" name="password" type="password" autoComplete="current-password" required maxLength={200}/>{error&&<p className="am-login-error" role="alert">{error}</p>}<button className="am-button" disabled={busy}>{busy?'Connexion…':'Se connecter'}</button></form>}<a className="am-login-back" href="/ahmed-marie.html">← Revenir au blog public</a></main>;

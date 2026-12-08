@@ -12,7 +12,7 @@ function Field({label,children}){return <label className="bc-field"><span>{label
 const cents=s=>Math.round(Number(String(s).replace(',','.'))*100);
 function Euros({value,onChange,disabled=false}){const [text,setText]=useState(value?String(value/100):'');useEffect(()=>{if(cents(text)!==value)setText(value?String(value/100):'');},[value]);return <input type="number" min="0" step=".01" inputMode="decimal" disabled={disabled} placeholder="0,00" value={text} onChange={e=>{setText(e.target.value);onChange(cents(e.target.value));}}/>;}
 export default function Creations(){
- const [data,setData]=useState<any>(null),[p,setPiece]=useState<any>(null),[tab,setTab]=useState(()=>new URLSearchParams(location.search).get('onglet')==='stripe'?'stripe':'catalog'),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[err,setErr]=useState(''),[preview,setPreview]=useState(false),[dirty,setDirty]=useState(false),[filter,setFilter]=useState('all');
+ const [data,setData]=useState<any>(null),[p,setPiece]=useState<any>(null),[tab,setTab]=useState(()=>{const asked=new URLSearchParams(location.search).get('onglet');return asked&&['orders','returns','stripe'].includes(asked)?asked:'catalog';}),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[err,setErr]=useState(''),[preview,setPreview]=useState(false),[dirty,setDirty]=useState(false),[filter,setFilter]=useState('all');
  const [withdrawals,setWithdrawals]=useState([]);
  async function readWithdrawals(){setWithdrawals((await api('admin/retractations')).items);}
  useEffect(()=>{if(tab==='returns')readWithdrawals().catch(e=>setErr(e.message));},[tab]);
