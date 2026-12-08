@@ -37,6 +37,11 @@ body{margin:0;background:#fff9ec}
 <small>Voix de Marianne · 1 min 38</small>
 <div class="lecture-player" id="lecteur-marmousets" hidden><audio controls preload="none" aria-label="Écouter Les Marmousets"></audio><p role="status"></p></div>
 </section></template>
+<template id="audio-barcelone" data-lecture-stage="3:1"><section class="lecture-audio" aria-label="Lecture audio du passage à Barcelone" data-source="/assets/lectures/barcelone-marianne-v1.mp3">
+<button type="button" aria-expanded="false" aria-controls="lecteur-barcelone" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 13V11a7 7 0 0 1 14 0v2M5 12H3v6h4v-6Zm14 0h2v6h-4v-6Z"/></svg><span>Écouter le texte</span></button>
+<small>Voix de Marianne · 1 min 47</small>
+<div class="lecture-player" id="lecteur-barcelone" hidden><audio controls preload="none" aria-label="Écouter Barcelone"></audio><p role="status"></p></div>
+</section></template>
 <p class="meta">Les pages renvoient à la mise en page du manuscrit de lecture.</p>
 </main><script src="etapes-data.js?v=20261113-personnages-v1"></script><script src="escale.js?v=20261118-atlas"></script><script>
 const DATA=TreizeEtapesData.flatMap(s=>(s.plateaux||[s]).map(p=>({...p.passage,plateau:p.plateau||1,total:s.plateaux?.length||1})));
