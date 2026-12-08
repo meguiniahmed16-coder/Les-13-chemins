@@ -50,3 +50,15 @@ test('build emits all catalogue and watch pages and preserves canonical director
    assert.match(await readFile(join(out,'robots.txt'),'utf8'),/sitemap-videos\.xml/);
  }finally{await rm(out,{recursive:true,force:true});}
 });
+test('Louise reads only linked passages, and Sarajevo can play without a social embed',()=>{
+ const audible=films.filter(f=>watch(f).includes('class="film-louise lecture-audio"'));
+ assert.deepEqual(audible.map(f=>f.slug),['du-film-au-jeu-puis-au-recit','la-mansarde','le-demenagement','sarajevo']);
+ const s=watch(films.find(f=>f.slug==='sarajevo'));
+ assert.match(s,/<video src="\/assets\/films\/sarajevo-mobile-v1\.mp4" controls playsinline preload="none"/);
+ assert.match(s,/data-source="\/assets\/lectures\/le-ciel-marianne-v1\.mp3"/);
+ assert.match(s,/Ouvrir sur TikTok/);
+ assert.match(s,/Voir la version Instagram/);
+ assert.match(videoSitemap(),/<video:content_loc>https:\/\/tectonique-des-ames\.com\/assets\/films\/sarajevo-mobile-v1\.mp4/);
+ assert.ok(filmsAssets.includes('assets/films/sarajevo-mobile-v1.mp4'));
+ for(const f of films)if(!f.localVideo)assert.match(watch(f),/<iframe[^>]+loading="lazy"/);
+});

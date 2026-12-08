@@ -80,8 +80,9 @@ function updateCard(card,f,source){
  card.querySelectorAll('a[aria-label],.films-card-art,.films-card-link a').forEach(a=>a.setAttribute('aria-label','Regarder '+f.title));
 }
 function makePlayer(f,s){
- const box=add('div','films-player '+(s.vertical?'films-player--vertical':'films-player--wide'));
- const frame=document.createElement('iframe');frame.title=f.title;frame.src=s.embed;
+ const box=add('div','films-player films-player--embed '+(s.vertical?'films-player--vertical':'films-player--wide'));
+ if(s.thumbnail){const poster=add('img','films-player-poster');poster.src=s.thumbnail;poster.alt='';poster.loading='lazy';poster.decoding='async';box.append(poster);}
+ const frame=document.createElement('iframe');frame.title=f.title;frame.loading='lazy';frame.src=s.embed;
  frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
  frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';box.append(frame);return box;
 }

@@ -11,7 +11,8 @@
     const label=button.querySelector('.lecture-louise-label > span');
     const portrait=button.querySelector('.lecture-louise-portrait');
     const badge=document.createElement('span');badge.className='lecture-louise-play-mark';badge.setAttribute('aria-hidden','true');
-    setIcon(badge,'play');portrait.append(badge);
+    const film=root.classList.contains('film-louise');
+    setIcon(badge,'play');(film?button:portrait).append(badge);
     const stopButton=document.createElement('button');stopButton.type='button';stopButton.className='lecture-louise-stop';
     stopButton.hidden=true;stopButton.setAttribute('aria-label','Arrêter l’écoute');stopButton.title='Arrêter l’écoute';setIcon(stopButton,'close');
     button.classList.add('lecture-louise-control');button.removeAttribute('aria-expanded');button.removeAttribute('aria-controls');
@@ -24,7 +25,7 @@
     function visual(){
       const playing=armed&&(starting||(!audio.paused&&!audio.ended));
       setIcon(badge,playing?'pause':'play');
-      const action=playing?'Mettre en pause':armed?'Reprendre l’écoute':listenLabel;
+      const action=playing?'Mettre en pause':armed?'Reprendre l’écoute':film?'Écouter Louise lire ce passage':listenLabel;
       label.textContent=action;button.setAttribute('aria-label',action);
       root.classList.toggle('lecture-louise-active',armed);
       root.classList.toggle('lecture-louise-playing',playing);
@@ -78,7 +79,8 @@
       if(activeLouise&&activeLouise!==end)activeLouise();
       activeLouise=end;
       const ticket=++epoch;
-      armed=true;starting=true;status.textContent='';visual();watch(true);queue();
+      armed=true;starting=true;status.textContent='';visual();if(!film){watch(true);queue();}
+      else for(const video of document.querySelectorAll('.films-player video'))video.pause();
       if(!audio.hasAttribute('src'))audio.src=source.href;
       else if(audio.error)audio.load();
       void audio.play().then(()=>{if(ticket!==epoch)return;starting=false;visual();queue();}).catch(error=>{
@@ -104,6 +106,7 @@
     audio.addEventListener('tda-lecture-hide',end);
     dialog?.addEventListener('close',end);
     disclosure?.addEventListener('toggle',()=>{if(!disclosure.open)end();});
+    if(film)for(const video of document.querySelectorAll('.films-player video'))video.addEventListener('play',end);
     button.hidden=false;
     visual();
   }
