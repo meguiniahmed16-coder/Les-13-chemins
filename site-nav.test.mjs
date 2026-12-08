@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { injectSharedNavigation } from './site-nav-build.mjs';
 import { activeSection } from './site-nav.js';
-test('one common menu gives four clear destinations and preserves the page', () => {
+test('one public menu gives five clear destinations and preserves the page', () => {
   const source = '<html><head></head><body><nav class="site-nav"><a>Old menu</a></nav><main>Keep this text</main></body></html>';
   const out = injectSharedNavigation(source,'ahmed-marie.html');
   assert.equal((out.match(/<nav /g)||[]).length,1);
-  assert.equal((out.match(/data-nav-section=/g)||[]).length,4);
+  assert.equal((out.match(/data-nav-section=/g)||[]).length,5);
   assert.match(out, /La tectonique des âmes/);
   assert.match(out, /data-nav-section="voyage">Le voyage/);
   assert.match(out, /data-nav-section="blog" aria-current="page">Blog/);
@@ -15,13 +15,13 @@ test('one common menu gives four clear destinations and preserves the page', () 
   assert.match(out, /<main>Keep this text<\/main>/);
   assert.equal(injectSharedNavigation(out,'ahmed-marie.html'),out);
 });
-test('the three equal-width main links precede the full-width wood collection link',()=>{
+test('the three equal-width main links precede the split wood and films row',()=>{
   const css=readFileSync(new URL('./site-nav.css',import.meta.url),'utf8');
-  assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
-  assert.match(css,/site-atelier-link\{grid-column:1 \/ -1/);
+  assert.match(css,/grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+  assert.match(css,/site-atelier-link,\.site-films-link\)\{grid-column:span 3/);
   const menu=injectSharedNavigation('<html><head></head><body></body></html>', 'index.html');
-  assert.deepEqual([...menu.matchAll(/data-nav-section="([^"]+)"/g)].map(match=>match[1]),['voyage','blog','support','atelier']);
-  assert.match(menu,/Soutenir<\/a><a [^>]*data-nav-section="atelier">L’odeur du bois<\/a><\/div>/);
+  assert.deepEqual([...menu.matchAll(/data-nav-section="([^"]+)"/g)].map(match=>match[1]),['voyage','blog','support','atelier','films']);
+  assert.match(menu,/Soutenir<\/a><a [^>]*data-nav-section="atelier">L’odeur du bois<\/a><a [^>]*data-nav-section="films">Les films<\/a><\/div>/);
   assert.match(css,/min-height:46px/);
 });
 test('current section distinguishes the blog from its conversation anchor',()=>{
@@ -35,6 +35,8 @@ test('current section distinguishes the blog from its conversation anchor',()=>{
   assert.match(injectSharedNavigation('<html><head></head><body></body></html>', 'l-odeur-du-bois.html'), /data-nav-section="atelier" aria-current="page">L’odeur du bois/);
   assert.equal(activeSection('/soutien'),'support');
   assert.equal(activeSection('/'),'');
+  assert.equal(activeSection('/videos/'),'films');
+  assert.equal(activeSection('/videos/la-mansarde/'),'films');
 });
 test('redirects and embedded game layouts keep their behavior',()=>{
   const redirect='<html><head><meta http-equiv="refresh" content="0;url=jeu.html"></head></html>';

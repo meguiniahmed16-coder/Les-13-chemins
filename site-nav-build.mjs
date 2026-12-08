@@ -3,6 +3,7 @@ import {activeSection} from './site-nav.js';
 const pages = new Set(['mentions-legales.html','confidentialite.html','conditions-de-vente.html','retractation.html','l-odeur-du-bois.html','soutien.html','dialogues.html','admin-blog.html','index.html','carte.html','jeu.html','ahmed-marie.html','contact.html','presentation.html','parcours-editeurs.html','admin.html','editeurs.html','lecture.html','mode_emploi.html','mode_emploi_treize_chemins.html']);
 export function navigation(filename, memberMenu = '') {
   const links = [['jeu.html','Le voyage','voyage'],['ahmed-marie.html#blog','Blog','blog'],['soutien.html','Soutenir','support'],['l-odeur-du-bois.html','L’odeur du bois','atelier']];
+  if(!memberMenu&&!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename))links.push(['videos/','Les films','films']);
   const current = activeSection('/'+filename);
   const brand='<a class="site-brand" href="'+pageURL('index.html')+'"'+(filename==='index.html'?' aria-current="page"':'')+'><span aria-hidden="true">✦</span> La tectonique des âmes</a>';
   const destinations=links.map(([path,label,section])=>'<a href="'+pageURL(path)+'" class="site-'+section+'-link" data-nav-section="'+section+'"'+(section===current?' aria-current="page"':'')+'>'+label+'</a>').join('');
@@ -25,7 +26,7 @@ export function injectSharedNavigation(html, filename) {
     const prefix=filename.startsWith('videos/')?'/':'';
     html = html.replace(/<link\b[^>]*href=["'](?:\.\/|\/)?site-nav\.css[^"']*["'][^>]*>/gi,'');
     html = html.replace(/<script\b[^>]*src=["'](?:\.\/|\/)?site-nav\.js[^"']*["'][^>]*>[\s\S]*?<\/script>/gi,'');
-    html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261121-menu"><script type="module" src="'+prefix+'site-nav.js?v=20261120-compagnon"></script></head>');
+    html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261208-films"><script type="module" src="'+prefix+'site-nav.js?v=20261208-films"></script></head>');
   }
   if (!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename) && !/src=["'](?:\.\/|\/)?site-visits\.js/.test(html)) {
     const pathPrefix = filename.includes('/') ? '/' : '';

@@ -10,6 +10,8 @@ test('the catalogue contains 10 internal cards and no embeds or video downloads'
   const html=catalogue();
   assert.equal(films.length,10);
   assert.doesNotMatch(html,/<iframe|<video/);
+  assert.ok(html.includes('films-card-link'));
+  assert.ok(html.includes('Regarder la vidéo'));
   assert.equal(new Set(films.map(f=>f.slug)).size,10);
   assert.equal(new Set(films.filter(f=>f.ig).map(f=>f.ig)).size,8);
   assert.equal(films.filter(f=>f.yt).length,3);
@@ -25,6 +27,8 @@ test('each detail page has a first party URL and an in-page player',()=>{
     assert.ok(html.includes('rel="canonical" href="https://tectonique-des-ames.com/videos/'+f.slug+'/'));
     assert.match(html,/<iframe src="https:\/\/www\.(youtube-nocookie\.com\/embed|instagram\.com\/reel|tiktok\.com\/player\/v1)\//);
     assert.doesNotMatch(html,/autoplay=1/);
+    assert.ok(html.includes('/videos/#films-explore'));
+    assert.ok(html.includes('Toutes les vidéos'));
     if(f.yt)assert.ok(JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]).uploadDate);
     if(!f.date)assert.doesNotMatch(html,/"@type":"VideoObject"/);
     if((f.yt||f.tt)&&f.ig)assert.match(html,/<template data-film-variant>/);

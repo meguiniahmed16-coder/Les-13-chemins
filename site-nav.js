@@ -1,4 +1,5 @@
 export function activeSection(pathname, hash = '') {
+  if (/^\/videos(?:\/|$)/.test(pathname)) return 'films';
   const page = pathname.split('/').pop().replace(/\.html$/, '');
   if (['jeu', 'carte', 'presentation'].includes(page)) return 'voyage';
   if (page === 'dialogues') return 'blog';

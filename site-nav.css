@@ -39,3 +39,9 @@ nav.site-nav .menu-destinations{border-top:1px solid #d3d4c7;margin-top:3px;padd
  nav.site-nav:not(.site-member-nav) .site-brand{justify-self:center;padding:0 44px;align-content:center}
  nav.site-member-nav .site-nav-inner{padding:4px 10px}nav.site-member-nav .site-brand{text-align:left}
 }
+
+/* Keep the existing first row and share the second row on public pages. */
+nav.site-nav .site-links:has(.site-films-link){grid-template-columns:repeat(6,minmax(0,1fr))}
+nav.site-nav .site-links:has(.site-films-link)>a{grid-column:span 2}
+nav.site-nav .site-links:has(.site-films-link)>:is(.site-atelier-link,.site-films-link){grid-column:span 3;border-color:#b69b6e}
+nav.site-nav .site-links .site-films-link:not([aria-current]):not(:hover):not(:focus-visible){background:#324e42}
