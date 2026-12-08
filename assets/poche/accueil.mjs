@@ -24,3 +24,10 @@ window.addEventListener('pageshow',sync);
 window.addEventListener('storage',sync);
 sync();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/poche-sw.js',{scope:'/'}).catch(()=>{});
+if(Object.hasOwn(document.documentElement.dataset,'pocheOuverture')){
+ const done=()=>delete document.documentElement.dataset.pocheOuverture;
+ const hero=document.querySelector('.hero img,.hero-image,img[fetchpriority="high"]');
+ const ready=Promise.allSettled([hero?.decode?.(),document.fonts?.load?.('600 2rem "Cormorant Garamond"')]);
+ Promise.race([ready,new Promise(resolve=>setTimeout(resolve,750))]).then(done);
+ window.addEventListener('pageshow',e=>{if(e.persisted)done();});
+}

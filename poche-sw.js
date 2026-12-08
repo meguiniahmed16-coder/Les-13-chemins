@@ -1,9 +1,9 @@
 // Ne répond qu’aux navigations publiques explicitement prévues. Aucun cache pour le Salon, le compte ou la boutique.
-const SHELL_CACHE='tda-poche-accueil-v2';
+const SHELL_CACHE='tda-poche-accueil-v3';
 const PACK_CACHE='tda-lectures-poche-v1';
 const OFFLINE='/hors-connexion.html';
 const PACK='/extraits-a-emporter.html';
-const CORE=[OFFLINE,'/assets/poche/portail-lisiere-192.png'];
+const CORE=[OFFLINE,'/assets/poche/portail-192.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(SHELL_CACHE);
  await cache.addAll(CORE.map(url=>new Request(url,{cache:'reload',credentials:'omit'})));

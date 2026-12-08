@@ -1,17 +1,17 @@
 {
   "id": "/",
-  "name": "La tectonique des âmes",
+  "name": "La tectonique des âmes · Les Treize Chemins",
   "short_name": "Les Treize Chemins",
   "description": "Un récit d’Ahmed Marie, à lire, à explorer et à jouer.",
   "lang": "fr",
   "start_url": "/?appli=1",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f6eedc",
+  "background_color": "#203b33",
   "theme_color": "#203b33",
   "icons": [
-    {"src":"/assets/poche/portail-lisiere-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
-    {"src":"/assets/poche/portail-lisiere-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
-    {"src":"/assets/poche/portail-lisiere-masquable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+    {"src":"/assets/poche/portail-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"/assets/poche/portail-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"/assets/poche/portail-masquable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
   ]
 }

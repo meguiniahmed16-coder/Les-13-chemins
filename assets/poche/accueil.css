@@ -8,3 +8,13 @@
 .home-poche-mode{padding:9px 11px;margin:8px 0 0;border-left:2px solid #dfbf84;background:#142f28;color:#fff4db;font:400 13px/1.55 system-ui,sans-serif}
 
 .home-poche{scroll-margin-top:11.5rem}
+
+.poche-ouverture{display:none}
+html[data-poche-ouverture] .poche-ouverture{display:grid;position:fixed;inset:0;z-index:3000;place-content:center;justify-items:center;gap:7px;padding:24px;text-align:center;pointer-events:none;color:#f8eed5;background:#203b33}
+.poche-ouverture img{display:block;width:clamp(110px,29vw,160px);height:auto;margin:0 auto 4px;object-fit:contain}
+.poche-ouverture-titre{margin:0;color:inherit;font:600 clamp(2.5rem,9vw,4rem)/1.01 'Cormorant Garamond',Georgia,serif;letter-spacing:-.035em;text-wrap:balance}
+.poche-ouverture-sous-titre{margin:5px 0 0;color:#e5cc91;font:650 clamp(.75rem,2.8vw,.9rem)/1.3 'DM Sans',system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.poche-ouverture-trait{display:block;position:relative;width:94px;height:2px;overflow:hidden;background:#d6b77c40;margin-top:24px}
+.poche-ouverture-trait::after{content:'';position:absolute;inset:0;width:38%;background:#dfc58b;animation:poche-passage 1s ease-in-out infinite alternate}
+@keyframes poche-passage{from{transform:translateX(-22%)}to{transform:translateX(185%)}}
+@media(prefers-reduced-motion:reduce){.poche-ouverture-trait::after{animation:none}}
