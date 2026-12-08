@@ -1,13 +1,25 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {getStore} from '@netlify/blobs';
 import {getFilmSource} from './assets/films/platforms.mjs';
+import {backupFingerprint,generateXML,readXML,LIMIT_XML,LIMIT_CONTENT} from './backup-xml.mjs';
+const editablePaths = null;
 
 const site='https://tectonique-des-ames.com';
 const authUrl='https://ahmed-marie-double.meguiniahmed16.workers.dev/web-admin/auth/session';
 const headers={'cache-control':'private, no-store','netlify-cdn-cache-control':'no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff',vary:'Cookie'};
 const reply=(data,status=200)=>Response.json(data,{status,headers});
 const error=(message,status)=>reply({error:message},status);
-const routes=new Set(['/api/films','/api/admin/films','/api/admin/films/resolve','/api/pages','/api/admin/pages']);
+const rootBackup='/api/admin/sauvegardes';
+const publicExport='/api/sauvegardes/publiques';
+const publicCadence='/api/sauvegardes/rythme';
+const routes=new Set(['/api/films','/api/admin/films','/api/admin/films/resolve','/api/pages','/api/admin/pages',rootBackup,rootBackup+'/xml',rootBackup+'/inspect',rootBackup+'/restore',rootBackup+'/avant-restauration',publicExport,publicCadence]);
+const editorialState='editorial-state-v2', scheduleKey='backup-settings-v1';
+const cadences=new Set(['daily','weekly','monthly']);
+const xmlHeaders={...headers,'content-type':'application/xml; charset=utf-8','x-robots-tag':'noindex, nofollow'};
+const properPath=(value,paths)=>{const page=pageIdentity(value);return page&&(!paths||paths.has(page))?page:null;};
+const counts=s=>({films:s.films.length,pages:s.pages.length});
+const fallbackPaths=['/','/ahmed-marie.html','/videos/','/presentation.html'];
+
 const categories=new Set(['route','wood','write','play']);
 const token=/^__Host-am_site_admin=[a-zA-Z0-9.\-]{1,200}$/;
 const slugRule=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -21,14 +33,20 @@ function shortFilm(input){
  const u=safeUrl(input);
  return u&&shortTT.has(u.hostname)&&/^\/[A-Za-z0-9]{4,24}\/?$/.test(u.pathname)?'https://'+u.hostname+u.pathname:'';
 }
-async function smallJson(request){
- if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type')||''))return null;
+async function readText(request,limit){
+ const given=Number(request.headers.get('content-length')||0);
+ if(given>limit)return null;
  const decode=new TextDecoder('utf-8',{fatal:true});
  const reader=request.body?.getReader();
  if(!reader)return null;
  try{let size=0,text='';for(;;){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;
-  if(size>320000){await reader.cancel();return null;}text+=decode.decode(value,{stream:true});
- }return JSON.parse(text+decode.decode());}catch{return null;}
+  if(size>limit){await reader.cancel();return null;}text+=decode.decode(value,{stream:true});
+ }return text+decode.decode();}catch{return null;}
+}
+async function smallJson(request){
+ if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type')||''))return null;
+ const raw=await readText(request,320000);
+ try{return raw===null?null:JSON.parse(raw);}catch{return null;}
 }
 function trim(s, max){return typeof s==='string'&&s.length<=max&&!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(s)?s.trim():null;}
 function cleanFilms(rows){
@@ -64,7 +82,41 @@ function cleanFields(fields){
 }
 function keyForPage(path){return 'page/'+createHash('sha256').update(path).digest('hex');}
 
-export function createContentHandler({store=()=>getStore({name:'tda-site-content-v1',consistency:'strong'}),requestFetch=(...args)=>fetch(...args)}={}){
+function cleanSnapshot(raw,paths){
+ if(!raw||!Array.isArray(raw.pages)||raw.pages.length>150)return null;
+ const films=cleanFilms(raw.films);if(!films)return null;
+ const pages=[],seen=new Set();
+ for(const input of raw.pages){
+  const page=properPath(input?.path,paths),fields=cleanFields(input?.fields);
+  if(!page||!fields||seen.has(page))return null;
+  seen.add(page);
+  if(fields.length)pages.push({path:page,fields});
+ }
+ return {films,pages:pages.sort((a,b)=>a.path.localeCompare(b.path))};
+}
+async function captureLegacy(db,paths,extraPage=null){
+ const names=[...new Set([...(paths||fallbackPaths),...extraPage?[extraPage]:[]])];
+ const films=await db.getWithMetadata('films-v1',{type:'json'});
+ const pages=[];
+ for(let i=0;i<names.length;i+=16){
+  const group=names.slice(i,i+16);
+  const items=await Promise.all(group.map(path=>db.getWithMetadata(keyForPage(path),{type:'json'})));
+  items.forEach((v,j)=>{if(Array.isArray(v?.data?.fields))pages.push({path:group[j],fields:v.data.fields,revision:v.data.revision??null});});
+ }
+ return {films:films?.data?.films??[],filmsRevision:films?.data?.revision??null,pages};
+}
+const cas=current=>current?{onlyIfMatch:current.etag}:{onlyIfNew:true};
+const stateVersion=(value)=>value?.etag??'legacy';
+const makeXML=(snapshot,now)=>{
+ const xml=generateXML(snapshot,now());
+ const name='tectonique-des-ames-'+now().toISOString().slice(0,10)+'.xml';
+ return new Response(xml,{headers:{...xmlHeaders,'content-disposition':'attachment; filename="'+name+'"'}});
+};
+async function schedule(db){
+ const r=await db.getWithMetadata(scheduleKey,{type:'json'});
+ return {record:r,cadence:cadences.has(r?.data?.cadence)?r.data.cadence:'weekly'};
+}
+export function createContentHandler({store=()=>getStore({name:'tda-site-content-v1',consistency:'strong'}),requestFetch=(...args)=>fetch(...args),now=()=>new Date(),paths=editablePaths}={}){
  return async function(request){
   const u=new URL(request.url);
   const admin=u.pathname.startsWith('/api/admin/');
@@ -72,8 +124,11 @@ export function createContentHandler({store=()=>getStore({name:'tda-site-content
   const pages=u.pathname.endsWith('/pages');
   const resolve=u.pathname==='/api/admin/films/resolve';
   if(u.origin!==site||!routes.has(u.pathname))return error('Adresse indisponible.',404);
-  if(request.method!=='GET'&&(!admin||resolve||request.method!=='PUT'))return error('Méthode refusée.',405);
-  if(request.method==='PUT'&&request.headers.get('origin')!==site)return error('Origine refusée.',403);
+  const inspect=u.pathname===rootBackup+'/inspect', restore=u.pathname===rootBackup+'/restore';
+  const managesSchedule=u.pathname===rootBackup, backupRoute=u.pathname.startsWith(rootBackup)||u.pathname===publicExport||u.pathname===publicCadence;
+  const methods=(inspect||restore)?['POST']:(admin&&!resolve&&(films||pages||managesSchedule))?['GET','PUT']:['GET'];
+  if(!methods.includes(request.method))return error('Méthode refusée.',405);
+  if(request.method!=='GET'&&request.headers.get('origin')!==site)return error('Origine refusée.',403);
   try{
    if(admin){
     const cookies=(request.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>token.test(x));
@@ -102,24 +157,81 @@ export function createContentHandler({store=()=>getStore({name:'tda-site-content
     }
     return error('Ouvre le lien TikTok, puis copie l’adresse complète de la vidéo.',422);
    }
-   const page=pages?pageIdentity(u.searchParams.get('page')):null;
+   const db=store();
+   if(u.pathname===rootBackup+'/avant-restauration'){
+    const id=u.searchParams.get('id')||'';
+    if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))return error('Copie introuvable.',404);
+    const record=await db.getWithMetadata('backup-undo/'+id,{type:'json'});
+    const snapshot=cleanSnapshot(record?.data?.snapshot,paths);
+    if(!snapshot)return error('Copie introuvable.',404);
+    return makeXML(snapshot,()=>new Date(record.data.createdAt));
+   }
+   if(u.pathname===publicCadence)return reply({cadence:(await schedule(db)).cadence});
+   const page=pages?properPath(u.searchParams.get('page'),paths):null;
    if(pages&&!page)return error('Page introuvable.',404);
-   const key=films?'films-v1':keyForPage(page);
+   const active=await db.getWithMetadata(editorialState,{type:'json'});
+   if(backupRoute){
+    const inactive=active?.data??await captureLegacy(db,paths);
+    const snapshot=cleanSnapshot(inactive,paths);
+    if(!snapshot)return error('Les contenus n’ont pas pu être réunis sans erreur.',503);
+    if(u.pathname===publicExport||u.pathname===rootBackup+'/xml')return makeXML(snapshot,now);
+    if(managesSchedule){
+     const settings=await schedule(db);
+     if(request.method==='GET')return reply({cadence:settings.cadence,counts:counts(snapshot)});
+     const body=await smallJson(request);
+     if(!cadences.has(body?.cadence))return error('Choisis tous les jours, toutes les semaines ou tous les mois.',400);
+     const save=await db.setJSON(scheduleKey,{cadence:body.cadence,updatedAt:now().toISOString()},cas(settings.record));
+     if(!save.modified)return error('La fréquence vient de changer. Recharge la page.',409);
+     return reply({cadence:body.cadence,counts:counts(snapshot)});
+    }
+    if(!/^(?:text|application)\/xml(?:\s*;|$)/i.test(request.headers.get('content-type')||''))return error('Choisis un fichier XML de sauvegarde.',415);
+    const source=await readText(request,LIMIT_XML), parsed=readXML(source);
+    if(!parsed)return error('Ce fichier XML n’est pas une sauvegarde reconnue du site.',400);
+    const replacement=cleanSnapshot(parsed.snapshot,paths);
+    if(!replacement)return error('La sauvegarde contient des textes ou des vidéos incompatibles.',400);
+    const known=generateXML(snapshot,new Date('2000-01-01T00:00:00.000Z'));
+    const fingerprint=backupFingerprint(source+'\n'+stateVersion(active)+'\n'+backupFingerprint(known));
+    if(inspect)return reply({counts:counts(replacement),current:counts(snapshot),createdAt:parsed.createdAt,fingerprint});
+    if(request.headers.get('x-backup-confirm')!=='RESTAURER')return error('Confirme explicitement la restauration.',400);
+    if(request.headers.get('x-backup-fingerprint')!==fingerprint)return error('Le fichier ou le site a changé. Vérifie à nouveau la sauvegarde.',409);
+    const recoveryId=randomUUID();
+    const recovery=await db.setJSON('backup-undo/'+recoveryId,{snapshot,createdAt:now().toISOString()},{onlyIfNew:true});
+    if(!recovery.modified)return error('La copie avant restauration a échoué. Rien n’a été modifié.',503);
+    const next={films:replacement.films,filmsRevision:randomUUID(),pages:replacement.pages.map(x=>({...x,revision:randomUUID()}))};
+    const updated=await db.setJSON(editorialState,next,cas(active));
+    if(!updated.modified)return error('Le site vient de changer. Rien n’a été remplacé.',409);
+    return reply({counts:counts(replacement),recoveryId});
+   }
    const dataKey=films?'films':'fields';
-   const db=store(), current=await db.getWithMetadata(key,{type:'json'});
-   const previous=current?.data?.revision??null;
-   if(request.method==='GET')return reply({[dataKey]:current?.data?.[dataKey]??[],revision:previous});
+   if(request.method==='GET'){
+    if(active){
+     const record=active.data;
+     if(films)return reply({films:record?.films??[],revision:record?.filmsRevision??null});
+     const one=record?.pages?.find(p=>p.path===page);
+     return reply({fields:one?.fields??[],revision:one?.revision??null});
+    }
+    const current=await db.getWithMetadata(films?'films-v1':keyForPage(page),{type:'json'});
+    return reply({[dataKey]:current?.data?.[dataKey]??[],revision:current?.data?.revision??null});
+   }
    const body=await smallJson(request);
    if(!body||typeof body!=='object')return error('Données invalides.',400);
    const content=films?cleanFilms(body.films):cleanFields(body.fields);
    if(!content)return error(films?'Vérifie les titres, les liens ou les doublons.':'Champs de page invalides.',400);
-   if(body.revision!==previous)return error('Cette version a changé. Recharge avant de publier.',409);
-   const record={[dataKey]:content,revision:randomUUID()};
-   const result=await db.setJSON(key,record,current?{onlyIfMatch:current.etag}:{onlyIfNew:true});
+   const next=structuredClone(active?.data??await captureLegacy(db,paths,page));
+   const previous=films?next.filmsRevision:next.pages.find(p=>p.path===page)?.revision;
+   if(body.revision!==(previous??null))return error('Cette version a changé. Recharge avant de publier.',409);
+   const revision=randomUUID();
+   if(films){next.films=content;next.filmsRevision=revision;}
+   else{
+    next.pages=next.pages.filter(p=>p.path!==page);
+    next.pages.push({path:page,fields:content,revision});
+   }
+   if(next.pages.length>150||Buffer.byteLength(JSON.stringify(next))>LIMIT_CONTENT)return error('L’espace éditorial a atteint sa limite de sauvegarde.',413);
+   const result=await db.setJSON(editorialState,next,cas(active));
    if(!result.modified)return error('Cette version a changé. Recharge avant de publier.',409);
-   return reply(record);
+   return reply({[dataKey]:content,revision});
   }catch{return error('Service indisponible. Réessaie dans quelques instants.',503);}
  };
 }
 export default createContentHandler();
-export const config={path:['/api/films','/api/admin/films','/api/admin/films/resolve','/api/pages','/api/admin/pages']};
+export const config={path:['/api/films','/api/admin/films','/api/admin/films/resolve','/api/pages','/api/admin/pages','/api/admin/sauvegardes','/api/admin/sauvegardes/xml','/api/admin/sauvegardes/inspect','/api/admin/sauvegardes/restore','/api/admin/sauvegardes/avant-restauration','/api/sauvegardes/publiques','/api/sauvegardes/rythme']};

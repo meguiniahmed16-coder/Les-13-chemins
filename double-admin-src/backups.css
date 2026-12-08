@@ -1,0 +1,24 @@
+.am-backups{width:min(calc(100% - 1.5rem),54rem);margin:clamp(.85rem,3vw,2.1rem) auto 4rem;color:#203a32}
+.am-backup-hero,.am-backup-card{border:1px solid #c8b787;border-radius:.65rem;background:#fffdf4;padding:clamp(1rem,3vw,1.65rem);margin-bottom:1rem}
+.am-backup-hero{background:#fff9e8}
+.am-backup-hero h1,.am-backup-card h2,.am-backup-review h3{margin:.2em 0 .45em;font-family:Georgia,serif}
+.am-backup-hero h1{font-size:clamp(2rem,4vw,2.8rem)}
+.am-backup-hero p:last-of-type,.am-backup-card p{line-height:1.55}
+.am-backup-hero .am-editorial-links{max-width:36rem}
+.am-backup-card label{display:block;font-weight:650;margin-bottom:.35rem}
+.am-backup-card input,.am-backup-card select{min-height:44px;max-width:100%;padding:.55rem;border:1px solid #ad9e7d;border-radius:.35rem;background:#fffef9;color:#203a32;font:inherit}
+.am-backup-card input[type=file]{display:block;width:100%;margin-bottom:.55rem}
+.am-backup-card input::file-selector-button{margin-right:.5rem;padding:.3rem .4rem;color:#203a32;background:#f3ecdc;border:1px solid #ad9e7d;border-radius:.25rem}
+.am-backup-card .am-button,.am-backups>.am-button{min-height:44px;font-size:.88rem;text-align:center}
+.am-backup-frequency{margin-top:1.1rem;padding-top:1.1rem;border-top:1px solid #d5c7a6}
+.am-backup-frequency>div,.am-backup-actions{display:flex;flex-wrap:wrap;gap:.55rem}
+.am-backup-counts{display:flex;flex-wrap:wrap;gap:.55rem;margin:.75rem 0 1rem}
+.am-backup-counts>div{flex:1 1 8rem;padding:.65rem .8rem;border:1px solid #d3c7a7;border-radius:.4rem;background:#f2edde}
+.am-backup-counts dt{font-size:.82rem;color:#485e54}
+.am-backup-counts dd{margin:.2rem 0 0;font:700 1.6rem/1.1 Georgia,serif}
+.am-backup-feedback{padding:.75rem;border-radius:.4rem;border:1px solid #91ad91;background:#eef5e8;line-height:1.45;overflow-wrap:anywhere}
+.am-backup-error{border-color:#b8816b;background:#fff1e8;color:#782b23}
+.am-backup-review{margin-top:1rem;padding:clamp(.7rem,2vw,1.15rem);border:1px solid #d6b897;border-radius:.45rem;background:#fff6e8}
+.am-backup-review input{width:min(100%,19rem);display:block;margin-bottom:.65rem}
+.am-backup-review label{margin-top:.9rem}
+.am-backup-note{padding:0 .2rem;color:#52675b;line-height:1.5;font-size:.94rem}

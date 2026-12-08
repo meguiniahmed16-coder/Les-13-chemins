@@ -11,6 +11,7 @@ const destinations=[
   ['Blog et billets',home+'?view=blog'],
   ['Les films',home+'?view=films'],
   ['Pages du site',home+'?view=pages'],
+  ['Sauvegardes',home+'?view=backups'],
   ['Le Journal des chemins',home+'?view=journal'],
   ['L’odeur du bois',home+'?view=creations'],
   ['Documents et éditeurs',home+'?view=documents'],

@@ -19,7 +19,7 @@ const sections=[
   ['Documents et accès éditeurs',admin('documents')],['Archives',admin('archives')],['Conversations et révision',admin('review')],['Atelier de continuité',admin('atelier')],
   ['Personnaliser les personnages','/membre.html?auteur=atelier#avatar'],['Prologue et salles 3D','/membres/intro-prive.html?auteur=atelier'],['Le salon existant','/membre.html?auteur=atelier#salon']]] ,
  ['Suivi du site','Visites et partages','chart',[
-  ['Statistiques du site',admin('statistics')],['Origine des visites et partages',admin('blog','#visites')]]]
+  ['Statistiques du site',admin('statistics')],['Origine des visites et partages',admin('blog','#visites')],['Sauvegardes XML',admin('backups')]]]
 ] as const;
 const strokes={
  search:'M15 15l4 4 M16.6 10.8a5.8 5.8 0 1 1-11.6 0 5.8 5.8 0 0 1 11.6 0',
@@ -68,7 +68,7 @@ export default function DashboardHome({account}:{account:ReactNode}){
      </details>)}
     </div></section>
    </div>
-   <footer className="foot"><a href="/">Voir le site public ↗</a>{account}</footer>
+   <footer className="foot"><a href="/admin-blog.html?view=backups">Sauvegardes XML</a><a href="/">Voir le site public ↗</a>{account}</footer>
   </main>
  </div>;
 }

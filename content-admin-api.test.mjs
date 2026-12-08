@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readXML,generateXML} from './backup-xml.mjs';
+import {createHash} from 'node:crypto';
 import {createContentHandler,normalizeFilmUrl} from './content-admin-api.mjs';
 
 const origin='https://tectonique-des-ames.com';
@@ -20,9 +22,9 @@ function setup(){
   if(url.endsWith('/web-admin/auth/session'))return Response.json({ok:options.headers.cookie===auth});
   return new Response(null,{status:302,headers:{location:'https://www.tiktok.com/@ahmed.marie26/video/7716168296189676833'}});
  }});
- const call=(path,{body,admin=false,customOrigin=origin,method=body?'PUT':'GET'}={})=>
-  handler(new Request(origin+path,{method,headers:{origin:customOrigin,...admin&&{cookie:auth},...body&&{'content-type':'application/json'}},...body&&{body:JSON.stringify(body)}}));
- return {call,outgoing};
+ const call=(path,{body,admin=false,customOrigin=origin,method=body?'PUT':'GET',raw,extra={}}={})=>
+  handler(new Request(origin+path,{method,headers:{origin:customOrigin,...admin&&{cookie:auth},...body&&{'content-type':'application/json'},...raw&&{'content-type':'application/xml'},...extra},...body&&{body:JSON.stringify(body)},...raw&&{body:raw}}));
+ return {call,outgoing,values};
 }
 test('normalizes YouTube, Instagram, and full TikTok addresses',()=>{
  assert.equal(normalizeFilmUrl(film.url),'https://www.youtube.com/watch?v=yELjP3Mt8ew');
@@ -62,4 +64,47 @@ test('site text stores are separate and exclude private page routes',async()=>{
  assert.equal((await (await call('/api/pages?page=%2F')).json()).fields[0].value,'Un texte édité à Hyères.');
  assert.deepEqual((await (await call('/api/pages?page=%2Fpresentation.html')).json()).fields,[]);
  for(const path of ['/admin-blog.html','/membres/intro-prive.html','/api/users','https://example.net/'])assert.equal((await call('/api/pages?page='+encodeURIComponent(path))).status,404);
+});
+test('the first edit preserves legacy videos and fields, including reset-page revisions',async()=>{
+ const {call,values}=setup();
+ values.set('films-v1',{etag:'old-film',data:{films:[film],revision:'old-film-revision'}});
+ const key='page/'+createHash('sha256').update('/').digest('hex');
+ values.set(key,{etag:'old-page',data:{fields:[],revision:'old-page-revision'}});
+ const write=await call('/api/admin/pages?page=%2F',{admin:true,body:{fields:[{id:'p-abc-0',value:'Nouveau'}],revision:'old-page-revision'}});
+ assert.equal(write.status,200);
+ assert.equal((await (await call('/api/films')).json()).films[0].slug,'demo');
+});
+test('XML preview is inert and restore is bound to the exact file and current content',async()=>{
+ const {call,values}=setup(),base='/api/admin/sauvegardes';
+ assert.equal((await call(base)).status,401);
+ const source=generateXML({films:[film],pages:[{path:'/',fields:[{id:'p-abc-0',value:'L’été & <histoire> à Hyères'}]}]});
+ const upload={admin:true,method:'POST',raw:source};
+ const seen=await (await call(base+'/inspect',upload)).json();
+ assert.deepEqual(seen.counts,{films:1,pages:1});
+ assert.equal(values.size,0);
+ assert.equal((await call(base+'/restore',upload)).status,400);
+ assert.equal((await call(base+'/restore',{...upload,raw:source+'\n',extra:{'x-backup-confirm':'RESTAURER','x-backup-fingerprint':seen.fingerprint}})).status,409);
+ const succeeded=await call(base+'/restore',{...upload,extra:{'x-backup-confirm':'RESTAURER','x-backup-fingerprint':seen.fingerprint}});
+ assert.equal(succeeded.status,200);const receipt=await succeeded.json();
+ assert.ok(values.has('backup-undo/'+receipt.recoveryId));
+ const published=await call('/api/sauvegardes/publiques');
+ assert.equal(published.headers.get('x-robots-tag'),'noindex, nofollow');
+ const snapshot=readXML(await published.text()).snapshot;
+ assert.equal(snapshot.pages[0].fields[0].value,'L’été & <histoire> à Hyères');
+ assert.equal(snapshot.films[0].url,'https://www.youtube.com/watch?v=yELjP3Mt8ew');
+ assert.deepEqual(Object.keys(snapshot),['films','pages']);
+ assert.equal((await call(base+'/restore',{...upload,extra:{'x-backup-confirm':'RESTAURER','x-backup-fingerprint':seen.fingerprint}})).status,409);
+});
+test('protected cadence updates do not alter any content, and invalid XML does nothing',async()=>{
+ const {call,values}=setup(),base='/api/admin/sauvegardes';
+ assert.equal((await (await call('/api/sauvegardes/rythme')).json()).cadence,'weekly');
+ assert.equal((await call(base,{admin:true,body:{cadence:'daily'},customOrigin:'https://example.test'})).status,403);
+ assert.equal((await call(base,{admin:true,body:{cadence:'monthly'}})).status,200);
+ assert.equal((await (await call('/api/sauvegardes/rythme')).json()).cadence,'monthly');
+ assert.equal((await call(base,{admin:true,body:{cadence:'hourly'}})).status,400);
+ const corrupt='<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE sauvegarde><sauvegarde/>';
+ assert.equal((await call(base+'/inspect',{admin:true,method:'POST',raw:corrupt})).status,400);
+ const unsupported=generateXML({films:[],pages:[{path:'/admin-blog.html',fields:[]}]});
+ assert.equal((await call(base+'/inspect',{admin:true,method:'POST',raw:unsupported})).status,400);
+ assert.deepEqual([...values.keys()],['backup-settings-v1']);
 });

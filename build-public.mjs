@@ -392,9 +392,17 @@ await copyFile(join(root, 'editor-api.mjs'), join(root, '.netlify/functions/edit
 await copyFile(join(root, 'double-admin-api.mjs'), join(root, '.netlify/functions/double-admin.mjs'));
 await copyFile(join(root, 'ga4-report.mjs'), join(root, '.netlify/functions/ga4-report.mjs'));
 await copyFile(join(root, 'journal-admin-api.mjs'), join(root, '.netlify/functions/journal-admin.mjs'));
+await copyFile(join(root,'backup-xml.mjs'),join(root,'.netlify/backup-xml.mjs'));
+const backupPages=new Set();
+for(const name of [...publicFiles.filter(file=>file.endsWith('.html')),'videos/index.html','conditions-de-vente.html']){
+  const built=await readFile(join(output,name),'utf8').catch(()=> '');
+  const match=built.match(/<meta name="site-editor-page" content="([^"]+)">/);
+  if(match)backupPages.add(match[1]);
+}
+
 await mkdir(join(root, '.netlify/assets/films'),{recursive:true});
 await copyFile(join(root, 'assets/films/platforms.mjs'), join(root, '.netlify/assets/films/platforms.mjs'));
-await writeFile(join(root, '.netlify/functions/content-admin.mjs'), (await readFile(join(root,'content-admin-api.mjs'),'utf8')).replace('./assets/films/platforms.mjs','../assets/films/platforms.mjs'));
+await writeFile(join(root, '.netlify/functions/content-admin.mjs'), (await readFile(join(root,'content-admin-api.mjs'),'utf8')).replace('./assets/films/platforms.mjs','../assets/films/platforms.mjs').replace('./backup-xml.mjs','../backup-xml.mjs').replace('const editablePaths = null;', 'const editablePaths = new Set('+JSON.stringify([...backupPages])+');'));
 
 await copyFile(join(root,'bois/proxy.mjs'),join(root,'.netlify/functions/creations.mjs'));
 await mkdir(join(root,'.netlify/functions/lib'),{recursive:true});
