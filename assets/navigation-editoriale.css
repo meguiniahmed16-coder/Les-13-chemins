@@ -11,3 +11,10 @@
 .contact-feature--pair{grid-template-columns:repeat(2,minmax(0,1fr))}
 .home-creations .home-creations-navigation{margin:-7px 0 16px}
 @media(max-width:700px){.contact-feature--pair{grid-template-columns:minmax(0,1fr)}}
+
+/* Du film au jeu : conserver les lignes éditoriales et la hiérarchie. */
+.scene-bridge{margin:16px 0 0;padding:13px 14px 0;border:1px solid #ad93666b;background:#fbf6e8;color:#294539}
+.scene-bridge .scene-bridge-label{font:700 .72rem/1.3 'DM Sans',system-ui,sans-serif;letter-spacing:.135em;text-transform:uppercase;color:#75582a;margin:0 0 9px}
+.scene-bridge .contact-feature{margin:0;border-bottom:0}
+.scene-bridge .contact-feature>a{min-height:48px;padding-inline:0}
+.scene-bridge small{display:block;color:#546154;font-weight:400;font-size:.78rem;margin-top:3px}

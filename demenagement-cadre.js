@@ -11,6 +11,20 @@
   excerpt.replaceChildren(frag);
   globalThis.TreizeAtlasPersonnages?.linkPeople(excerpt,scene.id,scene.chapter);
  }
+ const reading = document.getElementById('extrait');
+ if (reading) {
+  function showReading() {
+   if (location.hash !== '#extrait') return;
+   reading.open = true;
+   requestAnimationFrame(() => reading.scrollIntoView({block:'start'}));
+  }
+  window.addEventListener('hashchange',showReading);
+  document.getElementById('vaneau-lire')?.addEventListener('click',() => {
+   reading.open = true;
+   reading.querySelector('summary')?.focus({preventScroll:true});
+  });
+  showReading();
+ }
  const frame = document.getElementById('jeu-demenagement');
  if (!frame) return;
  window.addEventListener('message', event => {
