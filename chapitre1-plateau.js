@@ -268,7 +268,7 @@
      makeSpan('chapter-part-game',i===0?'🔒 La prison':i===1?'💌 Cyrano':'❤️ Rencontre'),
      makeSpan('chapter-part-state',i===0?'Jeu 1 / 3':'Jeu '+(i+1)+' / 3'));
     illustrateTile(tile,i+6);
-    if(i===2)tile.append(makeSpan('chapter-part-audio','Lecture audio'));
+    if(i===0||i===2)tile.append(makeSpan('chapter-part-audio','Lecture audio'));
     tile.onclick=()=>window.TreizeRendezVous?.openPublic?.(i+1);
     thirdRoute.append(tile);
    }

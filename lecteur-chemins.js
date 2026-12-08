@@ -107,6 +107,7 @@
    const key=item.dataset.lectureVoyage;
    let result;
    if(/^(?:1|2|3|4|5|6|7|11)$/.test(key))result=openStage(Number(key),{noGame:true});
+   else if(key==='prison')result=openStage(5,{plateau:2,noGame:true});
    else if(['manifestation','rencontre'].includes(key)){
     const info=root.TreizeRendezVous?.readingInfo(key);
     if(info)result=openRendezvous({...info,readingOnly:true,noGame:true});
@@ -116,6 +117,7 @@
  }
  const excerpt=root.location?new URLSearchParams(root.location.search).get('extrait'):null;
  if(excerpt==='2')openStage(2,{noGame:true});
+ if(excerpt==='prison')openStage(5,{plateau:2,noGame:true});
  if(['manifestation','cyrano','rencontre'].includes(excerpt)){
   const info=root.TreizeRendezVous?.readingInfo(excerpt);
   if(info)openRendezvous(info,true);
