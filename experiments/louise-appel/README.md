@@ -10,4 +10,4 @@ Le site inclut le module du téléphone via `louisePhoneRelease` ; le Worker emp
 Pour construire le Worker membres avec son entrée Cloudflare : `node membres/build-worker.mjs /tmp/worker-membres.mjs --edge`. Le bundle par défaut est importable par les tests Node.
 Tests sans prestataire : `node --test louise-guide/*.test.mjs experiments/louise-appel/pilot.test.mjs`.
 
-Accueil enregistré avec Louise : « Bonjour, je suis Louise. Je suis là pour vous guider dans le site de La tectonique des âmes, une création originale d’Ahmed Meguini. » Le MP3 est lu une seule fois à l’ouverture puis le micro prend la suite. La génération a été comptée dans le plafond, une seule fois ; l’écoute du MP3 ne consomme aucun crédit.
+Accueil enregistré avec Louise : « Bonjour, je suis Louise. Je suis là pour vous guider dans le site de La tectonique des âmes, une création originale d’Ahmed Marie. » Le MP3 est lu une seule fois à l’ouverture puis le micro prend la suite. La génération a été comptée dans le plafond, une seule fois ; l’écoute du MP3 ne consomme aucun crédit.

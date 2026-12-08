@@ -104,7 +104,7 @@ function mount({launch,make,portrait,path,currentScene}) {
    const available=fetch('/api/louise-guide',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'omit',
      body:JSON.stringify({call:true,availability:true}),signal:AbortSignal.any([check.signal,AbortSignal.timeout(6000)])})
      .then(r=>r.status===204).catch(()=>false);
-   void call.start('/assets/louise-guide/bonjour-louise-v2.mp3?v=1',available);
+   void call.start('/assets/louise-guide/bonjour-louise-v3.mp3?v=1',available);
  });
  mute.addEventListener('click',()=>call.toggleMute());
  hang.addEventListener('click',()=>finish(true));
