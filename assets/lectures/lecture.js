@@ -117,10 +117,7 @@
     const source=new URL(root.dataset.source,location.href);
     if(source.origin!==location.origin||!source.pathname.startsWith('/assets/lectures/'))continue;
     const listenLabel=window.TreizeLouisePortrait?.figure(root,button,audio,source.href)||'Écouter le texte';
-    const key='tda-lecture:'+source.pathname;
-    const read=()=>{try{return Number(localStorage.getItem(key))||0;}catch{return 0;}};
-    const save=time=>{try{localStorage.setItem(key,String(Math.floor(time)));}catch{}};
-    let lastSaved=-1;
+    // The media element keeps the position only for this page's lifetime.
     if(root.classList.contains('lecture-louise')&&button.querySelector('.lecture-louise-portrait'))compact(root,button,panel,audio,status,source,listenLabel);
     else{
     button.hidden=false;
@@ -140,20 +137,10 @@
       void audio.play().catch(()=>{});
     });
     }
-    audio.addEventListener('loadedmetadata',()=>{
-      const resume=read();
-      if(resume>2&&resume<audio.duration-3)audio.currentTime=resume;
-    });
     audio.addEventListener('play',()=>{
       status.textContent='';
       for(const other of document.querySelectorAll('audio')) if(other!==audio)other.pause();
     });
-    audio.addEventListener('timeupdate',()=>{
-      const time=Math.floor(audio.currentTime);
-      if(time>0&&time!==lastSaved&&time%5===0){save(time);lastSaved=time;}
-    });
-    audio.addEventListener('pause',()=>{if(!audio.ended)save(audio.currentTime);});
-    audio.addEventListener('ended',()=>save(0));
     audio.addEventListener('error',()=>{status.textContent='La piste ne se charge pas. Relance l’écoute.';});
   }
   }
