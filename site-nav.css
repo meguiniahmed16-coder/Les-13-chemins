@@ -45,3 +45,10 @@ nav.site-nav .site-links:has(.site-films-link){grid-template-columns:repeat(6,mi
 nav.site-nav .site-links:has(.site-films-link)>a{grid-column:span 2}
 nav.site-nav .site-links:has(.site-films-link)>:is(.site-atelier-link,.site-films-link){grid-column:span 3;border-color:#b69b6e}
 nav.site-nav .site-links .site-films-link:not([aria-current]):not(:hover):not(:focus-visible){background:#324e42}
+
+/* Author-only contextual action, absent from the reader layout. */
+.site-context-tools{display:flex;justify-content:flex-end;box-sizing:border-box;max-width:1100px;margin:0 auto;padding:10px 16px 2px}
+a.site-context-edit,a.site-context-edit:visited,.site-context-edit-post{display:inline-flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:8px 14px;border:1px solid #9a7a48;border-radius:6px;background:#fcf4e3;color:#223b31;font:600 14px/1.35 system-ui,sans-serif;text-decoration:none}
+a.site-context-edit:before{content:"";height:16px;width:16px;flex:none;background:#886b3b;mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' d='m3 17 12-12 4 4L7 21H3zm10-10 4 4m0-8 1-1 4 4-1 1'/%3E%3C/svg%3E")}
+a.site-context-edit:is(:hover,:focus-visible){outline:2px solid #916b31;outline-offset:2px;background:#f5e5c4;color:#172c24}
+.site-context-edit-post{margin:0 0 1rem}

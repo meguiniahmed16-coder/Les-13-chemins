@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {filmSlug,getFilmSource,isShortTikTok} from './assets/films/platforms.mjs';
+import {catalogue,watch,videoSitemap} from './films-build.mjs';
+import {films} from './films-data.mjs';
+
+test('normalise les liens de réseaux utilisés dans la vidéothèque',()=>{
+ const yt=getFilmSource('https://youtu.be/yELjP3Mt8ew?is=4AHKkbp0SG8VhTe8');
+ assert.equal(yt.url,'https://www.youtube.com/watch?v=yELjP3Mt8ew');
+ assert.equal(yt.embed,'https://www.youtube-nocookie.com/embed/yELjP3Mt8ew?rel=0');
+ assert.equal(yt.vertical,false);
+ assert.equal(getFilmSource('https://www.youtube.com/shorts/yELjP3Mt8ew').vertical,true);
+ const ig=getFilmSource('https://www.instagram.com/reel/DgrsYOuI7lX/?dmpr=MTZodWdkbHIzdmw3cA==');
+ assert.equal(ig.embed,'https://www.instagram.com/reel/DgrsYOuI7lX/embed/');
+ assert.equal(getFilmSource('https://www.tiktok.com/@ahmed.marie26/video/7716168296189676833?lang=fr').embed,
+              'https://www.tiktok.com/player/v1/7716168296189676833?autoplay=0&loop=0');
+ assert.ok(isShortTikTok('https://vm.tiktok.com/ZGd4a5SfD/'));
+});
+test('refuse les liens hors plateformes et les URL ambiguës',()=>{
+ for(const bad of ['https://youtube.com.example.org/watch?v=yELjP3Mt8ew','https://youtube.com@evil.example/watch?v=yELjP3Mt8ew','http://youtu.be/yELjP3Mt8ew','javascript:alert(1)','https://www.youtube.com/@chaine','https://www.tiktok.com:8001/@pro/video/7716168296189676833','https://www.instagram.com/explore/','https://www.instagram.com/reel/%3Cscript%3E','https://youtu.be/yELjP3Mt8ew/p'])assert.equal(getFilmSource(bad),null,bad);
+ assert.equal(isShortTikTok('https://vt.tiktok.com.example.org/ZGd4a5SfD/'),false);
+ assert.equal(filmSlug('../test'),false);
+ assert.equal(filmSlug('du-film-au-jeu-puis-au-recit'),true);
+});
+test('la démo ordinateur est indexée séparément de la cinématique',()=>{
+ const f=films.find(f=>f.yt==='yELjP3Mt8ew');
+ assert.ok(f);
+ assert.match(catalogue(),/data-film-slug="du-film-au-jeu-puis-au-recit"/);
+ assert.match(watch(f),/youtube-nocookie.com\/embed\/yELjP3Mt8ew/);
+ assert.match(watch(f),/Jouer la scène/);
+ assert.match(videoSitemap(),/videos\/du-film-au-jeu-puis-au-recit\//);
+ assert.ok(films.some(f=>f.slug==='le-demenagement'));
+});

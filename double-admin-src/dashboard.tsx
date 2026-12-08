@@ -3,7 +3,7 @@ import './dashboard.css';
 import Analytics from './analytics';
 const prefix='/admin-blog.html?view=';
 const links=[
- {heading:'Publications',items:[['Blog et billets','blog','Écrire, publier et relire les articles'],['Le Journal des chemins','journal','Suivre et valider les inscriptions'],['L’odeur du bois','creations','Bijoux, produits, catalogue et ventes']]},
+ {heading:'Publications',items:[['Blog et billets','blog','Écrire, publier et relire les articles'],['Les films','films','Ajouter et gérer les vidéos de la vidéothèque'],['Pages du site','pages','Modifier les textes des pages publiques et de l’accueil'],['Le Journal des chemins','journal','Suivre et valider les inscriptions'],['L’odeur du bois','creations','Bijoux, produits, catalogue et ventes']]},
  {heading:'Manuscrit et parcours',items:[['Documents et éditeurs','documents','Fichiers privés et codes des éditeurs'],['Conversations et corrections','review','Atelier de révision et continuités'],['Archives','archives','Historique conservé']]},
  {heading:'La Maison des rencontres',items:[['Le monde 3D','cinema','Salle blanche, dojo et jardin'],['Membres et invitations','members','Liste des comptes et futurs compagnons'],['Personnaliser les personnages','avatar','Réglages essentiels et options avancées dans le même logiciel'],['Conversations et atelier','atelier','Dialogues, corrections et création']]},
 ] as const;

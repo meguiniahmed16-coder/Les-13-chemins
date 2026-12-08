@@ -16,9 +16,18 @@ export default function Creations(){
  const [withdrawals,setWithdrawals]=useState([]);
  async function readWithdrawals(){setWithdrawals((await api('admin/retractations')).items);}
  useEffect(()=>{if(tab==='returns')readWithdrawals().catch(e=>setErr(e.message));},[tab]);
+ const requestedPiece=useRef(new URLSearchParams(location.search).get('piece'));
+ const openedFromPage=useRef(false);
  const keyField=useRef<HTMLInputElement>(null);
  async function load(){const res=await api('admin/catalog');setData(res);return res;}
  useEffect(()=>{load().catch(e=>setErr(e.message));},[]);
+ useEffect(()=>{
+  if(!data||openedFromPage.current||!requestedPiece.current)return;
+  openedFromPage.current=true;
+  const row=data.pieces.find(item=>item.id===requestedPiece.current);
+  if(!row){setErr('Cette création est introuvable. Choisis une autre fiche dans le catalogue.');return;}
+  setPiece(structuredClone(row));setPreview(false);setDirty(false);setTab('edit');
+ },[data]);
  useEffect(()=>{const before=e=>{if(dirty){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',before);return()=>window.removeEventListener('beforeunload',before);},[dirty]);
  function change(delta){setDirty(true);setPiece(old=>({...old,...delta}));}
  function rows(name,id,delta){change({[name]:p[name].map(row=>row.id===id?{...row,...delta}:row)});}

@@ -40,7 +40,7 @@ for (const args of [
   ['--test','membres/salon-call58.test.mjs'],
   ['--test','membres/salon-entry60.test.mjs'],
   ['--test','membres/incarnations-dialog.test.mjs','membres/v27/reference-groom.test.mjs'],
-  ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs'],
+  ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','content-admin-api.test.mjs','films-manager.test.mjs'],
   ['build-double-admin.mjs'],
   ['--test', 'site-analytics.test.mjs', 'site-nav.test.mjs', 'site-origin.test.mjs', 'soutien.test.mjs'],
   ['build-a410-3d.mjs'],
@@ -138,6 +138,7 @@ const publicFiles = [
   'double-admin.css',
   'site-nav.css',
   'site-nav.js',
+  'site-editor-content.js', 'site-context-editor.js',
   'site-visits.js',
   'site-analytics.js',
   'presentation.html',
@@ -391,6 +392,9 @@ await copyFile(join(root, 'editor-api.mjs'), join(root, '.netlify/functions/edit
 await copyFile(join(root, 'double-admin-api.mjs'), join(root, '.netlify/functions/double-admin.mjs'));
 await copyFile(join(root, 'ga4-report.mjs'), join(root, '.netlify/functions/ga4-report.mjs'));
 await copyFile(join(root, 'journal-admin-api.mjs'), join(root, '.netlify/functions/journal-admin.mjs'));
+await mkdir(join(root, '.netlify/assets/films'),{recursive:true});
+await copyFile(join(root, 'assets/films/platforms.mjs'), join(root, '.netlify/assets/films/platforms.mjs'));
+await writeFile(join(root, '.netlify/functions/content-admin.mjs'), (await readFile(join(root,'content-admin-api.mjs'),'utf8')).replace('./assets/films/platforms.mjs','../assets/films/platforms.mjs'));
 
 await copyFile(join(root,'bois/proxy.mjs'),join(root,'.netlify/functions/creations.mjs'));
 await mkdir(join(root,'.netlify/functions/lib'),{recursive:true});

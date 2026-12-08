@@ -70,3 +70,16 @@ test('L’espace auteur conserve un seul menu compact et ses quatre destinations
   assert.equal((built.match(/data-nav-section=/g)||[]).length,4);
   assert.equal(injectSharedNavigation(built,'admin-blog.html'),built);
 });
+
+test('contextual tools attach once to real editorial pages, not admin or standalone games',()=>{
+  const html='<html><head></head><body><main><h1>Un titre</h1><p>Un extrait</p></main></body></html>';
+  for(const [file,path] of [['index.html','/'],['blog/ou-demarre-le-voyage/index.html','/blog/ou-demarre-le-voyage/'],['videos/index.html','/videos/'],['videos/la-mansarde/index.html','/videos/la-mansarde/'],['jeu-demenagement.html','/jeu-demenagement.html']]){
+    const page=injectSharedNavigation(html,file);
+    assert.ok(page.includes('name="site-editor-page" content="'+path+'"'));
+    assert.equal((page.match(/src="\/site-context-editor\.js/g)||[]).length,1);
+    assert.equal(injectSharedNavigation(page,file),page);
+  }
+  for(const file of ['admin-blog.html','membre.html','membres/intro-prive.html','jeux/demenagement/index.html']){
+    assert.doesNotMatch(injectSharedNavigation(html,file), /site-editor-page/);
+  }
+});

@@ -125,6 +125,8 @@ export default function BlogBackoffice() {
   const [showHidden, setShowHidden] = useState(false);
   const [postFilter, setPostFilter] = useState<'all' | PostStatus>('all');
   const [postSearch, setPostSearch] = useState('');
+  const requestedPost = useRef(new URLSearchParams(location.search).get('post'));
+  const openedRequestedPost = useRef(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const dirty = editor.title !== baseline.title || editor.body !== baseline.body || editor.status !== baseline.status || JSON.stringify(editor.content)!==JSON.stringify(baseline.content) || JSON.stringify(editor.cover)!==JSON.stringify(baseline.cover);
   const disabled = busy || loading || mediaBusy;
@@ -153,6 +155,17 @@ export default function BlogBackoffice() {
     return()=>{clearInterval(timer);controller.abort();};
   },[]);
   useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
+  useEffect(() => {
+    const id=requestedPost.current;
+    if(!id||!loaded||openedRequestedPost.current)return;
+    openedRequestedPost.current=true;
+    const post=data.posts.find(item=>item.id===id);
+    if(!post){setError('Ce billet n’existe plus dans l’éditeur. Sélectionne un autre billet dans la liste.');return;}
+    const next=asEditor(post);
+    setEditor(next);setBaseline(next);setView('write');
+    requestAnimationFrame(()=>titleRef.current?.focus());
+  },[data.posts,loaded]);
+
   useEffect(() => {
     if (!dirty) return;
     const protect = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };

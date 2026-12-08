@@ -1,22 +1,24 @@
+import {filmSlug,getFilmSource} from './platforms.mjs';
+
 const grid=document.querySelector('[data-film-grid]');
 const filters=Array.from(document.querySelectorAll('[data-film-filter]'));
-if(grid&&filters.length){
-  const cards=[...grid.querySelectorAll('[data-film-category]')];
-  const count=document.querySelector('[data-film-count]');
-  const empty=document.querySelector('[data-film-empty]');
-  function paint(value){
-    const type=filters.some(button=>button.dataset.filmFilter===value)?value:'all';
-    filters.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.filmFilter===type)));
-    let n=0;
-    for(const card of cards){
-      card.hidden=type!=='all'&&type!==card.dataset.filmCategory;
-      if(!card.hidden)n++;
-    }
-    if(count)count.textContent=type==='all'?`${n} autres vidéos`:`${n} ${n===1?'vidéo':'vidéos'}`;
-    if(empty)empty.hidden=n!==0;
-  }
-  filters.forEach(b=>b.addEventListener('click',()=>paint(b.dataset.filmFilter)));
+const count=document.querySelector('[data-film-count]');
+const empty=document.querySelector('[data-film-empty]');
+const cats=Object.fromEntries(filters.filter(b=>b.dataset.filmFilter!=='all').map(b=>[b.dataset.filmFilter,b.textContent.trim()]));
+let activeFilter='all';
+function paint(value=activeFilter){
+ activeFilter=filters.some(button=>button.dataset.filmFilter===value)?value:'all';
+ filters.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.filmFilter===activeFilter)));
+ let n=0;
+ for(const card of (grid?.querySelectorAll('[data-film-category]')||[])){
+  card.hidden=activeFilter!=='all'&&activeFilter!==card.dataset.filmCategory;
+  if(!card.hidden)n++;
+ }
+ if(count)count.textContent=activeFilter==='all'?n+' autres vidéos':n+' vidéo'+(n===1?'':'s');
+ if(empty)empty.hidden=n!==0;
 }
+filters.forEach(b=>b.addEventListener('click',()=>paint(b.dataset.filmFilter)));
+
 const details=document.querySelector('#version-verticale');
 if(details){
  const slot=details.querySelector('[data-film-variant-slot]');
@@ -27,3 +29,121 @@ if(details){
  addEventListener('hashchange',openForHash);
  openForHash();paint();
 }
+
+
+const stamp=f=>Number.isSafeInteger(f.seconds)&&f.seconds>0?Math.floor(f.seconds/60)+':'+String(f.seconds%60).padStart(2,'0'):'';
+const label=(f,source)=>[source.network,stamp(f)].filter(Boolean).join(' · ');
+const add=(tag,cls,value)=>{
+ const el=document.createElement(tag);if(cls)el.className=cls;if(value)el.textContent=value;return el;
+};
+const createAnchor=(title,path,cls)=>{
+ const a=add('a',cls,title);a.href=path;return a;
+};
+const svg=(d,cls)=>{
+ const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ icon.setAttribute('aria-hidden','true');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('class',cls);
+ const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',d);icon.append(path);
+ return icon;
+};
+const route=(f)=>'/videos/?film='+encodeURIComponent(f.slug);
+function createCard(f,source){
+ const card=add('article','films-card');
+ card.dataset.filmSlug=f.slug;
+ const path=route(f);
+ const art=createAnchor('',path,'films-card-art');
+ const img=add('img','');img.alt='';img.width=480;img.height=270;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.src=source.thumbnail||'/assets/films/partage-les-films.jpg';
+ art.append(img,add('span','films-duration'));
+ const copy=add('div','films-card-copy');
+ const name=add('h3','');name.append(createAnchor('',path));
+ const nav=add('nav','contact-feature contact-feature--one films-card-link');nav.setAttribute('aria-label','Accès au film');
+ const link=createAnchor('',path);link.append(svg('M3 5h18v14H3zm7 4 5 3-5 3z','contact-feature-mark'),add('span','','Regarder la vidéo'),svg('M5 12h13m-4-4 4 4-4 4','contact-feature-arrow'));
+ nav.append(link);copy.append(add('p','films-kicker'),name,nav);card.append(art,copy);return card;
+}
+function updateCard(card,f,source){
+ card.classList.toggle('films-card--vertical',source.vertical);
+ card.dataset.filmCategory=f.cat;
+ card.querySelector('.films-duration').textContent=label(f,source);
+ card.querySelector('.films-kicker').textContent=cats[f.cat];
+ card.querySelector('h3 a').textContent=f.title;
+ card.querySelectorAll('a[aria-label],.films-card-art,.films-card-link a').forEach(a=>a.setAttribute('aria-label','Regarder '+f.title));
+}
+function makePlayer(f,s){
+ const box=add('div','films-player '+(s.vertical?'films-player--vertical':'films-player--wide'));
+ const frame=document.createElement('iframe');frame.title=f.title;frame.src=s.embed;
+ frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
+ frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';box.append(frame);return box;
+}
+function updateHead(f,source){
+ document.title=f.title+' | La Tectonique des âmes';
+ const description=document.querySelector('meta[name="description"]');if(description)description.content=f.blurb;
+}
+function watchManaged(main,f,s){
+ const keep=main.querySelector('.films-social');
+ for(const e of Array.from(main.children)) if(e!==keep&&e.className!=='films-foot')e.remove();
+ main.classList.add('films-watch');
+ const wrap=add('section','films-managed-watch');
+ const nav=add('nav','contact-feature contact-feature--one films-back');nav.setAttribute('aria-label','Retour à la vidéothèque');
+ const back=createAnchor('','/videos/#films-explore');
+ back.append(svg('M19 12H5m5-5-5 5 5 5','contact-feature-mark'),add('span','','Toutes les vidéos'));
+ nav.append(back);
+ const body=add('div','films-watch-text');
+ if(f.text)body.append(add('p','',f.text));
+ const source=createAnchor('',''+s.url,'films-source');
+ source.target='_blank';source.rel='noopener noreferrer';
+ source.append(svg('M13 5h6v6m0-6-8 8m6 0v6H5V7h6','contact-feature-mark'),add('span','','Ouvrir sur '+s.network),svg('M5 12h13m-4-4 4 4-4 4','contact-feature-arrow'));
+ const links=add('nav','contact-feature contact-feature--one');links.setAttribute('aria-label','Source du film');links.append(source);body.append(links);
+ wrap.append(nav,add('p','films-kicker',[cats[f.cat],stamp(f)].filter(Boolean).join(' · ')),add('h1','',f.title));
+ if(f.blurb)wrap.append(add('p','films-sub',f.blurb));
+ wrap.append(makePlayer(f,s),body);main.prepend(wrap);updateHead(f,s);
+ // The clean static catalogue remains canonical to avoid indexing arbitrary query strings.
+}
+function overrideWatch(main,f,s){
+ main.querySelector('h1').textContent=f.title;
+ main.querySelector('.films-kicker').textContent=[f.categoryLabel,stamp(f)].filter(Boolean).join(' · ');
+ main.querySelector('.films-sub').textContent=f.blurb;
+ main.querySelector('.films-player').replaceWith(makePlayer(f,s));
+ main.querySelector('.films-watch-text > p').textContent=f.text;
+ const a=main.querySelector('.films-watch-text a.films-source');
+ if(a){a.href=s.url;const label=a.querySelector('span');if(label)label.textContent='Ouvrir sur '+s.network;}
+ updateHead(f,s);
+}
+async function loadManagerFilms(){
+ const main=document.querySelector('main[data-films]');
+ if(!main)return;
+ let result;
+ try{
+  const response=await fetch('/api/films',{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout(8000)});
+  if(!response.ok)return;
+  result=await response.json();
+ }catch{return;}
+ if(!Array.isArray(result?.films))return;
+ const accepted=new Map();
+ for(const f of result.films.slice(0,200)){
+  if(!f||!filmSlug(f.slug)||typeof f.title!=='string'||typeof f.blurb!=='string'||typeof f.text!=='string')continue;
+  const source=getFilmSource(f.url);if(source)accepted.set(f.slug,[f,source]);
+ }
+ if(main.dataset.films!=='catalogue'){
+  const entry=accepted.get(main.dataset.films),category=entry&&document.querySelector('[data-film-categories]')?.getAttribute('data-film-categories');
+  let all={};try{all=JSON.parse(category||'{}');}catch{}
+  if(entry&&Object.hasOwn(all,entry[0].cat))overrideWatch(main,{...entry[0],categoryLabel:all[entry[0].cat]},entry[1]);
+  return;
+ }
+ const current=new URLSearchParams(location.search).get('film');
+ if(current&&accepted.has(current)){
+  const [f,s]=accepted.get(current);if(Object.hasOwn(cats,f.cat)){watchManaged(main,f,s);return;}
+ }
+ const added=document.createDocumentFragment();
+ for(const [f,s] of accepted.values()){
+  if(!Object.hasOwn(cats,f.cat))continue;
+  const existing=Array.from(grid.querySelectorAll('[data-film-slug]')).find(el=>el.dataset.filmSlug===f.slug);
+  if(!existing&&main.querySelector('.films-hero')?.dataset.filmSlug===f.slug){
+   const hero=main.querySelector('.films-hero');
+   hero.querySelector('h2').textContent=f.title;hero.querySelector('.films-hero-copy > p:nth-of-type(2)').textContent=f.blurb;
+   hero.querySelector('.films-hero-art').setAttribute('aria-label','Regarder '+f.title);hero.querySelector('.films-duration').textContent=stamp(f);
+  }else{
+   const card=existing||createCard(f,s);updateCard(card,f,s);if(!existing)added.append(card);
+  }
+ }
+ grid.prepend(added);paint();
+}
+void loadManagerFilms();

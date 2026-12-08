@@ -9,6 +9,8 @@ const salon='/membre.html?auteur=atelier';
 const destinations=[
   ['Tableau de bord',home+'?view=dashboard'],
   ['Blog et billets',home+'?view=blog'],
+  ['Les films',home+'?view=films'],
+  ['Pages du site',home+'?view=pages'],
   ['Le Journal des chemins',home+'?view=journal'],
   ['L’odeur du bois',home+'?view=creations'],
   ['Documents et éditeurs',home+'?view=documents'],
@@ -39,7 +41,7 @@ export default function AuthorHeader({onLogout}:{onLogout:()=>void}){
     catch{setError('La déconnexion n’a pas pu être confirmée. Réessaie.');setBusy(false);}
   }
   const links=destinations.map(([label,href])=><a key={href} href={href}
-    aria-current={home+location.search===href?'page':undefined}
+    aria-current={new URLSearchParams(location.search).get('view')===new URL(href,location.origin).searchParams.get('view')&&href.includes('?view=')?'page':undefined}
     target={href==='/ahmed-marie.html'?'_blank':undefined} rel={href==='/ahmed-marie.html'?'noopener noreferrer':undefined}>{label}</a>);
   const accountActions=(inMenu:boolean)=><>
     <a href={home+'?view=members'}>Gérer les membres</a>

@@ -26,7 +26,18 @@ export function injectSharedNavigation(html, filename) {
     const prefix=filename.startsWith('videos/')?'/':'';
     html = html.replace(/<link\b[^>]*href=["'](?:\.\/|\/)?site-nav\.css[^"']*["'][^>]*>/gi,'');
     html = html.replace(/<script\b[^>]*src=["'](?:\.\/|\/)?site-nav\.js[^"']*["'][^>]*>[\s\S]*?<\/script>/gi,'');
-    html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261208-films"><script type="module" src="'+prefix+'site-nav.js?v=20261208-films"></script></head>');
+    if(/name=["']site-editor-page["']/.test(html))html=html.replace(/<meta name="site-editor-page"[^>]*><script type="module" src="\/site-context-editor\.js[^"]*"><\/script>/,'');
+    html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261208-edit"><script type="module" src="'+prefix+'site-nav.js?v=20261208-edit"></script></head>');
+  }
+  // Editorial documents only, not admin, private routes or standalone packs.
+  // A page need not have the shared navigation (e.g. a permalink to a billet).
+  if (/^(?:[a-z0-9][a-z0-9-]*\.html|(?:blog|boutique|videos)\/[a-z0-9-]+\/index\.html|videos\/index\.html)$/.test(filename)
+    && !/^(?:admin(?:-.+)?|editeurs|membre(?:-.+)?|salon-invite|google[a-f0-9]+|404)\.html$/.test(filename)
+    && !/name=["']site-editor-page["']/.test(html)
+    && /<(?:h[1-6]|p|figcaption|blockquote)\b/i.test(html)) {
+    const path='/'+filename.replace(/(?:^|\/)index\.html$/,match=>match.startsWith('/')?'/':'');
+    const navSheet=/href=["'][^"']*site-nav\.css/.test(html)?'':'<link rel="stylesheet" href="/site-nav.css?v=20261208-edit">';
+    html=html.replace(/<\/head>/i,navSheet+'<meta name="site-editor-page" content="'+path+'"><script type="module" src="/site-context-editor.js?v=20261208-edit"></script></head>');
   }
   if (!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename) && !/src=["'](?:\.\/|\/)?site-visits\.js/.test(html)) {
     const pathPrefix = filename.includes('/') ? '/' : '';
