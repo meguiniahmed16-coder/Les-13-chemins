@@ -31,3 +31,14 @@
 #suivre-le-chemin .tda-journal-note a{font:inherit;text-decoration:underline;color:inherit}
 #suivre-le-chemin .tda-journal-join svg{width:17px;height:17px;fill:none}
 #suivre-le-chemin .tda-journal a:focus-visible{outline-color:#9a773c}
+.tda-journal-dialog{box-sizing:border-box;width:min(28rem,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;border:1px solid #bca782;background:#fbf6ea;color:#203b34;padding:1.55rem 1rem 1rem;margin:auto;text-align:center;font:15px/1.48 system-ui,sans-serif;box-shadow:0 12px 40px #10261e60}
+.tda-journal-dialog::backdrop{background:#172d26a0}
+.tda-journal-dialog>form{position:absolute;inset:2px 2px auto auto;margin:0}
+.tda-journal-dialog .tda-journal-close{width:44px;height:44px;min-height:44px;background:transparent;color:#203b34;border:0;border-radius:4px;padding:0;cursor:pointer;font:1.65rem/1 Georgia,serif}
+.tda-journal-dialog .tda-journal-kicker{font-size:.67rem;font-weight:700;letter-spacing:.13em;color:#76552b}
+.tda-journal-dialog h2{color:#203b34;font:normal clamp(1.5rem,5vw,2rem)/1.13 Georgia,serif;margin:.45rem 0}
+.tda-journal-dialog p{max-width:39ch;margin:.5rem auto;color:inherit}
+.tda-journal-dialog iframe{display:block;width:100%;height:220px;border:0;margin:0 auto}
+.tda-journal-dialog .tda-journal-note{font-size:.73rem;color:#4f5b50}
+.tda-journal-dialog a{color:inherit}
+.tda-journal-close:focus-visible,.tda-journal-dialog a:focus-visible{outline:2px solid #9a773c;outline-offset:1px}
