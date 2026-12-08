@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import './archives.css';
+import {EditorialLinks} from './editorial-links';
 
 type Archive={session_id:string;title:string;kind:string;created_at:string;archived_at:string;turn_count:number;published_at?:string|null;published_archive_at?:string|null};
 type Turn={id:string;prompt:string;response:string;created_at:string;correction?:string;state:string};
@@ -37,7 +38,25 @@ export default function Archives(){
   }
   useEffect(()=>{void load();return()=>{listRequest.current?.abort();detailRequest.current?.abort();};},[]);
   return <main className="am-archives">
-    <header className="am-archives-header"><div><p className="am-eyebrow">Ahmed numérique · Administration</p><h1>Conversations archivées</h1><p>Dis « archive cette conversation », « garde ça pour plus tard » ou « conserve notre échange ». Tu peux préciser « entre 19h et 19h30 » ou « à partir de 15/11/2026 19h ». Horaires de Paris. Relis ici le dialogue, puis choisis de le publier.</p><a href="/dialogues.html" target="_blank" rel="noreferrer">Voir le dialogue public Ahmed Marie ↔ Ahmed numérique →</a></div><nav aria-label="Administration"><a href="/admin-blog.html">Écrire</a><a href="/admin-blog.html?view=atelier">Conversation</a><a href="/admin-blog.html?view=review">Relecture</a><form action="/api/atelier/auth/logout" method="post"><button type="submit">Se déconnecter</button></form></nav></header>
+    <header className="am-archives-header">
+      <div className="am-archives-intro">
+        <p className="am-eyebrow">Ahmed numérique · Administration</p>
+        <h1>Conversations archivées</h1>
+        <p>Pour conserver un échange, dis à Ahmed numérique « archive cette conversation ». Tu peux préciser une période, par exemple « entre 19 h et 19 h 30 » (heure de Paris).</p>
+        <p>Relis tes archives ici avant de décider si tu veux les publier.</p>
+        <EditorialLinks label="Lire les dialogues publiés" links={[
+          {href:'/dialogues.html',label:'Voir les dialogues publics d’Ahmed Marie et Ahmed numérique',icon:'external',external:true},
+        ]}/>
+      </div>
+      <div className="am-archives-shortcuts">
+        <p className="am-eyebrow">Dans l’espace d’auteur</p>
+        <EditorialLinks label="Raccourcis de l’espace d’auteur" links={[
+          {href:'/admin-blog.html?view=blog',label:'Écrire un billet',icon:'edit'},
+          {href:'/admin-blog.html?view=atelier',label:'Ouvrir la conversation',icon:'page'},
+          {href:'/admin-blog.html?view=review',label:'Relire les réponses',icon:'edit'},
+        ]}/>
+      </div>
+    </header>
     <div className="am-archives-layout"><section className="am-archive-list" aria-label="Liste des conversations archivées"><div className="am-archive-list-head"><h2>Les conversations</h2><button type="button" disabled={busy} onClick={()=>void load()}>Actualiser</button></div>
       {error&&<p role="alert">{error}</p>}{busy&&<p role="status">Chargement des archives…</p>}
       {!busy&&!error&&!items.length&&<p>Aucune conversation archivée pour le moment.</p>}
@@ -49,7 +68,7 @@ export default function Archives(){
       {!detail&&!opening&&!detailError&&<p>Choisis une conversation pour la relire.</p>}
       {publicationMessage&&<p role="status">{publicationMessage}</p>}
       {detail&&<div className="am-archive-publication"><p>{detail.published_at?'Ce dialogue est public. Tu peux publier la version relue ou le retirer.':'Ce dialogue est conservé dans tes archives. Tu peux le publier sur la page publique après relecture.'}</p>{detail.kind!=='private'&&<label><input type="checkbox" checked={speakerConfirmed} onChange={e=>setSpeakerConfirmed(e.target.checked)}/> Je suis l’interlocuteur de ce dialogue : Ahmed Marie.</label>}<div><button disabled={publishing||!speakerConfirmed} onClick={()=>void publish(true)}>{publishing?'Enregistrement…':detail.published_at?'Mettre à jour le dialogue public':'Publier le dialogue'}</button>{detail.published_at&&<button disabled={publishing} onClick={()=>void publish(false)}>Retirer de la page publique</button>}</div></div>}
-      {detail&&<><h2>{detail.title}</h2><p className="am-archive-date">Commencée le {date(detail.created_at)} · Archivée le {date(detail.archived_at)}</p><p className="am-archive-note">Tu peux poursuivre le chat. Pour ajouter les nouveaux messages à cette archive, redemande l’archivage.</p>{detail.turns.map(t=><article key={t.id} className="am-archive-exchange"><time dateTime={t.created_at}>{date(t.created_at)}</time><h3>{detail.kind==='private'?'Moi':'Interlocuteur'}</h3><p>{t.prompt}</p><h3>Ahmed numérique</h3><p>{t.response||'Aucune réponse enregistrée pour ce message.'}</p>{t.correction&&<div className="am-archive-correction"><h3>Ma correction</h3><p>{t.correction}</p></div>}{t.response&&<a href={'/admin-blog.html?view=review&turn='+encodeURIComponent(t.id)}>Corriger dans Relecture →</a>}</article>)}</>}
+      {detail&&<><h2>{detail.title}</h2><p className="am-archive-date">Commencée le {date(detail.created_at)} · Archivée le {date(detail.archived_at)}</p><p className="am-archive-note">Tu peux poursuivre le chat. Pour ajouter les nouveaux messages à cette archive, redemande l’archivage.</p>{detail.turns.map(t=><article key={t.id} className="am-archive-exchange"><time dateTime={t.created_at}>{date(t.created_at)}</time><h3>{detail.kind==='private'?'Moi':'Interlocuteur'}</h3><p>{t.prompt}</p><h3>Ahmed numérique</h3><p>{t.response||'Aucune réponse enregistrée pour ce message.'}</p>{t.correction&&<div className="am-archive-correction"><h3>Ma correction</h3><p>{t.correction}</p></div>}{t.response&&<EditorialLinks label="Relecture de cet échange" links={[{href:'/admin-blog.html?view=review&turn='+encodeURIComponent(t.id),label:'Corriger cette réponse',icon:'edit'}]}/>}</article>)}</>}
     </section></div>
   </main>;
 }
