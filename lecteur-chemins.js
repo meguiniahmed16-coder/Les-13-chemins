@@ -106,8 +106,8 @@
    if(!item||!directory.contains(item))return;
    const key=item.dataset.lectureVoyage;
    let result;
-   if(/^(?:1|3|4|5|6|7|11)$/.test(key))result=openStage(Number(key),{noGame:true});
-   else if(key==='rencontre'){
+   if(/^(?:1|2|3|4|5|6|7|11)$/.test(key))result=openStage(Number(key),{noGame:true});
+   else if(['manifestation','rencontre'].includes(key)){
     const info=root.TreizeRendezVous?.readingInfo(key);
     if(info)result=openRendezvous({...info,readingOnly:true,noGame:true});
    }else if(['traitre','demenagement','rire','peguy'].includes(key))result=root.TreizeCheminsEnCours?.open(key,'text');
@@ -115,6 +115,7 @@
   });
  }
  const excerpt=root.location?new URLSearchParams(root.location.search).get('extrait'):null;
+ if(excerpt==='2')openStage(2,{noGame:true});
  if(['manifestation','cyrano','rencontre'].includes(excerpt)){
   const info=root.TreizeRendezVous?.readingInfo(excerpt);
   if(info)openRendezvous(info,true);

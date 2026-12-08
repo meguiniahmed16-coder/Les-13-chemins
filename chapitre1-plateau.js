@@ -192,7 +192,7 @@
        tile.append(makeSpan('chapter-part-title',flow.PARTS[part-1].title),
         makeSpan('chapter-part-state','Chapitre 1 · Jeu '+part+' / 3'));
        illustrateTile(tile,part-1);
-       if([1,3].includes(part))tile.append(makeSpan('chapter-part-audio','Lecture audio'));
+       tile.append(makeSpan('chapter-part-audio','Lecture audio'));
        tile.onclick=()=>openChapterOnePart(part);
        route.append(tile);
       }
@@ -208,7 +208,7 @@
         makeSpan('chapter-part-game',chapterTwoCaptions[p.part-1]),
         makeSpan('chapter-part-state','Jeu '+p.part+' / 3'));
        illustrateTile(tile,p.part+2);
-       if(p.part<=2)tile.append(makeSpan('chapter-part-audio','Lecture audio'));
+       tile.append(makeSpan('chapter-part-audio','Lecture audio'));
        route.append(tile);
       }
       button.append(route,makeSpan('chapter-card-status','0 / 3 jeux terminés'));

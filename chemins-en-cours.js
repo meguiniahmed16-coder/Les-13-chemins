@@ -8,9 +8,11 @@
  // Only pair each recording with its own published text.
  const recordings=Object.freeze({
   'jouable-1-1':['marmousets-marianne-v1.mp3','Les Marmousets','1 min 38'],
+  'jouable-2-1':['lycee-marianne-v1.mp3','Le départ du lycée','2 min 18'],
   'jouable-3-1':['barcelone-marianne-v1.mp3','Barcelone','1 min 47'],
   'jouable-4-1':['le-ciel-marianne-v1.mp3','Le ciel s’est refermé','1 min 28'],
   'jouable-5-1':['amitie-marianne-v1.mp3','L’amitié retrouvée','2 min 52'],
+  'jouable-manifestation':['camarades-marianne-v1.mp3','Camarades !','3 min 28'],
   'jouable-6-1':['alchimiste-marianne-v1.mp3','L’alchimiste','1 min 27'],
   'jouable-7-1':['papillons-marianne-v1.mp3','Les fruits des papillons','1 min 51'],
   'jouable-11-1':['san-salvador-louise-v1.mp3','La prière à deux voix','1 min 22'],
