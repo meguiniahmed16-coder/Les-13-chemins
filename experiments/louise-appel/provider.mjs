@@ -3,9 +3,9 @@ import { voiceCredential } from '../../membres/voice-settings.mjs';
 import { cartesiaSpeech } from '../../membres/cartesia-speech.mjs';
 const voice = 'e70cceed-576e-4fc1-9fc1-f1e137f15367';
 export async function pilotVoice(env, text, {credential=voiceCredential,speak=cartesiaSpeech}={}) {
-  // Enable only after verifying that provider overages are OFF on the account
-  // used by the saved credential. Never expose a billing/admin credential.
-  if (env.LOUISE_PREPAID_ONLY_VERIFIED !== 'true') return new Response(null,{status:503});
+  // An owner-approved pilot uses the existing credential internally.
+  // Account billing settings are not changed; Guide reserves against the lifetime cap.
+  if (env.LOUISE_PILOT_AUTHORIZED !== 'true') return new Response(null,{status:503});
   if (typeof text!=='string' || !text || spokenAnswer(text)!==text) return new Response(null,{status:400});
   const signal=AbortSignal.timeout(10000);
   try {

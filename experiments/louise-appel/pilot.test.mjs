@@ -19,10 +19,10 @@ test('les réponses restent brèves, sans lien ni balisage vocal',()=>{
   assert.equal(reply,'Voici le jeu. Joue ici.');
   assert(new TextEncoder().encode(spokenAnswer('é'.repeat(300))).length<=MAX_TURN);
 });
-test('aucune requête Cartesia sans vérification de facturation',async()=>{
+test('aucune requête Cartesia sans activation du pilote autorisé',async()=>{
   const shouldNot=()=>assert.fail('service appelé malgré le verrou');
   assert.equal((await pilotVoice({},'Bonjour.',{credential:shouldNot,speak:shouldNot})).status,503);
-  const env={LOUISE_PREPAID_ONLY_VERIFIED:'true'};
+  const env={LOUISE_PILOT_AUTHORIZED:'true'};
   assert.equal((await pilotVoice(env,'<break />',{credential:shouldNot,speak:shouldNot})).status,400);
   const res=await pilotVoice(env,'Bonjour.',{credential:async()=> 'clé-fictive',speak:async(key,id,text)=>{
     assert.equal(id,'e70cceed-576e-4fc1-9fc1-f1e137f15367');assert.equal(text,'Bonjour.');return new Uint8Array([1,2]);

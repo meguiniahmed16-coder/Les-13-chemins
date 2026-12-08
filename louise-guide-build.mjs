@@ -18,7 +18,7 @@ export function withLouiseGuide(html,file){
 }
 export async function publishLouiseGuide(root,output){
  const dir=join(output,'assets/louise-guide');await mkdir(dir,{recursive:true});
- for(const name of ['guide.css','guide-call.css','guide.js','guide-voice.js','guide-drag.js','bonjour-louise.mp3'])await copyFile(join(root,'assets/louise-guide',name),join(dir,name));
+ for(const name of ['guide.css','guide-call.css','guide.js','guide-voice.js','guide-drag.js','bonjour-louise.mp3','bonjour-louise-v2.mp3'])await copyFile(join(root,'assets/louise-guide',name),join(dir,name));
  if(louisePhoneRelease||process.env.LOUISE_BUILD_TELEPHONE==='1'){
    const {build}=await import('esbuild');
    await build({entryPoints:[join(root,'experiments/louise-appel/telephone.mjs')],bundle:true,format:'iife',outfile:join(dir,'telephone.js')});
