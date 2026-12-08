@@ -72,7 +72,7 @@
  form.append(label,question,send,working);
  const actions=make('div',{class:'louise-guide-action'});
  const clear=make('button',{type:'button'},'Effacer');
- const notice=make('small',{},'Le micro s’active uniquement si tu touches Parler. Ton navigateur transcrit ta voix ; la question est envoyée à Cloudflare. Évite les données personnelles.');
+ const notice=make('small',{},'Le micro ne s’active que lorsque tu touches Parler. Selon le navigateur, le son peut être transmis à son service de transcription. Cloudflare reçoit le texte de la question. Tu peux aussi écrire.');
  actions.append(notice,clear);
  function fillLog(){log.replaceChildren(intro,suggestions);}
  log.append(intro,suggestions);
@@ -147,7 +147,16 @@
  for(const topic of [...contextChips,...defaultChips].slice(0,4)){
    const chip=make('button',{type:'button'},topic);chip.addEventListener('click',()=>ask(topic));suggestions.append(chip);
  }
- launch.addEventListener('click',()=>{if(!dialog.open){dialog.showModal();close.focus();callState.textContent='';voice?.speak(greeting);}});
+ launch.addEventListener('click',()=>{
+   if(dialog.open)return;
+   dialog.showModal();close.focus();callState.textContent='';
+   if(sound.getAttribute('aria-pressed')==='true'){
+     for(const player of document.querySelectorAll('.lecture-audio audio')){
+       if(!player.paused&&!player.ended)player.pause();
+     }
+   }
+   voice?.speak(greeting);
+ });
  close.addEventListener('click',()=>{voice?.stop();dialog.close();});
  dialog.addEventListener('cancel',()=>voice?.stop());
  dialog.addEventListener('close',()=>{voice?.stop();callState.textContent='';const previous=current;current=null;previous?.abort();busy(false);launch.focus({preventScroll:true});});
