@@ -1,5 +1,9 @@
 (() => {
-  for (const root of document.querySelectorAll('.lecture-audio[data-source]')) {
+  const mounted=new WeakSet();
+  function mount(scope){
+  for (const root of scope.querySelectorAll('.lecture-audio[data-source]')) {
+    if(mounted.has(root))continue;
+    mounted.add(root);
     const button=root.querySelector('button'), panel=root.querySelector('.lecture-player');
     const audio=panel?.querySelector('audio'), status=root.querySelector('[role=status]');
     if (!button||!panel||!audio||!status) continue;
@@ -41,4 +45,7 @@
     audio.addEventListener('ended',()=>save(0));
     audio.addEventListener('error',()=>{status.textContent='La piste ne se charge pas. Ferme le lecteur, puis relance l’écoute.';});
   }
+  }
+  mount(document);
+  document.addEventListener('tda-lecture-ready',event=>mount(event.target));
 })();
