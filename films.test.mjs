@@ -6,15 +6,15 @@ import {tmpdir} from 'node:os';
 import {films} from './films-data.mjs';
 import {catalogue,watch,publishFilms,videoSitemap,filmsAssets} from './films-build.mjs';
 import {injectSharedNavigation} from './site-nav-build.mjs';
-test('the catalogue contains 10 internal cards and no embeds or video downloads', async ()=>{
+test('the catalogue contains 11 internal cards and no embeds or video downloads', async ()=>{
   const html=catalogue();
-  assert.equal(films.length,10);
+  assert.equal(films.length,11);
   assert.doesNotMatch(html,/<iframe|<video/);
   assert.ok(html.includes('films-card-link'));
   assert.ok(html.includes('Regarder la vidéo'));
-  assert.equal(new Set(films.map(f=>f.slug)).size,10);
+  assert.equal(new Set(films.map(f=>f.slug)).size,11);
   assert.equal(new Set(films.filter(f=>f.ig).map(f=>f.ig)).size,8);
-  assert.equal(films.filter(f=>f.yt).length,3);
+  assert.equal(films.filter(f=>f.yt).length,4);
   assert.equal(new Set(films.filter(f=>f.tt).map(f=>f.tt)).size,2);
   assert.equal(new Set(films.map(f=>f.cat)).size,4);
   for(const f of films)assert.ok(html.includes('href="/videos/'+f.slug+'/'));
@@ -33,7 +33,7 @@ test('each detail page has a first party URL and an in-page player',()=>{
     if(!f.date)assert.doesNotMatch(html,/"@type":"VideoObject"/);
     if((f.yt||f.tt)&&f.ig)assert.match(html,/<template data-film-variant>/);
   }
-  assert.equal((videoSitemap().match(/<video:video>/g)||[]).length,5);
+  assert.equal((videoSitemap().match(/<video:video>/g)||[]).length,6);
 });
 test('build emits all catalogue and watch pages and preserves canonical directories',async()=>{
  const out=await mkdtemp(join(tmpdir(),'tda-film-test-'));
@@ -46,7 +46,7 @@ test('build emits all catalogue and watch pages and preserves canonical director
      assert.equal((doc.match(/<nav class="site-nav"/g)||[]).length,1);
      assert.match(doc,/href="\/site-nav.css\?/);
    }
-   assert.equal(((await readFile(join(out,'sitemap.xml'),'utf8')).match(/<loc>/g)||[]).length,11);
+   assert.equal(((await readFile(join(out,'sitemap.xml'),'utf8')).match(/<loc>/g)||[]).length,12);
    assert.match(await readFile(join(out,'robots.txt'),'utf8'),/sitemap-videos\.xml/);
  }finally{await rm(out,{recursive:true,force:true});}
 });
