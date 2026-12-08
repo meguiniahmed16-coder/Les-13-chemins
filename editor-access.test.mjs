@@ -419,3 +419,25 @@ test('Maintenance publish preserves private imports and explicitly trashed docum
  assert.ok(state.documents.some(f=>f.id===batch.files[0].id&&f.visibility==='owner'&&!f.trashedAt));
  assert.ok(state.documents.some(f=>f.id===x.old[1].id&&f.trashedAt));
 });
+
+test('writing trial stays owner-only and separate from the shared catalogue', async()=>{
+ const x=setup();
+ const reader=(await x.login()).headers.get('set-cookie').split(';')[0];
+ const owner=(await ownerLogin(x)).headers.get('set-cookie').split(';')[0];
+ for(const c of ['',reader]) {
+  const r=await x.request('owner-writing-load',{headers:{cookie:c}});
+  assert.equal(r.status,401);
+  assert.match(r.headers.get('cache-control'),/no-store/);
+ }
+ const opened=await x.request('owner-writing-load',{headers:{cookie:owner}});
+ assert.equal(opened.status,200);
+ const data=await opened.json();
+ assert.equal(data.mode,'local');
+ const post=body=>x.request('owner-writing-local',{method:'POST',headers:{cookie:owner,Origin:origin},body:JSON.stringify(body)});
+ assert.equal((await post({text:'Texte de contrôle',revision:data.local.revision})).status,200);
+ assert.equal((await post({text:'Ne doit pas écraser',revision:data.local.revision})).status,409);
+ assert.equal(x.records.get('writing-pilot/v1').data.local.text,'Texte de contrôle');
+ assert.equal(x.records.has('catalog-v1'),false);
+ assert.equal((await x.request('owner-writing-copy',{headers:{cookie:reader}})).status,401);
+ assert.equal((await x.request('owner-writing-drive',{method:'POST',headers:{cookie:owner,Origin:origin},body:'{}'})).status,503);
+});
