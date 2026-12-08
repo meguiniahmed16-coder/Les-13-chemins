@@ -24,6 +24,10 @@
  });
  root.SarajevoGame=bridge;
  const poll=root.setInterval(()=>bridge.poll(),200);
- root.addEventListener('pagehide',()=>{root.clearInterval(poll);bridge.setPaused(true);});
+ root.addEventListener('pagehide',event=>{
+  // The browser freezes this page on a retained Back/Forward navigation.
+  // Unmounting here would restore the cinema state with no game frame.
+  if(!event.persisted){root.clearInterval(poll);bridge.setPaused(true);}
+ });
  root.SarajevoCinema.ready();
 })(typeof window==='undefined'?globalThis:window);

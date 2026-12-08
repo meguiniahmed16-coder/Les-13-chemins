@@ -15,6 +15,7 @@ const sourceName = f => f.yt?'YouTube':f.tt?'TikTok':'Instagram';
 const readByLouise={
  'sarajevo':['le-ciel-marianne-v1.mp3','Le ciel s’est refermé'],
  'la-mansarde':['rencontre-marianne-v1.mp3','Tu veux bien t’occuper de moi ?'],
+ 'je-suis-fatigue':['rencontre-marianne-v1.mp3','Tu veux bien t’occuper de moi ?'],
  'le-demenagement':['rue-vaneau-louise-v1.mp3','Rue Vaneau'],
  'du-film-au-jeu-puis-au-recit':['rue-vaneau-louise-v1.mp3','Rue Vaneau'],
 };
@@ -41,7 +42,7 @@ const bagMark=editorialIcon('M4 8h16l1 12H3L4 8zm5 1V6a3 3 0 0 1 6 0v3');
 const gameMark=editorialIcon('M6 8h12c2 0 3 2 3 5.5 0 2-1 3-2.5 3l-3.5-2h-6l-3.5 2C4 16.5 3 15.5 3 13.5 3 10 4 8 6 8zm0 4h4m-2-2v4m7-2h.01m3 0h.01');
 const externalMark=editorialIcon('M13 5h6v6m0-6-8 8m6 0v6H5V7h6');
 const expandMark=editorialIcon('m7 10 5 5 5-5');
-const relatedMark=href=>href.includes('bois')?bagMark:/jeu/.test(href)?gameMark:bookMark;
+const relatedMark=href=>href.includes('bois')?bagMark:/jeu|sarajevo-v31/.test(href)?gameMark:bookMark;
 const social = [
  ['YouTube','https://www.youtube.com/@ahmed_marie','<path d="M22.2 7.1a2.8 2.8 0 0 0-2-2c-1.8-.5-8.2-.5-8.2-.5s-6.4 0-8.2.5a2.8 2.8 0 0 0-2 2c-.5 1.8-.5 4.9-.5 4.9s0 3.1.5 4.9a2.8 2.8 0 0 0 2 2c1.8.5 8.2.5 8.2.5s6.4 0 8.2-.5a2.8 2.8 0 0 0 2-2c.5-1.8.5-4.9.5-4.9s0-3.1-.5-4.9ZM9.8 15.3V8.7l5.8 3.3z"/>'],
  ['Instagram','https://www.instagram.com/bon_grain_malgre/','<g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></g><circle cx="17.5" cy="6.8" r="1.1"/>'],

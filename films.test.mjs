@@ -52,7 +52,7 @@ test('build emits all catalogue and watch pages and preserves canonical director
 });
 test('Louise reads only linked passages, and Sarajevo can play without a social embed',()=>{
  const audible=films.filter(f=>watch(f).includes('class="film-louise lecture-audio"'));
- assert.deepEqual(audible.map(f=>f.slug),['du-film-au-jeu-puis-au-recit','la-mansarde','le-demenagement','sarajevo']);
+ assert.deepEqual(audible.map(f=>f.slug),['du-film-au-jeu-puis-au-recit','la-mansarde','le-demenagement','sarajevo','je-suis-fatigue']);
  const s=watch(films.find(f=>f.slug==='sarajevo'));
  assert.match(s,/<video src="\/assets\/films\/sarajevo-mobile-v1\.mp4" controls playsinline preload="none"/);
  assert.match(s,/data-source="\/assets\/lectures\/le-ciel-marianne-v1\.mp3"/);

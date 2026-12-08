@@ -41,6 +41,19 @@ test('return sections are idempotent and do not load a media embed',async()=>{
    assert.equal((html.match(/<iframe\b/g)||[]).length,(raw.match(/<iframe\b/g)||[]).length);
  }
 });
+test('each narrative film with a playable adaptation links to its exact game and text',()=>{
+ const rows={
+  'je-suis-fatigue':['/jeu-rencontre.html','/jeu-rencontre.html?lecture=1'],
+  'la-mansarde':['/jeu-rencontre.html','/jeu-rencontre.html?lecture=1'],
+  'sarajevo':['/sarajevo-v31/','/extrait-sarajevo.html'],
+  'le-demenagement':['/jeu-demenagement.html','/jeu-demenagement.html#extrait'],
+  'du-film-au-jeu-puis-au-recit':['/jeu-demenagement.html','/jeu-demenagement.html#extrait']
+ };
+ for(const [slug,links] of Object.entries(rows)){
+   const page=watch(films.find(f=>f.slug===slug));
+   for(const link of links)assert.ok(page.includes('href="'+link+'"'),slug+' → '+link);
+ }
+});
 test('game and excerpt targets are concrete and never point only to the game index',()=>{
  const film=slug=>watch(films.find(f=>f.slug===slug));
  assert.match(film('la-mansarde'),/href="\/jeu-rencontre.html\?lecture=1"/);

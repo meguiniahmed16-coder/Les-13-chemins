@@ -1,6 +1,7 @@
 import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
+import {withSarajevoStart} from './sarajevo-start.mjs';
 const hash=data=>createHash('sha256').update(data).digest('hex');
 const pageSpec={bytes:761883,sha256:'92c850fd4d9739d57717d075e32c885cf8bdb08e63976d11aa2da2c9227a6df6'};
 const names=['Ahmed-tete.glb','Ahmed.glb','Lionel-tete.glb','Lionel.glb','adversaire.glb','ambiance-entrepot.mp3','ambiance-ville.mp3','entrepot.glb','equipement-anime.glb','equipement.glb','ville.glb'];
@@ -30,7 +31,9 @@ export async function publishSarajevoV31(root,output){
   assets.push([name,verify(data,spec,name)]);
  }
  await mkdir(join(output,'sarajevo-v31','assets'),{recursive:true});
- await writeFile(join(output,'sarajevo-v31','index.html'),page);
+ await writeFile(join(output,'sarajevo-v31','index.html'),withSarajevoStart(page.toString('utf8')));
+ await mkdir(join(output,'assets','games'),{recursive:true});
+ for(const name of ['sarajevo-start.css','sarajevo-start.js'])await copyFile(join(root,'assets','games',name),join(output,'assets','games',name));
  for(const [name,data] of assets)await writeFile(join(output,'sarajevo-v31','assets',name),data);
  await copyFile(join(root,'sarajevo-v31-wrapper.html'),join(output,'jeu-bosnie.html'));
  await copyFile(join(root,'sarajevo-v31-bridge.js'),join(output,'sarajevo-v31-bridge.js'));

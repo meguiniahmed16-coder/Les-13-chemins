@@ -22,7 +22,7 @@ export const returnPages={
  'l-odeur-du-bois.html':['the-guy-with-a-trolley','made-in-trottoir','portrait-d-atelier','bagues-en-bois','du-bois-au-fil'],
  'presentation.html':['visages-du-chemin'],
  'le-livre.html':['je-suis-fatigue'],
- 'jeu-rencontre.html':['la-mansarde'],
+ 'jeu-rencontre.html':['je-suis-fatigue','la-mansarde'],
  'jeu-demenagement.html':['le-demenagement','du-film-au-jeu-puis-au-recit'],
  'extrait-sarajevo.html':['sarajevo'],
  'sarajevo-v31/index.html':['sarajevo'],
@@ -40,7 +40,7 @@ export function withFilmReturns(html,file){
    return addCss(before(html,'</nav></div><details id="extrait">',filmRow('du-film-au-jeu-puis-au-recit','Voir la démonstration du parcours')));
  }
  if(file==='jeu-rencontre.html'){
-   const nav=list('Revoir la scène',[filmRow('la-mansarde','Revoir La Mansarde')]);
+   const nav=list('Revoir la scène',[filmRow('je-suis-fatigue','Revoir « Je suis fatigué. »'),filmRow('la-mansarde','Revoir La Mansarde')]);
    const readerEnd='</div>\n</dialog>\n<main>';
    return addCss(before(before(html,readerEnd,nav),'</main>',section('film-de-la-rencontre','La scène en film',rows)));
  }

@@ -1,0 +1,27 @@
+/* Chargement des médias : le trait doré de l’application, sans écran d’attente supplémentaire. */
+.tda-media-wait{
+  box-sizing:border-box;display:block;position:relative;block-size:0;inline-size:min(94px,85%);
+  margin-inline:auto;pointer-events:none;color:#b29a66;z-index:3;
+}
+.tda-media-wait[hidden]{display:none!important}
+.tda-media-wait::before,.tda-media-wait::after{
+  content:"";position:absolute;inset:auto 0 3px;block-size:2px;border-radius:2px;
+}
+.tda-media-wait::before{background:currentColor;opacity:.34}
+.tda-media-wait::after{
+  background:currentColor;inline-size:38%;animation:tda-media-wait-pulse 1.15s ease-in-out infinite alternate;
+}
+.tda-media-wait--over{color:#e5cc91}
+.lecture-louise-control>.tda-media-wait{
+  position:absolute;inset:auto 0 4px;inline-size:min(78px,64%);color:#e5cc91;
+}
+.lecture-louise-floating .lecture-louise-control>.tda-media-wait{inset-block-end:6px;inline-size:44%}
+.lecture-louise-floating .lecture-louise-control>.tda-media-wait::before,
+.lecture-louise-floating .lecture-louise-control>.tda-media-wait::after{inset-block-end:0}
+.tda-media-wait__notice{
+  position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;
+}
+@keyframes tda-media-wait-pulse{to{transform:translateX(163%)}}
+@media (prefers-reduced-motion:reduce){
+  .tda-media-wait::after{animation:none;inline-size:58%}
+}

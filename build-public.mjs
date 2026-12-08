@@ -391,6 +391,8 @@ await publishFilms(output,(html,filename)=>injectLegal(injectSharedNavigation(ht
 await publishFilmReturns(output);
 await publishChristmas(output);
 await publishReturnNavigation(output);
+const {publishMediaLoading}=await import("./media-loading-build.mjs");
+await publishMediaLoading(root,output);
 await publishPerformance(root,output);
 console.log('Build public : ' + (publicFiles.length + 1) + ' fichiers vérifiés dans dist/.');
 const danseChecks=await run(process.execPath,['--test','danse.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});
