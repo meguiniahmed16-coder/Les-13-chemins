@@ -71,7 +71,7 @@
   const labels=[['text','Le texte'],['people','Les personnages'],['map','La carte'],['game','Le jeu']];
   function select(key,focus=false){
    for(const t of tabs.children){const selected=t.dataset.tab===key;t.setAttribute('aria-selected',String(selected));t.tabIndex=selected?0:-1;if(selected&&focus)t.focus();}
-   for(const p of panels.children)p.hidden=p.dataset.panel!==key;
+   for(const p of panels.children){p.hidden=p.dataset.panel!==key;if(p.hidden)p.querySelector('.lecture-player audio')?.pause();}
    if(key==='people'||key==='game'){
     const panel=panels.querySelector('[data-panel="'+key+'"]');
     window.TreizeAtlasPersonnages.mountRoster(panel,scene.id,scene.chapter,key==='game');
@@ -85,6 +85,12 @@
    const panel=h('section','upcoming-panel');panel.dataset.panel=key;panel.id='upcoming-'+scene.id+'-'+key;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tab.id);panel.tabIndex=0;
    if(key==='text'){
     panel.append(h('p','upcoming-source',scene.reference||'Extrait du manuscrit · Chapitre '+scene.chapter+' — '+scene.chapterTitle));
+    if(scene.id==='traitre'){
+     const reading=h('div','lecture-audio');
+     reading.dataset.source='/assets/lectures/traitre-marianne-v1.mp3';
+     reading.innerHTML='<button class="lecture-toggle" type="button" aria-expanded="false" aria-controls="traitre-reading-player" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 13h3v6H6a2 2 0 0 1-2-2zm16 0h-3v6h1a2 2 0 0 0 2-2z"/></svg><span>Écouter le texte</span></button><small>Voix de Marianne</small><div class="lecture-player" id="traitre-reading-player" hidden><audio controls preload="none" aria-label="Naissance d’un traître, voix de Marianne"></audio><p role="status"></p></div>';
+     panel.append(reading);
+    }
     const prose=h('div','upcoming-prose');scene.paragraphs.forEach(p=>prose.append(h('p','',p)));panel.append(prose);window.TreizeAtlasPersonnages?.linkPeople(prose,scene.id,scene.chapter);
     if(scene.id==='demenagement')panel.append(link('Jouer le déménagement',scene.game.url));
     else if(scene.storyGame)panel.append(link('Jouer cette scène',scene.storyGame));
@@ -115,8 +121,8 @@
   const scene=core.scene(data,id);if(!scene)return false;
   dismiss=null;pendingAction=null;
   prepareDialog();current=id;
-  if(!panes.has(id)){const pane=makePane(scene);panes.set(id,pane);dialog.querySelector('.upcoming-panes').append(pane);}
-  for(const [key,pane] of panes){pane.hidden=key!==id;}
+  if(!panes.has(id)){const pane=makePane(scene);panes.set(id,pane);dialog.querySelector('.upcoming-panes').append(pane);pane.dispatchEvent(new Event('tda-lecture-ready',{bubbles:true}));}
+  for(const [key,pane] of panes){pane.hidden=key!==id;if(pane.hidden)pane.querySelector('.lecture-player audio')?.pause();}
   document.getElementById('upcomingReaderTitle').textContent='Chemin '+scene.path+' · '+scene.title;
   if(!dialog.open){opener=document.activeElement;previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();}
   panes.get(id).select(['text','people','map','game'].includes(tab)?tab:'text');dialog.scrollTop=0;
@@ -128,7 +134,7 @@
   panes.get('playable')?.remove();
   const pane=makePane(scene);panes.set('playable',pane);dialog.querySelector('.upcoming-panes').append(pane);
   current=scene.id;dismiss=onDismiss;pendingAction=null;
-  for(const p of panes.values())p.hidden=p!==pane;
+  for(const p of panes.values()){p.hidden=p!==pane;if(p.hidden)p.querySelector('.lecture-player audio')?.pause();}
   document.getElementById('upcomingReaderTitle').textContent='Chemin '+scene.path+' · '+scene.title;
   if(!dialog.open){opener=document.activeElement;previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();}
   pane.select(['text','people','map','game'].includes(tab)?tab:'text');dialog.scrollTop=0;
