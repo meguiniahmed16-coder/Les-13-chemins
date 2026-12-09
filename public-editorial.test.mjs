@@ -156,3 +156,37 @@ test('carnet entry has one compact archive menu; date and title precede the cove
  assert.match(html,/<details class="carnet-archives"><summary>Les billets<\/summary><nav[^>]*><ul><li><a href="\/blog\/billets\/public\//);
  assert.match(html,/data-carnet-louise/);
 });
+
+test('custom article addresses retain exactly one current archive entry after selection; comments still use the post ID', async()=>{
+ const custom={...published,id:'uuid-interne',content_json:JSON.stringify({type:'doc',content:[],seo:{slug:'adresse-publique'}})};
+ const previous={...published,id:'ancienne',content_json:JSON.stringify({type:'doc',content:[],seo:{slug:'adresse-precedente'}})};
+ const posts=[custom,previous];
+ const html=await (await editorialHandler(templates,fetcher(posts,{},[]))(url('/ahmed-marie?billet=uuid-interne'))).text();
+ const archive=html.match(/<nav class="blog-public-links"[^>]*>[\s\S]*?<\/nav>/)[0];
+ const links=[...archive.matchAll(/<a href="([^"]+)" data-post-id="([^"]+)"([^>]*)>/g)].map(([,href,id,attrs])=>({
+   href,dataset:{postId:id},current:attrs.includes('aria-current="true"'),
+   setAttribute(key,value){assert.equal(key,'aria-current');this.current=value==='true';},
+   removeAttribute(key){assert.equal(key,'aria-current');this.current=false;}
+ }));
+ const current=()=>links.filter(link=>link.current).map(link=>link.href);
+ assert.deepEqual(current(),['/blog/billets/adresse-publique/']);
+ const {runInNewContext}=await import('node:vm');
+ const BlogContent=await import('./blog-content.js');
+ const script=html.slice(html.indexOf('function renderPostPager('),html.indexOf('function directAhmed('));
+ const pagerLinks={older:{querySelector:()=>({}),removeAttribute(key){delete this[key];}},newer:{querySelector:()=>({}),removeAttribute(key){delete this[key];}}};
+ const pager={querySelector:s=>pagerLinks[s.includes('older')?'older':'newer']};
+ const sandbox={
+   busy:false,dictating:false,blogPosts:posts,BlogContent,$:key=>key==='postPager'?pager:{},
+   document:{querySelectorAll:()=>links,dispatchEvent(){}},Event,ui:{messageInput:{}},
+   readSession:()=>null,resetTranscript(){},showIntro(){},loadComments:()=>{commentId=sandbox.currentPost.id;},
+ };
+ let commentId;
+ const select=runInNewContext(script+'\nselectPost',sandbox);
+ await select(custom.id);
+ assert.deepEqual(current(),['/blog/billets/adresse-publique/']);
+ assert.equal(pagerLinks.older.href,'/blog/billets/adresse-precedente/');
+ assert.equal(commentId,custom.id);
+ await select(previous.id);
+ assert.deepEqual(current(),['/blog/billets/adresse-precedente/']);
+ assert.equal(pagerLinks.newer.href,'/blog/billets/adresse-publique/');
+});

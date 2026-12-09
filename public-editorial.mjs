@@ -110,7 +110,7 @@ export function blogHTML(template, posts, requested) {
     url:SITE+BLOG};
   if (!post) return metadata(template,baseMeta);
 
-  const items = available.map(p=>'<li><a href="'+articlePath(p)+'"'+
+  const items = available.map(p=>'<li><a href="'+articlePath(p)+'" data-post-id="'+esc(p.id)+'"'+
     (p===post?' aria-current="true"':'')+'>'+esc(asString(p.title,200))+'</a></li>').join('');
   const list = '<nav class="blog-public-links" aria-label="Billets publiés"><ul>'+items+'</ul></nav>';
   const parts=postParts(post),{body,cover,date}=parts;

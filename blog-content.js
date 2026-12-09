@@ -1,4 +1,5 @@
 import {allowedEditorialIcon,editorialIconSVG} from './double-backend/editorial-icons.js';
+export {blogArticlePath} from './double-backend/blog-seo.js';
 
 // One allowlisted document format and renderer for the editor preview and public blog.
 export const MEDIA_RE=/^\/media\/[0-9a-f-]{36}\.webp$/;
