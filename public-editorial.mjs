@@ -48,11 +48,12 @@ function articleMeta(post,parts){
 }
 export function articleHTML(template,post){
  const title=asString(post.title,200), parts=postParts(post), meta=articleMeta(post,parts);
+ const richClass=readBlogSEO(post.content_json).slug==='creer-son-double-numerique-ia-ecriture'?' blog-rich-literary':'';
  const commentHref=BLOG+'?billet='+encodeURIComponent(post.id)+'#commentaires';
  let html=block(template,'<!-- billet-public -->','<main class="public-billet"><article aria-labelledby="titre-billet">'+
   '<a class="billet-back" href="'+BLOG+'#blog">← Revenir au carnet</a><header class="billet-header"><p class="billet-kicker">Le carnet d’Ahmed Marie</p>'+
   '<h1 id="titre-billet">'+esc(title)+'</h1><p class="billet-date"><a href="/auteur.html" rel="author">Ahmed Marie</a>'+(parts.date?' · '+parts.date:'')+'</p></header>'+parts.cover+
-  '<div class="blog-body blog-rich">'+parts.body+'</div><nav class="billet-links" aria-label="Après la lecture">'+
+  '<div class="blog-body blog-rich'+richClass+'">'+parts.body+'</div><nav class="billet-links" aria-label="Après la lecture">'+
   '<a href="'+esc(commentHref)+'">Commenter ce billet</a><a href="'+BLOG+'#conversationSection">Parler avec Ahmed numérique</a></nav></article></main>');
  const structured={'@context':'https://schema.org','@type':'BlogPosting',headline:title,description:meta.description,inLanguage:'fr-FR',
   mainEntityOfPage:{'@type':'WebPage','@id':meta.url},author,publisher:author,isPartOf:{'@type':'Blog',name:'Le carnet d’Ahmed Marie',url:SITE+BLOG},

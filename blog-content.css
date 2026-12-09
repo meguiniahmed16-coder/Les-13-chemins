@@ -12,3 +12,9 @@
 .blog-post-pager>a[data-side=older]{grid-column:1}.blog-post-pager>a[data-side=newer]{grid-column:2;justify-content:flex-end;text-align:right}
 .blog-post-pager small{display:block;margin-top:.25rem;font-size:.81em;color:#596457}.blog-post-pager-arrow{color:#76552a;font-size:1.25rem}
 @media(max-width:440px){.blog-post-pager{column-gap:4px}.blog-post-pager>a{padding:.55rem .2rem;gap:.35rem;font-size:.84rem}}
+
+/* The essay’s typesetting: one chapter opener, fine gold rules, no extra markup. */
+.blog-rich-literary>p:first-child::first-letter{float:left;font:400 3.55em/.82 Georgia,serif;color:#8b652e;margin:.075em .105em 0 0}
+.blog-rich-literary>h2,.blog-rich-literary>h3{margin-top:1.75em}
+.blog-rich-literary>h2::before,.blog-rich-literary>h3::before{content:"";display:block;width:2.55rem;border-top:1px solid #b89451;margin-bottom:.65em}
+.blog-rich-literary>.blog-editorial-link:last-child>a{padding:.75rem .8rem;border:1px solid #c8ae77;border-radius:8px;background:#f8f0dd;text-wrap:pretty}
