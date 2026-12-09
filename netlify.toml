@@ -156,6 +156,10 @@ status = 200
 force = true
 
 [[edge_functions]]
+path = "/jeu.html"
+function = "voyage-canonique"
+
+[[edge_functions]]
 path = "/l-odeur-du-bois.html"
 function = "catalogue-bois"
 
