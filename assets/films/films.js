@@ -47,6 +47,7 @@ function renderDay(container,input){
  const wrap=container.querySelector('[data-films-date]');
  if(!wrap)return;
  const day=filmDay(input);
+ if(!day&&wrap.hasAttribute('data-films-site-date'))return;
  wrap.hidden=false;
  wrap.classList.toggle('films-date--unconfirmed',!day);
  if(day){const displayed=add('time','',filmDayLabel(day));displayed.dateTime=day;wrap.replaceChildren(displayed);}
