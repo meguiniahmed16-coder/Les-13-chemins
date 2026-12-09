@@ -27,8 +27,10 @@
  const main=document.querySelector('main,[role="main"]');
  const christmas=main?.querySelector(':scope > .noel-band');
  const mast=document.querySelector('nav.site-nav,header.mast,header.site-header');
- if(christmas)christmas.after(dock);else if(main)main.before(dock);else if(mast)mast.after(dock);else document.body.prepend(dock);
+ const carnet=document.querySelector('[data-carnet-louise]');
+ if(carnet)carnet.append(dock);else if(christmas)christmas.after(dock);else if(main)main.before(dock);else if(mast)mast.after(dock);else document.body.prepend(dock);
  let dockFrame=0,fromDock=false;
+ if(carnet)launcher.classList.add('louise-guide-carnet-inline');
  const dialog=document.getElementById(launcher.getAttribute('aria-controls'));
  function syncDock(){
    cancelAnimationFrame(dockFrame);
@@ -40,8 +42,8 @@
     launcher.classList.toggle('louise-guide-dock-visible',inView&&!scene());
    });
  }
- proxy.addEventListener('click',()=>{fromDock=true;launcher.click();if(!dialog?.open)fromDock=false;});
- dialog?.addEventListener('close',()=>{if(fromDock){fromDock=false;proxy.focus({preventScroll:true});}});
+ proxy.addEventListener('click',()=>{fromDock=true;if(carnet)launcher.classList.remove('louise-guide-carnet-inline');launcher.click();if(!dialog?.open){fromDock=false;if(carnet)launcher.classList.add('louise-guide-carnet-inline');}});
+ dialog?.addEventListener('close',()=>{if(carnet)launcher.classList.add('louise-guide-carnet-inline');if(fromDock){fromDock=false;proxy.focus({preventScroll:true});}});
  window.addEventListener('scroll',syncDock,{passive:true});
  window.addEventListener('resize',syncDock,{passive:true});
  if(window.ResizeObserver){const layout=new ResizeObserver(syncDock);layout.observe(dock);if(mast)layout.observe(mast);}

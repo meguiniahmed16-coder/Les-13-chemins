@@ -145,3 +145,14 @@ test('offers one previous published billet, one pillar and the Journal without d
  assert.doesNotMatch(first,/rel="prev"/);
  assert.match(first,/href="\/auteur\.html">Découvrir l’auteur et sa démarche/);
 });
+
+test('carnet entry has one compact archive menu; date and title precede the cover',async()=>{
+ const response=await editorialHandler(templates,fetcher([published],{},[]))(url('/ahmed-marie#billet'));
+ const html=await response.text();
+ assert.equal((html.match(/<summary>Les billets<\/summary>/g)||[]).length,1);
+ assert.doesNotMatch(html,/<select id="postSelect"/);
+ assert.ok(html.indexOf('id="postDate"')<html.indexOf('id="postTitle"'));
+ assert.ok(html.indexOf('id="postTitle"')<html.indexOf('id="postBanner"'));
+ assert.match(html,/<details class="carnet-archives"><summary>Les billets<\/summary><nav[^>]*><ul><li><a href="\/blog\/billets\/public\//);
+ assert.match(html,/data-carnet-louise/);
+});

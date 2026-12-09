@@ -6,5 +6,5 @@ export function louiseGuideAssets(phone = louisePhoneRelease) {
    + (phone ? '<script src="/assets/louise-guide/telephone.js?v=4" defer></script>'
    : '<script src="/assets/louise-guide/guide-voice.js?v=2" defer></script>')
    + '<script src="/assets/louise-guide/guide.js?v=8" defer></script>'
-   + '<script src="/assets/louise-guide/guide-drag.js?v=2" defer></script>';
+   + '<script src="/assets/louise-guide/guide-drag.js?v=3" defer></script>';
 }
