@@ -155,6 +155,18 @@ to = "https://treize-chemins-billet-statistiques.meguiniahmed16.workers.dev/voya
 status = 200
 force = true
 
+[[edge_functions]]
+path = "/l-odeur-du-bois.html"
+function = "catalogue-bois"
+
+[[edge_functions]]
+path = "/l-odeur-du-bois"
+function = "catalogue-bois"
+
+[[edge_functions]]
+path = "/l-odeur-du-bois/"
+function = "catalogue-bois"
+
 # L’adresse de la première fiche reste valable pour les liens déjà partagés.
 [[redirects]]
 from = "/atelier.html"

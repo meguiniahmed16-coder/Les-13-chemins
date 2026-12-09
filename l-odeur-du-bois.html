@@ -17,7 +17,6 @@
   <meta name="twitter:description" content="Bijoux et sculptures en bois d’Ahmed Marie. En vedette : la bague en chêne vert.">
   <meta name="twitter:image" content="https://tectonique-des-ames.com/assets/atelier/bague-chene-vert-partage-32.jpg?partage=chene-vert-v2">
   <script>const choixBoutique=new URLSearchParams(location.search);if(choixBoutique.get('depuis')==='salon'||choixBoutique.get('vue')==='piece')document.documentElement.classList.add('commande-salon')</script>
-  <style>.commande-salon #bois-collection:not([data-catalogue-ready])>*{display:none}.commande-salon #bois-collection:not([data-catalogue-ready])::before{content:"Vérification de la disponibilité de cette pièce…";display:block;padding:1rem 0}</style>
   <link rel="stylesheet" href="atelier.css?v=20261206-duo">
   <style>
     .atelier-parcours{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:center;gap:clamp(20px,3vw,40px);margin:clamp(18px,3vw,32px) 0 16px;padding:clamp(14px,2.4vw,25px);border:1px solid var(--rule);border-radius:8px;background:#fffbf2}
@@ -34,13 +33,15 @@
     .atelier-parcours__recit p:last-child{margin-bottom:0}
     .commande-salon .atelier-parcours{display:none}
     @media(max-width:740px){.atelier-parcours{grid-template-columns:minmax(0,1fr);gap:10px}}
+    .bois-vitrine{margin-bottom:1.75rem}
+    .bois-vitrine .prix small{font:400 .85rem system-ui}
     .atelier-intro{max-width:70ch;margin:1.15rem auto 1.65rem;line-height:1.65}
     details.bois-choice>summary{box-sizing:border-box;min-height:44px;padding:.65rem .75rem;border:1px solid var(--rule);border-radius:5px;background:#fffdf7;cursor:pointer}
     details.bois-choice>label.bois-choice{margin:.5rem 0 0}
     details.bois-choice>summary:focus-visible{outline:2px solid #355547;outline-offset:3px}
   </style>
-  <script defer src="atelier.js"></script><script defer src="/atelier-video.js?v=1"></script>
-  <script type="module" src="bois-public.js?v=20261209-destination"></script>
+  <script defer src="/atelier-video.js?v=1"></script>
+  <script type="module" src="bois-public.js?v=20261209-catalogue"></script>
 <link rel="stylesheet" href="/assets/navigation-editoriale.css?v=2"><script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","name":"L’odeur du bois · Bijoux et chapelets en bois façonnés à la main par Ahmed Marie","url":"https://tectonique-des-ames.com/l-odeur-du-bois.html","numberOfItems":5,"itemListElement":[{"@type":"ListItem","position":1,"name":"Bague en chêne vert","url":"https://tectonique-des-ames.com/boutique/bague-chene-vert"},{"@type":"ListItem","position":2,"name":"Bague en chêne vert et laiton","url":"https://tectonique-des-ames.com/boutique/bague-chene-vert-laiton"},{"@type":"ListItem","position":3,"name":"Bague en noyer noir","url":"https://tectonique-des-ames.com/boutique/bague-noyer-noir"},{"@type":"ListItem","position":4,"name":"Bague en santal rose","url":"https://tectonique-des-ames.com/boutique/santal-rose"},{"@type":"ListItem","position":5,"name":"Chapelet aux roses rouges","url":"https://tectonique-des-ames.com/boutique/chapelet-aux-roses-rouges"}]}</script></head>
 <body>
   <main class="atelier">
@@ -61,36 +62,59 @@
       </div>
     </section>
     <p class="atelier-note"><a href="/salon-invite.html">Retrouver les créations sur la table du salon</a> · <a href="/carte.html#chemin-du-bois">Suivre le chemin de l’atelier</a></p>
-    <div id="bois-collection"><nav class="contact-feature contact-feature--stacked" aria-label="Fiches des créations"><a href="/boutique/bague-chene-vert"><svg class="contact-feature-mark" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16l1 12H3L4 8zm5 1V6a3 3 0 0 1 6 0v3"/></svg><span>Découvrir la bague en chêne vert</span><svg class="contact-feature-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg></a><a href="/boutique/bague-chene-vert-laiton"><svg class="contact-feature-mark" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16l1 12H3L4 8zm5 1V6a3 3 0 0 1 6 0v3"/></svg><span>Découvrir la bague en chêne vert et laiton</span><svg class="contact-feature-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg></a><a href="/boutique/bague-noyer-noir"><svg class="contact-feature-mark" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16l1 12H3L4 8zm5 1V6a3 3 0 0 1 6 0v3"/></svg><span>Découvrir la bague en noyer noir</span><svg class="contact-feature-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg></a><a href="/boutique/santal-rose"><svg class="contact-feature-mark" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16l1 12H3L4 8zm5 1V6a3 3 0 0 1 6 0v3"/></svg><span>Découvrir la bague en santal rose</span><svg class="contact-feature-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg></a><a href="/boutique/chapelet-aux-roses-rouges"><svg class="contact-feature-mark" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16l1 12H3L4 8zm5 1V6a3 3 0 0 1 6 0v3"/></svg><span>Découvrir le chapelet aux roses rouges</span><svg class="contact-feature-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg></a></nav><article class="piece" aria-labelledby="bague-titre">
-      <div class="gallery">
-        <figure>
-          <a id="vue-originale" href="assets/atelier/bague-sur-letabli.webp" aria-label="Agrandir la photo sur l’établi">
-            <img id="vue" src="assets/atelier/bague-sur-letabli.webp" width="1150" height="1536" fetchpriority="high" alt="Bague en bois rouge posée sur un bloc percé, au milieu des copeaux de l’établi.">
-          </a>
-          <figcaption aria-live="polite" id="legende">Sur l’établi</figcaption>
-        </figure>
-        <div class="vues" role="group" aria-label="Choisir une photographie">
-          <a href="assets/atelier/bague-sur-letabli.webp" data-legende="Sur l’établi" data-alt="Bague en bois rouge posée sur un bloc percé, au milieu des copeaux de l’établi." aria-label="Voir la bague sur l’établi" aria-current="true"><img src="assets/atelier/bague-sur-letabli.webp" alt="" width="80" height="64"></a>
-          <a href="assets/atelier/bague-sur-le-bloc.webp" data-legende="Le fil du bois" data-alt="L’anneau vu de côté, sur la tranche du bloc de bois rouge." aria-label="Voir le fil du bois"><img src="assets/atelier/bague-sur-le-bloc.webp" alt="" width="80" height="64"></a>
-          <a href="assets/atelier/bague-sur-le-support.webp" data-legende="L’intérieur de l’anneau" data-alt="Vue en plongée de l’ouverture de la bague sur son support jaune." aria-label="Voir l’intérieur de l’anneau"><img src="assets/atelier/bague-sur-le-support.webp" alt="" width="80" height="64"></a>
-          <a href="assets/atelier/bague-profil.webp" data-legende="Le profil arrondi" data-alt="Gros plan sur le bord bombé de la bague, devant la perceuse d’atelier." aria-label="Voir le profil arrondi"><img src="assets/atelier/bague-profil.webp" alt="" width="80" height="64"></a>
-        </div>
+    <div id="bois-collection">
+<!-- BOIS_CATALOGUE_DEBUT -->
+<article class="piece bois-vitrine" aria-labelledby="titre-santal-rose" data-vitrine-piece="santal-rose">
+      <div class="gallery"><figure><img class="piece-photo" src="/assets/atelier/bague-sur-letabli.webp" alt="Bague en santal rose posée sur un bloc de bois, au milieu des copeaux." width="640" height="640" fetchpriority="high" decoding="async"></figure></div>
+      <div class="piece-copy"><p class="kind">Bague · Taille 50</p>
+      <h2 id="titre-santal-rose"><a href="/boutique/santal-rose">Bague en santal rose</a></h2>
+      <p class="description">Un anneau en bois de santal rose, large et arrondi. De fines lignes sombres suivent la courbe du bois jusque sur la face intérieure.</p><dl class="details"><div><dt>Matière</dt><dd>Bois de santal rose</dd></div></dl>
+      <p class="prix" id="commander-santal-rose">39 € <small>· dernier prix affiché</small></p>
+      <p><a class="contact-piece" href="/boutique/santal-rose">Voir la fiche de la pièce</a></p></div>
+    </article>
+<article class="piece bois-vitrine" aria-labelledby="titre-2663c360-2b0a-472e-9e7c-c0b73e708212" data-vitrine-piece="2663c360-2b0a-472e-9e7c-c0b73e708212">
+      <div class="gallery"><figure><img class="piece-photo" src="/api/creations/media/4acce3e2-b074-4a98-bbee-0dd58272549d.webp" alt="Pochette fleurie, cordon noir et deux perles en bois, devant la machine à coudre." width="640" height="640" loading="lazy" decoding="async"></figure></div>
+      <div class="piece-copy"><p class="kind">Autre création</p>
+      <h2 id="titre-2663c360-2b0a-472e-9e7c-c0b73e708212">Pochette à bijoux fleurie · Au fil du bois</h2>
+      <p class="description">J’ai cousu cette pochette pour y glisser les bijoux qu’on emporte avec soi. Le tissu fleuri se ferme par un cordon noir terminé par deux perles en bois. Vendue seule, sans bijou.</p><dl class="details"><div><dt>Matière</dt><dd>Tissu fleuri, cordon et perles en bois</dd></div></dl>
+      <p class="prix" id="commander-2663c360-2b0a-472e-9e7c-c0b73e708212">18 € <small>· dernier prix affiché</small></p>
       </div>
-      <div class="piece-copy">
-        <p class="kind">Bague en bois</p>
-        <h2 id="bague-titre">Bague en santal rose</h2>
-        <p class="description">Un anneau en bois de santal rose, large et arrondi. De fines lignes sombres suivent la courbe du bois jusque sur la face intérieure.</p>
-        <p class="description atelier-note">Je sculpte le bois sur les chemins. La vente de ces pièces m’aide à poursuivre mes pèlerinages et à faire vivre ce récit. <a href="/jeu.html">Découvrir le récit</a></p>
-        <div class="commande">
-          <h3 class="prix">39 €</h3>
-          <p class="bc-delai">Création d’Ahmed Marie · <a href="/mentions-legales.html#creations-en-bois">Coopérative Oriú</a> · SIRET 812 311 405 00011</p>
-          <p class="livraison">Envoi suivi inclus en France. Pour une autre destination, consultez les frais de port dans le catalogue ou écrivez à Ahmed.</p>
-          <dl class="details"><div><dt>Pièce</dt><dd>L’exemplaire photographié</dd></div></dl>
-          <noscript><p>Activez JavaScript pour choisir la destination et payer en ligne.</p></noscript>
-          <a class="contact-piece" href="mailto:ahmedmarie@tectonique-des-ames.com?subject=L%E2%80%99odeur%20du%20bois%20%E2%80%93%20Bague%20en%20santal%20rose">Écrire à Ahmed</a>
-        </div>
-      </div>
-    </article></div>
+    </article>
+<article class="piece bois-vitrine" aria-labelledby="titre-9d49e9e3-3506-439f-a2c8-409e9cf35d9a" data-vitrine-piece="9d49e9e3-3506-439f-a2c8-409e9cf35d9a">
+      <div class="gallery"><figure><img class="piece-photo" src="/api/creations/media/6c9ec8a5-486e-4e5e-8351-57aa1985421e.webp" alt="La bague en chêne vert et laiton, posée sur l’établi." width="640" height="640" loading="lazy" decoding="async"></figure></div>
+      <div class="piece-copy"><p class="kind">Bague · Taille 60</p>
+      <h2 id="titre-9d49e9e3-3506-439f-a2c8-409e9cf35d9a"><a href="/boutique/bague-chene-vert-laiton">Bague en chêne vert et laiton</a></h2>
+      <p class="description">Un anneau large aux bords arrondis, façonné à la main par Ahmed Marie. Un fil de laiton dessine deux lignes décalées sur le bois clair. Pièce unique, taille 60.</p><dl class="details"><div><dt>Matière</dt><dd>Chêne vert et laiton</dd></div></dl>
+      <p class="prix" id="commander-9d49e9e3-3506-439f-a2c8-409e9cf35d9a">42 € <small>· dernier prix affiché</small></p>
+      <p><a class="contact-piece" href="/boutique/bague-chene-vert-laiton">Voir la fiche de la pièce</a></p></div>
+    </article>
+<article class="piece bois-vitrine" aria-labelledby="titre-74e03ca2-0548-48c1-bb16-bbb1ffad4d40" data-vitrine-piece="74e03ca2-0548-48c1-bb16-bbb1ffad4d40">
+      <div class="gallery"><figure><img class="piece-photo" src="/api/creations/media/314ec18f-2869-4aea-93c8-088f10771028.webp" alt="Anneau en noyer noir aux bords arrondis, posé sur une toile beige." width="640" height="640" loading="lazy" decoding="async"></figure></div>
+      <div class="piece-copy"><p class="kind">Bague · Taille 50</p>
+      <h2 id="titre-74e03ca2-0548-48c1-bb16-bbb1ffad4d40"><a href="/boutique/bague-noyer-noir">Bague en noyer noir</a></h2>
+      <p class="description">Un anneau large aux bords arrondis, façonné à la main par Ahmed Marie dans du noyer noir. Le grain du bois se dessine dans des nuances brunes et chaudes. Pièce unique, taille 50.</p><dl class="details"><div><dt>Matière</dt><dd>Bois de noyer noir</dd></div></dl>
+      <p class="prix" id="commander-74e03ca2-0548-48c1-bb16-bbb1ffad4d40">32 € <small>· dernier prix affiché</small></p>
+      <p><a class="contact-piece" href="/boutique/bague-noyer-noir">Voir la fiche de la pièce</a></p></div>
+    </article>
+<article class="piece bois-vitrine" aria-labelledby="titre-7cac210e-723f-4bae-a901-1106556a0143" data-vitrine-piece="7cac210e-723f-4bae-a901-1106556a0143">
+      <div class="gallery"><figure><img class="piece-photo" src="/api/creations/media/ec03ae72-e8d5-497f-8faa-f7c8dbf67285.webp" alt="Anneau en chêne vert façonné à la main, posé sur l’établi parmi les copeaux." width="640" height="640" loading="lazy" decoding="async"></figure></div>
+      <div class="piece-copy"><p class="kind">Bague · Taille 60</p>
+      <h2 id="titre-7cac210e-723f-4bae-a901-1106556a0143"><a href="/boutique/bague-chene-vert">Bague en chêne vert</a></h2>
+      <p class="description">Un anneau large aux bords arrondis, façonné à la main par Ahmed Marie dans du chêne vert. Le bois clair et son veinage restent au premier plan. La photo montre la bague sur l’établi, au milieu des copeaux. Pièce unique, taille 60.</p><dl class="details"><div><dt>Matière</dt><dd>Chêne vert</dd></div></dl>
+      <p class="prix" id="commander-7cac210e-723f-4bae-a901-1106556a0143">32 € <small>· dernier prix affiché</small></p>
+      <p><a class="contact-piece" href="/boutique/bague-chene-vert">Voir la fiche de la pièce</a></p></div>
+    </article>
+<article class="piece bois-vitrine" aria-labelledby="titre-11408b3b-908d-41fd-87b3-a4e26ac47644" data-vitrine-piece="11408b3b-908d-41fd-87b3-a4e26ac47644">
+      <div class="gallery"><figure><img class="piece-photo" src="/api/creations/media/d8a4a29c-637e-4b0a-9ce8-4be1e98f12dd.webp" alt="Le chapelet dans ma main, avec ses perles sombres, ses roses rouges et sa croix de bois." width="640" height="640" loading="lazy" decoding="async"></figure></div>
+      <div class="piece-copy"><p class="kind">Chapelet artisanal</p>
+      <h2 id="titre-11408b3b-908d-41fd-87b3-a4e26ac47644"><a href="/boutique/chapelet-aux-roses-rouges">Chapelet aux roses rouges</a></h2>
+      <p class="description">Sur un cordon écru, j’ai assemblé des perles sombres, de petites roses rouges et une croix de bois. J’aime l’idée que ce chapelet puisse un jour accompagner la prière de quelqu’un d’autre.</p><p class="description">En le choisissant, vous m’aidez à poursuivre l’écriture de La tectonique des âmes et à financer mes prochains voyages et pèlerinages.</p><p class="description">Noël approche. Dans ma foi catholique, c’est la fête de la naissance de Jésus. Si ce chapelet vous tient à cœur, que son prix ne vous retienne pas. Écrivez-moi à ahmedmarie@tectonique-des-ames.com et dites-moi ce que vous pouvez mettre. À la grâce de Dieu, on s’arrangera.</p>
+      <p class="prix" id="commander-11408b3b-908d-41fd-87b3-a4e26ac47644">30 € <small>· dernier prix affiché</small></p>
+      <p><a class="contact-piece" href="/boutique/chapelet-aux-roses-rouges">Voir la fiche de la pièce</a></p></div>
+    </article>
+<!-- BOIS_CATALOGUE_FIN -->
+</div>
+<noscript><p class="atelier-note">Activez JavaScript pour choisir le pays et commander en ligne.</p></noscript>
     <footer>La tectonique des âmes · Ahmed Marie</footer>
   </main>
 </body>

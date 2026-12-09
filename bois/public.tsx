@@ -52,6 +52,5 @@ async function loadCatalog(){
 }
 const initialParams=new URLSearchParams(location.search);
 const singleRequest=initialParams.get('depuis')==='salon'||initialParams.get('vue')==='piece';
-if(singleRequest)root.replaceChildren();
 const markReady=()=>root.setAttribute('data-catalogue-ready','');
-loadCatalog().then(({pieces,bundleDiscount})=>{markReady();createRoot(root).render(<Collection initial={pieces} initialDiscount={bundleDiscount}/>);}).catch(()=>{markReady();const p=document.createElement('p');p.textContent='Le catalogue complet est momentanément indisponible.';root.prepend(p);});
+loadCatalog().then(({pieces,bundleDiscount})=>{markReady();createRoot(root).render(<Collection initial={pieces} initialDiscount={bundleDiscount}/>);}).catch(()=>{markReady();if(!singleRequest&&initialParams.get('commande')!=='retour')return;const p=document.createElement('p');p.setAttribute('role','status');p.textContent='Le service de commande ne répond pas. Réessayez en rechargeant la page.';root.prepend(p);});
