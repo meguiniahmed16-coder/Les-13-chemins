@@ -171,10 +171,6 @@ function = "catalogue-bois"
 path = "/l-odeur-du-bois/"
 function = "catalogue-bois"
 
-[[edge_functions]]
-path = "/boutique/*"
-function = "catalogue-bois"
-
 # L’adresse de la première fiche reste valable pour les liens déjà partagés.
 [[redirects]]
 from = "/atelier.html"

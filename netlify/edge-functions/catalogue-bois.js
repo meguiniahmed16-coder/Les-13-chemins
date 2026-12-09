@@ -48,8 +48,7 @@ export function withProductSocial(html,product,focused=false){
 
 export async function buildResponse(request, context, fetchCatalog=fetch) {
   const url = new URL(request.url);
-  const dedicated=url.pathname.startsWith('/boutique/');
-  if(url.pathname!==canonical&&!dedicated){
+  if(url.pathname!==canonical){
     url.pathname=canonical;
     return Response.redirect(url,301);
   }
@@ -66,11 +65,6 @@ export async function buildResponse(request, context, fetchCatalog=fetch) {
   try {
     const data=await fetchCatalog(upstream,{signal:AbortSignal.timeout(1800),redirect:'error'}).then(r=>{if(!r.ok)throw Error('catalogue');return r.json();});
     if(!Array.isArray(data.pieces))throw Error('format');
-    if(dedicated){
-      const product=data.pieces.find(p=>pieceHref(p.id)===url.pathname.replace(/\/$/,''));
-      if(product)page=withProductSocial(page,product);
-      return new Response(page,{status:response.status,headers});
-    }
     const pieces=focus ? data.pieces.filter(p=>p?.id===requested):data.pieces;
     const cards=renderCards(pieces,{focus});
     page=html.replace(marker,()=>cards||`<p>${focus?'Cette pièce ne figure plus au catalogue.':'De nouvelles créations seront présentées ici.'}</p>`);
