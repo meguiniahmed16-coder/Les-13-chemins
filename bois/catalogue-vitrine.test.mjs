@@ -37,3 +37,16 @@ test('focused links still select the right piece, and both aliases preserve quer
  assert.equal([...html.matchAll(/data-vitrine-piece=/g)].length,1);
  assert.match(html,/data-vitrine-piece="santal-rose"/);
 });
+test('new creations get a clickable image, title and direct detail link; existing routes are kept',async()=>{
+ const id='e41e50c0-f205-48ae-9377-3aba337c05b4';
+ const fetchCatalog=async()=>Response.json({pieces:[piece,{...piece,id,title:'Boucles en olivier'}]});
+ const list=await buildResponse(new Request(site+'/l-odeur-du-bois.html'),context,fetchCatalog);
+ const html=await list.text();
+ const href='/l-odeur-du-bois.html?vue=piece&amp;piece='+id;
+ assert.equal(html.split('href="'+href+'"').length-1,3);
+ assert.match(html,/href="\/boutique\/santal-rose"/);
+ const detail=await buildResponse(new Request(site+href.replace('&amp;','&')),context,fetchCatalog);
+ const page=await detail.text();
+ assert.match(page,/Boucles en olivier/);
+ assert.doesNotMatch(page,/Voir la fiche de la pièce|Bague en santal rose<\/a>/);
+});
