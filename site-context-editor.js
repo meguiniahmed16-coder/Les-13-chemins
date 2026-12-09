@@ -11,8 +11,8 @@ export function contextualEditor(path,{film='',post='',article=false,piece=''}={
   if(!page)return '';
   if((page==='/l-odeur-du-bois.html'||page.startsWith('/boutique/'))&&safePostId(piece))
     return admin+'?view=creations&piece='+encodeURIComponent(piece);
-  const slug=filmSlug(page.match(/^\/videos\/([^/]+)\/$/)?.[1]||film);
-  if(page==='/videos/'||page==='/videos'||/^\/videos\/[a-z0-9-]+\/$/.test(page)){
+  const slug=filmSlug(page.match(/^\/(?:videos|films)\/([^/]+)\/$/)?.[1]||film);
+  if(page==='/videos/'||page==='/videos'||/^\/(?:videos|films)\/[a-z0-9-]+\/$/.test(page)){
     return admin+'?view=films'+(slug?'&film='+encodeURIComponent(slug):'');
   }
   if(page===blogPage&&article&&safePostId(post))return admin+'?view=blog&post='+encodeURIComponent(post);
@@ -73,7 +73,7 @@ if(typeof document!=='undefined'){
       const film=new URLSearchParams(location.search).get('film')||'';
       const pageLink=toolbar.querySelector('a');
       pageLink.href=contextualEditor(page,{film,piece});
-      if(dedicated&&/\/videos\/[a-z0-9-]+\//.test(page))pageLink.textContent='Éditer ce film';
+      if(dedicated&&/\/(?:videos|films)\/[a-z0-9-]+\//.test(page))pageLink.textContent='Éditer ce film';
       if(page!==blogPage)return;
       const article=document.getElementById('billet'), select=document.getElementById('postSelect');
       let edit=document.getElementById('site-post-edit');

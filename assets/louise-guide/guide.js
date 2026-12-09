@@ -8,7 +8,7 @@
    return /^\/(?:videos|blog|jeux|boutique|journal|sarajevo-v31)(?:\/[a-z0-9][a-z0-9_-]*)*(?:\.html)?\/?$/i.test(path)
     && !/(?:^|\/)(?:admin(?:[-.][^/]*)?|membres?|editeurs|connexion|inscription|desinscription|prive|checkout|paiement|drafts?|brouillons?|invites?|preview|api|assets)(?:\/|\.|$)/i.test(path);
  }
- const path=/^\/films\/?$/.test(location.pathname)?'/videos/':location.pathname;
+ const path=location.pathname.replace(/^\/films(?=\/|$)/,'/videos');
  const scenes=new Set(`marmousets lycee barcelone sarajevo danse camarades prison cyrano rencontre stoppub demenagement frontiere traitre rire peguy jouable-1-1 jouable-2-1 jouable-3-1 jouable-4-1 jouable-5-1 jouable-5-2 jouable-6-1 jouable-7-1 jouable-11-1 jouable-manifestation jouable-cyrano jouable-rencontre`.split(' '));
  const readingScenes=Object.freeze({
   '1:1':'jouable-1-1','2:1':'jouable-2-1','3:1':'jouable-3-1','4:1':'jouable-4-1',
@@ -109,7 +109,7 @@
     if(typeof source?.href!=='string'||typeof source.label!=='string'||!source.href.startsWith('/')||source.href.startsWith('//'))continue;
     let u;try{u=new URL(source.href,location.origin);}catch{continue;}
     if(u.origin!==location.origin||!allowed(u.pathname)||!source.label.trim())continue;
-    const li=make('li');li.append(make('a',{href:u.pathname+u.search+u.hash},source.label.trim().slice(0,100)));list.append(li);
+    const li=make('li');li.append(make('a',{href:u.pathname.replace(/^\/videos(?=\/|$)/,'/films')+u.search+u.hash},source.label.trim().slice(0,100)));list.append(li);
    }
    if(list.childElementCount)msg.append(list);
  }

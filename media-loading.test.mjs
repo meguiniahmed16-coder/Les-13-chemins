@@ -20,7 +20,7 @@ test('adds one shared pair of native loading assets without touching controls',(
 });
 test('publishes the shared assets plus tags in supported public media pages',async()=>{
   const temp=await mkdtemp(join(tmpdir(),'tda-media-loading-'));
-  const entries=['jeu.html','lecture.html','extrait-chemin-de-compostelle.html','videos/sarajevo/index.html','blog/ou-demarre-le-voyage/index.html','jeux/demenagement/index.html','membres/voix.html'];
+  const entries=['jeu.html','lecture.html','extrait-chemin-de-compostelle.html','films/sarajevo/index.html','blog/ou-demarre-le-voyage/index.html','jeux/demenagement/index.html','membres/voix.html'];
   const write=async path=>{
     await mkdir(dirname(join(temp,path)),{recursive:true});
     await writeFile(join(temp,path),document);

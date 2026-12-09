@@ -76,7 +76,7 @@ test('L’espace auteur conserve un seul menu compact et ses quatre destinations
 
 test('contextual tools attach once to real editorial pages, not admin or standalone games',()=>{
   const html='<html><head></head><body><main><h1>Un titre</h1><p>Un extrait</p></main></body></html>';
-  for(const [file,path] of [['index.html','/'],['blog/ou-demarre-le-voyage/index.html','/blog/ou-demarre-le-voyage/'],['films/index.html','/videos/'],['videos/la-mansarde/index.html','/videos/la-mansarde/'],['jeu-demenagement.html','/jeu-demenagement.html']]){
+  for(const [file,path] of [['index.html','/'],['blog/ou-demarre-le-voyage/index.html','/blog/ou-demarre-le-voyage/'],['films/index.html','/videos/'],['films/la-mansarde/index.html','/films/la-mansarde/'],['jeu-demenagement.html','/jeu-demenagement.html']]){
     const page=injectSharedNavigation(html,file);
     assert.ok(page.includes('name="site-editor-page" content="'+path+'"'));
     assert.equal((page.match(/src="\/site-context-editor\.js/g)||[]).length,1);

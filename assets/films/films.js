@@ -104,7 +104,7 @@ function watchManaged(main,f,s){
  const wrap=add('section','films-managed-watch');
  const nav=add('nav','contact-feature contact-feature--one films-back');nav.setAttribute('aria-label','Retour à la vidéothèque');
  const back=createAnchor('','/films/#films-explore');
- back.append(svg('M19 12H5m5-5-5 5 5 5','contact-feature-mark'),add('span','','Toutes les vidéos'));
+ back.append(svg('M19 12H5m5-5-5 5 5 5','contact-feature-mark'),add('span','','Tous les films'));
  nav.append(back);
  const body=add('div','films-watch-text');
  if(f.text)body.append(add('p','',f.text));

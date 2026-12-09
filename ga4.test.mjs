@@ -11,7 +11,7 @@ test('the build inserts GA only on intentional public pages, only when configure
  const config=ga4Config({GA4_MEASUREMENT_ID:id,GA4_PROPERTY_ID:'123456789'});
  assert.throws(()=>ga4Config({GA4_MEASUREMENT_ID:'AW-TEST12345'}));
  assert.match(ga4Tag('index.html',config),/data-ga4-path="\/"/);
- assert.match(ga4Tag('videos/portrait/index.html',config),/data-ga4-path="\/videos\/portrait\/"/);
+ assert.match(ga4Tag('films/portrait/index.html',config),/data-ga4-path="\/films\/portrait\/"/);
  assert.match(ga4Tag('blog/ou-demarre-le-voyage/index.html',config),/data-ga4-path="\/blog\/ou-demarre-le-voyage\/"/);
  for(const file of ['admin.html','admin-blog.html','membre.html','membres/private/atelier.html','contact.html','editeurs.html','retractation.html'])assert.equal(ga4Tag(file,config),'');
  assert.equal(ga4Tag('index.html',{}),'');

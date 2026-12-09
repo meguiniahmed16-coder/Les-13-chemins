@@ -4,7 +4,7 @@ import {films} from './films-data.mjs';
 
 const book='/le-livre.html';
 const sarajevoText='/extrait-sarajevo.html';
-const video=slug=>'/videos/'+slug+'/';
+const video=slug=>'/films/'+slug+'/';
 const bySlug=new Map(films.map(f=>[f.slug,f]));
 const play='<svg class="contact-feature-mark" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>';
 const bookMark='<svg class="contact-feature-mark" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5c3-1 5 0 8 2v12c-3-2-5-3-8-2zm16 0c-3-1-5 0-8 2v12c3-2 5-3 8-2z"/></svg>';

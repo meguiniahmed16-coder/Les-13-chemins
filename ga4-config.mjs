@@ -12,7 +12,7 @@ const editorial = new Set([
   'l-odeur-du-bois.html','atelier-fabrication.html','soutien.html','journal/index.html','films/index.html'
 ]);
 export function ga4Page(filename) {
-  return editorial.has(filename) || /^(?:(?:blog|videos)\/[a-z\d-]+\/index|(?:jeu|extrait|arcade)-[a-z\d-]+|jeu)\.html$/.test(filename);
+  return editorial.has(filename) || /^(?:(?:blog|videos|films)\/[a-z\d-]+\/index|(?:jeu|extrait|arcade)-[a-z\d-]+|jeu)\.html$/.test(filename);
 }
 export function ga4Tag(filename,config=ga4Config()){
   if(!config.measurementId || !ga4Page(filename))return '';

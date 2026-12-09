@@ -24,7 +24,7 @@ test('each present film has a genuine outgoing link and a reciprocal link',async
    for(const [path,file] of Object.entries(publicFiles)){
      if(!returnPages[file].includes(film.slug)||!page.includes('href="'+path+'"'))continue;
      const html=withFilmReturns(await readFile(file,'utf8'),file);
-     assert.ok(html.includes('href="/videos/'+film.slug+'/"'),film.slug+' retour de '+path);
+     assert.ok(html.includes('href="/films/'+film.slug+'/"'),film.slug+' retour de '+path);
      count++;
    }
    assert.ok(count,film.slug+' a une destination avec aller-retour');
@@ -35,7 +35,7 @@ test('return sections are idempotent and do not load a media embed',async()=>{
    const raw=await readFile(file,'utf8'),html=withFilmReturns(raw,file);
    for(const slug of slugs){
      const expected=file==='jeu-rencontre.html'?2:1; // One in the reading dialog, one after the game.
-     assert.equal(html.split('href="/videos/'+slug+'/"').length-1,expected,file+' → '+slug);
+     assert.equal(html.split('href="/films/'+slug+'/"').length-1,expected,file+' → '+slug);
    }
    assert.equal(withFilmReturns(html,file),html);
    assert.equal((html.match(/<iframe\b/g)||[]).length,(raw.match(/<iframe\b/g)||[]).length);

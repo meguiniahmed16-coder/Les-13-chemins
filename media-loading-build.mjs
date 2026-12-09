@@ -2,18 +2,18 @@ import {copyFile, mkdir, readdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
 const assets=['loading.css','loading.js'];
-const publicDirectories=['blog','videos','jeux'];
+const publicDirectories=['blog','videos','films','jeux'];
 const marker='data-tda-media-loading';
 const stylesheet='<link rel="stylesheet" href="/assets/media/loading.css?v=1" '+marker+'>';
 const script='<script defer src="/assets/media/loading.js?v=1" '+marker+'></script>';
 const rootPages=/^(?:index|jeu|lecture|extrait-[a-z0-9-]+|extraits-a-emporter|jeu-[a-z0-9-]+|arcade-[a-z0-9-]+|prison-3d-prototype|ahmed-marie|presentation|dialogues|le-livre|auteur|l-odeur-du-bois|atelier-fabrication)\.html$/;
 
 export function mediaLoadingPage(file,html){
-  const publicMediaPage=rootPages.test(file)||/^(?:blog|videos|jeux)\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.html$/.test(file);
+  const publicMediaPage=rootPages.test(file)||/^(?:blog|videos|films|jeux)\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.html$/.test(file);
   if(!publicMediaPage||html.includes(marker)||!/<\/head\s*>/i.test(html)||!/<\/body\s*>/i.test(html))return html;
   // Some pages insert the native element after navigation (films, game excerpts and cinématiques).
   const hasMedia=/<(?:audio|video)\b|\bcreateElement\s*\(\s*['"](?:audio|video)['"]|assets\/lectures\/lecture\.js/i.test(html);
-  if(!hasMedia&&!/^(?:videos\/|jeux\/|jeu(?:-bosnie)?\.html$)/.test(file))return html;
+  if(!hasMedia&&!/^(?:(?:videos|films)\/|jeux\/|jeu(?:-bosnie)?\.html$)/.test(file))return html;
   return html.replace(/<\/head\s*>/i,stylesheet+'$&').replace(/<\/body\s*>/i,script+'$&');
 }
 

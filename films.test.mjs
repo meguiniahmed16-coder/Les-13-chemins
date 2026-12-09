@@ -17,18 +17,18 @@ test('the catalogue contains 11 internal cards and no embeds or video downloads'
   assert.equal(films.filter(f=>f.yt).length,4);
   assert.equal(new Set(films.filter(f=>f.tt).map(f=>f.tt)).size,2);
   assert.equal(new Set(films.map(f=>f.cat)).size,4);
-  for(const f of films)assert.ok(html.includes('href="/videos/'+f.slug+'/'));
+  for(const f of films)assert.ok(html.includes('href="/films/'+f.slug+'/'));
   for(const a of filmsAssets)await access(a);
   for(const name of ['YouTube','Instagram','TikTok'])assert.ok(html.includes('S’abonner sur '+name));
 });
 test('each detail page has a first party URL and an in-page player',()=>{
   for(const f of films){
     const html=watch(f);
-    assert.ok(html.includes('rel="canonical" href="https://tectonique-des-ames.com/videos/'+f.slug+'/'));
+    assert.ok(html.includes('rel="canonical" href="https://tectonique-des-ames.com/films/'+f.slug+'/'));
     assert.match(html,/<iframe src="https:\/\/www\.(youtube-nocookie\.com\/embed|instagram\.com\/reel|tiktok\.com\/player\/v1)\//);
     assert.doesNotMatch(html,/autoplay=1/);
     assert.ok(html.includes('/films/#films-explore'));
-    assert.ok(html.includes('Toutes les vidéos'));
+    assert.ok(html.includes('Tous les films'));
     if(f.yt)assert.ok(JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]).uploadDate);
     if(!f.date)assert.doesNotMatch(html,/"@type":"VideoObject"/);
     if((f.yt||f.tt)&&f.ig)assert.match(html,/<template data-film-variant>/);
@@ -42,7 +42,7 @@ test('build emits all catalogue and watch pages and preserves canonical director
    await writeFile(join(out,'robots.txt'),'User-agent: *\nAllow: /\n');
    await publishFilms(out,injectSharedNavigation);
    for(const f of films) {
-     const doc=await readFile(join(out,'videos',f.slug,'index.html'),'utf8');
+     const doc=await readFile(join(out,'films',f.slug,'index.html'),'utf8');
      assert.equal((doc.match(/<nav class="site-nav"/g)||[]).length,1);
      assert.match(doc,/href="\/site-nav.css\?/);
    }
@@ -85,7 +85,7 @@ test('the five films without an original date use only the verified page publica
    assert.equal(meta['@type'],'WebPage');
    assert.equal(meta.datePublished,'2026-12-08');
    assert.doesNotMatch(html,/"uploadDate"|VideoObject/);
-   assert.ok(!videoSitemap().includes('/videos/'+f.slug+'/'));
+   assert.ok(!videoSitemap().includes('/films/'+f.slug+'/'));
  }
  for(const f of films.filter(f=>f.date))assert.ok(watch(f).includes('<time datetime="'+f.date.slice(0,10)+'">'));
 });
@@ -104,7 +104,7 @@ test('catalogue and watch pages give every film visible context without scripts'
   assert.equal(Boolean(data.contentUrl),Boolean(f.localVideo));
   assert.equal(Boolean(data.embedUrl),!f.localVideo);
  }
- const native=videoSitemap().split('</url>').find(row=>row.includes('/videos/sarajevo/'));
+ const native=videoSitemap().split('</url>').find(row=>row.includes('/films/sarajevo/'));
  assert.match(native,/<video:content_loc>/);
  assert.doesNotMatch(native,/<video:player_loc>/);
 });
@@ -134,4 +134,11 @@ test('the featured film keeps its artistic heading, a descriptive page title and
  assert.match(doc,/href="\/blog\/ou-demarre-le-voyage\/"/);
  assert.match(doc,/href="\/l-odeur-du-bois\.html"/);
  assert.equal(JSON.parse(doc.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]).name,film.title);
+});
+test('the preview behind the in-page player is described when present',()=>{
+ for(const film of films){
+  if(film.localVideo)continue;
+  const matches=[...watch(film).matchAll(/class="films-player-poster" src="[^"]+" alt="([^"]+)"/g)];
+  assert.ok(matches.length>0,film.slug);
+ }
 });
