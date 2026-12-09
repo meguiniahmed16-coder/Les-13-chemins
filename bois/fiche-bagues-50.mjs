@@ -7,7 +7,7 @@ const shop = '/l-odeur-du-bois.html';
 const specs = {
   '/boutique/bague-chene-vert-laiton': {id:'9d49e9e3-3506-439f-a2c8-409e9cf35d9a',price:4200,title:'Bague en chêne vert et laiton',asset:'bague-chene-vert-laiton',cardSize:'Taille 60',photo:'/media/6c9ec8a5-486e-4e5e-8351-57aa1985421e.webp',summary:'Anneau artisanal en chêne vert, souligné de deux lignes de laiton.'},
   '/boutique/bague-noyer-noir': {id:'74e03ca2-0548-48c1-bb16-bbb1ffad4d40', price:3200, title:'Bague en noyer noir', asset:'bague-noyer-noir', photo:'/media/314ec18f-2869-4aea-93c8-088f10771028.webp', summary:'Anneau artisanal en noyer noir, aux bords arrondis.'},
-  '/boutique/santal-rose': {id:'santal-rose',price:3900,title:'Santal rose',asset:'santal-rose',photo:'/assets/atelier/bague-sur-letabli.webp',summary:'Anneau artisanal en bois de santal rose, large et arrondi.'},
+  '/boutique/santal-rose': {id:'santal-rose',price:3900,title:'Bague en santal rose',asset:'santal-rose',photo:'/assets/atelier/bague-sur-letabli.webp',summary:'Anneau artisanal en bois de santal rose, large et arrondi.'},
 };
 export const config = {path: ['/boutique/bague-chene-vert-laiton','/boutique/bague-noyer-noir','/boutique/santal-rose']};
 const shareVersion = 'vitrine-v1';
@@ -33,7 +33,7 @@ export function render(piece, path, freshShare = false, pieces = [], discount) {
   const stock = piece.variants.some(variant => variant.stock > 0);
   const reserved = !stock && piece.variants.some(variant => variant.reserved);
   const availability = stock ? 'InStock' : reserved ? 'OutOfStock' : 'SoldOut';
-  const product = {'@context':'https://schema.org','@type':'Product',name:piece.title,sku:id,image:[photo],description:piece.description,...(label ? {size:label.replace(/^Taille /,'')} : {}),brand:{'@type':'Brand',name:'L’odeur du bois'},offers:{'@type':'Offer',url,price,priceCurrency:'EUR',availability:'https://schema.org/'+availability}};
+  const product = {'@context':'https://schema.org','@type':'Product',name:piece.title,url,sku:id,image:[photo],description:piece.description,...(piece.material?{material:piece.material}:{}),...(label ? {size:label.replace(/^Taille /,'')} : {}),brand:{'@type':'Brand',name:'L’odeur du bois'},offers:{'@type':'Offer',url,price,priceCurrency:'EUR',availability:'https://schema.org/'+availability}};
   const description = piece.description.split(/\n\s*\n/).map(p=>`<p>${escape(p)}</p>`).join('\n');
   const social = {'og:locale':'fr_FR','og:type':'product','og:site_name':'L’odeur du bois · La tectonique des âmes','og:url':socialUrl,'og:title':title,'og:description':summary,'og:image':image,'og:image:secure_url':image,'og:image:alt':alt,'product:price:amount':price,'product:price:currency':'EUR','product:availability':stock?'in stock':'out of stock'};
   if (useCard) Object.assign(social,{'og:image:type':'image/jpeg','og:image:width':'1200','og:image:height':'630'});

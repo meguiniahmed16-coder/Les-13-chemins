@@ -25,7 +25,7 @@ export function render(piece, pieces = [], discount) {
   const stock = piece.variants.some(variant => variant.stock > 0);
   const reserved = !stock && piece.variants.some(variant => variant.reserved);
   const availability = stock ? 'InStock' : reserved ? 'OutOfStock' : 'SoldOut';
-  const product = {'@context':'https://schema.org','@type':'Product',name:piece.title,sku:id,image:[photo],description:piece.description,brand:{'@type':'Brand',name:'L’odeur du bois'},offers:{'@type':'Offer',url,price,priceCurrency:'EUR',availability:'https://schema.org/'+availability}};
+  const product = {'@context':'https://schema.org','@type':'Product',name:piece.title,url,sku:id,image:[photo],description:piece.description,...(piece.material?{material:piece.material}:{}),brand:{'@type':'Brand',name:'L’odeur du bois'},offers:{'@type':'Offer',url,price,priceCurrency:'EUR',availability:'https://schema.org/'+availability}};
   const mailto = `mailto:${email}?subject=${encodeURIComponent(piece.title)}`;
   const description = piece.description.split(/\n\s*\n/).map(p=>`<p>${escape(p).replaceAll(email,`<a href="${escape(mailto)}">${email}</a>`)}</p>`).join('\n');
   const social = {'og:locale':'fr_FR','og:type':'product','og:site_name':'L’odeur du bois · La tectonique des âmes','og:url':url,'og:title':title,'og:description':summary,'og:image':image,'og:image:secure_url':image,'og:image:alt':alt,'product:price:amount':price,'product:price:currency':'EUR','product:availability':stock?'in stock':'out of stock'};

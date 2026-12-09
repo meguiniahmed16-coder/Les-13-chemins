@@ -5,7 +5,7 @@ export const legacyId='santal-rose';
 export const legacyLink='https://buy.stripe.com/3cI9AV6Gc2aZ1MG2zE1sQ04?locale=fr';
 export const legacyStripe='plink_1UdiTMPdtc1VYes6qnX4Tkte';
 export const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-export const seed={title:'Santal rose',category:'Bague',material:'Bois de santal rose',description:'Un anneau en bois de santal rose, large et arrondi. De fines lignes sombres suivent la courbe du bois jusque sur la face intérieure.',dimensions:'',price:3900,photos:[
+export const seed={title:'Bague en santal rose',category:'Bague',material:'Bois de santal rose',description:'Un anneau en bois de santal rose, large et arrondi. De fines lignes sombres suivent la courbe du bois jusque sur la face intérieure.',dimensions:'',price:3900,photos:[
  ['sur-letabli','Sur l’établi'],['sur-le-bloc','Le fil du bois'],['sur-le-support','L’intérieur de l’anneau'],['profil','Le profil arrondi']
 ].map(([file,caption])=>({src:'/assets/atelier/bague-'+file+'.webp',caption})),variants:[{id:'unique',label:'Pièce unique',stock:1}],zones:[{id:'france',label:'Envoi suivi en France',countries:['FR'],fee:0,pickup:false}],legacy:true};
 export class ShopError extends Error {constructor(status,message){super(message);this.status=status;}}
