@@ -129,3 +129,19 @@ test('uses saved SEO, canonical slug, social image and JSON-LD with real publica
  assert.ok(sitemap.includes(canonical));
  assert.doesNotMatch(sitemap,/draft|future|billets\/public\//);
 });
+
+test('offers one previous published billet, one pillar and the Journal without duplicating body links',async()=>{
+ const older={...published,id:'older',title:'Un billet précédent',published_at:'2026-11-30T10:00:00Z'};
+ const future={...published,id:'future',status:'published',published_at:'2199-12-01T10:00:00Z'};
+ const hidden={...older,id:'hidden-older',status:'draft',published_at:'2026-11-30T23:00:00Z'};
+ const withLink={...published,content_json:JSON.stringify({type:'doc',content:[{type:'editorialLink',attrs:{href:'/jeu',label:'Explorer les chemins'}}]})};
+ const h=editorialHandler(templates,fetcher([older,future,hidden,withLink],{},[]));
+ const page=await (await h(url('/blog/billets/public/'))).text();
+ assert.match(page,/href="\/blog\/billets\/older\/" rel="prev">Billet précédent : Un billet précédent/);
+ assert.equal(page.match(/href="\/jeu"/g)?.length,1);
+ assert.match(page,/href="\/journal\/">Pour suivre la suite, recevoir Le Journal des chemins/);
+ assert.doesNotMatch(page,/href="\/auteur\.html">Découvrir l’auteur|href="\/blog\/billets\/(?:future|hidden-older)\//);
+ const first=await (await h(url('/blog/billets/older/'))).text();
+ assert.doesNotMatch(first,/rel="prev"/);
+ assert.match(first,/href="\/auteur\.html">Découvrir l’auteur et sa démarche/);
+});

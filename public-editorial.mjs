@@ -1,3 +1,4 @@
+import {blogReadingLinks} from './blog-reading-links.js';
 import { coverHTML, normalizeCover, parseStored, plainDoc, renderDoc } from './blog-content.js';
 
 import { blogArticlePath, defaultBlogDescription, FEATURE_POST_ID, readBlogSEO } from './double-backend/blog-seo.js';
@@ -46,15 +47,16 @@ function articleMeta(post,parts){
   published:iso(post.published_at),modified:iso(post.updated_at)
  };
 }
-export function articleHTML(template,post){
+export function articleHTML(template,post,posts=[]){
  const title=asString(post.title,200), parts=postParts(post), meta=articleMeta(post,parts);
  const richClass=readBlogSEO(post.content_json).slug==='creer-son-double-numerique-ia-ecriture'?' blog-rich-literary':'';
+ const nextLinks=blogReadingLinks(parts.body,post,posts).map(link=>'<a href="'+esc(link.href)+'"'+(link.rel?' rel="prev"':'')+'>'+esc(link.label)+'</a>').join('');
  const commentHref=BLOG+'?billet='+encodeURIComponent(post.id)+'#commentaires';
  let html=block(template,'<!-- billet-public -->','<main class="public-billet"><article aria-labelledby="titre-billet">'+
   '<a class="billet-back" href="'+BLOG+'#blog">← Revenir au carnet</a><header class="billet-header"><p class="billet-kicker">Le carnet d’Ahmed Marie</p>'+
   '<h1 id="titre-billet">'+esc(title)+'</h1><p class="billet-date"><a href="/auteur.html" rel="author">Ahmed Marie</a>'+(parts.date?' · '+parts.date:'')+'</p></header>'+parts.cover+
   '<div class="blog-body blog-rich'+richClass+'">'+parts.body+'</div><nav class="billet-links" aria-label="Après la lecture">'+
-  '<a href="'+esc(commentHref)+'">Commenter ce billet</a><a href="'+BLOG+'#conversationSection">Parler avec Ahmed numérique</a></nav></article></main>');
+  nextLinks+'<a href="'+esc(commentHref)+'">Commenter ce billet</a></nav></article></main>');
  const structured={'@context':'https://schema.org','@type':'BlogPosting',headline:title,description:meta.description,inLanguage:'fr-FR',
   mainEntityOfPage:{'@type':'WebPage','@id':meta.url},author,publisher:author,isPartOf:{'@type':'Blog',name:'Le carnet d’Ahmed Marie',url:SITE+BLOG},
   ...(meta.published?{datePublished:meta.published}:{}),
@@ -170,7 +172,7 @@ export function editorialHandler(templates, fetcher=fetch) {
         const post=available.find(p=>p.id===article[1]) || available.find(p=>readBlogSEO(p.content_json).slug===article[1]);
         if(!post)return reply('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Billet introuvable</title><p><a href="'+BLOG+'#blog">Revenir au carnet</a></p></html>',404,{'x-robots-tag':'noindex'});
         if(post.id===FEATURE_POST_ID||url.pathname!==articlePath(post))return new Response(null,{status:301,headers:{location:SITE+articlePath(post)+url.search}});
-        return reply(articleHTML(templates.article,post));
+        return reply(articleHTML(templates.article,post,available));
       }catch{ return reply('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Le carnet</title><p><a href="'+BLOG+'#blog">Revenir au carnet</a></p></html>',503,{'retry-after':'120'}); }
     }
     if (blog) {
