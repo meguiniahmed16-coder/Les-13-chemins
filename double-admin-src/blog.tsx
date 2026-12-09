@@ -18,7 +18,7 @@ type Invite = { id: string; label: string; token: string; active: boolean };
 type Comment = { id: string; post_id: string; name: string; body: string; created_at: string; hidden: boolean };
 type BlogData = { posts: Post[]; invites: Invite[]; comments: Comment[] };
 type Editor = { content:any;cover:any;seo:SEO; id?: string; title: string; body: string; status: PostStatus; display_date:string; scheduleAt:string };
-type View = 'write' | 'invites' | 'comments' | 'visits';
+type View = 'write' | 'drafts' | 'invites' | 'comments' | 'visits';
 type VisitStats = { total24h: number; total1h: number; unusual: boolean; mailConfigured: boolean; pending: number; visits: {id:string;page:string;created_at:string;mail_state:string}[] };
 type CountChannel = { views:number; shareStarts:number };
 type VoyageSource = 'facebook'|'linkedin'|'whatsapp'|'instagram'|'x';
@@ -186,7 +186,10 @@ export default function BlogBackoffice() {
   const [data, setData] = useState<BlogData>(EMPTY);
   const [editor, setEditor] = useState<Editor>(BLANK);
   const [baseline, setBaseline] = useState<Editor>(BLANK);
-  const [view, setView] = useState<View>(()=>location.hash==='#visites'?'visits':'write');
+  const [view, setView] = useState<View>(()=>location.hash==='#brouillons'?'drafts':location.hash==='#visites'?'visits':'write');
+  const [draftOpen, setDraftOpen] = useState(false);
+  const [draftSearch, setDraftSearch] = useState('');
+  const editorHeading = useRef<HTMLHeadingElement>(null);
   const [loading, setLoading] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -256,12 +259,16 @@ export default function BlogBackoffice() {
     return () => window.removeEventListener('beforeunload', protect);
   }, [dirty]);
 
-  function choosePost(post?: Post) {
+  function choosePost(post?: Post, destination: View = 'write') {
     if (disabled) return;
-    if (dirty && !window.confirm('Ce texte contient des modifications non enregistrées. Les abandonner pour ouvrir un autre billet ?')) return;
-    const next = post ? asEditor(post) : { ...BLANK };
-    setEditor(next); setBaseline(next); setView('write'); setNotice(''); setError('');
-    requestAnimationFrame(() => titleRef.current?.focus());
+    if (!post || post.id !== editor.id) {
+      if (dirty && !window.confirm('Ce texte contient des modifications non enregistrées. Les abandonner pour ouvrir un autre billet ?')) return;
+      const next = post ? asEditor(post) : { ...BLANK };
+      setEditor(next); setBaseline(next); setNotice(''); setError('');
+    }
+    setView(destination);
+    setDraftOpen(destination === 'drafts');
+    requestAnimationFrame(() => { if(post) editorHeading.current?.focus(); else titleRef.current?.focus(); });
   }
 
   async function save(action: PublicationState) {
@@ -345,6 +352,8 @@ export default function BlogBackoffice() {
 
   const posts = newest(data.posts, post => post.updated_at).filter(post => (postFilter === 'all' || stateOf(post,clock) === postFilter) && post.title.toLocaleLowerCase('fr').includes(postSearch.toLocaleLowerCase('fr')));
   const comments = newest(data.comments, comment => comment.created_at).filter(comment => showHidden || !comment.hidden);
+  const drafts = newest(data.posts.filter(post=>stateOf(post,clock)==='draft'),post=>post.updated_at);
+  const filteredDrafts = drafts.filter(post=>post.title.toLocaleLowerCase('fr').includes(draftSearch.trim().toLocaleLowerCase('fr')));
   const publishedCount = data.posts.filter(post => stateOf(post,clock)==='published').length;
   const visibleComments = data.comments.filter(comment => !comment.hidden).length;
   const selected = editor.id ? data.posts.find(post => post.id === editor.id) : undefined;
@@ -368,15 +377,42 @@ export default function BlogBackoffice() {
 
         <div className="amb-overview" aria-label="État du carnet"><span><strong>{publishedCount}</strong> {publishedCount === 1 ? 'billet publié' : 'billets publiés'}</span><span><strong>{visits?.total24h ?? '—'}</strong> visites sur 24 h</span><span><strong>{voyageStats ? COUNT.format(voyageStats.views) : '—'}</strong> {voyageStats?.views === 1 ? 'vue mesurée' : 'vues mesurées'} pour « Où démarre le voyage ? »</span><span><strong>{visibleComments}</strong> {visibleComments === 1 ? 'commentaire visible' : 'commentaires visibles'}</span></div>
 
-        <div className="amb-toolbar"><nav className="amb-tabs" aria-label="Rubriques du carnet">{([{ id: 'write', name: 'Les billets' }, { id: 'invites', name: 'Le lien public' }, { id: 'visits', name: 'Les visites et mails' }, { id: 'comments', name: 'Les commentaires' }] as const).map(tab => <button key={tab.id} type="button" aria-pressed={view === tab.id} onClick={() => setView(tab.id)}>{tab.name}</button>)}</nav><button className="amb-refresh" type="button" onClick={() => { setNotice(''); void load(); }} disabled={disabled}>{loading ? 'Chargement…' : 'Actualiser ↻'}</button></div>
+        <div className="amb-toolbar"><nav className="amb-tabs" aria-label="Rubriques du carnet">{([{ id: 'write', name: 'Les billets' }, { id: 'drafts', name: 'Mes brouillons' }, { id: 'invites', name: 'Le lien public' }, { id: 'visits', name: 'Les visites et mails' }, { id: 'comments', name: 'Les commentaires' }] as const).map(tab => <button key={tab.id} type="button" aria-pressed={view === tab.id} onClick={() => {setView(tab.id); if(tab.id==='drafts')setDraftOpen(false);}}>{tab.name}</button>)}</nav><button className="amb-refresh" type="button" onClick={() => { setNotice(''); void load(); }} disabled={disabled}>{loading ? 'Chargement…' : 'Actualiser ↻'}</button></div>
 
         {error && <div className="amb-feedback amb-error" role="alert"><strong>Un point à vérifier</strong><p>{error}</p></div>}
         {notice && <div className="amb-feedback amb-success" role="status">{notice}</div>}
         {!loaded && <div className="amb-empty" aria-live="polite"><span className="amb-empty-symbol" aria-hidden="true">✎</span><h2>{loading ? 'Le carnet s’ouvre…' : 'Le carnet n’a pas pu s’ouvrir.'}</h2><p>{loading ? 'Les billets et les invitations arrivent.' : 'Ton travail reste privé. Utilise « Actualiser » pour réessayer.'}</p></div>}
 
-        {loaded && view === 'write' && <div className="amb-writing-layout">
+        {loaded && view === 'drafts' && !draftOpen && <section className="amb-card amb-history amb-drafts" aria-labelledby="amb-drafts-title">
+          <div className="amb-card-heading">
+            <div><p className="amb-eyebrow">Le carnet · Atelier privé</p><h2 id="amb-drafts-title">Mes brouillons <span>{drafts.length}</span></h2></div>
+            <button type="button" className="amb-button amb-button-secondary" onClick={()=>choosePost(undefined,'drafts')} disabled={disabled}>Nouveau billet</button>
+          </div>
+          {drafts.length > 0 && <>
+            <label className="amb-sr-only" htmlFor="amb-draft-search">Chercher un brouillon par titre</label>
+            <input id="amb-draft-search" className="amb-search" type="search" placeholder="Chercher un brouillon…" value={draftSearch} onChange={event=>setDraftSearch(event.target.value)} />
+          </>}
+          {filteredDrafts.length ? <ul className="amb-draft-list">{filteredDrafts.map(post => <li key={post.id}>
+            <button type="button" className="amb-post" onClick={()=>choosePost(post,'drafts')} disabled={disabled}>
+              <strong>{post.title}</strong>
+              {post.body && <span className="amb-post-excerpt">{post.body.slice(0,125)}{post.body.length > 125?'…':''}</span>}
+              <time dateTime={post.updated_at}>Modifié le {formatDate(post.updated_at)}</time>
+            </button>
+          </li>)}</ul> : <p className="amb-small-empty">{drafts.length?'Aucun brouillon ne correspond à cette recherche.':'Aucun brouillon pour le moment.'}</p>}
+        </section>}
+
+        {loaded && (view === 'write' || (view === 'drafts' && draftOpen)) && <div className="amb-writing-layout">
           <section className="amb-editor amb-card" aria-labelledby="amb-editor-title" aria-busy={busy}>
-            <div className="amb-card-heading"><div><p className="amb-eyebrow">À la table de travail</p><h2 id="amb-editor-title">{editor.id ? 'Reprendre le fil' : 'Un nouveau billet'}</h2></div><PublicationBadge state={editState}/></div>
+            {view==='drafts'&&<button type="button" className="amb-button amb-button-secondary amb-drafts-back" onClick={()=>setDraftOpen(false)}>← Mes brouillons</button>}
+            <div className="amb-card-heading amb-editor-heading">
+              <div><p className="amb-eyebrow">À la table de travail</p><h2 id="amb-editor-title" tabIndex={-1} ref={editorHeading}>{editor.id ? 'Reprendre le fil' : 'Un nouveau billet'}</h2></div>
+              <div className="amb-editor-heading-actions">
+                <PublicationBadge state={editState}/>
+                <button className="amb-button amb-button-secondary amb-preview-button" type="button" disabled={disabled||(!editor.title.trim()&&!hasContent)} onClick={()=>setPreview(true)}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>Aperçu
+                </button>
+              </div>
+            </div>
             <form onSubmit={event => { event.preventDefault(); void save(editState); }}>
               <label className="amb-field-label" htmlFor="amb-title">Le titre</label>
               <input ref={titleRef} className="amb-title-input" id="amb-title" value={editor.title} onChange={event => setEditor(current => ({ ...current, title: event.target.value }))} placeholder="Quelques mots pour commencer…" disabled={disabled} required />
@@ -421,7 +457,6 @@ export default function BlogBackoffice() {
               </fieldset>
               <div className="amb-save-row">
                 <div className="amb-actions">
-                  <button className="amb-button amb-button-secondary" type="button" disabled={disabled} onClick={()=>setPreview(true)}>Prévisualiser</button>
                   {editState==='published'?
                     <><button className="amb-button" type="submit" disabled={!canSave}>Enregistrer les modifications</button>
                     <button className="amb-button amb-button-quiet" type="button" onClick={()=>void save('draft')} disabled={disabled}>Dépublier</button></>:
@@ -436,7 +471,7 @@ export default function BlogBackoffice() {
             </form>
           </section>
 
-          <aside className="amb-history amb-card" aria-labelledby="amb-history-title"><div className="amb-card-heading"><div><p className="amb-eyebrow">Les pages du carnet</p><h2 id="amb-history-title">Les billets <span>{data.posts.length}</span></h2></div></div><button type="button" className="amb-button amb-button-secondary amb-new" onClick={() => choosePost()} disabled={disabled}>＋ Nouveau billet</button><label className="amb-sr-only" htmlFor="amb-search">Chercher un billet par titre</label><input id="amb-search" className="amb-search" type="search" placeholder="Chercher un titre…" value={postSearch} onChange={event => setPostSearch(event.target.value)} /><label className="amb-sr-only" htmlFor="amb-post-filter">État des billets</label><select id="amb-post-filter" className="amb-select" value={postFilter} onChange={event => setPostFilter(event.target.value as 'all' | PublicationState)}><option value="all">Tous les billets</option><option value="draft">Brouillons</option><option value="published">Publiés</option><option value="scheduled">Programmés</option></select><div className="amb-post-list">{posts.length ? posts.map(post => <button type="button" className={`amb-post ${editor.id === post.id ? 'is-selected' : ''}`} key={post.id} onClick={() => choosePost(post)} disabled={disabled} aria-current={editor.id === post.id ? 'true' : undefined}><PublicationBadge state={stateOf(post,clock)}/><strong>{post.title}</strong><span className="amb-post-excerpt">{post.body.slice(0, 105)}{post.body.length > 105 ? '…' : ''}</span>{stateOf(post,clock)==='scheduled'&&<time dateTime={post.published_at||undefined}>En ligne le {parisPublicationLabel(post.published_at)} (Paris)</time>}<time dateTime={post.updated_at}>{formatDate(post.updated_at)}</time></button>) : <p className="amb-small-empty">{data.posts.length ? 'Aucun billet ne correspond à cette recherche.' : 'Le premier billet attend ses premiers mots.'}</p>}</div></aside>
+          {view === 'write' && <aside className="amb-history amb-card" aria-labelledby="amb-history-title"><div className="amb-card-heading"><div><p className="amb-eyebrow">Les pages du carnet</p><h2 id="amb-history-title">Les billets <span>{data.posts.length}</span></h2></div></div><button type="button" className="amb-button amb-button-secondary amb-new" onClick={() => choosePost()} disabled={disabled}>＋ Nouveau billet</button><label className="amb-sr-only" htmlFor="amb-search">Chercher un billet par titre</label><input id="amb-search" className="amb-search" type="search" placeholder="Chercher un titre…" value={postSearch} onChange={event => setPostSearch(event.target.value)} /><label className="amb-sr-only" htmlFor="amb-post-filter">État des billets</label><select id="amb-post-filter" className="amb-select" value={postFilter} onChange={event => setPostFilter(event.target.value as 'all' | PublicationState)}><option value="all">Tous les billets</option><option value="draft">Brouillons</option><option value="published">Publiés</option><option value="scheduled">Programmés</option></select><div className="amb-post-list">{posts.length ? posts.map(post => <button type="button" className={`amb-post ${editor.id === post.id ? 'is-selected' : ''}`} key={post.id} onClick={() => choosePost(post)} disabled={disabled} aria-current={editor.id === post.id ? 'true' : undefined}><PublicationBadge state={stateOf(post,clock)}/><strong>{post.title}</strong><span className="amb-post-excerpt">{post.body.slice(0, 105)}{post.body.length > 105 ? '…' : ''}</span>{stateOf(post,clock)==='scheduled'&&<time dateTime={post.published_at||undefined}>En ligne le {parisPublicationLabel(post.published_at)} (Paris)</time>}<time dateTime={post.updated_at}>{formatDate(post.updated_at)}</time></button>) : <p className="amb-small-empty">{data.posts.length ? 'Aucun billet ne correspond à cette recherche.' : 'Le premier billet attend ses premiers mots.'}</p>}</div></aside>}
         </div>}
 
         {loaded && view === 'invites' && <PublicLinkCard/>}

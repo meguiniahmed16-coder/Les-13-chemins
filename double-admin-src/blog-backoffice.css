@@ -93,3 +93,14 @@
 .amb-seo-preview strong{display:block;color:#264837;font:600 1.15rem/1.35 Georgia,serif;margin:.15rem 0}
 .amb-seo-preview .amb-seo-url{font-size:.77rem}
 .amb-seo-panel .amb-seo-warning{color:#785021}
+
+.amb-drafts{padding:clamp(16px,3vw,34px)}
+.amb-drafts .amb-search{max-width:28rem}
+.amb-draft-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px;list-style:none;padding:0;margin:12px 0 0}
+.amb-draft-list>li{min-width:0}
+.amb-draft-list .amb-post{height:100%;border-color:var(--amb-line);background:#fffefa}
+.amb-draft-list .amb-post:hover{background:#f1f4e9}
+.amb-drafts-back{margin-bottom:18px}
+.amb-editor-heading{flex-wrap:wrap}
+.amb-editor-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.amb-preview-button{border-color:#b9a375;color:#31493b;background:#f8efd9;font-weight:600}
