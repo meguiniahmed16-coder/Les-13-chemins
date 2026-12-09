@@ -1,10 +1,26 @@
 import {productImagePath,productSocial} from '../../bois/lib/product-social.mjs';
 import {pieceHref} from '../../bois/lib/piece-href.mjs';
 const canonical = '/l-odeur-du-bois.html';
+const pouchId = '2663c360-2b0a-472e-9e7c-c0b73e708212';
 const upstream = 'https://odeur-du-bois.meguiniahmed16.workers.dev/catalog';
 const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:2});
 const marker = /<!-- BOIS_CATALOGUE_DEBUT -->[\s\S]*?<!-- BOIS_CATALOGUE_FIN -->/;
+// The public catalogue already subtracts active reservations from remaining stock.
+function availability(piece) {
+ const variants=piece?.variants;
+ if(!Array.isArray(variants)||!variants.length||!variants.every(v=>Number.isSafeInteger(v?.stock)&&v.stock>=0))return '';
+ return variants.some(v=>v.stock>0)?'InStock':'OutOfStock';
+}
+function productData(piece,card,description) {
+ const stock=availability(piece);
+ if(!card.href?.startsWith(canonical+'?')||!card.title||!card.imageUrl||!stock||!Number.isSafeInteger(piece?.price)||piece.price<=0)return '';
+ const product={'@context':'https://schema.org','@type':'Product',name:card.title,
+  description:piece.description?.trim()||description,image:[card.imageUrl],sku:piece.id,
+  brand:{'@type':'Brand',name:'L’odeur du bois'},offers:{'@type':'Offer',url:card.url,
+   price:(piece.price/100).toFixed(2),priceCurrency:'EUR',availability:'https://schema.org/'+stock}};
+ return '<script type="application/ld+json">'+JSON.stringify(product).replace(/[<>&]/gu,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))+'</script>';
+}
 export function renderCards(pieces,{snapshot=false,focus=false}={}) {
   return pieces.filter(p=>p && /^(?:santal-rose|[a-f0-9-]{36})$/.test(p.id) && typeof p.title==='string' && Number.isSafeInteger(p.price) && p.price>=0).map((p,index)=>{
     const photo=p.photos?.[0], src=productImagePath(photo), href=focus?'':pieceHref(p.id);
@@ -12,6 +28,8 @@ export function renderCards(pieces,{snapshot=false,focus=false}={}) {
     const alt=p.id==='santal-rose' && photo?.src==='/assets/atelier/bague-sur-letabli.webp' ? 'Bague en santal rose posée sur un bloc de bois, au milieu des copeaux.' : (photo?.caption||p.title);
     const description=String(p.description||'').trim().split(/\n\s*\n/).filter(Boolean).map(block=>'<p class="description">'+esc(block)+'</p>').join('');
     const price=money.format(p.price/100).replace(/,00(?=\s+€)/,'');
+    const stock=focus&&availability(p);
+    const stockText=stock==='InStock'?'Disponible':stock==='OutOfStock'?(p.variants.some(v=>v.reserved)?'Pièce réservée pour un paiement en cours.':'Épuisé'):'';
     const img=src?`<img class="piece-photo" src="${esc(src)}" alt="${esc(alt)}" width="640" height="640"${index===0?' fetchpriority="high"':' loading="lazy"'} decoding="async">`:'';
     return `<article class="piece bois-vitrine" aria-labelledby="titre-${p.id}" data-vitrine-piece="${p.id}">
       ${img?`<div class="gallery"><figure>${href?`<a href="${esc(href)}" aria-label="Voir la fiche : ${esc(p.title)}">${img}</a>`:img}</figure></div>`:''}
@@ -19,12 +37,13 @@ export function renderCards(pieces,{snapshot=false,focus=false}={}) {
       <h2 id="titre-${p.id}">${href?`<a href="${esc(href)}">${esc(p.title)}</a>`:esc(p.title)}</h2>
       ${description}${p.material?`<dl class="details"><div><dt>Matière</dt><dd>${esc(p.material)}</dd></div></dl>`:''}
       <p class="prix" id="commander-${p.id}">${price}${snapshot?' <small>· dernier prix affiché</small>':''}</p>
+      ${stockText?`<p class="piece-stock">${stockText}</p>`:''}
       ${href?`<p><a class="contact-piece" href="${esc(href)}">Voir la fiche de la pièce</a></p>`:''}</div>
     </article>`;
   }).join('\n');
 }
 // Update the source HTML: share crawlers do not run the catalogue script.
-export function withProductSocial(html,product,focused=false){
+export function withProductSocial(html,product,focused=false,includeProductData=false){
   const card=productSocial(product);
   const title=card.title||'Fiche non disponible · L’odeur du bois';
   const description=card.description||(product?'Création artisanale d’Ahmed Marie, L’odeur du bois.':'Cette fiche n’est pas disponible pour le moment.');
@@ -42,14 +61,23 @@ export function withProductSocial(html,product,focused=false){
     const productHead=focused?head.replace(/<script type="application\/ld\+json">\{"@context":"https:\/\/schema\.org","@type":"ItemList"[\s\S]*?<\/script>/i,''):head;
     const rest=productHead.replace(/<title[^>]*>[\s\S]*?<\/title>|<meta\s+(?:property|name)="(?:og:[^"]+|twitter:[^"]+|description)"[^>]*>|<link\s+rel="canonical"[^>]*>/gi,'');
     const canonical=card.url?`<link rel="canonical" href="${esc(card.url)}">`:'<meta name="robots" content="noindex">';
-    return rest.replace(/<\/head>/i,()=>`<title>${esc(title)}</title><meta name="description" content="${esc(description)}">${canonical}${tags('property',fields)}${tags('name',tw)}</head>`);
+    return rest.replace(/<\/head>/i,()=>`<title>${esc(title)}</title><meta name="description" content="${esc(description)}">${canonical}${tags('property',fields)}${tags('name',tw)}${includeProductData?productData(product,card,description):''}</head>`);
   });
 }
 
 export async function buildResponse(request, context, fetchCatalog=fetch) {
   const url = new URL(request.url);
-  if(url.pathname!==canonical){
+  // Restore the pouch address previously shared with only ?piece=… .
+  // Leave salon entry, order returns and any unknown functional params alone.
+  const legacyPouch=['GET','HEAD'].includes(request.method)&&
+    url.searchParams.getAll('piece').length===1&&url.searchParams.get('piece')===pouchId&&
+    [...url.searchParams.keys()].every(key=>key==='piece'||/^utm_[a-z0-9_]+$/.test(key)||key==='fbclid'||key==='gclid');
+  if(url.pathname!==canonical||legacyPouch){
     url.pathname=canonical;
+    if(legacyPouch){
+      const params=new URLSearchParams([['vue','piece'],...url.searchParams]);
+      url.search=params.toString();
+    }
     return Response.redirect(url,301);
   }
   if(request.method!=='GET') return;
@@ -68,7 +96,7 @@ export async function buildResponse(request, context, fetchCatalog=fetch) {
     const pieces=focus ? data.pieces.filter(p=>p?.id===requested):data.pieces;
     const cards=renderCards(pieces,{focus});
     page=html.replace(marker,()=>cards||`<p>${focus?'Cette pièce ne figure plus au catalogue.':'De nouvelles créations seront présentées ici.'}</p>`);
-    if(focus)page=withProductSocial(page,pieces[0],true);
+    if(focus)page=withProductSocial(page,pieces[0],true,url.searchParams.get('vue')==='piece'&&!url.searchParams.has('commande')&&url.searchParams.get('depuis')!=='salon');
     headers.set('x-bois-catalogue','live');
   }catch{
     headers.set('x-bois-catalogue','vitrine');
