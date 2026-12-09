@@ -50,3 +50,21 @@ test('new creations get a clickable image, title and direct detail link; existin
  assert.match(page,/Boucles en olivier/);
  assert.doesNotMatch(page,/Voir la fiche de la pièce|Bague en santal rose<\/a>/);
 });
+test('a focused product exposes its own social card, never the featured ring',async()=>{
+ const id='e41e50c0-f205-48ae-9377-3aba337c05b4';
+ const pic='0a2836e6-5d16-4981-9d1e-dee0d7b2689d.webp';
+ const path='/l-odeur-du-bois.html?vue=piece&piece='+id;
+ const published={...piece,id,title:'Boucles « Roses & bois »',description:'En olivier, avec roses rouges.',photos:[{src:'/media/'+pic,caption:'Boucles en olivier'}]};
+ const r=await buildResponse(new Request(site+path),context,async()=>Response.json({pieces:[piece,published]}));
+ const head=(await r.text()).split('</head>')[0];
+ assert.match(head,/property="og:title" content="Boucles « Roses &amp; bois »"/);
+ assert.match(head,/property="og:description" content="En olivier, avec roses rouges."/);
+ assert.ok(head.includes('property="og:image" content="'+site+'/api/creations/media/'+pic+'"'));
+ assert.ok(head.includes('property="og:url" content="'+site+path.replace('&','&amp;')+'"'));
+ assert.equal(head.split('property="og:image"').length,2);
+ assert.doesNotMatch(head,/bague-chene-vert-partage|og:image:width/);
+ const offline=await buildResponse(new Request(site+path),context,async()=>Response.error());
+ const offlineHead=(await offline.text()).split('</head>')[0];
+ assert.doesNotMatch(offlineHead,/property="og:image"/);
+ assert.match(offlineHead,/name="robots" content="noindex"/);
+});
