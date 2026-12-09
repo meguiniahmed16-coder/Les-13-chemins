@@ -79,3 +79,17 @@
 .amb-badge-scheduled{color:#634b24;border-color:#d5c293;background:#f6edd6}
 .amb-badge-scheduled:before{content:'';width:5px;height:5px;border-radius:50%;background:#a07b36}
 @media(max-width:680px){.amb-date-grid{grid-template-columns:minmax(0,1fr)}}
+
+.amb-seo-panel{margin:1rem 0;border:1px solid #d6c6a9;border-radius:12px;background:#fbf8ef;color:#304536}
+.amb-seo-panel summary{cursor:pointer;padding:.85rem 1rem;font-weight:650;line-height:1.4}
+.amb-seo-panel summary span{margin-left:.5rem;font-weight:400;font-size:.82rem;color:#615740}
+.amb-seo-content{padding:0 1rem 1rem;display:grid;gap:.45rem}
+.amb-seo-content label{font-weight:620;margin-top:.35rem}
+.amb-seo-content label small{margin-left:.35rem;color:#615740;font-weight:400}
+.amb-seo-content :is(input,textarea){box-sizing:border-box;width:100%;min-height:44px;background:#fffdf6;color:#233c30;font:inherit;border:1px solid #b9a784;border-radius:8px;padding:.6rem .7rem}
+.amb-seo-content textarea{resize:vertical}
+.amb-seo-content p{margin:0;color:#615740;font-size:.86rem;line-height:1.45}
+.amb-seo-preview{padding:.75rem .85rem;background:#fffdf9;border:1px solid #e3d6bc;border-radius:8px;overflow-wrap:anywhere}
+.amb-seo-preview strong{display:block;color:#264837;font:600 1.15rem/1.35 Georgia,serif;margin:.15rem 0}
+.amb-seo-preview .amb-seo-url{font-size:.77rem}
+.amb-seo-panel .amb-seo-warning{color:#785021}

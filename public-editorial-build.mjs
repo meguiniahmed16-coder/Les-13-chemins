@@ -6,8 +6,27 @@ import { withLouiseGuide } from './louise-guide-build.mjs';
 
 function articleTemplate(){
  const page='blog/billets/article.html';
- const shell=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#203b33"><title>Le carnet</title><link rel="icon" href="/favicon-tectonique.png"><link rel="stylesheet" href="/blog-content.css?v=billets1">
- <style>body{margin:0;background:#f6f2e9;color:#24362d}.public-billet{box-sizing:border-box;max-width:790px;margin:0 auto;padding:clamp(24px,6vw,65px) clamp(18px,4vw,36px)}.public-billet h1{font:400 clamp(34px,6vw,56px)/1.08 Georgia,serif;margin:.18em 0;overflow-wrap:anywhere}.billet-kicker,.billet-date{font:500 13px/1.5 system-ui;color:#625841}.billet-kicker{margin:2rem 0 .4rem}.billet-date{margin:.65rem 0 1.65rem}.public-billet .blog-body{font:clamp(17px,2.1vw,20px)/1.75 Georgia,serif;overflow-wrap:anywhere}.public-billet a{color:#254638;text-underline-offset:.2em}.public-billet a:focus-visible{outline:2px solid #9a6d2d;outline-offset:3px}.billet-back,.billet-links a{display:inline-flex;align-items:center;min-height:44px;font:650 15px/1.35 system-ui}.billet-links{display:flex;flex-wrap:wrap;gap:.45rem 1rem;margin-top:2rem;padding-top:1rem;border-top:1px solid #ccb48a}</style></head>
+ const shell=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#203b33"><title>Le carnet</title><link rel="icon" href="/favicon-tectonique.png"><link rel="stylesheet" href="/blog-content.css?v=billets1"><link rel="stylesheet" href="/assets/navigation-editoriale.css">
+ <style>
+ body{margin:0;background:#f6f2e9;color:#24362d}
+ .public-billet{box-sizing:border-box;max-width:880px;margin:0 auto;padding:clamp(24px,6vw,65px) clamp(18px,4vw,36px)}
+ .billet-header{max-width:690px;margin:0 auto;text-align:center}
+ .public-billet h1{font:400 clamp(34px,6vw,60px)/1.08 Georgia,serif;margin:.28em 0;overflow-wrap:anywhere;letter-spacing:-.02em}
+ .billet-kicker,.billet-date{font:500 13px/1.5 system-ui;color:#625841}
+ .billet-kicker{display:flex;align-items:center;justify-content:center;gap:.65rem;letter-spacing:.11em;text-transform:uppercase;margin:2.1rem 0 .4rem}
+ .billet-kicker:before,.billet-kicker:after{content:'';width:1.55rem;height:1px;background:#a08755}
+ .billet-date{margin:.75rem 0 1.65rem}
+ .public-billet .blog-banner{margin:1.6rem 0 2.4rem}
+ .public-billet .blog-banner img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border:1px solid #ccb48a;border-radius:4px;box-sizing:border-box}
+ .public-billet figcaption{text-align:center;color:#625841;font:500 .84rem/1.5 system-ui;margin:.6rem 0}
+ .public-billet .blog-body,.billet-links{max-width:680px;margin-right:auto;margin-left:auto}
+ .public-billet .blog-body{font:clamp(17px,2.1vw,20px)/1.75 Georgia,serif;overflow-wrap:anywhere}
+ .public-billet .blog-body>p:first-child{font-size:1.12em;color:#334f3e}
+ .public-billet a{color:#254638;text-underline-offset:.2em}
+ .public-billet a:focus-visible{outline:2px solid #9a6d2d;outline-offset:3px}
+ .billet-back,.billet-links a{display:inline-flex;align-items:center;min-height:44px;font:650 15px/1.35 system-ui}
+ .billet-links{display:flex;flex-wrap:wrap;gap:.45rem 1rem;margin-top:2rem;padding-top:1rem;border-top:1px solid #ccb48a}
+ </style></head>
  <body><nav class="site-nav"></nav><!-- billet-public --></body></html>`;
  const shared=injectSharedNavigation(shell,page).replace('href="site-nav.css','href="/site-nav.css').replace('src="site-nav.js','src="/site-nav.js');
  return withLouiseGuide(injectLegal(shared,page),page);

@@ -1,5 +1,6 @@
 import {normalizeDoc,normalizeCover,plainDoc,docText,mediaIds} from './blog-content.js';
 import {normalizeDisplayDate,normalizePublicationTime,publicationState} from './publication-date.js';
+import { FEATURE_POST_ID, normalizeBlogSEO, readBlogSEO, suggestBlogSlug } from './blog-seo.js';
 // A planned post becomes public by time, with no scheduler or queue to miss it.
 // COALESCE preserves old published posts from before published_at was recorded.
 export const PUBLIC_POST="status='published' AND julianday(COALESCE(published_at,created_at))<=julianday(?)";
@@ -29,7 +30,21 @@ export async function blogPost(path,p,db,isAdmin,now,reply){
   const published=p.status==='published'
     ?(planned||(oldState==='scheduled'&&!Object.hasOwn(p,'schedule_for')?old.published_at:oldState==='published'?(old.published_at||old.created_at):now))
     :(oldState==='scheduled'?null:(old?.published_at||null));
-  const json=JSON.stringify(content),coverJson=cover?JSON.stringify(cover):null;
+  const previousSEO=readBlogSEO(old?.content_json);
+  let seo;try{seo=Object.hasOwn(p,'seo')?normalizeBlogSEO(p.seo):previousSEO;}catch(e){return reply({error:e.message},400);}
+  // Keep the first published URL stable; updating a title or a draft must not break old links.
+  if(id===FEATURE_POST_ID||oldState==='published'||(oldState==='draft'&&old?.published_at)){
+   if(Object.hasOwn(p,'seo')&&seo.slug!==previousSEO.slug)return reply({error:'L’adresse d’un billet déjà publié reste inchangée.'},409);
+   seo.slug=previousSEO.slug;
+  }else if(!seo.slug&&!old?.published_at&&p.status==='published'){
+   seo.slug=suggestBlogSlug(p.title);
+  }
+  if(seo.slug){
+   const taken=await db.prepare("SELECT id FROM posts WHERE id<>? AND (id=? OR CASE WHEN json_valid(content_json) THEN json_extract(content_json,'$.seo.slug') END=?) LIMIT 1").bind(id,seo.slug,seo.slug).first();
+   if(taken||seo.slug===FEATURE_POST_ID)return reply({error:'Cette adresse est déjà réservée à un autre billet. Choisis-en une autre.'},409);
+  }
+  // Existing content and revision fields carry the metadata: no schema migration.
+  const json=JSON.stringify({...content,...(seo.title||seo.description||seo.slug?{seo}:{})}),coverJson=cover?JSON.stringify(cover):null;
   await db.batch([
    db.prepare('INSERT INTO posts(id,title,body,status,created_at,updated_at,published_at,content_json,cover_json,display_date) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,body=excluded.body,status=excluded.status,updated_at=excluded.updated_at,published_at=excluded.published_at,content_json=excluded.content_json,cover_json=excluded.cover_json,display_date=excluded.display_date').bind(id,p.title.trim(),body,p.status,old?.created_at||now,now,published,json,coverJson,display),
    db.prepare('INSERT INTO post_revisions(id,post_id,title,body,status,created_at,content_json,cover_json,display_date,publication_at) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(),id,p.title.trim(),body,p.status,now,json,coverJson,display,published),
@@ -47,7 +62,7 @@ export async function blogPost(path,p,db,isAdmin,now,reply){
  if(path==='/admin/comment'){await db.prepare('UPDATE comments SET hidden=? WHERE id=?').bind(p.hidden?1:0,p.id||'').run();return reply({ok:true});}
  if(!['/blog','/comments','/comment'].includes(path))return null;
 
- if(path==='/blog'){const posts=await db.prepare("SELECT id,title,body,COALESCE(published_at,created_at) AS published_at,display_date,content_json,cover_json FROM posts WHERE "+PUBLIC_POST+" ORDER BY julianday(COALESCE(published_at,created_at)) DESC").bind(now).all();return reply({posts:posts.results});}
+ if(path==='/blog'){const posts=await db.prepare("SELECT id,title,body,COALESCE(published_at,created_at) AS published_at,updated_at,display_date,content_json,cover_json FROM posts WHERE "+PUBLIC_POST+" ORDER BY julianday(COALESCE(published_at,created_at)) DESC").bind(now).all();return reply({posts:posts.results});}
  const post=await publicPostById(db,p.post_id||'',now);if(!post)return reply({error:'Billet indisponible.'},404);
  if(path==='/comments'){const rows=await db.prepare('SELECT id,name,body,created_at FROM comments WHERE post_id=? AND hidden=0 ORDER BY created_at').bind(post.id).all();return reply({comments:rows.results});}
  if(!valid(p.name,80)||!valid(p.body,3000))return reply({error:'Indique ton prénom et un commentaire (3 000 caractères maximum).'},400);

@@ -6,16 +6,18 @@ import NotificationSettings from './notification-settings';
 import {EditorialLinks} from './editorial-links';
 import {normalizeDisplayDate,parisLocalDateTime,parisDateTimeToUTC,parisPublicationLabel,publicationState,visibleDateLabel} from '../double-backend/publication-date.js';
 import RichEditor from './rich-editor';
+import {blogArticlePath,defaultBlogDescription,normalizeBlogSEO,readBlogSEO,suggestBlogSlug,FEATURE_POST_ID} from '../double-backend/blog-seo.js';
 import {BannerPicker,PostPreview} from './banner-preview';
 import {plainDoc,parseStored,docText,normalizeDoc,normalizeCover,mediaIds} from '../blog-content.js';
 
 type PostStatus = 'draft' | 'published';
 type PublicationState=PostStatus|'scheduled';
-type Post = { content:any;cover:any; id: string; title: string; body: string; status: PostStatus; created_at: string; updated_at: string; published_at: string | null; display_date: string | null };
+type SEO = { title:string;description:string;slug:string };
+type Post = { content:any;cover:any;seo:SEO; id: string; title: string; body: string; status: PostStatus; created_at: string; updated_at: string; published_at: string | null; display_date: string | null };
 type Invite = { id: string; label: string; token: string; active: boolean };
 type Comment = { id: string; post_id: string; name: string; body: string; created_at: string; hidden: boolean };
 type BlogData = { posts: Post[]; invites: Invite[]; comments: Comment[] };
-type Editor = { content:any;cover:any; id?: string; title: string; body: string; status: PostStatus; display_date:string; scheduleAt:string };
+type Editor = { content:any;cover:any;seo:SEO; id?: string; title: string; body: string; status: PostStatus; display_date:string; scheduleAt:string };
 type View = 'write' | 'invites' | 'comments' | 'visits';
 type VisitStats = { total24h: number; total1h: number; unusual: boolean; mailConfigured: boolean; pending: number; visits: {id:string;page:string;created_at:string;mail_state:string}[] };
 type CountChannel = { views:number; shareStarts:number };
@@ -41,7 +43,7 @@ function readVoyageStats(value:unknown):VoyageStats {
 
 
 const PUBLIC_URL = new URL('/ahmed-marie.html', window.location.origin).href;
-const BLANK: Editor = { content:plainDoc(''),cover:null,title: '', body: '', status: 'draft', display_date:'', scheduleAt:'' };
+const BLANK: Editor = { content:plainDoc(''),cover:null,seo:{title:'',description:'',slug:''},title: '', body: '', status: 'draft', display_date:'', scheduleAt:'' };
 const EMPTY: BlogData = { posts: [], invites: [], comments: [] };
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const text = (v: unknown): string => typeof v === 'string' ? v : '';
@@ -52,7 +54,9 @@ function decodeBlog(value: unknown): BlogData {
   if (!isRecord(value) || !Array.isArray(value.posts) || !Array.isArray(value.invites) || !Array.isArray(value.comments)) throw new Error('La réponse du service est incomplète. Réessaie de charger le carnet.');
   const posts = value.posts.map((v: unknown): Post => {
     if (!isRecord(v) || !id(v.id) || typeof v.title !== 'string' || typeof v.body !== 'string' || (v.status !== 'draft' && v.status !== 'published')) throw new Error('Un billet reçu est incomplet. Le carnet n’a pas été mis à jour.');
-    return { content:parseStored(v.content_json,plainDoc(v.body)),cover:parseStored(v.cover_json),id: id(v.id), title: v.title, body: v.body, status: v.status, created_at: text(v.created_at), updated_at: text(v.updated_at), published_at: typeof v.published_at === 'string' ? v.published_at : null, display_date: normalizeDisplayDate(v.display_date)||null };
+    const parsed=parseStored(v.content_json)||plainDoc(v.body);
+    const {seo:_seo,...content}=parsed;
+    return { content,seo:readBlogSEO(parsed),cover:parseStored(v.cover_json),id: id(v.id), title: v.title, body: v.body, status: v.status, created_at: text(v.created_at), updated_at: text(v.updated_at), published_at: typeof v.published_at === 'string' ? v.published_at : null, display_date: normalizeDisplayDate(v.display_date)||null };
   });
   const invites = value.invites.map((v: unknown): Invite => {
     if (!isRecord(v) || !id(v.id) || typeof v.token !== 'string') throw new Error('Une invitation reçue est incomplète. Réessaie de charger le carnet.');
@@ -97,7 +101,7 @@ async function api(path: string, body?: unknown, signal?: AbortSignal): Promise<
 
 const readBlog = async (signal?: AbortSignal): Promise<BlogData> => decodeBlog(await api('blog', undefined, signal));
 const message = (error: unknown): string => error instanceof Error ? error.message : 'Une erreur est survenue. Réessaie.';
-const asEditor = (post: Post): Editor => ({ id: post.id, title: post.title, body: post.body, status: post.status,content:post.content,cover:post.cover,display_date:post.display_date||'',scheduleAt:publicationState(post)==='scheduled'?parisLocalDateTime(post.published_at):'' });
+const asEditor = (post: Post): Editor => ({ id: post.id, title: post.title, body: post.body, status: post.status,seo:post.seo,content:post.content,cover:post.cover,display_date:post.display_date||'',scheduleAt:publicationState(post)==='scheduled'?parisLocalDateTime(post.published_at):'' });
 const stateOf=(post:Post|undefined,now:number)=>publicationState(post,now) as PublicationState;
 const STATE_LABEL:Record<PublicationState,string>={draft:'Brouillon',published:'Publié',scheduled:'Programmé'};
 function PublicationBadge({state}:{state:PublicationState}){
@@ -203,7 +207,7 @@ export default function BlogBackoffice() {
   const requestedPost = useRef(new URLSearchParams(location.search).get('post'));
   const openedRequestedPost = useRef(false);
   const titleRef = useRef<HTMLInputElement>(null);
-  const dirty = editor.title !== baseline.title || editor.body !== baseline.body || editor.status !== baseline.status || editor.display_date!==baseline.display_date || editor.scheduleAt!==baseline.scheduleAt || JSON.stringify(editor.content)!==JSON.stringify(baseline.content) || JSON.stringify(editor.cover)!==JSON.stringify(baseline.cover);
+  const dirty = editor.title !== baseline.title || editor.body !== baseline.body || editor.status !== baseline.status || editor.display_date!==baseline.display_date || editor.scheduleAt!==baseline.scheduleAt || JSON.stringify(editor.seo)!==JSON.stringify(baseline.seo) || JSON.stringify(editor.content)!==JSON.stringify(baseline.content) || JSON.stringify(editor.cover)!==JSON.stringify(baseline.cover);
   const disabled = busy || loading || mediaBusy;
   const hasContent=Boolean(editor.body.trim()||mediaIds(editor.content,editor.cover).length);
 
@@ -272,7 +276,9 @@ export default function BlogBackoffice() {
         if(Date.parse(schedule_for)<=Date.now())throw new Error('Choisis un horaire futur, heure de Paris.');
       }
       const {scheduleAt: _scheduleAt,...draft}=editor;
-      candidate={...draft,display_date:shown,title:editor.title.trim(),body:docText(editor.content),content:normalizeDoc(editor.content),cover:normalizeCover(editor.cover),status:action==='draft'?'draft':'published',schedule_for};
+      const seo=normalizeBlogSEO(editor.seo);
+      if(action!=='draft'&&!slugLocked&&!seo.slug)seo.slug=suggestBlogSlug(editor.title);
+      candidate={...draft,seo,display_date:shown,title:editor.title.trim(),body:docText(editor.content),content:normalizeDoc(editor.content),cover:normalizeCover(editor.cover),status:action==='draft'?'draft':'published',schedule_for};
     }
     catch (e) { setError(message(e)); return; }
     if (!candidate.title || !hasContent) { setError('Ajoute un titre et un texte avant d’enregistrer ton billet.'); return; }
@@ -286,7 +292,7 @@ export default function BlogBackoffice() {
       const refreshed = await readBlog();
       const verified = refreshed.posts.find(post => post.id === savedId);
       const exactSchedule=action!=='scheduled'||verified?.published_at===candidate.schedule_for;
-      if (!verified || !exactSchedule || (verified.display_date||'')!==candidate.display_date || verified.title !== candidate.title || verified.body !== candidate.body || verified.status !== candidate.status || JSON.stringify(verified.content)!==JSON.stringify(candidate.content) || JSON.stringify(verified.cover)!==JSON.stringify(candidate.cover)) throw new Error('Le texte ou la date relue ne correspond pas à ta demande. Ton texte reste dans l’éditeur ; recharge le carnet pour vérifier.');
+      if (!verified || !exactSchedule || (verified.display_date||'')!==candidate.display_date || verified.title !== candidate.title || verified.body !== candidate.body || verified.status !== candidate.status || JSON.stringify(verified.content)!==JSON.stringify(candidate.content) || JSON.stringify(verified.cover)!==JSON.stringify(candidate.cover) || JSON.stringify(verified.seo)!==JSON.stringify(candidate.seo)) throw new Error('Le texte ou la date relue ne correspond pas à ta demande. Ton texte reste dans l’éditeur ; recharge le carnet pour vérifier.');
       setData(refreshed);setClock(Date.now());
       const next = asEditor(verified); setEditor(next); setBaseline(next);
       setNotice(action==='scheduled'?`Programmation enregistrée : ${parisPublicationLabel(verified.published_at)} (Paris).`:action==='published'?'Billet publié. Le texte et la date ont été vérifiés.':editState==='scheduled'?'Programmation annulée. Le billet reste dans les brouillons.':editState==='published'?'Billet dépublié. Il est conservé dans les brouillons.':'Brouillon enregistré. Tu peux le reprendre quand tu veux.');
@@ -343,6 +349,11 @@ export default function BlogBackoffice() {
   const visibleComments = data.comments.filter(comment => !comment.hidden).length;
   const selected = editor.id ? data.posts.find(post => post.id === editor.id) : undefined;
   const editState=stateOf(selected,clock);
+  const slugLocked=selected?.id===FEATURE_POST_ID||editState==='published'||(editState==='draft'&&Boolean(selected?.published_at));
+  const suggestedSlug=suggestBlogSlug(editor.title);
+  const displayedPath=blogArticlePath(selected||{id:'adresse-du-billet'},{...editor.seo,slug:editor.seo.slug||(!slugLocked?suggestedSlug:'')});
+  const seoTitle=editor.seo.title||(editor.title?editor.title+' — Le blog d’Ahmed Marie':'Ton titre');
+  const seoDescription=editor.seo.description||defaultBlogDescription(editor.body)||'Un extrait du début du billet s’affichera ici.';
   const canSave=!disabled&&!!editor.title.trim()&&hasContent;
   const displayedDay=visibleDateLabel(editor.display_date,editState==='published'?selected?.published_at||selected?.created_at:undefined);
   const words = editor.body.trim() ? editor.body.trim().split(/\s+/u).length : 0;
@@ -373,6 +384,24 @@ export default function BlogBackoffice() {
               <label className="amb-field-label">Le texte</label>
               <RichEditor value={editor.content} onChange={(content,body)=>setEditor(current=>({...current,content,body}))} disabled={disabled} onBusy={setMediaBusy}/>
               <div className="amb-editor-meta"><span id="amb-writing-hint">Sélectionne du texte pour le mettre en forme ou une photo pour l’organiser.</span><span>{words} {words === 1 ? 'mot' : 'mots'}</span></div>
+              <details className="amb-seo-panel">
+                <summary>Référencement et partage <span>aperçu & réglages</span></summary>
+                <div className="amb-seo-content">
+                  <div className="amb-seo-preview" aria-label="Aperçu de recherche indicatif">
+                    <p className="amb-seo-url">{window.location.hostname}{displayedPath}</p>
+                    <strong>{seoTitle}</strong><p>{seoDescription}</p>
+                  </div>
+                  <label htmlFor="amb-seo-title">Titre SEO <small>{editor.seo.title.length || seoTitle.length} caractères</small></label>
+                  <input id="amb-seo-title" maxLength={120} value={editor.seo.title} placeholder="Par défaut : le titre du billet" disabled={disabled} onChange={event=>setEditor(current=>({...current,seo:{...current.seo,title:event.target.value}}))}/>
+                  <label htmlFor="amb-seo-description">Meta-description <small>{editor.seo.description.length || seoDescription.length} caractères</small></label>
+                  <textarea id="amb-seo-description" rows={3} maxLength={250} value={editor.seo.description} placeholder="Par défaut : les premières lignes du billet" disabled={disabled} onChange={event=>setEditor(current=>({...current,seo:{...current.seo,description:event.target.value}}))}/>
+                  <label htmlFor="amb-seo-slug">Dernière partie de l’adresse</label>
+                  <input id="amb-seo-slug" maxLength={90} autoCapitalize="none" spellCheck={false} aria-describedby="amb-seo-hint" value={editor.seo.slug} placeholder={slugLocked?'Adresse définie à la publication':suggestedSlug||'adresse-du-billet'} disabled={disabled||slugLocked} onChange={event=>setEditor(current=>({...current,seo:{...current.seo,slug:event.target.value}}))}/>
+                  <p id="amb-seo-hint">{slugLocked?'L’adresse reste fixe après la mise en ligne.':'Si tu la laisses vide, l’adresse est créée à partir du titre lors de la publication.'}</p>
+                  <p>Le bandeau et son texte alternatif servent aussi à l’aperçu de partage. Le référencement et les liens publics s’activent à la mise en ligne, jamais dans un brouillon.</p>
+                  {editor.cover&&!editor.cover.alt.trim()&&<p className="amb-seo-warning">Pense à décrire la photo dans le champ « Texte alternatif » du bandeau.</p>}
+                </div>
+              </details>
               <fieldset className="amb-date-panel" disabled={disabled}>
                 <legend>Dates du billet</legend>
                 <div className="amb-date-grid">

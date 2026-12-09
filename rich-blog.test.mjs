@@ -64,7 +64,7 @@ test('server round trip retains the editorial-link block; unauthorized or unsafe
  assert.equal(result.status,200);
  const post=(await result.json()).post;
  assert.equal(post.body,'Lire la carte');
- assert.deepEqual(JSON.parse(post.content_json),content);
+ assert.deepEqual(normalizeDoc(JSON.parse(post.content_json)),content);
  result=await blogPost('/blog',{},f.DB,false,'2026-11-15T20:00:00Z',reply);
  const published=(await result.json()).posts;
  assert.equal(published.length,1);
@@ -133,4 +133,31 @@ test('scheduled post can be postponed, cancelled and explicitly published now wi
  const [row]=await list(now);
  assert.equal(row.published_at,now);
  assert.equal(row.display_date,request.display_date);
+});
+
+test('SEO draft/revision stays private; scheduled publication and canonical slug retain verified state', async()=>{
+ const f=fixture(), time='2026-11-15T17:00:00Z', later='2026-11-16T18:00:00.000Z';
+ const fields={title:'Créer un double numérique',body:'Une expérience de relecture.',seo:{title:'Écrire avec un double',description:'Faire parler le manuscrit & relire.',slug:'creer-un-double'},status:'draft'};
+ const save=(value,now=time,isAdmin=true)=>blogPost('/admin/blog',value,f.DB,isAdmin,now,reply);
+ assert.equal((await save(fields,time,false)).status,401);
+ let result=await save(fields);assert.equal(result.status,200);
+ const post=(await result.json()).post;
+ assert.equal(post.status,'draft');
+ assert.deepEqual(JSON.parse(post.content_json).seo,fields.seo);
+ assert.deepEqual(JSON.parse(f.database.prepare('SELECT content_json FROM post_revisions WHERE post_id=?').get(post.id).content_json).seo,fields.seo);
+ assert.equal((await save(fields)).status,409);
+ assert.equal((await save({...fields,seo:{slug:'../../private'}})).status,400);
+ result=await save({...fields,id:post.id,status:'published',schedule_for:later});assert.equal(result.status,200);
+ const feed=now=>blogPost('/blog',{},f.DB,false,now,reply).then(r=>r.json()).then(r=>r.posts);
+ assert.equal((await feed('2026-11-16T17:59:59Z')).length,0);
+ const listed=(await feed(later))[0];
+ assert.equal(listed.published_at,later);
+ assert.deepEqual(JSON.parse(listed.content_json).seo,fields.seo);
+ assert.equal((await save({...fields,id:post.id,status:'published',seo:{...fields.seo,slug:'autre-url'}},later)).status,409);
+ const update={...fields,id:post.id,status:'published',seo:{...fields.seo,description:'Description relue.'}};
+ assert.equal((await save(update,'2026-11-17T17:00:00Z')).status,200);
+ const updated=(await feed('2026-11-17T17:00:00Z'))[0];
+ assert.equal(updated.published_at,later);
+ assert.equal(updated.updated_at,'2026-11-17T17:00:00Z');
+ assert.equal(JSON.parse(updated.content_json).seo.description,'Description relue.');
 });

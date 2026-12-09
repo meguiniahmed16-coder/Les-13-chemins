@@ -72,7 +72,7 @@ test('each public billet has a separate readable page and sitemap entry, with no
  assert.match(html,/<h1 id="titre-billet">Billet publié &amp; accessible<\/h1>/);
  assert.match(html,/Première phrase publiée/);
  assert.match(html,/href="\/ahmed-marie.html\?billet=public#commentaires"/);
- assert.doesNotMatch(html,/DO_NOT_RENDER|conversationSection|commentForm/);
+ assert.doesNotMatch(html,/DO_NOT_RENDER|id="(?:conversationSection|commentForm)"/);
  assert.match(html,/rel="canonical" href="https:\/\/tectonique-des-ames.com\/blog\/billets\/public\/"/);
  assert.equal((await h(url('/blog/billets/public'))).headers.get('location'),'https://tectonique-des-ames.com/blog/billets/public/');
  const missing=await h(url('/blog/billets/brouillon/'));assert.equal(missing.status,404);
@@ -90,4 +90,42 @@ test('the public landing page does not announce failures at initial load',()=>{
  assert.doesNotMatch(html,/La mise à jour du carnet est temporairement indisponible|id="inviteRetry"|300<\/strong><span>questions/);
  assert.match(html,/300 questions<\/strong> et de <strong>900 variantes de réponses/);
  assert.match(html,/id="ahmed-room-failure" role="status" hidden><\/p>/);
+});
+
+test('uses saved SEO, canonical slug, social image and JSON-LD with real publication timestamp',async()=>{
+ const calls=[], capture='/media/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.webp';
+ const seo={title:'Double numérique : écrire autrement',description:'Relecture et écriture & mémoire </script>.',slug:'double-numerique-ecriture'};
+ const post={...published,updated_at:'2026-12-03T08:30:00Z',display_date:'2026-10-25',
+  content_json:JSON.stringify({type:'doc',seo,content:[{type:'heading',attrs:{level:1},content:[{type:'text',text:'Un titre intérieur'}]}]}),
+  cover_json:JSON.stringify({src:capture,alt:'Portrait d’Ahmed numérique',caption:'Dans le salon numérique'})};
+ const future={...post,id:'future',published_at:'2199-12-12T08:00:00Z',content_json:JSON.stringify({seo:{slug:'future-link'}})};
+ const draft={...post,id:'draft',status:'draft',content_json:JSON.stringify({seo:{slug:'draft-link'}})};
+ const h=editorialHandler(templates,fetcher([post,draft,future],{},calls));
+ const canonical='https://tectonique-des-ames.com/blog/billets/double-numerique-ecriture/';
+ const response=await h(url('/blog/billets/double-numerique-ecriture/'));
+ assert.equal(response.status,200);
+ const html=await response.text();
+ assert.match(html,/<title>Double numérique : écrire autrement<\/title>/);
+ assert.match(html,/name="description" content="Relecture et écriture &amp; mémoire &lt;\/script&gt;\."/);
+ assert.match(html,/property="og:image" content="https:\/\/[^"]+\/media\/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\.webp"/);
+ assert.match(html,/property="og:image:alt" content="Portrait d’Ahmed numérique"/);
+ assert.match(html,/<figcaption>Dans le salon numérique<\/figcaption>/);
+ assert.equal((html.match(/<h1 /g)||[]).length,1);
+ assert.match(html,/<h2[^>]*>Un titre intérieur<\/h2>/);
+ const raw=html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1];
+ assert.doesNotMatch(raw,/<|>/);
+ const structured=JSON.parse(raw);
+ assert.equal(structured['@type'],'BlogPosting');
+ assert.equal(structured.mainEntityOfPage['@id'],canonical);
+ assert.equal(structured.datePublished,'2026-12-01T10:00:00.000Z');
+ assert.equal(structured.dateModified,'2026-12-03T08:30:00.000Z');
+ assert.equal(structured.author.name,'Ahmed Marie');
+ assert.equal(structured.image.caption,'Dans le salon numérique');
+ assert.equal(structured.description,seo.description);
+ assert.equal((await h(url('/blog/billets/public/?from=carnet'))).headers.get('location'),canonical+'?from=carnet');
+ assert.equal((await h(url('/blog/billets/double-numerique-ecriture'))).headers.get('location'),canonical);
+ for (const p of ['draft','draft-link','future','future-link'])assert.equal((await h(url('/blog/billets/'+p+'/'))).status,404);
+ const sitemap=await (await h(url('/sitemap-billets.xml'))).text();
+ assert.ok(sitemap.includes(canonical));
+ assert.doesNotMatch(sitemap,/draft|future|billets\/public\//);
 });
