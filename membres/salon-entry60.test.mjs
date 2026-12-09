@@ -81,7 +81,7 @@ test('Les pictogrammes du Salon sont conservés, sans nouvelle vidéo à la plac
  assert.match(icon,/salon-ahmed-call/);
  assert.match(ahmed,/view\.addEventListener\('salon-ahmed-call'/);
  assert.doesNotMatch(ahmed,/intro-prive\.html|location\.replace\(/);
- assert.match(ahmed,/function startOpening\(\)\{[\s\S]*?void mount\(\);\s*checkOwner\(\)/);
+ assert.match(ahmed,/function startOpening\(event\)\{[\s\S]*?void mount\(\);\s*checkOwner\(\)/);
  assert.match(guest,/\/membres\/intro-prive\.html\?salon=1&retour=invite/);
  assert.match(member,/member\.author&&!wantsPreview/);
  assert.match(src('index.html'),/data-salon-action="invite"/);
@@ -118,7 +118,7 @@ test('Ahmed Numérique réutilise le téléphone existant après création dynam
  assert.match(ahmed,/querySelector\('\.maison-phone'\)/);
  assert.match(ahmed,/if\(active\)stop\(\);else void begin\(\)/);
  assert.match(ahmed,/syncAhmedPhone\(\)/);
- assert.match(src('ahmed-marie.html'),/ahmed-3d\.js\?v=eleven70&amp;rev=guide3d2/);
+ assert.match(src('ahmed-marie.html'),/ahmed-3d\.js\?v=eleven70&amp;rev=guide3d3/);
  assert.match(ahmed,/salon-conversation-audio\.js\?v=rencontres1&rev=ahmedstream5/);
 });
 

@@ -43,7 +43,7 @@ for (const args of [
   ['--test','membres/salon-call58.test.mjs'],
   ['--test','membres/salon-entry60.test.mjs'],
   ['--test','membres/incarnations-dialog.test.mjs','membres/v27/reference-groom.test.mjs'],
-  ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','content-admin-api.test.mjs','films-manager.test.mjs','film-returns.test.mjs'],
+  ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','public-editorial.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','content-admin-api.test.mjs','films-manager.test.mjs','film-returns.test.mjs'],
   ['build-double-admin.mjs'],
   ['--test', 'site-analytics.test.mjs', 'site-nav.test.mjs', 'site-return.test.mjs', 'site-origin.test.mjs', 'soutien.test.mjs'],
   ['build-a410-3d.mjs'],

@@ -7,12 +7,13 @@ const $=id=>document.getElementById(id);
 const host=$('ahmed-3d-room'),call=$('ahmed-call'),hang=$('ahmed-hangup'),status=$('ahmed-call-status');
 const guidePhone=$('guideCall'),guideInfo=$('guideVoiceInfo');
 const Speech=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
-let loadingTimer=null,captureContext=null;
+let loadingTimer=null,captureContext=null,roomRequested=false;
 function showRoomLoading(){const el=$('ahmed-room-loading');if(!el)return;el.hidden=false;host.setAttribute('aria-busy','true');clearTimeout(loadingTimer);loadingTimer=setTimeout(()=>{const label=$('ahmed-room-loading-text');if(!el.hidden&&label)label.textContent='Le salon prend un peu plus de temps à s’ouvrir…';},12000);}
 function hideRoomLoading(){clearTimeout(loadingTimer);const el=$('ahmed-room-loading');if(el)el.hidden=true;host.removeAttribute('aria-busy');}
 let actor=null,mounting=null,mic=null,active=false,epoch=0,awaiting=false,opening=false,ownerSpeech=false,voiceReady=false,ownerCheck=null,upgrading=false,inputLease=null,remoteCapture=null,transcribeAbort=null;
 function checkOwner(){return ownerCheck??=voiceRequest('status').then(info=>{ownerSpeech=true;return info;}).catch(error=>{ownerCheck=null;ownerSpeech=false;throw error;});}
-function startOpening(){
+function startOpening(event){
+ if(event?.detail?.requested)roomRequested=true;
  if(opening)return;opening=true;
  // A failed or slow voice request must never block the public character.
  void mount();
@@ -71,7 +72,7 @@ async function mount(){
   if(view){showRoom(view);void upgradeOwnerPortrait();}else hideRoomLoading();
   return view;
  }).catch(()=>{
-  opening=false;hideRoomLoading();$('ahmed-room-fallback').hidden=false;$('ahmed-written').open=true;return null;
+  opening=false;hideRoomLoading();$('ahmed-room-fallback').hidden=false;const failure=$('ahmed-room-failure');if(failure){failure.hidden=!roomRequested;failure.textContent=roomRequested?'L’aperçu 3D du salon n’est pas disponible sur cet appareil — vous pouvez poursuivre la conversation par écrit juste ici.':'';}$('ahmed-written').open=true;return null;
  }).finally(()=>{mounting=null;});
  return mounting;
 }
@@ -128,6 +129,7 @@ function listenOwner(){
  void remoteCapture.start();
 }
 async function begin(){
+ roomRequested=true;
  if(active){stop();return;}
  if(guidePhone&&!guidePhone.hidden)guidePhone.textContent='Raccrocher';
  actor?.armAhmedVoice();
@@ -155,7 +157,7 @@ async function answer(event){
 call.addEventListener('click',()=>void begin());
 hang.addEventListener('click',stop);
 document.addEventListener('ahmed-3d-ready',startOpening);
-document.addEventListener('ahmed-3d-inactive',stop);
+document.addEventListener('ahmed-3d-inactive',()=>{roomRequested=false;stop();});
 document.addEventListener('ahmed-3d-answer',e=>void answer(e));
 document.addEventListener('ahmed-3d-error',e=>{if(active){stop();note(e.detail.message,true);}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop();});

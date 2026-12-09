@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { editorialHandler } from './public-editorial.mjs';
 
-const templates = {blog:await readFile(new URL('ahmed-marie.html',import.meta.url),'utf8'),
+const templates = {article:'<!doctype html><html lang="fr"><head><title>Le carnet</title></head><body><!-- billet-public --></body></html>',blog:await readFile(new URL('ahmed-marie.html',import.meta.url),'utf8'),
   dialogues:await readFile(new URL('dialogues.html',import.meta.url),'utf8')};
 const url = path => new Request('https://tectonique-des-ames.com'+path,{headers:{cookie:'secret=never-forward'}});
 function fetcher(blog,dialogues,calls) {
@@ -21,8 +21,8 @@ test('serves published body, selected article title and crawlable links directly
   assert.match(html,/<main id="invitedContent">/);
   assert.match(html,/<h2 id="postTitle">Un autre billet<\/h2>/);
   assert.match(html,/<div id="postBody" class="blog-body blog-rich"><p[^>]*>Deuxième billet\.<\/p><\/div>/);
-  assert.match(html,/href="\/ahmed-marie\.html\?billet=public#billet"[^>]*>Billet publié &amp; accessible/);
-  assert.match(html,/<link rel="canonical" href="https:\/\/tectonique-des-ames.com\/ahmed-marie.html\?billet=autre">/);
+  assert.match(html,/href="\/blog\/billets\/public\/"[^>]*>Billet publié &amp; accessible/);
+  assert.match(html,/<link rel="canonical" href="https:\/\/tectonique-des-ames.com\/blog\/billets\/autre\/">/);
   assert.match(html,/<meta name="theme-color" content="#203b33">/);
   assert.doesNotMatch(html,/<meta name="robots" content="noindex/);
   assert.equal(calls.length,1);
@@ -61,4 +61,33 @@ test('falls back to permanent public article link during upstream outage; never 
   assert.equal(dialogue.status,503);
   assert.equal(dialogue.headers.get('retry-after'),'120');
   assert.match(await dialogue.text(),/publication peut être vérifiée/);
+});
+
+test('each public billet has a separate readable page and sitemap entry, with no drafts or interactive overlays',async()=>{
+ const calls=[], draft={...published,id:'brouillon',status:'draft',title:'DO_NOT_RENDER'};
+ const h=editorialHandler(templates,fetcher([published,draft],{},calls));
+ const full=await h(url('/blog/billets/public/'));
+ assert.equal(full.status,200);
+ const html=await full.text();
+ assert.match(html,/<h1 id="titre-billet">Billet publié &amp; accessible<\/h1>/);
+ assert.match(html,/Première phrase publiée/);
+ assert.match(html,/href="\/ahmed-marie.html\?billet=public#commentaires"/);
+ assert.doesNotMatch(html,/DO_NOT_RENDER|conversationSection|commentForm/);
+ assert.match(html,/rel="canonical" href="https:\/\/tectonique-des-ames.com\/blog\/billets\/public\/"/);
+ assert.equal((await h(url('/blog/billets/public'))).headers.get('location'),'https://tectonique-des-ames.com/blog/billets/public/');
+ const missing=await h(url('/blog/billets/brouillon/'));assert.equal(missing.status,404);
+ assert.equal(missing.headers.get('x-robots-tag'),'noindex');
+ const sitemap=await h(url('/sitemap-billets.xml'));
+ assert.match(sitemap.headers.get('content-type'),/application\/xml/);
+ const xml=await sitemap.text();
+ assert.match(xml,/<loc>https:\/\/tectonique-des-ames.com\/blog\/billets\/public\/<\/loc>/);
+ assert.doesNotMatch(xml,/brouillon/);
+ assert.ok(calls.every(call=>!call.opts.headers.cookie));
+});
+
+test('the public landing page does not announce failures at initial load',()=>{
+ const html=templates.blog;
+ assert.doesNotMatch(html,/La mise à jour du carnet est temporairement indisponible|id="inviteRetry"|300<\/strong><span>questions/);
+ assert.match(html,/300 questions<\/strong> et de <strong>900 variantes de réponses/);
+ assert.match(html,/id="ahmed-room-failure" role="status" hidden><\/p>/);
 });

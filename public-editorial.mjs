@@ -3,6 +3,8 @@ import { coverHTML, parseStored, plainDoc, renderDoc } from './blog-content.js';
 const SITE = 'https://tectonique-des-ames.com';
 const WORKER = 'https://ahmed-marie-double.meguiniahmed16.workers.dev';
 const BLOG = '/ahmed-marie.html', DIALOGUES = '/dialogues.html';
+const ARTICLE_ROOT = '/blog/billets/', BLOG_SITEMAP='/sitemap-billets.xml';
+const featureId='ou-demarre-le-voyage';
 const SAFE_CURSOR = /^[a-zA-Z0-9+/_=-]{1,288}$/;
 const SAFE_ID = /^[a-zA-Z0-9_-]{1,100}$/;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
@@ -12,13 +14,41 @@ const dateFormatter = new Intl.DateTimeFormat('fr-FR', {dateStyle:'long', timeZo
 const shownDate = date => Number.isFinite(Date.parse(date)) ? dateFormatter.format(new Date(date)) : '';
 const block = (html, marker, replacement) => html.replace(marker, () => replacement);
 const asString = (v, max) => typeof v === 'string' ? v.slice(0,max) : '';
+const postsOnly = posts => posts.filter(p => p && SAFE_ID.test(asString(p.id,101)) &&
+  (p.status===undefined||p.status==='published') && typeof p.title === 'string' && p.title.trim() && typeof p.body === 'string');
+const articlePath = id => id===featureId?'/blog/ou-demarre-le-voyage/':ARTICLE_ROOT+encodeURIComponent(id)+'/';
+function postParts(post){
+ const rawBody=asString(post.body,50_000);
+ let body, cover='';
+ try { body=renderDoc(parseStored(post.content_json,plainDoc(rawBody)),WORKER+'/media/'); }
+ catch { body=renderDoc(plainDoc(rawBody)); }
+ try { cover=coverHTML(parseStored(post.cover_json),WORKER+'/media/'); } catch {}
+ const display=asString(post.display_date,10);
+ const published=/^\d{4}-\d{2}-\d{2}$/.test(display)?display:asString(post.published_at,30);
+ const date=shownDate(published)?'<time datetime="'+esc(published)+'">'+esc(shownDate(published))+'</time>':'';
+ return {rawBody,body,cover,date};
+}
+function outputDescription(raw){
+ return raw.replace(/\s+/gu,' ').trim().slice(0,170);
+}
+export function articleHTML(template,post){
+ const title=asString(post.title,200), parts=postParts(post), path=articlePath(post.id);
+ const commentHref=BLOG+'?billet='+encodeURIComponent(post.id)+'#commentaires';
+ let html=block(template,'<!-- billet-public -->','<main class="public-billet"><article aria-labelledby="titre-billet">'+
+  '<a class="billet-back" href="'+BLOG+'#blog">← Revenir au carnet</a><p class="billet-kicker">Le carnet d’Ahmed Marie</p>'+
+  '<h1 id="titre-billet">'+esc(title)+'</h1><p class="billet-date">'+parts.date+'</p>'+parts.cover+
+  '<div class="blog-body blog-rich">'+parts.body+'</div><nav class="billet-links" aria-label="Après la lecture">'+
+  '<a href="'+esc(commentHref)+'">Commenter ce billet</a><a href="'+BLOG+'#ahmed-numerique">Parler avec Ahmed numérique</a></nav></article></main>');
+ return metadata(html,{title:title+' — Le blog d’Ahmed Marie',description:outputDescription(parts.rawBody)||'Un billet d’Ahmed Marie.',url:SITE+path,type:'article'});
+}
 
-function metadata(html, {title, description, url}) {
+
+function metadata(html, {title, description, url, type='website'}) {
   html = block(html, /<title>[^<]*<\/title>/, '<title>'+esc(title)+'</title>');
   html = html.replace(/<meta name="description" content="[^"]*">\s*/i, '').replace(/<link rel="canonical" href="[^"]*">\s*/i, '').replace(/<meta property="og:(?:title|description|url|type)" content="[^"]*">\s*/gi, '');
   return block(html, '</head>', [
     ['name','description',description],['property','og:title',title],
-    ['property','og:description',description],['property','og:url',url],['property','og:type','website'],
+    ['property','og:description',description],['property','og:url',url],['property','og:type',type],
   ].map(([kind,key,value])=>'<meta '+kind+'="'+key+'" content="'+esc(value)+'">').join('')+
   '<link rel="canonical" href="'+esc(url)+'"></head>');
 }
@@ -42,26 +72,18 @@ async function publicData(fetcher, url, init) {
 }
 
 export function blogHTML(template, posts, requested) {
-  const available = posts.filter(p => p && SAFE_ID.test(asString(p.id,101)) &&
-    typeof p.title === 'string' && p.title.trim() && typeof p.body === 'string');
+  const available = postsOnly(posts);
   const exact = available.find(p=>p.id === requested);
   const post = exact || available[0];
-  const baseMeta = {title:'Le blog et Ahmed numérique — Ahmed Marie',
-    description:'Lisez le blog d’Ahmed Marie et ses dialogues avec un double numérique : une expérience littéraire qui rend visible le rôle de l’intelligence artificielle.',
+  const baseMeta = {title:'Le blog d’Ahmed Marie et Ahmed numérique — Carnet & IA',
+    description:'Billets d’Ahmed Marie, dialogues avec son double numérique IA nourri de ses manuscrits et retours d’atelier : un espace vivant entre écriture et rencontre.',
     url:SITE+BLOG};
   if (!post) return metadata(template,baseMeta);
 
-  const items = available.map(p=>'<li><a href="'+BLOG+'?billet='+encodeURIComponent(p.id)+'#billet"'+
+  const items = available.map(p=>'<li><a href="'+articlePath(p.id)+'"'+
     (p===post?' aria-current="true"':'')+'>'+esc(asString(p.title,200))+'</a></li>').join('');
   const list = '<nav class="blog-public-links" aria-label="Billets publiés"><ul>'+items+'</ul></nav>';
-  const rawBody = asString(post.body,50_000);
-  let body, cover = '';
-  try { body = renderDoc(parseStored(post.content_json,plainDoc(rawBody)),WORKER+'/media/'); }
-  catch { body = renderDoc(plainDoc(rawBody)); }
-  try { cover = coverHTML(parseStored(post.cover_json),WORKER+'/media/'); } catch {}
-  const display = asString(post.display_date,10);
-  const published = /^\d{4}-\d{2}-\d{2}$/.test(display) ? display : asString(post.published_at,30);
-  const date = shownDate(published) ? '<time datetime="'+esc(published)+'">'+esc(shownDate(published))+'</time>' : '';
+  const {rawBody,body,cover,date}=postParts(post);
   let html = block(template,'<nav class="blog-public-links" aria-label="Billets publiés"></nav>',list);
   html = block(html,'<div id="postBanner"></div>','<div id="postBanner">'+cover+'</div>');
   html = block(html,'<p class="blog-date" id="postDate"></p>','<p class="blog-date" id="postDate">'+date+'</p>');
@@ -69,8 +91,8 @@ export function blogHTML(template, posts, requested) {
   html = block(html,/<div id="postBody" class="blog-body blog-rich">[\s\S]*?<\/div>(?=<div id="postPager")/,'<div id="postBody" class="blog-body blog-rich">'+body+'</div>');
   return metadata(html, exact ? {
     title:asString(post.title,200)+' — Le blog d’Ahmed Marie',
-    description:rawBody.replace(/\s+/gu,' ').trim().slice(0,170) || baseMeta.description,
-    url:post.id==='ou-demarre-le-voyage' ? SITE+'/blog/ou-demarre-le-voyage/' : SITE+BLOG+'?billet='+encodeURIComponent(post.id)
+    description:outputDescription(rawBody) || baseMeta.description,
+    url:SITE+articlePath(post.id)
   } : baseMeta);
 }
 
@@ -106,9 +128,27 @@ export function editorialHandler(templates, fetcher=fetch) {
     if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
     const url = new URL(request.url);
     const blog = /^\/ahmed-marie(?:\.html)?\/?$/.test(url.pathname);
-    if (!blog && !/^\/dialogues(?:\.html)?\/?$/.test(url.pathname)) return new Response(null,{status:404});
+    const article = url.pathname.match(/^\/blog\/billets\/([a-zA-Z0-9_-]{1,100})\/?$/);
+    const sitemap = url.pathname===BLOG_SITEMAP;
+    if (!blog && !article && !sitemap && !/^\/dialogues(?:\.html)?\/?$/.test(url.pathname)) return new Response(null,{status:404});
     const headers = {'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'};
     const reply = (html,status=200,extra={}) => new Response(request.method==='HEAD'?null:html,{status,headers:{...headers,...extra}});
+    if (sitemap||article) {
+      try {
+        const data = await publicData(fetcher,WORKER+'/blog',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+        if(!Array.isArray(data.posts))throw Error('Invalid public post list');
+        const available=postsOnly(data.posts);
+        if(sitemap){
+          const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
+            available.map(p=>'<url><loc>'+esc(SITE+articlePath(p.id))+'</loc></url>').join('')+'</urlset>';
+          return reply(xml,200,{'content-type':'application/xml; charset=utf-8'});
+        }
+        const post=available.find(p=>p.id===article[1]);
+        if(!post)return reply('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Billet introuvable</title><p><a href="'+BLOG+'#blog">Revenir au carnet</a></p></html>',404,{'x-robots-tag':'noindex'});
+        if(post.id===featureId||!url.pathname.endsWith('/'))return new Response(null,{status:301,headers:{location:SITE+articlePath(post.id)}});
+        return reply(articleHTML(templates.article,post));
+      }catch{ return reply('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Le carnet</title><p><a href="'+BLOG+'#blog">Revenir au carnet</a></p></html>',503,{'retry-after':'120'}); }
+    }
     if (blog) {
       try {
         const data = await publicData(fetcher,WORKER+'/blog',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
