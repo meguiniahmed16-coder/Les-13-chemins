@@ -264,11 +264,11 @@ test('One step groups the three games while each page and dialog names its own b
  assert.ok(u.includes("const changed2=state.selected===5&&flow.prepareChapter2Dance(state)"));
  assert.ok(u.includes("'bosnie:won':4"));
  assert.ok(u.includes("'bosnieClose'"));
- assert.match(game, /id="shared-progress" role="status" aria-atomic="true">0 chemin terminé sur 3 · 0 point/, 'Initial and live progress both count the three playable paths');
+ assert.match(game, /id="shared-progress" role="status" aria-atomic="true">0 chemin parcouru sur 3 · 0 point/, 'Initial and live progress both count the three playable paths');
  assert.ok(game.includes('class="site-links"'), 'Plateau uses the homepage navigation');
  assert.ok(game.includes('class="voyager-inventory"'), 'Symbolic inventory is at the bottom of the plateau');
  assert.ok(game.includes('const REWARD_ICONS='), 'Every treasure has a vector pictogram');
- assert.ok(game.includes('<b id="count">0/3</b>'));
+ assert.ok(game.includes('<b id="count">0 / 3</b>'));
  assert.match(p,/Chapitre 3[^\n]*Le coup du bus/);
  assert.match(p,/Chapitre 4[^\n]*Le drapeau rouge/);
  for(const [file,chapter,title,index] of [['jeu-bosnie.html',2,'Même pas mal',1],
@@ -325,4 +325,18 @@ test('Le chemin III conserve le texte validé et le contrôleur de jeu',()=>{
  assert.ok(controller.includes('step!==passed.length+1'));
  assert.ok(controller.includes('state.points+=10'));
  assert.ok(controller.includes('reader.addEventListener'));
+});
+
+test('Le Voyage distingue les numéros du livre, les chemins et le compteur de parcours',()=>{
+ const html=read('./jeu.html'),ui=read('./chapitre1-plateau.js');
+ assert.match(html,/Chemin I · La salle d’attente<\/dt><dd>Chapitre 1 du livre/);
+ assert.match(html,/Chemin II · Le météore<\/dt><dd>Chapitres 2 à 4 du livre/);
+ assert.match(html,/Chemin III · Les rendez-vous<\/dt><dd>Chapitres 4 à 6 du livre/);
+ assert.match(html,/Le chapitre 4 fournit deux scènes différentes/);
+ assert.ok(html.indexOf('id="read-stage-link"')<html.indexOf('id="question"'));
+ assert.match(html,/Chemins parcourus :<\/small> <b id="count">0 \/ 3/);
+ assert.match(ui,/rdvCyranoFinished.*rdvRencontreFinished/);
+ const about=html.match(/<section class="voyage-about"[^>]+>(.*?)<\/section>/s)[1];
+ const words=about.replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length;
+ assert.ok(words>=100&&words<=150, words);
 });

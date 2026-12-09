@@ -79,9 +79,6 @@
 @media(max-width:600px){#boardTargets .mini-atlas-map{height:165px;min-height:165px}#boardTargets .mini-atlas-card{padding:9px 8px}}
 `;
  document.head.append(css);
- $('board').setAttribute('aria-label','Cinq chemins : I à III disponibles, À vos marqueurs disponible dans le chemin IV ; autres scènes IV et V en préparation.');
- const intro=document.querySelector('.board-intro');
- if(intro)intro.textContent='Chemins I à III disponibles. Nouveau : À vos marqueurs ! dans le chemin IV. Les autres scènes des chemins IV et V se préparent.';
  const header=document.createElement('div');header.id='chapter1Header';
  const sequence=document.createElement('nav');sequence.id='chapter1Sequence';sequence.setAttribute('aria-label','Trois parties du chapitre 1');
  $('questTitle').before(header);$('gameEntry').before(sequence);
@@ -393,10 +390,12 @@
  const oldSave=save;
  save=function(){oldSave();updateProgressBar();};
  function updateProgressBar(){
-  const count=Number(flow.done(state))+Number(flow.chapter2Done(state)); // Le troisième chemin reste en construction.
-  const summary=$('shared-progress'),message=count+' chemin'+(count>1?'s terminés':' terminé')+' sur 3 · '+state.points+' point'+(state.points>1?'s':'');
+  const prison=state.yoyoFinished||state.storySkips?.includes('5:prison')||state.completed?.some(n=>n>=6);
+  const third=Boolean(prison&&(state.rdvCyranoFinished||state.rdvCyranoSkipped)&&(state.rdvRencontreFinished||state.rdvRencontreSkipped));
+  const count=Number(flow.done(state))+Number(flow.chapter2Done(state))+Number(third);
+  const summary=$('shared-progress'),message=count+' chemin'+(count>1?'s parcourus':' parcouru')+' sur 3 · '+state.points+' point'+(state.points>1?'s':'');
   if(summary&&summary.textContent!==message)summary.textContent=message;
-  $('count').textContent=count+'/3';
+  $('count').textContent=count+' / 3';
   $('stage').textContent=pathNumeral(flow.chapter2Done(state)?3:flow.done(state)?2:1);
  }
  function paintChapterSection(){
@@ -408,6 +407,7 @@
   $('options').hidden=n===2||n===3||n===5;
   if(n<=3){
    header.textContent=chapterName;
+   sequence.setAttribute('aria-label','Trois parties du chapitre 1');
    const part=flow.PARTS[n-1];
    $('levelTag').textContent='CHEMIN I · CHAPITRE 1 · JEU '+n+' / 3';
    $('questTitle').textContent=part.title;
