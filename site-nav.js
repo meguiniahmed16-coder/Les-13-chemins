@@ -15,7 +15,8 @@ export async function updateAuthorLinks(links,verify=confirmedAuthor){
 }
 
 export function activeSection(pathname, hash = '') {
-  if (/^\/blog\//.test(pathname)) return 'blog';
+  if (/^\/(?:blog|journal)(?:\/|$)/.test(pathname)) return 'blog';
+  if (/^\/boutique(?:\/|$)/.test(pathname)) return 'atelier';
   if (/^\/(?:videos|films)(?:\/|$)/.test(pathname)) return 'films';
   const page = pathname.split('/').pop().replace(/\.html$/, '');
   if (['jeu', 'carte', 'presentation'].includes(page)) return 'voyage';
@@ -25,6 +26,25 @@ export function activeSection(pathname, hash = '') {
   if (page === 'auteur') return 'auteur';
   if (page === 'soutien') return 'support';
   return '';
+}
+
+// Reuse the exact same destinations and account anchor at both widths.
+export function arrangePublicMenu(menu,wide){
+  const nav=menu.closest('.site-responsive-nav');
+  const row=menu.parentElement;
+  const panel=menu.querySelector('.site-carnet-panel');
+  const links=row.querySelector('.site-links');
+  const account=row.querySelector('.site-account');
+  if(!nav||!panel||!links||!account)return;
+  menu.open=false;
+  if(wide){
+    row.insertBefore(account,menu);
+    row.insertBefore(links,menu);
+  }else{
+    panel.append(links);
+    links.append(account);
+  }
+  nav.toggleAttribute('data-menu-enhanced',!wide);
 }
 
 if (typeof document !== 'undefined') {
@@ -43,8 +63,10 @@ if (typeof document !== 'undefined') {
     window.addEventListener('pageshow', event=>{if(event.persisted)refreshAuthorLink();});
   }
   for (const menu of document.querySelectorAll('.site-carnet-menu')) {
+    const compactOnly=menu.closest('.site-responsive-nav')!==null;
     const wide=window.matchMedia('(min-width: 641px)');
     const updateLayout=()=>{
+      if(compactOnly){arrangePublicMenu(menu,wide.matches);return;}
       menu.toggleAttribute('data-wide',wide.matches);
       menu.open=wide.matches;
     };
@@ -53,7 +75,9 @@ if (typeof document !== 'undefined') {
     menu.addEventListener('keydown', event=>{
       if(!wide.matches&&event.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus();}
     });
-    document.addEventListener('click', event=>{if(!wide.matches&&menu.open&&!menu.contains(event.target))menu.open=false;});
+    document.addEventListener('click', event=>{
+      if(!wide.matches&&menu.open&&(!menu.contains(event.target)||event.target.closest('a')))menu.open=false;
+    });
   }
   window.addEventListener('hashchange', update);
 }

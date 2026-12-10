@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { injectSharedNavigation } from './site-nav-build.mjs';
-import { activeSection, updateAuthorLinks } from './site-nav.js';
+import { activeSection, arrangePublicMenu, updateAuthorLinks } from './site-nav.js';
 test('one public menu gives six clear destinations and preserves the page', () => {
   const source = '<html><head></head><body><nav class="site-nav"><a>Old menu</a></nav><main>Keep this text</main></body></html>';
   const out = injectSharedNavigation(source,'ahmed-marie.html');
@@ -194,7 +194,7 @@ test('nested blog pages load shared header assets from the site root', () => {
  }
 });
 
-test('the Carnet alone uses a closed single-row menu with all destinations',()=>{
+test('the Carnet uses a closed single-row menu with all destinations',()=>{
  const source='<html><head></head><body><nav class="site-nav"></nav><main><h1>Un titre</h1></main></body></html>';
  for(const name of ['ahmed-marie.html','blog/preparer-chemin-de-compostelle/index.html','blog/billets/article.html']){
   const page=injectSharedNavigation(source,name);
@@ -208,4 +208,47 @@ test('the Carnet alone uses a closed single-row menu with all destinations',()=>
  }
  assert.doesNotMatch(injectSharedNavigation(source,'index.html'),/site-carnet-menu/);
  assert.equal(activeSection('/blog/billets/lenteur-chemin-de-compostelle/'),'blog');
+});
+
+
+test('mobile menu is shared by public pages while home and own controls remain exempt',()=>{
+ const source='<html><head></head><body><nav class="site-nav"></nav><main><h1>Un titre</h1></main><footer><a href="/jeu">Retour</a></footer></body></html>';
+ const css=readFileSync(new URL('./site-nav.css',import.meta.url),'utf8');
+ assert.match(css,/@media\(max-width:640px\)\{[\s\S]*?\[data-menu-enhanced\] \.site-carnet-menu\{display:block\}/);
+ for(const file of ['presentation.html','carte.html','jeu.html','lecture.html','le-livre.html','extrait-chemin-de-compostelle.html','extrait-sarajevo.html','soutien.html','auteur.html','l-odeur-du-bois.html','films/index.html','films/a-film/index.html','journal/index.html','dialogues.html','atelier-fabrication.html']){
+  const page=injectSharedNavigation(source,file);
+  assert.match(page,/<nav class="site-nav site-responsive-nav"/);
+  assert.match(page,/<details class="site-carnet-menu"><summary>[\s\S]*?Fermer<\/span>/);
+  assert.match(page,/<div class="site-carnet-panel"><\/div>/);
+  assert.equal((page.match(/<details class="site-carnet-menu">/g)||[]).length,1);
+  assert.equal((page.match(/data-nav-section=/g)||[]).length,6);
+  assert.match(page,/<footer><a href="\/jeu">Retour<\/a><\/footer>/);
+  assert.equal(injectSharedNavigation(page,file),page);
+ }
+ for(const file of ['index.html','membre.html','admin-blog.html','admin.html','arcade-a410.html','membres/v27/salon.html','jeux/demenagement/index.html'])
+  assert.doesNotMatch(injectSharedNavigation(source,file),/site-carnet-menu|site-responsive-nav/);
+ assert.equal(activeSection('/boutique/santal-rose'),'atelier');
+});
+
+test('mobile and desktop reuse the same anchors when the window changes width',()=>{
+ const make=(key,...children)=>({key,children,querySelector(selector){
+  for(const node of this.children){if('.'+node.key===selector)return node;const nested=node.querySelector(selector);if(nested)return nested;}
+  return null;
+ },insertBefore(node,before){
+  const list=node.parentElement?.children;if(list)list.splice(list.indexOf(node),1);
+  this.children.splice(before?this.children.indexOf(before):this.children.length,0,node);
+  node.parentElement=this;
+ },append(node){this.insertBefore(node,null);}});
+ const account=make('site-account'),links=make('site-links'),panel=make('site-carnet-panel');
+ const menu=make('site-carnet-menu',panel),row=make('site-nav-inner',account,links,menu),nav=make('site-responsive-nav',row);
+ menu.closest=(s)=>s==='.site-responsive-nav'?nav:null;
+ nav.toggleAttribute=(key,val)=>{assert.equal(key,'data-menu-enhanced');nav.enhanced=val;};
+ for(const [parent,children] of [[row,[account,links,menu]],[menu,[panel]],[nav,[row]]])for(const child of children)child.parentElement=parent;
+ arrangePublicMenu(menu,false);
+ assert.equal(nav.enhanced,true);assert.deepEqual(row.children,[menu]);assert.deepEqual(panel.children,[links]);assert.deepEqual(links.children,[account]);
+ menu.open=true;
+ arrangePublicMenu(menu,true);
+ assert.equal(menu.open,false);assert.equal(nav.enhanced,false);assert.deepEqual(row.children,[account,links,menu]);assert.equal(panel.children.length,0);
+ arrangePublicMenu(menu,false);
+ assert.equal(links.children[0],account);
 });
