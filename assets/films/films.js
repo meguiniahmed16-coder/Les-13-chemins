@@ -112,6 +112,9 @@ function watchManaged(main,f,s){
  source.target='_blank';source.rel='noopener noreferrer';
  source.append(svg('M13 5h6v6m0-6-8 8m6 0v6H5V7h6','contact-feature-mark'),add('span','','Ouvrir sur '+s.network),svg('M5 12h13m-4-4 4 4-4 4','contact-feature-arrow'));
  const links=add('nav','contact-feature contact-feature--one');links.setAttribute('aria-label','Source du film');links.append(source);body.append(links);
+ const project=add('p','films-watch-note');
+ project.append(createAnchor('Comprendre les liens entre le film et le projet','/presentation.html#reperes-projet'));
+ body.append(project);
  wrap.append(nav,add('p','films-kicker',[cats[f.cat],stamp(f)].filter(Boolean).join(' · ')),add('h1','',f.title),datePlaceholder());
  renderDay(wrap,f.date);
  if(f.blurb)wrap.append(add('p','films-sub',f.blurb));

@@ -117,3 +117,11 @@ a{color:inherit;text-underline-offset:.2em}a:focus-visible,button:focus-visible{
 .films-filter-caption:not(:empty){border-inline-start:2px solid var(--line);margin:0 0 1rem;padding-inline-start:.75rem}
 .films-filter-caption:empty{margin:0}
 @media(max-width:500px){.films-category-guide dl{grid-template-columns:1fr}}
+
+/* The tall featured still must not expand the image track into the text. */
+@media (min-width:701px) and (orientation:landscape){
+ .films-hero{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+ .films-hero-art{min-inline-size:0;inline-size:100%;aspect-ratio:auto}
+ .films-hero-copy{min-inline-size:0;overflow-wrap:anywhere}
+}
+.films-watch .films-player{min-inline-size:0;max-inline-size:100%}

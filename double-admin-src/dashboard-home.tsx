@@ -4,7 +4,7 @@ import './dashboard-home.css';
 const admin=(view:string,extra='')=>'/admin-blog.html?view='+view+extra;
 const fast=[
  ['Nouveau billet','Blog','pen',admin('blog','&new=1')],
- ['Ajouter une vidéo','Les films','film',admin('films')],
+ ['Ajouter un film','Les films','film',admin('films')],
  ['Modifier l’accueil','Pages du site','home',admin('pages','&page=%2F')],
  ['Gérer la boutique','L’odeur du bois','shop',admin('creations')]
 ] as const;

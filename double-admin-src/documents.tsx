@@ -400,7 +400,7 @@ export default function Documents(){
         {orderEnabled&&<p className="amd-help" id="amd-order-hint">Appui long sur la poignée pour déplacer un fichier. Un appui simple ouvre « Monter / Descendre ».</p>}
         {shown.length?<ul className="amd-list" role="list">{shown.map(d=><li key={d.id} data-amd-doc={d.id} className={`amd-file-row${dragView?.id===d.id?' is-grabbed':''}${dragView?.target===d.id?' is-drop-target':''}`}>
           <button type="button" className="amd-file-name" disabled={busy} onClick={e=>{if(trash)openPanel({mode:'actions',id:d.id},e.currentTarget);else void actFile(d,'open',e.currentTarget);}}>
-            <FileIcon name="file"/><span><strong>{d.title}</strong><small>{info(d)}{q&&byFolder[groupOf(d)]&&' · '+byFolder[groupOf(d)]}{trash&&d.trashedAt&&' · Mise à la corbeille le '+when(d.trashedAt)}</small><small className="amd-visibility">{d.visibility==='editor'?'Dossier partagé':'Privé'} · {statsById[d.sha256]?.pages!=null?`${statsById[d.sha256].pages} page(s)`:statsById[d.sha256]?'Pages indisponibles':'Pages : voir Détails'}</small></span>
+            <FileIcon name="file"/><span><strong>{d.title}</strong><small>{info(d)}{q&&byFolder[groupOf(d)]&&' · '+byFolder[groupOf(d)]}{trash&&d.trashedAt&&' · Mise à la corbeille le '+when(d.trashedAt)}</small><small className="amd-visibility">{d.visibility==='editor'?'Dossier partagé':'Privé'} · {statsById[d.sha256]?.pages!=null?`${statsById[d.sha256].pages} page(s)`:statsById[d.sha256]?'Pages : non calculé':'Pages : voir Détails'}</small></span>
           </button>
           {orderEnabled&&<button className="amd-icon-btn amd-grip" type="button" aria-label={'Réordonner « '+d.title+' »'} aria-describedby="amd-order-hint" disabled={busy} onPointerDown={e=>grab(e,d.id)} onPointerMove={dragMove} onPointerUp={e=>release(e)} onPointerCancel={e=>release(e,true)} onClick={e=>{if(!wasDragged.current)openPanel({mode:'order',id:d.id},e.currentTarget);}}><Icon name="grip"/></button>}
           <button type="button" className="amd-icon-btn" disabled={busy} aria-label={'Actions pour « '+d.title+' »'} onClick={e=>openPanel({mode:'actions',id:d.id},e.currentTarget)}><Icon name="more"/></button>
@@ -459,7 +459,7 @@ export default function Documents(){
             <h3>{item.title}</h3>
             <dl>
               <dt>Poids</dt><dd>{size(item.bytes)}</dd>
-              <dt>Pages</dt><dd>{stats?.pages?.toLocaleString('fr-FR')??(busy?'Analyse en cours…':'Indisponible')}</dd>
+              <dt>Pages</dt><dd>{stats?.pages?.toLocaleString('fr-FR')??(busy?'Analyse en cours…':'Non calculé')}</dd>
               <dt>Mots</dt><dd>{stats?.words?.toLocaleString('fr-FR')??(busy?'Analyse en cours…':'Indisponible')}</dd>
               <dt>Signes, espaces compris</dt><dd>{stats?.charactersWithSpaces?.toLocaleString('fr-FR')??(busy?'Analyse en cours…':'Indisponible')}</dd>
             </dl>

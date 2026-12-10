@@ -6,6 +6,21 @@ import {tmpdir} from 'node:os';
 import {films} from './films-data.mjs';
 import {catalogue,watch,publishFilms,videoSitemap,filmsAssets} from './films-build.mjs';
 import {injectSharedNavigation} from './site-nav-build.mjs';
+test('film and boutique visitors reach the project’s public entry points within two clicks',async()=>{
+ const guide='/presentation.html#reperes-projet';
+ for(const film of films)assert.ok(watch(film).includes('href="'+guide+'"'),film.slug);
+ const pouch=films.find(f=>f.slug==='du-bois-au-fil');
+ assert.ok(watch(pouch).includes('href="/l-odeur-du-bois.html?vue=piece&amp;piece=2663c360-2b0a-472e-9e7c-c0b73e708212"'));
+ const shop=await readFile('l-odeur-du-bois.html','utf8');
+ assert.ok(shop.includes('href="'+guide+'"'));
+ assert.ok(shop.includes('href="/films/made-in-trottoir/"'));
+ const intro=await readFile('presentation.html','utf8');
+ const block=intro.match(/<section id="reperes-projet"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(block);
+ for(const entry of ['/le-livre.html#extraits','/jeu','/films/','/l-odeur-du-bois.html','/ahmed-marie#ahmed-numerique'])assert.ok(block.includes('href="'+entry+'"'),entry);
+ const managed=await readFile('assets/films/films.js','utf8');
+ assert.ok(managed.includes(guide));
+});
 test('the catalogue contains 11 internal cards and no embeds or video downloads', async ()=>{
   const html=catalogue();
   assert.equal(films.length,11);
