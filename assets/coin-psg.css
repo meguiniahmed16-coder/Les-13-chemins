@@ -6,8 +6,7 @@
 .coin-psg summary:focus-visible{outline:2px solid #082749;outline-offset:3px;border-radius:4px}
 .coin-psg-touch{display:grid;place-items:center;width:44px;height:44px}
 .coin-psg-badge,.coin-psg-close{grid-area:1/1;display:grid;place-items:center;border-radius:50%;width:32px;height:32px}
-.coin-psg-badge{color:#fff;background:#0b294d;border:1px solid #0b294d;box-shadow:inset 0 0 0 2px #0b294d,inset 0 0 0 3px #fff;font:700 8px/1 system-ui;letter-spacing:.04em;position:relative;padding-bottom:3px}
-.coin-psg-badge::after{content:'';position:absolute;bottom:7px;inset-inline:8px;height:2px;background:#ed3451;border-radius:2px}
+.coin-psg-badge{font:23px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif}
 .coin-psg-close{color:#0b294d;background:#f6eedc;font:400 25px/1 system-ui;display:none}
 .coin-psg details[open] .coin-psg-badge{display:none}
 .coin-psg details[open] .coin-psg-close{display:grid}

@@ -91,7 +91,10 @@ if(typeof document!=='undefined'){
       if(!toolbar){
         toolbar=document.createElement('div');toolbar.id='site-page-edit-tools';toolbar.className='site-context-tools';toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','Outils de l’administrateur');
         toolbar.append(link('site-page-edit',creation?'Éditer cette création':dedicated?labels.film:page.startsWith('/blog/')?labels.post:labels.page));
-        if(host.matches('nav.site-nav'))host.after(toolbar);else document.body.prepend(toolbar);
+        const homeFooter=page==='/'?document.querySelector('footer#suivre-le-chemin'):null;
+        if(homeFooter)homeFooter.before(toolbar);
+        else if(host.matches('nav.site-nav'))host.after(toolbar);
+        else document.body.prepend(toolbar);
       }
       const film=new URLSearchParams(location.search).get('film')||'';
       const pageLink=toolbar.querySelector('a');
