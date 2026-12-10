@@ -90,6 +90,11 @@
 .journey-tiles a{display:flex;min-width:0;gap:4px;flex-direction:column;border-radius:6px;color:var(--ink);font:600 .78rem/1.25 system-ui,sans-serif;text-decoration:none;overflow-wrap:anywhere}
 .journey-tiles a:hover{color:#775b2d}
 .journey-tile-art{display:block;aspect-ratio:1;border:1px solid #c7b793;border-radius:6px;background:#e9dfc7 center/cover no-repeat}
+#parcours .path .journey-availability{font-weight:620}
+#parcours .path .journey-play-history{color:#506054;font-size:.81rem}
+.journey-stage-status{display:block;color:#3d5a48;font:550 .71rem/1.26 system-ui,sans-serif}
+.journey-stage-status[data-preparation]{color:#745727}
+.journey-excerpt-link{color:#506054;font:500 .69rem/1.35 system-ui,sans-serif}
 .journey-links{list-style:none;padding:0;margin:.55rem 0 0}
 #parcours .journey-links :is(a,button){box-sizing:border-box;display:grid;grid-template-columns:1rem minmax(0,1fr) 1rem;align-items:center;gap:.55rem;width:100%;margin:0;padding:.52rem .25rem;min-height:44px;border:0;border-top:1px solid #aa956a4d;border-radius:0;text-align:left;background:transparent;color:var(--ink);text-decoration:none;font:600 .9rem/1.35 system-ui,sans-serif;cursor:pointer}
 #parcours .journey-links :is(a,button):hover,#parcours .journey-links :is(a,button):focus-visible{background:#aa956a17}

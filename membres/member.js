@@ -1,7 +1,7 @@
 import {authorDashboardURL,confirmedAuthor,hasAuthorSession,logoutAuthor} from './author-access.js?v=20261210-account';
 import {createMemberPreview} from './free-preview.js?v=incarnations33';
 import {normaliseStudio} from './studio-look.js?v=incarnations33';
-import {games,scenes,videos,journeyArtwork,mergeJourney,importDeviceJourney,enableJourneyTracking,disableJourneyTracking} from './journey.js?v=20261210-board-art';
+import {games,videos,journeyArtwork,pathJourney,mergeJourney,importDeviceJourney,enableJourneyTracking,disableJourneyTracking} from './journey.js?v=20261210-statut-jeux';
 
 const $=id=>document.getElementById(id);
 const el=(tag,text)=>{const node=document.createElement(tag);if(text)node.textContent=text;return node;};
@@ -218,8 +218,7 @@ function displayList(id,items,mode,empty){
 }
 function sceneTile(scene){
   const link=el('a'),art=journeyArtwork(scene.id),image=el('span');
-  const game=games.find(item=>item.id===scene.id);
-  link.href=game?.url||scene.url.replace(/^\/jeu\.html/,'/jeu');
+  link.href=scene.playURL||scene.url.replace(/^\/jeu\.html/,'/jeu');
   image.className='journey-tile-art';image.setAttribute('aria-hidden','true');
   if(art){
     image.style.backgroundImage='url("'+art.src+'")';
@@ -229,17 +228,31 @@ function sceneTile(scene){
       image.style.backgroundPosition=(x/(art.width-w)*100)+'% '+(y/(art.height-h)*100)+'%';
     }
   }
-  link.append(image,el('span',scene.title));
-  if(!game)link.setAttribute('aria-label',scene.title+' : découvrir l’étape');
+  const status=el('span',scene.playURL?(scene.tried?'Jeu essayé':'Jouable'):'Jeu en préparation');
+  status.className='journey-stage-status';
+  if(!scene.playURL)status.dataset.preparation='';
+  link.append(image,el('span',scene.title),status);
+  if(!scene.playURL)link.append(Object.assign(el('span',scene.excerptOpened?'Revoir l’extrait →':'Découvrir l’extrait →'),{className:'journey-excerpt-link'}));
   return link;
 }
 function renderJourney(){
   const j=member.journey;$('paths').replaceChildren();
   for(const path of ['I','II','III','IV','V']){
-    const all=scenes.filter(x=>x.path===path),visited=all.filter(x=>j.scenes.includes(x.id));
-    const box=el('div');box.className='path';const progress=el('progress');progress.max=all.length;progress.value=visited.length;progress.setAttribute('aria-label','Étapes parcourues du chemin '+path);
-    const tiles=el('div');tiles.className='journey-tiles';tiles.append(...all.map(sceneTile));
-    box.append(el('h3','Chemin '+path),el('p',visited.length+' / '+all.length+' étapes parcourues'),progress,tiles);$('paths').append(box);
+    const {stages,playable,tried}=pathJourney(path,j);
+    const box=el('div');box.className='path';
+    box.append(el('h3','Chemin '+path));
+    const availability=el('p',playable===stages.length?'Tous les jeux sont jouables':
+      playable?playable+' jeux jouables sur '+stages.length:'Chemin en préparation');
+    availability.className='journey-availability';box.append(availability);
+    if(playable){
+      const count=el('p',tried?'Essais enregistrés : '+tried+' sur '+playable:'Aucun essai enregistré');
+      count.className='journey-play-history';box.append(count);
+    }else{
+      const info=el('p','Les extraits sont déjà disponibles.');
+      info.className='journey-play-history';box.append(info);
+    }
+    const tiles=el('div');tiles.className='journey-tiles';tiles.append(...stages.map(sceneTile));
+    box.append(tiles);$('paths').append(box);
   }
   displayList('played',games.filter(x=>j.games.includes(x.id)),'game','Ton premier jeu apparaîtra ici dès que tu y auras joué.');
   displayList('watched',videos.filter(x=>j.videos.includes(x.id)),'video','Retrouve ici les vidéos découvertes pendant ton voyage.');

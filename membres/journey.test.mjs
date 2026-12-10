@@ -80,3 +80,24 @@ test('recorder ignores opening a game and binds a real play control to one authe
   window.dispatchEvent(new Event('pagehide'));
   assert.equal(posts.length, 1);
 });
+
+test('opening every excerpt never claims any game was finished or even tried', async () => {
+  const {pathJourney}=await import('./journey.js');
+  const history={scenes:scenes.map(scene=>scene.id),games:['danse','rencontre']};
+  assert.deepEqual(['I','II','III','IV','V'].map(path=>{
+    const {playable,tried}=pathJourney(path,history);return [playable,tried];
+  }),[[3,0],[3,1],[3,1],[2,0],[0,0]]);
+  assert.equal(pathJourney('IV',history).stages.find(s=>s.id==='frontiere').playURL,null);
+  assert.ok(pathJourney('V',history).stages.every(s=>s.excerptOpened&&!s.tried&&!s.playURL));
+});
+test('availability of games in IV and V agrees with the public board', async () => {
+  const {pathJourney}=await import('./journey.js');
+  const vm=await import('node:vm');
+  const ctx=vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../chemins-en-cours-data.js',import.meta.url),'utf8'),ctx);
+  for (const stage of [...pathJourney('IV').stages,...pathJourney('V').stages]) {
+    const entry=ctx.TreizeUpcomingData.scenes.find(s=>s.id===stage.id);
+    assert.ok(entry);
+    assert.equal(stage.playURL,entry.game.status==='ready'?'/'+entry.game.url:null);
+  }
+});

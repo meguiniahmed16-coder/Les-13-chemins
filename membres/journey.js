@@ -26,6 +26,19 @@ for (const [id, title, path] of [['demenagement', 'D’un trottoir à l’autre'
   ['peguy', 'Le chemin de Péguy', 'V']]) {
   scenes.push({id, title, path, reader: id, url: '/jeu.html?scene=' + id});
 }
+// Keep editorial availability separate from member activity. The Déménagement
+// is published on the board, but its standalone runtime does not record plays here.
+export function pathJourney(path, history) {
+  const tried = new Set(Array.isArray(history?.games) ? history.games : []);
+  const opened = new Set(Array.isArray(history?.scenes) ? history.scenes : []);
+  const stages = scenes.filter(scene => scene.path === path).map(scene => {
+    const game = games.find(item => item.id === scene.id);
+    const playURL = game?.url || (scene.id === 'demenagement' ? '/jeu-demenagement.html' : null);
+    return {...scene, playURL, tried: Boolean(playURL && tried.has(scene.id)),
+      excerptOpened: !tried.has(scene.id) && opened.has(scene.id)};
+  });
+  return {stages, playable: stages.filter(s => s.playURL).length, tried: stages.filter(s => s.tried).length};
+}
 // The same approved crops as the public board; no new illustrations.
 const boardSprite='/assets/perf/board/scene-cards-v1.webp';
 const futureSprite='/assets/perf/board/scene-cards-chemins-iv-v.webp';
