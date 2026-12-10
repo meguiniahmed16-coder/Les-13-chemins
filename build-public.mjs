@@ -46,6 +46,7 @@ for (const args of [
   ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','public-editorial.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','content-admin-api.test.mjs','films-manager.test.mjs','film-returns.test.mjs'],
   ['build-double-admin.mjs'],
   ['--test', 'site-analytics.test.mjs', 'site-nav.test.mjs', 'site-return.test.mjs', 'site-origin.test.mjs', 'soutien.test.mjs'],
+  ['--test', 'netlify/coin-psg/data.test.mjs'],
   ['build-a410-3d.mjs'],
   ['build-yoyo-hands.mjs'],
   ['--test','membres/intro-opening.test.mjs','membres/intro-seat-contact.test.mjs','membres/intro-flow.test.mjs','membres/intro-startup.test.mjs','membres/intro-arrival.test.mjs','membres/studio-assets.test.mjs','membres/studio-inspection.test.mjs','membres/studio-inspection-geometry.test.mjs','membres/salon-inspection.test.mjs','membres/v27/salon-runtime.test.mjs','membres/v27/intro-finale.test.mjs','membres/intro-bubbles.test.mjs','membres/intro-elevenlabs.test.mjs','membres/intro-dojo-director.test.mjs','membres/intro-dojo-wardrobe.test.mjs','membres/intro-dojo-ui.test.mjs','membres/arrival-personalization.test.mjs','membres/v27/cinema-ahmed.test.mjs','membres/intro-television.test.mjs','membres/intro-dojo-camera.test.mjs','membres/intro-film.test.mjs','membres/intro-sound.test.mjs','membres/intro-invitation-data.test.mjs','membres/v27/intro-invitation-scene.test.mjs'],
@@ -129,7 +130,7 @@ const publicFiles = [
   'membres/studio-catalog.js','membres/studio-look.js','membres/studio-drawer.js','membres/studio-materials.js','membres/studio-model.js','membres/studio-inspection-geometry.js','membres/salon-inspection.js','membres/studio-assets.js','membres/salon-voice.js','membres/salon-voice-worker.js','membres/salon-voice-credits.txt','membres/salon-dictee.js','membres/salon-dictee-worker.js',
   'membres/salon-performance.js','membres/salon-dialogue.js','membres/salon-chat.js','membres/intro-elevenlabs.js','membres/elevenlabs-voices.js','membres/ahmed-3d.js','membres/ahmed-3d.css','membres/salon-cinema.js','membres/salon-hud-native.js','membres/salon-maison-ui.js','membres/salon-guide.js','membres/salon-rail52.css','membres/salon-call58.css','membres/studio-icon-nav.js','membres/salon-encounter.js','membres/avatar-catalog.js','membres/avatar.js','membres/avatar-software.js','membres/salon-raster.js','membres/salon-navigation.js','membres/salon-controls.js','membres/salon-pose.js','membres/salon-v27-motion.js','membres/salon-plan.js','membres/salon.css','membres/journey.js','membres/journey-clips.js','membres/journey-recorder.js',
   'index.html', 'favicon-tectonique.png', 'poche-sw.js', 'treize-chemins.webmanifest', 'assets/poche/parcours.mjs', 'assets/poche/reprendre.mjs', 'assets/poche/accueil.mjs', 'assets/poche/accueil.css', 'assets/poche/portail-192.png', 'assets/poche/portail-512.png', 'assets/poche/portail-masquable-512.png', 'assets/poche/portail-lisiere-192.png', 'assets/poche/portail-lisiere-512.png', 'assets/poche/portail-lisiere-masquable-512.png', 'assets/noel/noel.css', 'assets/noel/noel-site.js', 'assets/noel/noel-blog.css', 'assets/noel/noel-blog.js', 'assets/noel/santons.svg', 'assets/noel/neige-bord.svg', 'assets/noel/houx.svg', 'atelier-fabrication.html', 'atelier-fabrication.css', 'atelier-fabrication.js', 'atelier-catalogue.js', 'atelier-vestiaire.js', 'atelier-exemples-licence.txt', 'robots.txt', 'sitemap.xml', 'google12f48bab1c2bf57c.html',
-  'accueil.css','assets/navigation-editoriale.css','accueil-guide.css','accueil-creations.css','accueil-creations.mjs','creation-images.mjs','salon-invite.html','membres/visite-salon.js','membres/visite-salon.css','membres/visite-salon.vtt','assets/membres/invitation-salon.webp','assets/membres/invitation-salon.mp4',
+  'accueil.css','assets/coin-psg.css','assets/coin-psg.js','assets/navigation-editoriale.css','accueil-guide.css','accueil-creations.css','accueil-creations.mjs','creation-images.mjs','salon-invite.html','membres/visite-salon.js','membres/visite-salon.css','membres/visite-salon.vtt','assets/membres/invitation-salon.webp','assets/membres/invitation-salon.mp4',
   'assets/membres/intro-montage-reel22.mp4','assets/membres/intro-montage-reel22.webp',
   'assets/membres/intro-montage-reel23.mp4','assets/membres/intro-montage-reel23.webp',
   'ahmed-marie.html',
@@ -428,6 +429,9 @@ await writeFile(join(root, '.netlify/functions/content-admin.mjs'), (await readF
 
 await copyFile(join(root,'bois/proxy.mjs'),join(root,'.netlify/functions/creations.mjs'));
 await mkdir(join(root,'.netlify/functions/lib'),{recursive:true});
+await copyFile(join(root,'netlify/coin-psg/data.mjs'),join(root,'.netlify/functions/lib/coin-psg.mjs'));
+await copyFile(join(root,'netlify/coin-psg/feed.mjs'),join(root,'.netlify/functions/coin-psg.mjs'));
+await copyFile(join(root,'netlify/coin-psg/refresh.mjs'),join(root,'.netlify/functions/coin-psg-refresh.mjs'));
 await copyFile(join(root,'bois/lib/vente-associee.mjs'),join(root,'.netlify/functions/lib/vente-associee.mjs'));
 await copyFile(join(root,'creation-images.mjs'),join(root,'.netlify/creation-images.mjs'));
 await copyFile(join(root,'louise-telephone-release.mjs'),join(root,'.netlify/louise-telephone-release.mjs'));
