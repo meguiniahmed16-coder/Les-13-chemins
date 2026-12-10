@@ -10,7 +10,7 @@ const fast=[
 ] as const;
 const sections=[
  ['Publier sur le site','Billets, films et pages','book',[
-  ['Blog et billets',admin('blog')],['Les films',admin('films')],['Pages du site',admin('pages')]]],
+  ['Blog et billets',admin('blog')],['Billets proposés par les membres','/membres/carnet-relecture.html'],['Les films',admin('films')],['Pages du site',admin('pages')]]],
  ['Journal et membres','Newsletter, inscriptions et invitations','people',[
   ['Inscriptions au Journal des chemins',admin('journal')],['Membres et invitations',admin('members')]]],
  ['Boutique et commandes','Créations, ventes et rétractations','shop',[
@@ -55,7 +55,7 @@ export default function DashboardHome({account}:{account:ReactNode}){
  return <div className="author-dash">
   <header className="mast"><div className="mast-inner"><div className="brand"><span className="star" aria-hidden="true">✦</span>La tectonique des âmes</div><span className="mode">Privé</span></div></header>
   <main>
-   <header className="hero"><p className="eyebrow">Ahmed Marie · Administration</p><h1>Espace d’auteur</h1><p>Écrire, publier et faire vivre le site.</p></header>
+   <header className="hero"><p className="eyebrow">Ahmed Marie · Administration</p><h1>Espace d’auteur</h1><p>Écrire, publier et faire vivre le site.</p><a className="author-parcours-link" href="/membre.html#parcours">← Mon parcours</a></header>
    <label className="srch"><Icon name="search"/><input ref={search} type="search" placeholder="Trouver un outil…" aria-label="Trouver un outil" autoComplete="off" value={query} onChange={event=>setQuery(event.currentTarget.value)} onKeyDown={event=>{if(event.key==='Escape')setQuery('');if(event.key==='Enter'&&results.length===1)location.assign(results[0].link);}}/></label>
    {q&&<section className="search-list" aria-label="Résultats de recherche" aria-live="polite">
     {results.length?results.map(item=><Row key={item.title} {...item}/>):<p>Aucun outil correspondant.</p>}

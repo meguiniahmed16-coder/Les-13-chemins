@@ -7,6 +7,7 @@ import './author-header.css';
 const home='/admin-blog.html';
 const salon='/membre.html?auteur=atelier';
 const destinations=[
+  ['Mon parcours','/membre.html#parcours'],
   ['Tableau de bord',home+'?view=dashboard'],
   ['Blog et billets',home+'?view=blog'],
   ['Les films',home+'?view=films'],

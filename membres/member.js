@@ -88,7 +88,7 @@ function openCarnet(){
   if(carnetModules.get(target)===member.id)return;
   carnetModules.set(target,member.id);
   const instance=el('div');target.replaceChildren(instance);
-  void import('./carnet-ui.js?v=1').then(module=>{
+  void import('./carnet-ui.js?v=espace-commun').then(module=>{
     if(member?.id!==currentMember.id||!target.contains(instance))return;
     return module.mountCarnet(instance,pathRequest=>{
       if(member?.id!==currentMember.id||!target.contains(instance))throw Error('Le compte a changé.');
@@ -103,7 +103,7 @@ function openCarnet(){
 }
 function setPage(refreshRoom=false){
   if(!member||pendingGift())return;
-  const selected=location.hash.slice(1)||(params.get('abonnement')==='retour'?'abonnement':'');
+  const selected=(['#outils-auteur','#parcours-billets'].includes(location.hash)?'parcours':location.hash.slice(1))||(params.get('abonnement')==='retour'?'abonnement':'');
   const carnetAccess=!wantsPreview&&!member.author&&member.companion;
   $('carnet-link').hidden=!carnetAccess;
   // A member account opens its ordinary pages, never the 3D room by default.
@@ -121,11 +121,20 @@ function setPage(refreshRoom=false){
     const link=$('tabs').querySelector('[href="#'+name+'"]');
     if(name===key)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   }
-  const showAuthorEntry=!wantsPreview&&key==='parcours';
+  const showAuthorTools=!wantsPreview&&key==='parcours'&&Boolean(member.author);
   $('author-entry').hidden=true;
-  $('journey-admin').hidden=!showAuthorEntry;
-  $('admin-return').hidden=showAuthorEntry||wantsPreview||!member.author;
-  $('admin-sign-in').hidden=showAuthorEntry||wantsPreview||!$('admin-return').hidden;
+  $('journey-admin').hidden=!showAuthorTools;
+  $('outils-auteur').hidden=!showAuthorTools;
+  const showBillets=!wantsPreview&&!member.author&&key==='parcours';
+  $('parcours-billets').hidden=!showBillets;
+  $('journey-billets').hidden=!showBillets;
+  if(showBillets&&location.hash==='#parcours-billets'){
+    $('parcours-billets').open=true;
+    requestAnimationFrame(()=>$('parcours-billets').scrollIntoView({block:'start'}));
+  }
+  $('admin-return').hidden=showAuthorTools||wantsPreview||!member.author;
+  $('admin-sign-in').hidden=wantsPreview||Boolean(member.author);
+  if(showAuthorTools&&location.hash==='#outils-auteur')requestAnimationFrame(()=>$('outils-auteur').scrollIntoView({block:'start'}));
   const roomOnly=key==='salon'||key==='avatar';
   $('salon-panels').hidden=roomOnly;
   const showRoom=roomOnly&&Boolean(member.pseudo)&&!invitation&&!giftToken;
@@ -276,15 +285,7 @@ async function refresh(){
   // A plain account link is not an explicit visit to the Salon.
   const neutralEntry=!location.search&&!location.hash&&!giftToken&&!invitation;
   const signedInAuthor=!wantsPreview&&await confirmedAuthor();
-  if(neutralEntry&&signedInAuthor){
-    location.replace(authorDashboardURL);
-    return;
-  }
   try{member=await api('me');}catch(e){if(e.status!==401)throw e;member=null;}
-  if(neutralEntry&&member?.author){
-    location.replace(adminURL(member.author));
-    return;
-  }
   const authorOnly=Boolean(authorEntry&&!preview);
   $('preview-notice').hidden=!preview;
   const fromProfile=params.get('retour')==='profil';
@@ -312,6 +313,7 @@ $('author-previews').hidden=$('preview-subscriber').hidden=!member?.author;
   $('author-entry').hidden=!showAuthorEntry;
   $('admin-sign-in').hidden=showAuthorEntry||wantsPreview||!$('admin-return').hidden;
   if(!member){
+    clearJourneyPosts();
     $('room').replaceChildren();$('admin-providers').replaceChildren();
     $('photo').removeAttribute('src');appearance=null;
     if(!wantsPreview)disableJourneyTracking();
@@ -361,7 +363,7 @@ $('author-previews').hidden=$('preview-subscriber').hidden=!member?.author;
   if(member.author)$('plan-status').textContent='Ton accès auteur comprend toutes les options de personnalisation.';
   $('offer-price').hidden=$('renewal').hidden=Boolean(member.author);
   const keepDraft=previous?.id===member.id && previous.gender===member.gender && JSON.stringify(previous.studio||previous.avatar)===JSON.stringify(member.studio||member.avatar);
-  appearance=keepDraft&&previousDraft?previousDraft:normaliseStudio(member.studio,Boolean(member.author||member.companion),member.avatar,member.gender,{owner:Boolean(member.author)});renderJourney();if(previous?.id&&previous.id!==member.id)clearCarnet();setPage(true);
+  appearance=keepDraft&&previousDraft?previousDraft:normaliseStudio(member.studio,Boolean(member.author||member.companion),member.avatar,member.gender,{owner:Boolean(member.author)});renderJourney();if(previous?.id&&previous.id!==member.id){clearCarnet();clearJourneyPosts();}setPage(true);
   if(member.author){
     const expected=member;
     void loadProviderOptions().then(providers=>{
@@ -402,7 +404,7 @@ $('close-player').onclick=closeFilm;
 $('film-player').addEventListener('error',()=>{const f=videos.find(x=>x.id===playing);if(!f)return;const player=$('film-player');if(f.alternate&&player.src===f.alternate){player.src=f.url;player.play().catch(()=>{});}else note('Cette vidéo est momentanément indisponible.');});
 $('film-player').addEventListener('timeupdate',async()=>{const p=$('film-player');if(!member||recorded||!playing||p.paused||p.currentTime<.5||document.hidden)return;recorded=true;const id=playing,uid=member.id;try{await api('journey',{memberId:uid,videos:[id]});if(member?.id===uid){member.journey=mergeJourney(member.journey,{videos:[id]});renderJourney();}}catch{if(playing===id)recorded=false;}});
 window.addEventListener('hashchange',()=>setPage());
-window.addEventListener('pagehide',clearCarnet);
+window.addEventListener('pagehide',()=>{clearCarnet();clearJourneyPosts();});
 window.addEventListener('pageshow',e=>{if(e.persisted)void openSpace();});
 async function start(){
   await refresh();
@@ -434,5 +436,27 @@ async function openSpace(){
     opening=false;
   }
 }
+let journeyPostsMember='';
+function clearJourneyPosts(){
+  journeyPostsMember='';
+  $('parcours-billets').open=false;
+  $('parcours-billets-content').replaceChildren();
+}
+$('parcours-billets').addEventListener('toggle',async()=>{
+  const details=$('parcours-billets'),target=$('parcours-billets-content');
+  if(!details.open||details.hidden||!member||member.author||wantsPreview||journeyPostsMember===member.id)return;
+  const id=member.id,instance=el('div','Ouverture de tes billets…');
+  journeyPostsMember=id;target.replaceChildren(instance);
+  try{
+    const {mountMemberPosts}=await import('./carnet-ui.js?v=espace-commun');
+    await mountMemberPosts(instance,({path,data})=>{
+      if(member?.id!==id||!target.contains(instance))throw Error('Le compte a changé.');
+      return api(path,data);
+    });
+  }catch(error){
+    if(!target.contains(instance))return;
+    journeyPostsMember='';instance.textContent=error.message||'Rouvre cette rubrique pour réessayer.';
+  }
+});
 $('retry-opening').addEventListener('click',openSpace);
 void openSpace();

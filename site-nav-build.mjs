@@ -27,7 +27,7 @@ export function injectSharedNavigation(html, filename) {
     html = html.replace(/<link\b[^>]*href=["'](?:\.\/|\/)?site-nav\.css[^"']*["'][^>]*>/gi,'');
     html = html.replace(/<script\b[^>]*src=["'](?:\.\/|\/)?site-nav\.js[^"']*["'][^>]*>[\s\S]*?<\/script>/gi,'');
     if(/name=["']site-editor-page["']/.test(html))html=html.replace(/<meta name="site-editor-page"[^>]*><script type="module" src="\/site-context-editor\.js[^"]*"><\/script>/,'');
-    html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261208-a11y1"><script type="module" src="'+prefix+'site-nav.js?v=20261210-author-entry"></script></head>');
+    html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261208-a11y1"><script type="module" src="'+prefix+'site-nav.js?v=20261210-espace-commun"></script></head>');
   }
   // Editorial documents only, not admin, private routes or standalone packs.
   // A page need not have the shared navigation (e.g. a permalink to a billet).

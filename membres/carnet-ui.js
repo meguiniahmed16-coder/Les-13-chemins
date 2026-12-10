@@ -52,7 +52,7 @@ export async function mountCarnet(target,api,games){
  const request=(path,data)=>api({path,data});
  target.replaceChildren(node('p','Ouverture de ton carnet…',{role:'status'}));
  const data=await request('carnet');
- let profile=data.profil,editing=null,avatar=profile.avatar;
+ let profile=data.profil,avatar=profile.avatar;
  const shell=node('div','',{class:'carnet-shell','data-carnet-theme':profile.theme});
  const header=node('header','',{class:'carnet-hero'}), heroPortrait=node('div','',{class:'carnet-portrait'});
  const heroCopy=node('div'),welcome=node('h3'),bio=node('p','',{class:'carnet-bio'});
@@ -133,7 +133,17 @@ export async function mountCarnet(target,api,games){
   }
  }
  updateFeedback();
- const letters=node('section','',{id:'carnet-billets',class:'carnet-card',tabindex:'-1'});
+ shell.append(carnetPosts(data,request,'carnet-billets'));
+ target.replaceChildren(shell);
+}
+export async function mountMemberPosts(target,api){
+ const request=(path,data)=>api({path,data});
+ const data=await request('carnet/posts');
+ target.replaceChildren(carnetPosts(data,request,'parcours-billets-form'));
+}
+function carnetPosts(data,request,id){
+ let editing=null;
+ const letters=node('section','',{id,class:'carnet-card',tabindex:'-1'});
  const draftList=node('ul','',{class:'carnet-posts'});
  const postForm=node('form','',{class:'carnet-form'});
  const title=node('input','',{name:'title',maxlength:'150'}),body=node('textarea','',{name:'body',maxlength:'5000',rows:'7'});
@@ -180,6 +190,6 @@ export async function mountCarnet(target,api,games){
  const postButtons=node('div','',{class:'carnet-links'});postButtons.append(save,submit,remove);
  postForm.append(postTitle,field('Titre',title),field('Ton billet',body),postButtons,postStatus);
  letters.append(node('h3','Mes billets de route'),node('p','Écris pour toi ou propose ton texte à Ahmed. Un billet ne devient public qu’après relecture et publication par Ahmed.'),draftList,newBtn,postForm);
- shell.append(letters);updatePosts();
- target.replaceChildren(shell);
+ updatePosts();
+ return letters;
 }

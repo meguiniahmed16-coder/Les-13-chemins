@@ -1,4 +1,4 @@
-import {authorDashboardURL,confirmedAuthor} from './membres/author-access.js?v=20261210-account';
+import {confirmedAuthor} from './membres/author-access.js?v=20261210-account';
 
 export async function updateAuthorLinks(links,verify=confirmedAuthor){
   if(!links.length)return;
@@ -9,7 +9,7 @@ export async function updateAuthorLinks(links,verify=confirmedAuthor){
   }
   if(!await verify())return;
   for(const link of links){
-    link.href=authorDashboardURL;
+    link.href='/membre.html#parcours';
     link.querySelector('span').textContent='Administration';
   }
 }

@@ -61,3 +61,16 @@ test('drafts stay invisible even to author admin until submission; review requir
  await carnetOwner(db,true,'POST','admin/carnet/review',{id:post.id,action:'accept'});
  assert.equal((await carnetMember(db,a,true,'GET','carnet')).posts[0].status,'accepted');
 });
+
+test('Un membre ordinaire peut soumettre un billet mais ne lit ni le carnet privé ni les billets des autres',async()=>{
+ const db=testDb(),a={id:'one',pseudo:'Premier'},b={id:'two',pseudo:'Deuxième'};
+ const post={id:crypto.randomUUID(),title:'Un premier billet',body:'Le chemin commence ici.',submit:true};
+ await assert.rejects(carnetMember(db,a,false,'GET','carnet'),{status:403});
+ await assert.rejects(carnetMember(db,a,false,'POST','carnet/feedback',{}),{status:403});
+ const result=await carnetMember(db,a,false,'POST','carnet/post',post);
+ assert.equal(result.post.status,'pending');
+ assert.equal((await carnetMember(db,a,false,'GET','carnet/posts')).posts[0].id,post.id);
+ assert.deepEqual((await carnetMember(db,b,false,'GET','carnet/posts')).posts,[]);
+ await assert.rejects(carnetOwner(db,false,'POST','admin/carnet/review',{id:post.id,action:'accept'}),{status:401});
+ assert.equal((await carnetOwner(db,true,'GET','admin/carnet')).posts[0].id,post.id);
+});

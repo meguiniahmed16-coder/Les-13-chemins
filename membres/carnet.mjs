@@ -18,8 +18,14 @@ const randomAvatar=()=>{const a=new Uint32Array(1);do{crypto.getRandomValues(a);
 
 export async function carnetMember(db,member,companion,verb,path,body={},limit=async()=>{}){
   if(!member)fail(401,'Connecte-toi pour ouvrir ton carnet.');
-  if(!companion)fail(403,'Ce carnet est réservé aux Compagnons de route.');
+  const postAccess=(verb==='GET'&&path==='carnet/posts')||
+    (verb==='POST'&&(path==='carnet/post'||path==='carnet/post/delete'));
+  if(!companion&&!postAccess)fail(403,'Ce carnet est réservé aux Compagnons de route.');
   const id=member.id,t=stamp();
+  if(verb==='GET'&&path==='carnet/posts'){
+    const posts=await sql(db,'SELECT '+fields+' FROM carnet_posts WHERE member_id=? ORDER BY updated DESC,id DESC LIMIT 100',id).all();
+    return {posts:posts.results};
+  }
   if(verb==='GET'&&path==='carnet'){
     await sql(db,'INSERT OR IGNORE INTO carnet_profiles(member_id,avatar,updated) VALUES(?,?,?)',id,randomAvatar(),t).run();
     const [profil,feedback,posts]=await Promise.all([

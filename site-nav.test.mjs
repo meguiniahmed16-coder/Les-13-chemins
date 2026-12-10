@@ -136,22 +136,22 @@ test('L’aide pour installer le site repose sur une commande native utilisable 
 });
 
 
-test('Le raccourci de l’en-tête ouvre l’administration pour une session auteur vérifiée seulement',async()=>{
+test('Le raccourci de l’en-tête ouvre le parcours partagé pour une session auteur vérifiée seulement',async()=>{
  const label={textContent:''};
  const link={dataset:{authorAccount:'https://tectonique-des-ames.com/membre.html'},querySelector:()=>label};
  await updateAuthorLinks([link],async()=>true);
- assert.equal(link.href,'/admin-blog.html?view=dashboard');
+ assert.equal(link.href,'/membre.html#parcours');
  assert.equal(label.textContent,'Administration');
  await updateAuthorLinks([link],async()=>false);
  assert.equal(link.href,link.dataset.authorAccount);
  assert.equal(label.textContent,'Compagnon de route');
 });
 
-test('Le compte ouvre le tableau de bord avant le Salon et conserve les entrées 3D explicites',()=>{
+test('Le compte montre les outils auteur sur le parcours et conserve les entrées 3D explicites',()=>{
  const source=readFileSync(new URL('./membres/member.js',import.meta.url),'utf8');
  const refresh=source.slice(source.indexOf('async function refresh(){'));
  assert.match(refresh,/neutralEntry=!location.search&&!location.hash&&!giftToken&&!invitation/);
- assert.ok(refresh.indexOf('location.replace(authorDashboardURL)')<refresh.indexOf('setPage(true)'));
+ assert.match(source,/const showAuthorTools=!wantsPreview&&key==='parcours'&&Boolean\(member.author\)/);
  assert.match(source,/params.get\('intro'\)!=='terminee'/);
  const dashboard=readFileSync(new URL('./double-admin-src/dashboard-home.tsx',import.meta.url),'utf8');
  assert.match(dashboard,/Salon et personnages/);

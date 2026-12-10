@@ -104,3 +104,6 @@ body:has(.author-dash)>nav.site-nav{display:none!important}
 .author-dash .foot{align-items:flex-start}
 .author-dash .mode{letter-spacing:.065em}
 @media(max-width:375px){.author-dash .mode{font-size:8px;padding:3px 6px}}
+
+.author-dash .author-parcours-link{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:4px 11px;border:1px solid #d5bb86;border-radius:6px;color:#fff4df;text-decoration:none;font-weight:650;font-size:.88rem}
+.author-dash .author-parcours-link:hover,.author-dash .author-parcours-link:focus-visible{background:#436353}
