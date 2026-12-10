@@ -17,7 +17,7 @@ export function navigation(filename, memberMenu = '') {
   }
   if(compact){
     const account=controls.slice(0,controls.indexOf('<div class="site-links">'));
-    controls='<details class="site-carnet-menu"><summary><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></summary><div class="site-carnet-panel"><div class="site-links">'+destinations+account+'</div></div></details>';
+    controls='<details class="site-carnet-menu"><summary><span class="site-carnet-open"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</span><span class="site-carnet-close"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>Fermer</span></summary><div class="site-carnet-panel"><div class="site-links">'+destinations+account+'</div></div></details>';
   }
   return '<nav class="site-nav'+(compact?' site-carnet-nav':'')+(memberMenu?' site-member-nav':'')+'" aria-label="Navigation principale"><div class="site-nav-inner">'+brand+controls+'</div></nav>';
 }
@@ -34,7 +34,7 @@ export function injectSharedNavigation(html, filename) {
     html = html.replace(/<link\b[^>]*href=["'](?:\.\/|\/)?site-nav\.css[^"']*["'][^>]*>/gi,'');
     html = html.replace(/<script\b[^>]*src=["'](?:\.\/|\/)?site-nav\.js[^"']*["'][^>]*>[\s\S]*?<\/script>/gi,'');
     if(/name=["']site-editor-page["']/.test(html))html=html.replace(/<meta name="site-editor-page"[^>]*><script type="module" src="\/site-context-editor\.js[^"]*"><\/script>/,'');
-    html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261210-carnet"><script type="module" src="'+prefix+'site-nav.js?v=20261210-carnet"></script></head>');
+    html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261210-carnet-fermer"><script type="module" src="'+prefix+'site-nav.js?v=20261210-carnet-fermer"></script></head>');
   }
   // Editorial documents only, not admin, private routes or standalone packs.
   // A page need not have the shared navigation (e.g. a permalink to a billet).
@@ -43,7 +43,7 @@ export function injectSharedNavigation(html, filename) {
     && !/name=["']site-editor-page["']/.test(html)
     && /<(?:h[1-6]|p|figcaption|blockquote)\b/i.test(html)) {
     const path=filename==='films/index.html'?'/videos/':'/'+filename.replace(/(?:^|\/)index\.html$/,match=>match.startsWith('/')?'/':'');
-    const navSheet=/href=["'][^"']*site-nav\.css/.test(html)?'':'<link rel="stylesheet" href="/site-nav.css?v=20261210-carnet">';
+    const navSheet=/href=["'][^"']*site-nav\.css/.test(html)?'':'<link rel="stylesheet" href="/site-nav.css?v=20261210-carnet-fermer">';
     html=html.replace(/<\/head>/i,navSheet+'<meta name="site-editor-page" content="'+path+'"><script type="module" src="/site-context-editor.js?v=20261210-footer"></script></head>');
   }
   if (!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename) && !/src=["'](?:\.\/|\/)?site-visits\.js/.test(html)) {

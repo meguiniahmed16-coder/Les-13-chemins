@@ -44,7 +44,7 @@ nav.site-nav .menu-destinations{border-top:1px solid #d3d4c7;margin-top:3px;padd
 nav.site-nav .site-links:has(.site-films-link){grid-template-columns:repeat(6,minmax(0,1fr))}
 nav.site-nav .site-links:has(.site-films-link)>a{grid-column:span 2}
 nav.site-nav .site-links:has(.site-films-link)>:is(.site-atelier-link,.site-films-link,.site-auteur-link){grid-column:span 2;border-color:#b69b6e}
-nav.site-nav .site-links :is(.site-films-link,.site-auteur-link):not([aria-current]):not(:hover):not(:focus-visible){background:#324e42}
+nav.site-nav:not(.site-carnet-nav) .site-links :is(.site-films-link,.site-auteur-link):not([aria-current]):not(:hover):not(:focus-visible){background:#324e42}
 
 /* Author-only contextual action, absent from the reader layout. */
 .site-context-tools{display:flex;justify-content:flex-end;box-sizing:border-box;max-width:1100px;margin:0 auto;padding:10px 16px 2px}
@@ -82,3 +82,20 @@ nav.site-carnet-nav .site-carnet-panel .site-links>a{box-sizing:border-box;displ
 nav.site-carnet-nav .site-carnet-panel .site-links>a:is(:hover,:focus-visible,[aria-current=page]){background:#e8e9dc;color:#244538;outline-offset:-2px}
 nav.site-carnet-nav .site-carnet-panel .site-links>a.site-account{border-top:1px solid #d6c6a6;margin-top:.25rem;border-radius:0}
 nav.site-carnet-nav .site-carnet-panel .site-account svg{width:1.05rem;height:1.05rem}
+
+.site-carnet-menu>summary>span{display:flex;align-items:center;gap:.36rem}
+.site-carnet-menu[open]>summary>.site-carnet-open,.site-carnet-menu:not([open])>summary>.site-carnet-close{display:none}
+
+/* Sur grand écran, les mêmes liens restent visibles sans ouvrir de menu. */
+@media(min-width:641px){
+ nav.site-carnet-nav:has(.site-carnet-menu[data-wide]) .site-nav-inner{align-items:flex-start;flex-direction:column;gap:.22rem;padding-block:6px}
+ .site-carnet-menu[data-wide]{width:100%}
+ .site-carnet-menu[data-wide]>summary{display:none}
+ .site-carnet-menu[data-wide] .site-carnet-panel{position:static;width:auto;max-height:none;overflow:visible;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+ nav.site-carnet-nav .site-carnet-menu[data-wide] .site-links{display:flex;flex-wrap:wrap;gap:.25rem .4rem}
+ nav.site-carnet-nav .site-carnet-menu[data-wide] .site-links>a{width:auto;min-height:40px;padding:.3rem .6rem;color:#fff4df}
+ nav.site-carnet-nav .site-carnet-menu[data-wide] .site-links>a:is(:hover,:focus-visible,[aria-current=page]){background:#405c4f;color:#fff4df}
+ nav.site-carnet-nav .site-carnet-menu[data-wide] .site-links>a.site-account{margin:0 0 0 auto;border:0;border-radius:.26rem}
+}
+/* Le fond des anciennes tuiles ne doit jamais traverser le panneau du Carnet. */
+nav.site-nav.site-carnet-nav .site-carnet-panel .site-links>a:not([aria-current]):not(:hover):not(:focus-visible){background:transparent}

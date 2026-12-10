@@ -200,6 +200,8 @@ test('the Carnet alone uses a closed single-row menu with all destinations',()=>
   const page=injectSharedNavigation(source,name);
   assert.match(page,/<nav class="site-nav site-carnet-nav"/);
   assert.match(page,/<details class="site-carnet-menu"><summary>/);
+  assert.match(page,/<span class="site-carnet-open">.*?Menu<\/span>/);
+  assert.match(page,/<span class="site-carnet-close">.*?Fermer<\/span>/);
   assert.equal((page.match(/data-nav-section=/g)||[]).length,6);
   assert.match(page,/<a class="site-account"/);
   assert.equal(injectSharedNavigation(page,name),page);
