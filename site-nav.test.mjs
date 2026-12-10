@@ -157,3 +157,12 @@ test('Le compte ouvre le tableau de bord avant le Salon et conserve les entrées
  assert.match(dashboard,/Salon et personnages/);
  for(const hash of ['salon','avatar'])assert.ok(dashboard.includes('/membre.html?auteur=atelier&intro=terminee#'+hash));
 });
+
+
+test('Un compte Compagnon sans session auteur n’ouvre pas la 3D au chargement',()=>{
+ const source=readFileSync(new URL('./membres/member.js',import.meta.url),'utf8');
+ assert.match(source,/selected:'parcours'/);
+ assert.match(source,/const showRoom=roomOnly&&Boolean\(member.pseudo\)/);
+ const member=readFileSync(new URL('./membre.html',import.meta.url),'utf8');
+ assert.match(member,/<p id="author-entry" hidden><a[^>]*>Connexion auteur<\/a>/);
+});

@@ -106,7 +106,8 @@ function setPage(refreshRoom=false){
   const selected=location.hash.slice(1)||(params.get('abonnement')==='retour'?'abonnement':'');
   const carnetAccess=!wantsPreview&&!member.author&&member.companion;
   $('carnet-link').hidden=!carnetAccess;
-  const key=selected==='carnet'&&carnetAccess?'carnet':member.pseudo?(pages.includes(selected)&&selected!=='carnet'?selected:'salon'):'profil';
+  // A member account opens its ordinary pages, never the 3D room by default.
+  const key=selected==='carnet'&&carnetAccess?'carnet':member.pseudo?(pages.includes(selected)&&selected!=='carnet'?selected:'parcours'):'profil';
   if(key==='carnet')openCarnet();else if(!carnetAccess)clearCarnet();
   // The actual voiced white-room + dojo film comes before the interactive Salon.
   // Keep only one 3D renderer active on mobile by opening the original scene first.
@@ -122,7 +123,7 @@ function setPage(refreshRoom=false){
   }
   const roomOnly=key==='salon'||key==='avatar';
   $('salon-panels').hidden=roomOnly;
-  const showRoom=Boolean(member.pseudo)&&key!=='abonnement'&&key!=='carnet'&&!invitation&&!giftToken;
+  const showRoom=roomOnly&&Boolean(member.pseudo)&&!invitation&&!giftToken;
   $('salon').hidden=!showRoom;
   $('salon-layout').classList.toggle('has-panel',showRoom&&!roomOnly);
   const view=$('room').querySelector('chemins-salon');
@@ -277,7 +278,9 @@ $('author-previews').hidden=$('preview-subscriber').hidden=!member?.author;
   $('auth').hidden=Boolean(member);$('member').hidden=!member||mustConfirm;$('logout').hidden=!member;
   $('admin-return').hidden=wantsPreview||(!member?.author&&!authorOnly&&!signedInAuthor);
   $('admin-return').href=adminURL(member?.author||authorEntry);
-  $('admin-sign-in').hidden=wantsPreview||!$('admin-return').hidden;
+  const showAuthorEntry=neutralEntry&&!signedInAuthor&&!member?.author;
+  $('author-entry').hidden=!showAuthorEntry;
+  $('admin-sign-in').hidden=showAuthorEntry||wantsPreview||!$('admin-return').hidden;
   if(!member){
     $('room').replaceChildren();$('admin-providers').replaceChildren();
     $('photo').removeAttribute('src');appearance=null;
