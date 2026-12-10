@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta name="robots" content="noindex"><title>Compagnon de route · La tectonique des âmes</title><link rel="stylesheet" href="/membres/member.css?v=cinema60"><link rel="stylesheet" href="/membres/carnet.css?v=1"><script type="module" src="/membres/member.js?v=eleven70&amp;rev=compte-direct"></script></head>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta name="robots" content="noindex"><title>Compagnon de route · La tectonique des âmes</title><link rel="stylesheet" href="/membres/member.css?v=cinema60&amp;rev=parcours"><link rel="stylesheet" href="/membres/carnet.css?v=1"><script type="module" src="/membres/member.js?v=eleven70&amp;rev=parcours"></script></head>
 <body><nav class="site-nav" aria-label="Navigation principale"><details id="member-menu" class="account-menu">
 <summary aria-label="Menu de navigation" title="Menu de navigation"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3.5 6h17M3.5 12h17M3.5 18h17"/></svg></summary>
 <div class="account-popover">
@@ -15,7 +15,7 @@
 <header class="member-head"><div class="identity-head"><a href="#avatar" id="photo-link" hidden aria-label="Personnaliser mon avatar"><img id="photo" alt="Mon portrait" width="60" height="60"></a><div><p class="overline">Les Treize Chemins</p><h1>Compagnon de route</h1></div></div></header>
 <p id="status" role="status" aria-live="polite">Ouverture de ton espace…</p>
 <button type="button" class="quiet" id="retry-opening" hidden>Réessayer d’ouvrir mon espace</button>
-<p id="author-entry" hidden><a class="quiet" href="/admin-blog.html?view=dashboard">Connexion auteur</a></p>
+<p id="author-entry" hidden><a class="journey-entry" href="/admin-blog.html?view=dashboard">Administration <span aria-hidden="true">→</span></a></p>
 <section id="auth" class="auth-grid" hidden>
 <div class="cover"><img src="/assets/membres/salon-v27-apercu.webp" alt=""><div><h2>Au fil des chemins</h2><p>Retrouve tes jeux, tes films et les étapes de ton voyage.</p></div></div>
 <div class="card"><h2 id="auth-title">Se connecter</h2>
@@ -36,7 +36,7 @@
 <div id="salon-layout">
 <section id="salon" hidden aria-label="La Croisée des Âmes"><div class="section-head"><h2>La Croisée des Âmes</h2><span id="salon-name"></span></div><div id="room" class="model room"></div><details class="salon-credits"><summary>Crédits du salon</summary><small><a class="note" href="/membres/salon-voice-credits.txt" target="_blank" rel="noopener">Crédits des voix françaises</a> · Ailes adaptées de <a class="note" href="https://files.makehumancommunity.org/sites/default/files/clothes/4881/1276915208/the_wasp_wings.mhclo" target="_blank" rel="noopener">The wasp wings</a> de culturalibre (CC BY). Jean ajusté adapté de <a href="https://files.makehumancommunity.org/sites/default/files/clothes/1665/2097948445/tightjeans.mhclo">Tight jeans (female)</a> de punkduck, sous <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</small></details></section>
 <div id="salon-panels" hidden>
-<section id="parcours" class="tabpane"><div class="section-head"><h2>Mon parcours</h2><a class="primary" href="/jeu.html">Rejoindre le plateau</a></div><div id="paths" class="paths"></div>
+<section id="parcours" class="tabpane"><h2>Mon parcours</h2><p class="journey-cta"><a class="journey-entry journey-board" href="/jeu">Rejoindre le plateau <span aria-hidden="true">→</span></a></p><div id="paths" class="paths"></div>
 <div class="history"><div class="card"><h3>Mes jeux joués</h3><div id="played"></div></div><div class="card"><h3>Mes vidéos</h3><div id="watched"></div></div></div>
 <details class="card"><summary>Toutes les vidéos du voyage</summary><div id="films"></div></details>
 <div id="player-panel" class="card" hidden><h3 id="film-name"></h3><video id="film-player" controls playsinline preload="none"></video><button id="close-player" class="quiet" type="button">Fermer la vidéo</button></div>
@@ -46,7 +46,7 @@
 <section id="profil" class="tabpane" hidden><div class="card profile"><h2>Mon profil</h2><p id="account-email"></p><form id="profile-form"><label>Genre<select name="gender"><option value="">Choisir</option><option value="homme">Homme</option><option value="femme">Femme</option></select></label><label>Pseudo<input name="pseudo" minlength="2" maxlength="40" required autocomplete="nickname"></label><label>Date de naissance<input name="birth" type="date" required autocomplete="bday"></label><label>Nom et prénom <small>(facultatif)</small><input name="name" maxlength="100" autocomplete="name"></label><p class="note">Dans le salon, seule ta tranche d’âge accompagne ton pseudo.</p><button class="primary">Enregistrer mon profil</button></form></div>
 <section class="card" id="author-previews" hidden><h3>Aperçu d’un profil membre</h3><div id="profile-preview-switch"></div></section>
 <details class="card" id="provider-settings" hidden><summary>Connexions des membres</summary><div id="admin-providers"></div></details></section>
-</div></div></div><noscript>Active JavaScript pour ouvrir Compagnon de route.</noscript></main>
+</div></div></div><noscript>Active JavaScript pour ouvrir Compagnon de route.</noscript><footer data-site-return-footer></footer></main>
 <template id="preview-controls"><form class="preview-controls" method="get" action="/membre.html">
 <input type="hidden" name="auteur"><input type="hidden" name="retour">
 <label>Abonnement<select name="apercu"><option value="abonne">Abonné</option><option value="non-abonne">Non abonné</option></select></label>

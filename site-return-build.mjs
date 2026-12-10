@@ -1,7 +1,7 @@
 import {readdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
-export const returnAssets='<link rel="stylesheet" href="/site-return.css?v=1"><script type="module" src="/site-return.js?v=3"></script>';
+export const returnAssets='<link rel="stylesheet" href="/site-return.css?v=1"><script type="module" src="/site-return.js?v=4"></script>';
 
 export function withReturnNavigation(html,name=''){
   if(/(?:^|\/)google[a-f0-9]+\.html$/i.test(name)||/http-equiv\s*=\s*["']?refresh\b/i.test(html)||html.includes('/site-return.js'))return html;

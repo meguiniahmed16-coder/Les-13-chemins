@@ -87,6 +87,11 @@ if(typeof document!=='undefined'&&window.top===window){
     }
     return history.length>1?sameSitePrevious(location.href,document.referrer):'';
   }
+  function next(){
+    const n=window.navigation;
+    if(!n?.currentEntry||typeof n.entries!=='function')return '';
+    return sameSitePrevious(location.href,n.entries()[n.currentEntry.index+1]?.url);
+  }
   function focusMenu(target){
     if(!target)return false;
     const element=document.querySelector(target);
@@ -115,7 +120,8 @@ if(typeof document!=='undefined'&&window.top===window){
       bar=document.createElement('nav');bar.id='tda-return';bar.className='tda-return';
       bar.setAttribute('aria-label','Revenir dans le site');
       const host=document.querySelector('nav.site-nav');
-      if(host)host.after(bar);else document.body.prepend(bar);
+      const footer=document.querySelector('[data-site-return-footer]');
+      if(footer)footer.append(bar);else if(host)host.after(bar);else document.body.prepend(bar);
     }
     bar.classList.toggle('tda-return-overlay',plan.immersive&&!document.querySelector('nav.site-nav'));
     const controls=[];
@@ -124,9 +130,16 @@ if(typeof document!=='undefined'&&window.top===window){
       back.addEventListener('click',event=>{if(plainClick(event)&&previous()){event.preventDefault();history.back();}});
       controls.push(back);
     }
+    const atFooter=Boolean(bar.closest('[data-site-return-footer]'));
+    const forward=atFooter&&next();
+    if(forward){
+      const then=link('Page suivante',forward,svg('m14 5 7 7-7 7M21 12H4'));
+      then.addEventListener('click',event=>{if(plainClick(event)&&next()){event.preventDefault();history.forward();}});
+      controls.push(then);
+    }
     if(plan.parent){
       const route=plan.parent;
-      const up=link('Retour : '+route.label,route.href,corner);
+      const up=link(atFooter&&route.href==='/'?'Retour à l’accueil':'Retour : '+route.label,route.href,atFooter?house:corner);
       up.addEventListener('click',event=>{
         if(!plainClick(event))return;
         if(route.action){

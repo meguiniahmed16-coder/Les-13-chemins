@@ -26,6 +26,26 @@ for (const [id, title, path] of [['demenagement', 'D’un trottoir à l’autre'
   ['peguy', 'Le chemin de Péguy', 'V']]) {
   scenes.push({id, title, path, reader: id, url: '/jeu.html?scene=' + id});
 }
+// The same approved crops as the public board; no new illustrations.
+const boardSprite='/assets/perf/board/scene-cards-v1.webp';
+const futureSprite='/assets/perf/board/scene-cards-chemins-iv-v.webp';
+const boardCrops=[
+  [68,148,343,340],[435,148,334,340],[789,148,343,340],
+  null,[431,540,337,337],[789,540,343,337],
+  [68,929,341,355],[430,929,337,355],[789,929,343,355]
+];
+const futureCrops=[
+  [60,145,415,414],[496,145,416,414],[934,145,415,414],
+  [60,622,415,428],null,[934,622,415,428]
+];
+export function journeyArtwork(id){
+  const index=scenes.findIndex(item=>item.id===id);
+  if(index<0)return null;
+  if(id==='sarajevo')return {src:'/assets/perf/board/sarajevo-un-v2.webp'};
+  if(id==='traitre')return {src:'/assets/perf/board/le-traitre.webp'};
+  return index<9?{src:boardSprite,width:1199,height:1312,crop:boardCrops[index]}:
+    {src:futureSprite,width:1409,height:1116,crop:futureCrops[index-9]};
+}
 const filmHost = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3Lv38AaVCD2ic4AgVfvvFo8mRsK/';
 const rencontreHost = 'https://d8j0ntlcm91z4.cloudfront.net/user_3Lv38AaVCD2ic4AgVfvvFo8mRsK/';
 const r2Host = 'https://treize-chemins-videos.meguiniahmed16.workers.dev/rencontre/';

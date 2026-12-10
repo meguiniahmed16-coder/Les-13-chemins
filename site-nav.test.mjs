@@ -164,5 +164,21 @@ test('Un compte Compagnon sans session auteur n’ouvre pas la 3D au chargement'
  assert.match(source,/selected:'parcours'/);
  assert.match(source,/const showRoom=roomOnly&&Boolean\(member.pseudo\)/);
  const member=readFileSync(new URL('./membre.html',import.meta.url),'utf8');
- assert.match(member,/<p id="author-entry" hidden><a[^>]*>Connexion auteur<\/a>/);
+ assert.match(member,/<p id="author-entry" hidden><a[^>]*>Administration <span aria-hidden="true">→<\/span><\/a>/);
+});
+
+test('Mon parcours reprend les quinze vignettes officielles et conserve le retour en pied de page',async()=>{
+ const {scenes,journeyArtwork}=await import('./membres/journey.js');
+ assert.equal(scenes.length,15);
+ assert.equal(journeyArtwork('inconnue'),null);
+ for(const scene of scenes){
+  const art=journeyArtwork(scene.id);
+  assert.ok(readFileSync(new URL('.'+art.src,import.meta.url)).length>0,scene.id);
+ }
+ assert.equal(journeyArtwork('sarajevo').src,'/assets/perf/board/sarajevo-un-v2.webp');
+ assert.deepEqual(journeyArtwork('a410').crop,[435,148,334,340]);
+ assert.equal(journeyArtwork('traitre').src,'/assets/perf/board/le-traitre.webp');
+ const member=readFileSync(new URL('./membre.html',import.meta.url),'utf8');
+ assert.match(member,/<p class="journey-cta"><a[^>]*href="\/jeu">Rejoindre le plateau/);
+ assert.match(member,/<footer data-site-return-footer><\/footer><\/main>/);
 });

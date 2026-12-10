@@ -1,7 +1,7 @@
 import {authorDashboardURL,confirmedAuthor,hasAuthorSession,logoutAuthor} from './author-access.js?v=20261210-account';
 import {createMemberPreview} from './free-preview.js?v=incarnations33';
 import {normaliseStudio} from './studio-look.js?v=incarnations33';
-import {games,scenes,videos,mergeJourney,importDeviceJourney,enableJourneyTracking,disableJourneyTracking} from './journey.js';
+import {games,scenes,videos,journeyArtwork,mergeJourney,importDeviceJourney,enableJourneyTracking,disableJourneyTracking} from './journey.js?v=20261210-board-art';
 
 const $=id=>document.getElementById(id);
 const el=(tag,text)=>{const node=document.createElement(tag);if(text)node.textContent=text;return node;};
@@ -121,6 +121,10 @@ function setPage(refreshRoom=false){
     const link=$('tabs').querySelector('[href="#'+name+'"]');
     if(name===key)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   }
+  const showAuthorEntry=!wantsPreview&&key==='parcours';
+  $('author-entry').hidden=!showAuthorEntry;
+  $('admin-return').hidden=showAuthorEntry||wantsPreview||!member.author;
+  $('admin-sign-in').hidden=showAuthorEntry||wantsPreview||!$('admin-return').hidden;
   const roomOnly=key==='salon'||key==='avatar';
   $('salon-panels').hidden=roomOnly;
   const showRoom=roomOnly&&Boolean(member.pseudo)&&!invitation&&!giftToken;
@@ -189,18 +193,43 @@ function openFilm(film){
 function displayList(id,items,mode,empty){
   const parent=$(id);parent.replaceChildren();
   if(!items.length){parent.append(el('p',empty));return;}
-  const list=el('ul');list.className='film-list';
+  const list=el('ul');list.className='journey-links';list.setAttribute('role','list');
   for(const item of items){
-    const li=el('li');if(mode==='video'){const b=el('button',item.title);b.type='button';b.onclick=()=>openFilm(item);li.append(b);}
-    else{const a=el('a',item.title);a.href=item.url;li.append(a);}list.append(li);
+    const li=el('li'),isFilm=mode==='video';
+    const control=el(isFilm?'button':'a');
+    if(isFilm){control.type='button';control.onclick=()=>openFilm(item);}
+    else control.href=item.url;
+    const mark=el('span',isFilm?'▷':'◇'),arrow=el('span','→');
+    mark.className=arrow.className='journey-mark';
+    mark.setAttribute('aria-hidden','true');arrow.setAttribute('aria-hidden','true');
+    control.append(mark,el('span',item.title),arrow);
+    li.append(control);list.append(li);
   }parent.append(list);
+}
+function sceneTile(scene){
+  const link=el('a'),art=journeyArtwork(scene.id),image=el('span');
+  const game=games.find(item=>item.id===scene.id);
+  link.href=game?.url||scene.url.replace(/^\/jeu\.html/,'/jeu');
+  image.className='journey-tile-art';image.setAttribute('aria-hidden','true');
+  if(art){
+    image.style.backgroundImage='url("'+art.src+'")';
+    if(art.crop){
+      const [x,y,w,h]=art.crop;
+      image.style.backgroundSize=(art.width/w*100)+'% '+(art.height/h*100)+'%';
+      image.style.backgroundPosition=(x/(art.width-w)*100)+'% '+(y/(art.height-h)*100)+'%';
+    }
+  }
+  link.append(image,el('span',scene.title));
+  if(!game)link.setAttribute('aria-label',scene.title+' : découvrir l’étape');
+  return link;
 }
 function renderJourney(){
   const j=member.journey;$('paths').replaceChildren();
   for(const path of ['I','II','III','IV','V']){
     const all=scenes.filter(x=>x.path===path),visited=all.filter(x=>j.scenes.includes(x.id));
     const box=el('div');box.className='path';const progress=el('progress');progress.max=all.length;progress.value=visited.length;progress.setAttribute('aria-label','Étapes parcourues du chemin '+path);
-    box.append(el('strong','Chemin '+path),el('p',visited.length+' / '+all.length+' étapes parcourues'),progress);$('paths').append(box);
+    const tiles=el('div');tiles.className='journey-tiles';tiles.append(...all.map(sceneTile));
+    box.append(el('h3','Chemin '+path),el('p',visited.length+' / '+all.length+' étapes parcourues'),progress,tiles);$('paths').append(box);
   }
   displayList('played',games.filter(x=>j.games.includes(x.id)),'game','Ton premier jeu apparaîtra ici dès que tu y auras joué.');
   displayList('watched',videos.filter(x=>j.videos.includes(x.id)),'video','Retrouve ici les vidéos découvertes pendant ton voyage.');
