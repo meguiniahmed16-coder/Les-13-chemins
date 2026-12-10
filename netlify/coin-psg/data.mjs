@@ -97,3 +97,30 @@ export function publicSnapshot(value, now=Date.now()) {
   const next = Date.parse(value.next?.utcDate) > now ? value.next : null;
   return {ligue1:value.ligue1,champions:value.champions,next,updatedAt:value.updatedAt,stale:value.stale,source:'football-data'};
 }
+
+const WORKER = 'https://coin-psg.meguiniahmed16.workers.dev/';
+const validRank = (rank) => rank === null || (Number.isInteger(rank) && rank >= 1 && rank <= 50);
+const validName = (name) => typeof name === 'string' && name.trim() && name.length <= 80;
+
+// Retrieve only public, normalized data from the dedicated worker. Never forward cookies or secrets.
+export async function workerSnapshot(fetcher=fetch,now=Date.now()) {
+  try {
+    const response = await fetcher(WORKER,{redirect:'error',signal:AbortSignal.timeout(3_200)});
+    if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return null;
+    const value = await response.json();
+    const updated = Date.parse(value?.updatedAt);
+    if (value?.source !== 'football-data' || !Number.isFinite(updated) || updated > now + 5*60_000
+      || !validRank(value.ligue1) || !validRank(value.champions) || typeof value.stale !== 'boolean') return null;
+    let next = null;
+    if (value.next !== null) {
+      const match = value.next;
+      const kickoff = Date.parse(match?.utcDate);
+      if (!Number.isFinite(kickoff) || !validName(match?.home) || !validName(match?.away) || typeof match.confirmed !== 'boolean') return null;
+      if (kickoff > now) next = {home:match.home.trim(),away:match.away.trim(),utcDate:new Date(kickoff).toISOString(),confirmed:match.confirmed};
+    }
+    return {
+      ligue1:value.ligue1,champions:value.champions,next,updatedAt:new Date(updated).toISOString(),
+      stale:value.stale || now - updated >= MAX_AGE,source:'football-data'
+    };
+  } catch { return null; }
+}

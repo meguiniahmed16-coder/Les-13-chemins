@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {collect,nextFrom,publicSnapshot,rankFrom,snapshot} from './data.mjs';
+import {collect,nextFrom,publicSnapshot,rankFrom,snapshot,workerSnapshot} from './data.mjs';
 
 const now = Date.parse('2026-12-10T12:00:00Z');
 const team = {id:524,name:'Paris Saint-Germain'};
@@ -52,4 +52,19 @@ test('refresh reads only server-side sources and keeps a marked previous valid s
 test('dated club fallback expires at kickoff and does not invent later values',()=>{
   assert.equal(publicSnapshot(null,now)?.source,'club');
   assert.equal(publicSnapshot(null,Date.parse('2026-12-12T16:15:00Z')),null);
+});
+test('worker bridge fixes its origin, forwards no secrets, filters fields and drops expired fixture',async()=>{
+  const receive = (payload) => async (url,options)=>{
+    assert.equal(url,'https://coin-psg.meguiniahmed16.workers.dev/');
+    assert.equal(options.headers,undefined);
+    assert.equal(options.redirect,'error');
+    return Response.json(payload);
+  };
+  const expected = {ligue1:1,champions:3,next:null,updatedAt:new Date(now-4_000_000).toISOString(),stale:true,source:'football-data'};
+  const raw={...expected,stale:false,next:{home:'PSG',away:'Paris FC',utcDate:new Date(now-1).toISOString(),confirmed:true},secret:'not-public'};
+  assert.deepEqual(await workerSnapshot(receive(raw),now),expected);
+  assert.equal(await workerSnapshot(receive({...raw,ligue1:'1'}),now),null);
+  assert.equal(await workerSnapshot(receive({...raw,updatedAt:'n/a'}),now),null);
+  assert.equal(await workerSnapshot(receive({...raw,source:'fake'}),now),null);
+  assert.equal(await workerSnapshot(async()=>new Response(null,{status:503}),now),null);
 });

@@ -1,8 +1,9 @@
-import {publicSnapshot,snapshot} from './lib/coin-psg.mjs';
+import {publicSnapshot,snapshot,workerSnapshot} from './lib/coin-psg.mjs';
 
 export default async function handler(request) {
   if (request.method !== 'GET') return new Response(null,{status:405,headers:{allow:'GET'}});
-  const data = publicSnapshot(await snapshot());
+  const remote = process.env.FOOTBALL_DATA_API_TOKEN?.trim() ? null : await workerSnapshot();
+  const data = remote || publicSnapshot(await snapshot());
   return Response.json(data || {available:false}, {
     status:data ? 200 : 503,
     headers:{
