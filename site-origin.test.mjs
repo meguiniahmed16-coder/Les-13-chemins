@@ -18,3 +18,12 @@ test('navigation and canonical metadata always use the principal HTTPS domain',(
  assert.ok(hrefs.every(h=>new URL(h).origin==='https://tectonique-des-ames.com'));
  assert.match(menu,/aria-current="page">Le voyage/);
 });
+
+test('the Compostelle category keeps its trailing-slash canonical and Open Graph URL',()=>{
+ const path='https://tectonique-des-ames.com/blog/preparer-chemin-de-compostelle/';
+ const file='blog/preparer-chemin-de-compostelle/index.html';
+ const out=canonicalizeSource('<html><head></head><body></body></html>',file);
+ assert.equal(pageURL(file),path);
+ assert.ok(out.includes('rel="canonical" href="'+path+'"'));
+ assert.ok(out.includes('property="og:url" content="'+path+'"'));
+});
