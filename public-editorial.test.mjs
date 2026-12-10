@@ -153,7 +153,8 @@ test('carnet entry has one compact archive menu; date and title precede the cove
  assert.doesNotMatch(html,/<select id="postSelect"/);
  assert.ok(html.indexOf('id="postDate"')<html.indexOf('id="postTitle"'));
  assert.ok(html.indexOf('id="postTitle"')<html.indexOf('id="postBanner"'));
- assert.match(html,/<details class="carnet-archives"><summary>Les billets<\/summary><nav[^>]*><ul><li><a href="\/blog\/billets\/public\//);
+ assert.match(html,/<details class="carnet-archives"><summary>Les billets<\/summary><div class="carnet-archives-panel"><nav[^>]*><ul><li><a href="\/blog\/billets\/public\//);
+ assert.match(html,/href="\/blog\/preparer-chemin-de-compostelle\/">Préparer Compostelle/);
  assert.match(html,/data-carnet-louise/);
 });
 

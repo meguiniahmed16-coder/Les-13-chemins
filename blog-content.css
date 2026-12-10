@@ -13,10 +13,17 @@
 .blog-post-pager small{display:block;margin-top:.25rem;font-size:.81em;color:#596457}.blog-post-pager-arrow{color:#76552a;font-size:1.25rem}
 @media(max-width:440px){.blog-post-pager{column-gap:4px}.blog-post-pager>a{padding:.55rem .2rem;gap:.35rem;font-size:.84rem}}
 
-/* The essay’s typesetting: one chapter opener, fine gold rules, no extra markup. */
+/* Intertitres communs au Carnet, aux billets, à la rédaction et à l’aperçu. */
+.blog-rich > :is(h2,h3,h4){color:#283b30;font-weight:400;line-height:1.26;letter-spacing:-.012em;margin:1.8em 0 .58em}
+.blog-rich > h2{font-size:clamp(1.38rem,4.1vw,1.8rem)}
+.blog-rich > h3{font-size:clamp(1.19rem,3.8vw,1.43rem)}
+.blog-rich > h4{font-size:clamp(1.08rem,3.3vw,1.22rem)}
+.blog-rich > :is(h2,h3,h4)::before{content:"";display:block;width:2.55rem;border-top:1px solid #b89451;margin-bottom:.55em}
+.blog-rich > :is(h2,h3,h4)[style*="text-align: center"]::before{margin-inline:auto}
+.blog-rich > :is(h2,h3,h4)[style*="text-align: right"]::before{margin-inline-start:auto}
+
+/* Lettrine et dernier lien de l’essai. */
 .blog-rich-literary>p:first-child::first-letter{float:left;font:400 3.55em/.82 Georgia,serif;color:#8b652e;margin:.075em .105em 0 0}
-.blog-rich-literary>h2,.blog-rich-literary>h3{margin-top:1.75em}
-.blog-rich-literary>h2::before,.blog-rich-literary>h3::before{content:"";display:block;width:2.55rem;border-top:1px solid #b89451;margin-bottom:.65em}
 .blog-rich-literary>.blog-editorial-link:last-child>a{padding:.75rem .8rem;border:1px solid #c8ae77;border-radius:8px;background:#f8f0dd;text-wrap:pretty}
 
 .blog-reading-links{display:grid;gap:.45rem;margin-top:1.75rem;padding-top:.7rem;border-top:1px solid #ccb48a}
@@ -24,20 +31,24 @@
 
 /* Le carnet public : un sommaire compact et un vrai seuil de lecture. */
 .carnet-public .blog-note{margin-top:clamp(1.5rem,5vw,3rem)}
-.carnet-public .carnet-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:.45rem 1rem;flex-wrap:wrap;border-block:1px solid #cbb88c;padding:.35rem 0}
+.carnet-public .carnet-bar{position:relative;display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:.45rem;border-bottom:1px solid #cbb88c;padding:.15rem 0}
 .carnet-public .carnet-kicker{display:flex;align-items:center;gap:.4rem;min-height:44px;margin:0;font:650 clamp(.67rem,2.1vw,.77rem)/1.2 system-ui;letter-spacing:.13em;color:#645437}
 .carnet-public .carnet-kicker::before{content:none}
-.carnet-public .carnet-archives{flex:1;min-width:6.4rem}
-.carnet-public .carnet-archives summary{cursor:pointer;min-height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-end;gap:.45rem;list-style:none;padding-inline:.35rem;font:650 .83rem/1.2 system-ui;color:#254638;white-space:nowrap}
+.carnet-public .carnet-archives summary{cursor:pointer;min-height:44px;box-sizing:border-box;display:flex;align-items:center;gap:.45rem;list-style:none;padding-inline:.5rem;border-radius:.35rem;font:550 .82rem/1.2 system-ui;color:#254638;white-space:nowrap}
 .carnet-public .carnet-archives summary::-webkit-details-marker{display:none}
-.carnet-public .carnet-archives summary::after{content:"";width:.43rem;height:.43rem;border:solid #846338;border-width:0 1px 1px 0;transform:translateY(-.1rem) rotate(45deg);margin-right:.17rem}
+.carnet-public .carnet-archives summary::before{content:"";width:.83rem;height:.63rem;background:linear-gradient(#95723f 0 0) 0 0/100% 1px no-repeat,linear-gradient(#95723f 0 0) 0 50%/73% 1px no-repeat,linear-gradient(#95723f 0 0) 0 100%/90% 1px no-repeat}
+.carnet-public .carnet-archives summary::after{content:"";width:.37rem;height:.37rem;border:solid #846338;border-width:0 1px 1px 0;transform:translateY(-.1rem) rotate(45deg);margin:0 .12rem}
 .carnet-public .carnet-archives[open] summary::after{transform:translateY(.08rem) rotate(225deg)}
-.carnet-public .carnet-archives[open]{flex-basis:100%}
-.carnet-public .carnet-archives ul{list-style:none;padding:0;margin:0 0 .4rem}
-.carnet-public .carnet-archives a{display:block;min-height:44px;box-sizing:border-box;padding:.65rem .5rem;border-top:1px solid #cbb88c80;font:400 1rem/1.35 Georgia,serif;color:#254638;text-decoration:none}
+.carnet-public .carnet-archives[open] summary,.carnet-public .carnet-archives summary:hover{background:#a7813910}
+.carnet-public .carnet-archives-panel{position:absolute;z-index:4;inset:auto 0 auto auto;width:min(25rem,100%);box-sizing:border-box;max-height:min(20rem,48vh);overflow:auto;border:1px solid #cbb88c;border-radius:6px;background:#fffaf0;box-shadow:0 8px 25px #28392f22;padding:.2rem .4rem}
+.carnet-public .carnet-archives ul{display:block;list-style:none;padding:0;margin:0}
+.carnet-public .carnet-archives a{display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:.65rem .6rem;font:400 1rem/1.35 Georgia,serif;color:#254638;text-decoration:none}
+.carnet-public .carnet-archives a.carnet-category{justify-content:space-between;gap:.5rem;border-top:1px solid #cbb88c80;font:550 .82rem/1.35 system-ui}
+.carnet-public .carnet-archives .carnet-category span{color:#846338}
+.carnet-public .carnet-archives li+li{border-top:1px solid #cbb88c80}
 .carnet-public .carnet-archives a[aria-current]{background:#e8dfc4;color:#264338}
 .carnet-public .carnet-archives a:hover{text-decoration:underline;text-underline-offset:.2em}
-.carnet-public .carnet-archives :focus-visible{outline:2px solid #86672b;outline-offset:2px}
+.carnet-public .carnet-archives :focus-visible{outline:2px solid #86672b;outline-offset:-2px}
 .carnet-public .carnet-opener{max-width:680px;margin:clamp(1.45rem,4.4vw,2.5rem) auto 1.15rem;text-align:center}
 .carnet-public .carnet-opener #postTitle{font:400 clamp(1.82rem,5.9vw,3.55rem)/1.13 Georgia,serif;letter-spacing:-.018em;text-wrap:balance;margin:.45rem 0 0}
 .carnet-public .carnet-opener .blog-date{font:550 .77rem/1.45 system-ui;color:#645437;margin:0}

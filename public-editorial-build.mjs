@@ -6,7 +6,7 @@ import { withLouiseGuide } from './louise-guide-build.mjs';
 
 function articleTemplate(){
  const page='blog/billets/article.html';
- const shell=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#203b33"><title>Le carnet</title><link rel="icon" href="/favicon-tectonique.png"><link rel="stylesheet" href="/blog-content.css?v=billets2"><link rel="stylesheet" href="/assets/navigation-editoriale.css">
+ const shell=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#203b33"><title>Le carnet</title><link rel="icon" href="/favicon-tectonique.png"><link rel="stylesheet" href="/blog-content.css?v=carnet20261210"><link rel="stylesheet" href="/assets/navigation-editoriale.css">
  <style>
  body{margin:0;background:#f6f2e9;color:#24362d}
  .public-billet{box-sizing:border-box;max-width:880px;margin:0 auto;padding:clamp(24px,6vw,65px) clamp(18px,4vw,36px)}

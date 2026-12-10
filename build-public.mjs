@@ -102,6 +102,7 @@ const publicFiles = [
   ...['alchimiste-marianne-v1', 'amitie-marianne-v1', 'barcelone-marianne-v1', 'camarades-marianne-v1', 'cyrano-marianne-v1', 'frontiere-marianne-v1', 'le-ciel-marianne-v1', 'lycee-marianne-v1', 'marmousets-marianne-v1', 'papillons-marianne-v1', 'prison-marianne-v1', 'rencontre-marianne-v1', 'rue-vaneau-louise-v1', 'san-salvador-louise-v1', 'stoppub-marianne-v1', 'traitre-marianne-v1'].map(name => `assets/lectures/louise-cues/${name}.json`),
   'assets/accueil/accueil-hero-480.webp', 'assets/accueil/accueil-hero-720.webp', 'assets/accueil/accueil-hero-1122.webp',
   ...Array.from({ length: 13 }, (_, index) => `assets/blog/visages/rencontre-${String(index + 1).padStart(2, '0')}.webp`),
+  'blog/preparer-chemin-de-compostelle/index.html', 'assets/blog/compostelle.css',
   'blog/ou-demarre-le-voyage/index.html', 'assets/blog/ou-demarre-le-voyage.webp', 'assets/blog/ou-demarre-le-voyage-facebook.jpg', 'assets/blog/commentaires-voyage.js', 'assets/blog/voyage-stats.js',
   'membres/incarnations-dialog.js','membres/makehuman-catalog.js','membres/makehuman-groom.js','membres/v27/reference-groom.js',
   'membres/salon-conversation.js','membres/salon-conversation-audio.js',
