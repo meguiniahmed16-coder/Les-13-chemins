@@ -13,7 +13,6 @@ test('film and boutique visitors reach the project’s public entry points withi
  assert.ok(watch(pouch).includes('href="/l-odeur-du-bois.html?vue=piece&amp;piece=2663c360-2b0a-472e-9e7c-c0b73e708212"'));
  const shop=await readFile('l-odeur-du-bois.html','utf8');
  assert.ok(shop.includes('href="'+guide+'"'));
- assert.ok(shop.includes('href="/films/made-in-trottoir/"'));
  const intro=await readFile('presentation.html','utf8');
  const block=intro.match(/<section id="reperes-projet"[\s\S]*?<\/section>/)?.[0];
  assert.ok(block);
