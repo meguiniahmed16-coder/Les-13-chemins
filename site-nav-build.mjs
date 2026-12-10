@@ -12,7 +12,7 @@ export function navigation(filename, memberMenu = '') {
     controls=memberMenu.replace(/<!--site-links-->[\s\S]*?<!--\/site-links-->/,'<!--site-links-->'+destinations+'<!--/site-links-->');
   }else{
     const account=filename==='admin.html'?'?auteur=edition':filename==='admin-blog.html'?'?auteur=atelier':'';
-    controls='<a class="site-account" href="'+pageURL('membre.html')+account+'"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.3"/><path d="M4.6 20v-1.4a7.4 7.4 0 0 1 14.8 0V20"/></svg><span>Compagnon de route</span></a><div class="site-links">'+destinations+'</div>';
+    controls='<a class="site-account" href="'+pageURL('membre.html')+account+'"'+(account?'':' data-author-account="'+pageURL('membre.html')+'"')+'><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.3"/><path d="M4.6 20v-1.4a7.4 7.4 0 0 1 14.8 0V20"/></svg><span>Compagnon de route</span></a><div class="site-links">'+destinations+'</div>';
   }
   return '<nav class="site-nav'+(memberMenu?' site-member-nav':'')+'" aria-label="Navigation principale"><div class="site-nav-inner">'+brand+controls+'</div></nav>';
 }
@@ -27,7 +27,7 @@ export function injectSharedNavigation(html, filename) {
     html = html.replace(/<link\b[^>]*href=["'](?:\.\/|\/)?site-nav\.css[^"']*["'][^>]*>/gi,'');
     html = html.replace(/<script\b[^>]*src=["'](?:\.\/|\/)?site-nav\.js[^"']*["'][^>]*>[\s\S]*?<\/script>/gi,'');
     if(/name=["']site-editor-page["']/.test(html))html=html.replace(/<meta name="site-editor-page"[^>]*><script type="module" src="\/site-context-editor\.js[^"]*"><\/script>/,'');
-    html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261208-a11y1"><script type="module" src="'+prefix+'site-nav.js?v=20261208-films1"></script></head>');
+    html = html.replace(/<\/head>/i,'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261208-a11y1"><script type="module" src="'+prefix+'site-nav.js?v=20261210-author-entry"></script></head>');
   }
   // Editorial documents only, not admin, private routes or standalone packs.
   // A page need not have the shared navigation (e.g. a permalink to a billet).

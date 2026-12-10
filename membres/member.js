@@ -1,4 +1,4 @@
-import {hasAuthorSession,logoutAuthor} from './author-access.js';
+import {authorDashboardURL,confirmedAuthor,hasAuthorSession,logoutAuthor} from './author-access.js?v=20261210-account';
 import {createMemberPreview} from './free-preview.js?v=incarnations33';
 import {normaliseStudio} from './studio-look.js?v=incarnations33';
 import {games,scenes,videos,mergeJourney,importDeviceJourney,enableJourneyTracking,disableJourneyTracking} from './journey.js';
@@ -26,7 +26,7 @@ const wantsPreview=['abonne','non-abonne'].includes(previewPlan);
 const previewGender=params.get('genre')==='femme'?'femme':'homme';
 const authorEntry=params.get('auteur')||(wantsPreview?'atelier':'');
 let preview;
-const adminURL=kind=>kind==='edition'?'/admin.html':'/admin-blog.html';
+const adminURL=kind=>kind==='edition'?'/admin.html':authorDashboardURL;
 let member,signup=false,appearance,playing='',recorded=false;
 const originalIntroKey='croisee-salon-introduction-originale-v34';
 const base='/api/membres/';
@@ -242,7 +242,18 @@ function previewControls(host,kind,plan,gender,fromProfile){
 }
 async function refresh(){
   const previous=member, previousDraft=appearance;
+  // A plain account link is not an explicit visit to the Salon.
+  const neutralEntry=!location.search&&!location.hash&&!giftToken&&!invitation;
+  const signedInAuthor=!wantsPreview&&await confirmedAuthor();
+  if(neutralEntry&&signedInAuthor){
+    location.replace(authorDashboardURL);
+    return;
+  }
   try{member=await api('me');}catch(e){if(e.status!==401)throw e;member=null;}
+  if(neutralEntry&&member?.author){
+    location.replace(adminURL(member.author));
+    return;
+  }
   const authorOnly=Boolean(authorEntry&&!preview);
   $('preview-notice').hidden=!preview;
   const fromProfile=params.get('retour')==='profil';
@@ -264,8 +275,9 @@ $('author-previews').hidden=$('preview-subscriber').hidden=!member?.author;
   $('photo-link').hidden=mustConfirm||!member?.pseudo;
   $('access-options').hidden=Boolean(member||authorOnly);$('tabs').hidden=!member||mustConfirm;
   $('auth').hidden=Boolean(member);$('member').hidden=!member||mustConfirm;$('logout').hidden=!member;
-  $('admin-return').hidden=Boolean(preview)||(!member?.author&&!authorOnly);
+  $('admin-return').hidden=wantsPreview||(!member?.author&&!authorOnly&&!signedInAuthor);
   $('admin-return').href=adminURL(member?.author||authorEntry);
+  $('admin-sign-in').hidden=wantsPreview||!$('admin-return').hidden;
   if(!member){
     $('room').replaceChildren();$('admin-providers').replaceChildren();
     $('photo').removeAttribute('src');appearance=null;

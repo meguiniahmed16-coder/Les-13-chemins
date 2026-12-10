@@ -16,8 +16,11 @@ const sections=[
  ['Boutique et commandes','Créations, ventes et rétractations','shop',[
   ['Catalogue des créations',admin('creations')],['Commandes',admin('creations','&onglet=orders')],['Rétractations',admin('creations','&onglet=returns')],['Stripe',admin('creations','&onglet=stripe')]]],
  ['Atelier et manuscrit','Documents, archives et monde 3D','box',[
-  ['Documents et accès éditeurs',admin('documents')],['Archives',admin('archives')],['Conversations et révision',admin('review')],['Atelier de continuité',admin('atelier')],
-  ['Personnaliser les personnages','/membre.html?auteur=atelier#avatar'],['Prologue et salles 3D','/membres/intro-prive.html?auteur=atelier'],['Le salon existant','/membre.html?auteur=atelier#salon']]] ,
+  ['Documents et accès éditeurs',admin('documents')],['Archives',admin('archives')],['Conversations et révision',admin('review')],['Atelier de continuité',admin('atelier')]]],
+ ['Salon et personnages','Ouverture à la demande, sans cinématique imposée','people',[
+  ['Ouvrir le Salon 3D','/membre.html?auteur=atelier&intro=terminee#salon'],
+  ['Personnaliser les personnages','/membre.html?auteur=atelier&intro=terminee#avatar'],
+  ['Voir la cinématique et les salles 3D','/membres/intro-prive.html?auteur=atelier']]],
  ['Suivi du site','Visites et partages','chart',[
   ['Statistiques du site',admin('statistics')],['Origine des visites et partages',admin('blog','#visites')],['Sauvegardes XML',admin('backups')]]]
 ] as const;

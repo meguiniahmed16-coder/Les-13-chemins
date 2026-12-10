@@ -13,3 +13,10 @@ export async function logoutAuthor(kind){
   const response=await fetch(authorEndpoint(kind,true),{method:'POST',headers:{'content-type':'application/json'},body:'{}',credentials:'same-origin',redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(20000)});
   if((!response.ok&&response.type!=='opaqueredirect')||await hasAuthorSession(kind))throw Error('La déconnexion n’a pas pu être confirmée. Réessaie.');
 }
+
+export const authorDashboardURL='/admin-blog.html?view=dashboard';
+
+export async function confirmedAuthor(verify=hasAuthorSession){
+  try{return await verify('atelier',{passive:true})===true;}
+  catch{return false;}
+}

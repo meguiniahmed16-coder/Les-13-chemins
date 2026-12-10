@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { injectSharedNavigation } from './site-nav-build.mjs';
-import { activeSection } from './site-nav.js';
+import { activeSection, updateAuthorLinks } from './site-nav.js';
 test('one public menu gives six clear destinations and preserves the page', () => {
   const source = '<html><head></head><body><nav class="site-nav"><a>Old menu</a></nav><main>Keep this text</main></body></html>';
   const out = injectSharedNavigation(source,'ahmed-marie.html');
@@ -52,7 +52,7 @@ test('private editor pages do not create visitor events',()=>{
   assert.doesNotMatch(injectSharedNavigation('<html><head></head><body></body></html>','admin.html'),/site-visits.js/);
 });
 
-test('La connexion mène au salon et le menu du compte rassemble les accès et la navigation publique',()=>{
+test('Le menu du compte conserve l’entrée des membres et le retour à l’administration',()=>{
   for(const [page,query] of [['index.html',''],['admin.html','?auteur=edition'],['admin-blog.html','?auteur=atelier']]){
     const nav=injectSharedNavigation('<html><head></head><body></body></html>',page);
     assert.ok(nav.includes('class="site-account" href="https://tectonique-des-ames.com/membre.html'+query+'"'));
@@ -60,7 +60,7 @@ test('La connexion mène au salon et le menu du compte rassemble les accès et l
   const source=readFileSync(new URL('./membre.html',import.meta.url),'utf8');
   const member=injectSharedNavigation(source,'membre.html'),menu=member.match(/<details id="member-menu"[\s\S]*?<\/details>/)[0];
   assert.equal((member.match(/<summary/g)||[]).length,(source.match(/<summary/g)||[]).length);
-  for(const id of ['tabs','choose-signup','choose-login','logout','admin-return'])assert.ok(menu.includes('id="'+id+'"'));
+  for(const id of ['tabs','choose-signup','choose-login','logout','admin-return','admin-sign-in'])assert.ok(menu.includes('id="'+id+'"'));
   assert.equal((menu.match(/data-nav-section=/g)||[]).length,4);
   assert.equal(injectSharedNavigation(member,'membre.html'),member);
 });
@@ -133,4 +133,27 @@ test('L’aide pour installer le site repose sur une commande native utilisable 
  assert.match(html,/<details class="home-poche-install"><summary data-poche-install>[\s\S]*?Installer le site<\/summary>/);
  assert.match(html,/<p class="home-poche-mode" id="poche-mode-emploi"><b>Sur Android/);
  assert.match(html,/Sur iPhone/);
+});
+
+
+test('Le raccourci de l’en-tête ouvre l’administration pour une session auteur vérifiée seulement',async()=>{
+ const label={textContent:''};
+ const link={dataset:{authorAccount:'https://tectonique-des-ames.com/membre.html'},querySelector:()=>label};
+ await updateAuthorLinks([link],async()=>true);
+ assert.equal(link.href,'/admin-blog.html?view=dashboard');
+ assert.equal(label.textContent,'Administration');
+ await updateAuthorLinks([link],async()=>false);
+ assert.equal(link.href,link.dataset.authorAccount);
+ assert.equal(label.textContent,'Compagnon de route');
+});
+
+test('Le compte ouvre le tableau de bord avant le Salon et conserve les entrées 3D explicites',()=>{
+ const source=readFileSync(new URL('./membres/member.js',import.meta.url),'utf8');
+ const refresh=source.slice(source.indexOf('async function refresh(){'));
+ assert.match(refresh,/neutralEntry=!location.search&&!location.hash&&!giftToken&&!invitation/);
+ assert.ok(refresh.indexOf('location.replace(authorDashboardURL)')<refresh.indexOf('setPage(true)'));
+ assert.match(source,/params.get\('intro'\)!=='terminee'/);
+ const dashboard=readFileSync(new URL('./double-admin-src/dashboard-home.tsx',import.meta.url),'utf8');
+ assert.match(dashboard,/Salon et personnages/);
+ for(const hash of ['salon','avatar'])assert.ok(dashboard.includes('/membre.html?auteur=atelier&intro=terminee#'+hash));
 });
