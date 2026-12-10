@@ -60,3 +60,12 @@ test('game and excerpt targets are concrete and never point only to the game ind
  assert.match(film('sarajevo'),/href="\/sarajevo-v31\//);
  assert.match(film('le-demenagement'),/href="\/jeu-demenagement.html#extrait"/);
 });
+test('the lycée game links to its published essay below play controls, including when embedded',async()=>{
+ const raw=await readFile('arcade-a410.html','utf8');
+ const html=withFilmReturns(raw,'arcade-a410.html');
+ const start=html.indexOf('aria-label="Du jeu au carnet"');
+ assert.ok(start>html.indexOf('id="sound"'));
+ assert.ok(start<html.indexOf('</main>'));
+ assert.match(html.slice(start),/href="\/blog\/billets\/pourquoi-recit-de-vie-fiction-interactive\/" target="_blank" rel="noopener noreferrer"/);
+ assert.equal(withFilmReturns(html,'arcade-a410.html'),html);
+});

@@ -11,7 +11,7 @@ const bookMark='<svg class="contact-feature-mark" aria-hidden="true" viewBox="0 
 const gameMark='<svg class="contact-feature-mark" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 8h12l3 6-2 3-4-3H9l-4 3-2-3 3-6zm3 2v3m-1.5-1.5h3m5.5-.5h.02m1.98 1h.02"/></svg>';
 const arrow='<svg class="contact-feature-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg>';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const row=(href,label,icon=play)=>`<a href="${esc(href)}">${icon}<span>${esc(label)}</span>${arrow}</a>`;
+const row=(href,label,icon=play,newTab=false)=>`<a href="${esc(href)}"${newTab?' target="_blank" rel="noopener noreferrer"':''}>${icon}<span>${esc(label)}</span>${arrow}</a>`;
 const filmRow=(slug,label)=>{const f=bySlug.get(slug); if(!f)throw Error('Film inconnu : '+slug); return row(video(slug),label||f.title);};
 const list=(label,rows)=>`<nav class="contact-feature contact-feature--stacked film-returns-list" aria-label="${esc(label)}">${rows.join('')}</nav>`;
 const section=(id,title,rows)=>`<section class="film-returns" id="${id}" aria-labelledby="${id}-titre"><h2 id="${id}-titre">${esc(title)}</h2>${list(title,rows)}</section>`;
@@ -26,10 +26,15 @@ export const returnPages={
  'jeu-demenagement.html':['le-demenagement','du-film-au-jeu-puis-au-recit'],
  'extrait-sarajevo.html':['sarajevo'],
  'sarajevo-v31/index.html':['sarajevo'],
+ 'arcade-a410.html':[],
 };
 
 export function withFilmReturns(html,file){
  if(!Object.hasOwn(returnPages,file)||html.includes('film-returns.css'))return html;
+ if(file==='arcade-a410.html'){
+   const article=row('/blog/billets/pourquoi-recit-de-vie-fiction-interactive/','Lire le billet : pourquoi j’ai transformé un récit de vie en fiction interactive',bookMark,true);
+   return addCss(before(html,'</main>',list('Du jeu au carnet',[article])));
+ }
  const rows=returnPages[file].map(slug=>filmRow(slug));
  if(file==='sarajevo-v31/index.html'){
    const nav=list('Sarajevo : le film et le récit',[filmRow('sarajevo','Revoir le film'),row(sarajevoText,'Lire le passage',bookMark)]);
