@@ -23,7 +23,8 @@ export function injectSharedNavigation(html, filename) {
     const nav = navigation(filename,memberMenu);
     const oldNav = /<nav\b[^>]*class=["'][^"']*\bsite-nav\b[^"']*["'][^>]*>[\s\S]*?<\/nav>/i;
     html = oldNav.test(html) ? html.replace(oldNav,nav) : html.replace(/<body\b[^>]*>/i, m=>m+nav);
-    const prefix=(filename.startsWith('videos/')||filename.startsWith('films/'))?'/':'';
+    // Nested editorial pages must load the same shared assets as root pages.
+    const prefix=filename.includes('/')?'/':'';
     html = html.replace(/<link\b[^>]*href=["'](?:\.\/|\/)?site-nav\.css[^"']*["'][^>]*>/gi,'');
     html = html.replace(/<script\b[^>]*src=["'](?:\.\/|\/)?site-nav\.js[^"']*["'][^>]*>[\s\S]*?<\/script>/gi,'');
     if(/name=["']site-editor-page["']/.test(html))html=html.replace(/<meta name="site-editor-page"[^>]*><script type="module" src="\/site-context-editor\.js[^"]*"><\/script>/,'');

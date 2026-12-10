@@ -182,3 +182,14 @@ test('Mon parcours reprend les quinze vignettes officielles et conserve le retou
  assert.match(member,/<div class="journey-cta"><a[^>]*href="\/jeu"><span[^>]*>←<\/span> <b>Rejoindre le plateau<\/b><\/a><a[^>]*id="journey-admin"[^>]*><b>Mon administration<\/b> <span[^>]*>→<\/span>/);
  assert.match(member,/<footer data-site-return-footer><\/footer><\/main>/);
 });
+
+test('nested blog pages load shared header assets from the site root', () => {
+ const source='<html><head></head><body><nav class="site-nav"></nav><main><h1>Un titre</h1></main></body></html>';
+ for (const file of ['blog/preparer-chemin-de-compostelle/index.html','blog/ou-demarre-le-voyage/index.html','blog/billets/article.html','films/la-mansarde/index.html']) {
+  const built=injectSharedNavigation(source,file);
+  assert.match(built,/href="\/site-nav\.css\?v=/);
+  assert.match(built,/src="\/site-nav\.js\?v=/);
+  assert.doesNotMatch(built,/(?:href|src)="site-nav\./);
+  assert.equal(injectSharedNavigation(built,file),built);
+ }
+});
