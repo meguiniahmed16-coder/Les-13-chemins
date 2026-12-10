@@ -21,7 +21,7 @@ export const returnPages={
  'blog/ou-demarre-le-voyage/index.html':['the-guy-with-a-trolley'],
  'l-odeur-du-bois.html':['the-guy-with-a-trolley','made-in-trottoir','portrait-d-atelier','bagues-en-bois','du-bois-au-fil'],
  'presentation.html':['visages-du-chemin'],
- 'le-livre.html':['je-suis-fatigue'],
+ 'le-livre.html':['je-suis-fatigue','la-tectonique-des-ames'],
  'jeu-rencontre.html':['je-suis-fatigue','la-mansarde'],
  'jeu-demenagement.html':['le-demenagement','du-film-au-jeu-puis-au-recit'],
  'extrait-sarajevo.html':['sarajevo'],

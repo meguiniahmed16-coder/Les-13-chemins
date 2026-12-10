@@ -20,15 +20,15 @@ test('film and boutique visitors reach the project’s public entry points withi
  const managed=await readFile('assets/films/films.js','utf8');
  assert.ok(managed.includes(guide));
 });
-test('the catalogue contains 11 internal cards and no embeds or video downloads', async ()=>{
+test('the catalogue contains 12 internal cards and no embeds or video downloads', async ()=>{
   const html=catalogue();
-  assert.equal(films.length,11);
+  assert.equal(films.length,12);
   assert.doesNotMatch(html,/<iframe|<video/);
   assert.ok(html.includes('films-card-link'));
   assert.ok(html.includes('Regarder la vidéo'));
-  assert.equal(new Set(films.map(f=>f.slug)).size,11);
+  assert.equal(new Set(films.map(f=>f.slug)).size,12);
   assert.equal(new Set(films.filter(f=>f.ig).map(f=>f.ig)).size,8);
-  assert.equal(films.filter(f=>f.yt).length,4);
+  assert.equal(films.filter(f=>f.yt).length,5);
   assert.equal(new Set(films.filter(f=>f.tt).map(f=>f.tt)).size,2);
   assert.equal(new Set(films.map(f=>f.cat)).size,4);
   for(const f of films)assert.ok(html.includes('href="/films/'+f.slug+'/'));
@@ -47,7 +47,7 @@ test('each detail page has a first party URL and an in-page player',()=>{
     if(!f.date)assert.doesNotMatch(html,/"@type":"VideoObject"/);
     if((f.yt||f.tt)&&f.ig)assert.match(html,/<template data-film-variant>/);
   }
-  assert.equal((videoSitemap().match(/<video:video>/g)||[]).length,6);
+  assert.equal((videoSitemap().match(/<video:video>/g)||[]).length,7);
 });
 test('build emits all catalogue and watch pages and preserves canonical directories',async()=>{
  const out=await mkdtemp(join(tmpdir(),'tda-film-test-'));
@@ -57,10 +57,10 @@ test('build emits all catalogue and watch pages and preserves canonical director
    await publishFilms(out,injectSharedNavigation);
    for(const f of films) {
      const doc=await readFile(join(out,'films',f.slug,'index.html'),'utf8');
-     assert.equal((doc.match(/<nav class="site-nav"/g)||[]).length,1);
+     assert.equal((doc.match(/<nav class="site-nav(?: |")/g)||[]).length,1);
      assert.match(doc,/href="\/site-nav.css\?/);
    }
-   assert.equal(((await readFile(join(out,'sitemap.xml'),'utf8')).match(/<loc>/g)||[]).length,12);
+   assert.equal(((await readFile(join(out,'sitemap.xml'),'utf8')).match(/<loc>/g)||[]).length,13);
    assert.match(await readFile(join(out,'robots.txt'),'utf8'),/sitemap-videos\.xml/);
  }finally{await rm(out,{recursive:true,force:true});}
 });
@@ -155,4 +155,19 @@ test('the preview behind the in-page player is described when present',()=>{
   const matches=[...watch(film).matchAll(/class="films-player-poster" src="[^"]+" alt="([^"]+)"/g)];
   assert.ok(matches.length>0,film.slug);
  }
+});
+
+test('le film de présentation reprend la description, la date YouTube et les métadonnées éditoriales',()=>{
+ const f=films.find(x=>x.slug==='la-tectonique-des-ames');
+ const html=watch(f);
+ assert.ok(catalogue().includes('href="/films/la-tectonique-des-ames/"'));
+ assert.match(html,/J’écris un essai sur la rencontre/);
+ assert.match(html,/youtube-nocookie\.com\/embed\/mEdkhHgRnvg/);
+ assert.match(html,/property="og:image" content="https:\/\/tectonique-des-ames\.com\/assets\/films\/la-tectonique-des-ames\.webp"/);
+ const meta=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+ assert.equal(meta['@type'],'VideoObject');
+ assert.equal(meta.uploadDate,'2026-12-10T15:06:30Z');
+ assert.equal(meta.duration,'PT1M29S');
+ assert.equal(meta.url,'https://tectonique-des-ames.com/films/la-tectonique-des-ames/');
+ assert.ok(videoSitemap().includes('<video:publication_date>2026-12-10T15:06:30Z</video:publication_date>'));
 });
