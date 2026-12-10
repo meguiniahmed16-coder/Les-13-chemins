@@ -193,3 +193,17 @@ test('nested blog pages load shared header assets from the site root', () => {
   assert.equal(injectSharedNavigation(built,file),built);
  }
 });
+
+test('the Carnet alone uses a closed single-row menu with all destinations',()=>{
+ const source='<html><head></head><body><nav class="site-nav"></nav><main><h1>Un titre</h1></main></body></html>';
+ for(const name of ['ahmed-marie.html','blog/preparer-chemin-de-compostelle/index.html','blog/billets/article.html']){
+  const page=injectSharedNavigation(source,name);
+  assert.match(page,/<nav class="site-nav site-carnet-nav"/);
+  assert.match(page,/<details class="site-carnet-menu"><summary>/);
+  assert.equal((page.match(/data-nav-section=/g)||[]).length,6);
+  assert.match(page,/<a class="site-account"/);
+  assert.equal(injectSharedNavigation(page,name),page);
+ }
+ assert.doesNotMatch(injectSharedNavigation(source,'index.html'),/site-carnet-menu/);
+ assert.equal(activeSection('/blog/billets/lenteur-chemin-de-compostelle/'),'blog');
+});

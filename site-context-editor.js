@@ -25,13 +25,15 @@ if(typeof document!=='undefined'){
   if(page){
     const labels={page:'Éditer cette page',post:'Éditer ce billet',film:'Éditer les films'};
     const params=new URLSearchParams(location.search);
+    const carnet=page===blogPage||page.startsWith('/blog/');
+    const directPost=page.startsWith('/blog/billets/')?safePostId(document.querySelector('meta[name=site-editor-post]')?.content):'';
     const requestedPiece=params.get('piece')||'';
     const piece=document.querySelector('meta[name=site-editor-piece]')?.content
       || (page==='/l-odeur-du-bois.html'&&(params.get('vue')==='piece'||params.get('depuis')==='salon')&&/^(?:[a-f0-9-]{36}|santal-rose)$/.test(requestedPiece)?requestedPiece:'');
     const dedicated=contextualEditor(page,{piece}).includes('view=films');
     const creation=contextualEditor(page,{piece}).includes('view=creations');
     // Capture nodes before an asynchronously loaded widget can change the DOM.
-    const fields=(dedicated&&page!=='/videos/')||creation?[]:collectEditableFields(document);
+    const fields=(dedicated&&page!=='/videos/')||creation||directPost?[]:collectEditableFields(document);
     let publicRequest=0, applied=new Set();
     async function applyPublic(){
       if(!fields.length)return;
@@ -63,6 +65,27 @@ if(typeof document!=='undefined'){
     }
     function render(){
       const host=document.querySelector('nav.site-nav')||document.body.firstElementChild;
+      if(carnet){
+        let footer=document.getElementById('tda-return');
+        if(!footer){
+          footer=document.createElement('nav');footer.id='tda-return';footer.className='tda-return tda-return-carnet';
+          footer.setAttribute('aria-label','Revenir dans le site');document.body.append(footer);
+        }
+        let edit=document.getElementById('site-page-edit-tools');
+        if(!edit){
+          edit=link('site-page-edit-tools','Éditer la page');
+          edit.className='site-context-edit tda-return-link';
+          edit.dataset.carnetEditor='true';
+          footer.append(edit);
+        }
+        const current=safePostId(document.querySelector('.blog-public-links [aria-current="page"][data-post-id]')?.dataset.postId);
+        const opened=page===blogPage&&(new URLSearchParams(location.search).has('billet')||location.hash==='#billet');
+        const post=directPost||(opened?current:'');
+        edit.href=post?contextualEditor(blogPage,{article:true,post}):contextualEditor(page);
+        edit.textContent=post?'Éditer le billet':'Éditer la page';
+        return;
+      }
+
       if(!host)return;
       let toolbar=document.getElementById('site-page-edit-tools');
       if(!toolbar){

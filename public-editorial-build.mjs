@@ -2,11 +2,12 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { injectSharedNavigation } from './site-nav-build.mjs';
 import { injectLegal } from './legal-build.mjs';
+import { withReturnNavigation } from './site-return-build.mjs';
 import { withLouiseGuide } from './louise-guide-build.mjs';
 
 function articleTemplate(){
  const page='blog/billets/article.html';
- const shell=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#203b33"><title>Le carnet</title><link rel="icon" href="/favicon-tectonique.png"><link rel="stylesheet" href="/blog-content.css?v=carnet20261210"><link rel="stylesheet" href="/assets/navigation-editoriale.css">
+ const shell=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#203b33"><title>Le carnet</title><link rel="icon" href="/favicon-tectonique.png"><link rel="stylesheet" href="/blog-content.css?v=carnet20261210-compact"><link rel="stylesheet" href="/assets/navigation-editoriale.css">
  <style>
  body{margin:0;background:#f6f2e9;color:#24362d}
  .public-billet{box-sizing:border-box;max-width:880px;margin:0 auto;padding:clamp(24px,6vw,65px) clamp(18px,4vw,36px)}
@@ -29,7 +30,7 @@ function articleTemplate(){
  </style></head>
  <body><nav class="site-nav"></nav><!-- billet-public --></body></html>`;
  const shared=injectSharedNavigation(shell,page).replace('href="site-nav.css','href="/site-nav.css').replace('src="site-nav.js','src="/site-nav.js');
- return withLouiseGuide(injectLegal(shared,page),page);
+ return withReturnNavigation(withLouiseGuide(injectLegal(shared,page),page),page);
 }
 
 export async function publishPublicEditorial(root,output) {

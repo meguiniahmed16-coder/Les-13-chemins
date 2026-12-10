@@ -73,6 +73,7 @@ export function sameSitePrevious(current,previous){
 if(typeof document!=='undefined'&&window.top===window){
   const path=key(location.pathname);
   const isAuthorPage=path==='/admin-blog';
+  const isCarnet=path==='/ahmed-marie'||path.startsWith('/blog/');
   const svg=(path)=>`<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
   const arrows=svg('M10 5 3 12l7 7M3 12h17');
   const corner=svg('M8 5 3 10l5 5M3 10h11a6 6 0 0 1 6 6v3');
@@ -121,25 +122,28 @@ if(typeof document!=='undefined'&&window.top===window){
       bar.setAttribute('aria-label','Revenir dans le site');
       const host=document.querySelector('nav.site-nav');
       const footer=document.querySelector('[data-site-return-footer]');
-      if(footer)footer.append(bar);else if(host)host.after(bar);else document.body.prepend(bar);
+      if(isCarnet){bar.classList.add('tda-return-carnet');document.body.append(bar);}
+      else if(footer)footer.append(bar);else if(host)host.after(bar);else document.body.prepend(bar);
     }
     bar.classList.toggle('tda-return-overlay',plan.immersive&&!document.querySelector('nav.site-nav'));
     const controls=[];
-    if(prev||plan.parent){
-      const back=link('Page précédente',prev||plan.parent.href,arrows);back.dataset.sitePrevious='true';
+    if(prev||plan.parent&&!isCarnet){
+      const back=link(isCarnet?'Précédent':'Page précédente',prev||plan.parent.href,arrows);
+      if(isCarnet)back.setAttribute('aria-label','Page précédente');back.dataset.sitePrevious='true';
       back.addEventListener('click',event=>{if(plainClick(event)&&previous()){event.preventDefault();history.back();}});
       controls.push(back);
     }
-    const atFooter=Boolean(bar.closest('[data-site-return-footer]'));
+    const atFooter=isCarnet||Boolean(bar.closest('[data-site-return-footer]'));
     const forward=atFooter&&next();
     if(forward){
-      const then=link('Page suivante',forward,svg('m14 5 7 7-7 7M21 12H4'));
+      const then=link(isCarnet?'Suivant':'Page suivante',forward,svg('m14 5 7 7-7 7M21 12H4'));
+      if(isCarnet)then.setAttribute('aria-label','Page suivante');
       then.addEventListener('click',event=>{if(plainClick(event)&&next()){event.preventDefault();history.forward();}});
       controls.push(then);
     }
     if(plan.parent){
       const route=plan.parent;
-      const up=link(atFooter&&route.href==='/'?'Retour à l’accueil':'Retour : '+route.label,route.href,atFooter?house:corner);
+      const up=link(isCarnet?(route.href==='/'?'Accueil':'Carnet'):atFooter&&route.href==='/'?'Retour à l’accueil':'Retour : '+route.label,route.href,isCarnet?(route.href==='/'?house:corner):atFooter?house:corner);
       up.addEventListener('click',event=>{
         if(!plainClick(event))return;
         if(route.action){
@@ -151,7 +155,8 @@ if(typeof document!=='undefined'&&window.top===window){
       controls.push(up);
     }
     if(plan.admin&&!document.querySelector('.author-admin-return'))controls.push(link('Accueil admin',plan.admin,house,true));
-    bar.replaceChildren(...controls);
+    const edit=isCarnet?bar.querySelector('[data-carnet-editor]'):null;
+    bar.replaceChildren(...controls,...(edit?[edit]:[]));
   }
   render();
   window.addEventListener('pageshow',render);

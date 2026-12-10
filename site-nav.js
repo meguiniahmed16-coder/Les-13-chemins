@@ -15,6 +15,7 @@ export async function updateAuthorLinks(links,verify=confirmedAuthor){
 }
 
 export function activeSection(pathname, hash = '') {
+  if (/^\/blog\//.test(pathname)) return 'blog';
   if (/^\/(?:videos|films)(?:\/|$)/.test(pathname)) return 'films';
   const page = pathname.split('/').pop().replace(/\.html$/, '');
   if (['jeu', 'carte', 'presentation'].includes(page)) return 'voyage';
@@ -40,6 +41,12 @@ if (typeof document !== 'undefined') {
     const refreshAuthorLink=()=>void updateAuthorLinks(links);
     refreshAuthorLink();
     window.addEventListener('pageshow', event=>{if(event.persisted)refreshAuthorLink();});
+  }
+  for (const menu of document.querySelectorAll('.site-carnet-menu')) {
+    menu.addEventListener('keydown', event=>{
+      if(event.key==='Escape'&&menu.open){ menu.open=false; menu.querySelector('summary').focus(); }
+    });
+    document.addEventListener('click', event=>{if(menu.open&&!menu.contains(event.target))menu.open=false;});
   }
   window.addEventListener('hashchange', update);
 }

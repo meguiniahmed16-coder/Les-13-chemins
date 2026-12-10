@@ -53,7 +53,7 @@ export function articleHTML(template,post,posts=[]){
  const nextLinks=blogReadingLinks(parts.body,post,posts).map(link=>'<a href="'+esc(link.href)+'"'+(link.rel?' rel="prev"':'')+'>'+esc(link.label)+'</a>').join('');
  const commentHref=BLOG+'?billet='+encodeURIComponent(post.id)+'#commentaires';
  let html=block(template,'<!-- billet-public -->','<main class="public-billet"><article aria-labelledby="titre-billet">'+
-  '<a class="billet-back" href="'+BLOG+'#blog">← Revenir au carnet</a><header class="billet-header"><p class="billet-kicker">Le carnet d’Ahmed Marie</p>'+
+  '<header class="billet-header"><p class="billet-kicker">Le carnet d’Ahmed Marie</p>'+
   '<h1 id="titre-billet">'+esc(title)+'</h1><p class="billet-date"><a href="/auteur.html" rel="author">Ahmed Marie</a>'+(parts.date?' · '+parts.date:'')+'</p></header>'+parts.cover+
   '<div class="blog-body blog-rich'+richClass+'">'+parts.body+'</div><nav class="billet-links" aria-label="Après la lecture">'+
   nextLinks+'<a href="'+esc(commentHref)+'">Commenter ce billet</a></nav></article></main>');
@@ -62,7 +62,7 @@ export function articleHTML(template,post,posts=[]){
   ...(meta.published?{datePublished:meta.published}:{}),
   ...(meta.modified&&meta.modified>=meta.published?{dateModified:meta.modified}:{}),
   ...(parts.image?{image:{'@type':'ImageObject',url:parts.image.url,...(parts.image.caption?{caption:parts.image.caption}:{}),...(parts.image.alt?{description:parts.image.alt}:{})}}:{})};
- return block(metadata(html,meta),'</head>',jsonLD(structured)+'</head>');
+ return block(metadata(html,meta),'</head>',jsonLD(structured)+'<meta name="site-editor-page" content="'+esc(articlePath(post))+'"><meta name="site-editor-post" content="'+esc(post.id)+'"><script type="module" src="/site-context-editor.js?v=20261210-footer"></script></head>');
 }
 
 function metadata(html, {title, description, url, type='website', image, published, modified}) {

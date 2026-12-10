@@ -63,3 +63,9 @@
  .carnet-public nav.site-nav:not(.site-member-nav) .site-account{font-size:11px;gap:4px;padding-inline:3px}
  .carnet-public nav.site-nav:not(.site-member-nav) .site-links a{min-height:38px}
 }
+
+/* Pager éditorial : un repère de lecture, pas une rangée de gros boutons. */
+.blog-post-pager>a{font-weight:500;font-size:.82rem;padding:.35rem .25rem}
+.blog-post-pager>a strong{font-weight:600}
+.blog-post-pager small{font-size:.77rem}
+.blog-post-pager-arrow{font-size:.96rem}

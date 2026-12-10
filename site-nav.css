@@ -64,3 +64,21 @@ nav.site-nav:not(.site-member-nav) .site-account svg{flex:0 0 19px;width:19px;he
  nav.site-nav:not(.site-member-nav) .site-account{padding:4px 5px}
  nav.site-nav:not(.site-member-nav) .site-account span{max-width:11ch}
 }
+
+/* Le Carnet garde sa page de lecture dégagée, sur mobile comme sur grand écran. */
+:root:has(.site-carnet-nav){--site-nav-offset:66px}
+nav.site-carnet-nav .site-nav-inner{display:flex;justify-content:space-between;align-items:center;gap:.45rem;min-height:44px;padding:4px clamp(8px,2.4vw,16px)}
+nav.site-carnet-nav:not(.site-member-nav) .site-brand{margin:0;padding:0;text-align:left;justify-self:auto;font-size:clamp(16px,4.6vw,22px);line-height:1.13}
+.site-carnet-menu{position:relative;flex:none;margin:0}
+.site-carnet-menu>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:.36rem;padding:0 .45rem;border-radius:.32rem;color:#fff4df;list-style:none;font:600 .85rem/1.2 system-ui,sans-serif}
+.site-carnet-menu>summary::-webkit-details-marker{display:none}
+.site-carnet-menu>summary:focus-visible{outline:2px solid #e2bf83;outline-offset:1px}
+.site-carnet-menu[open]>summary,.site-carnet-menu>summary:hover{background:#405c4f}
+.site-carnet-menu>summary svg{width:1rem;height:1rem;fill:none;stroke:#e2bf83;stroke-width:1.5;stroke-linecap:round}
+.site-carnet-menu:not([open]) .site-carnet-panel{display:none}
+.site-carnet-panel{position:absolute;right:0;top:calc(100% + .35rem);width:min(17rem,calc(100vw - 1.5rem));max-height:calc(100dvh - 75px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:.38rem;background:#fff9ed;color:#244538;border:1px solid #c8b489;border-radius:.45rem;box-shadow:0 6px 21px #112c2645}
+nav.site-carnet-nav .site-carnet-panel .site-links{display:block}
+nav.site-carnet-nav .site-carnet-panel .site-links>a{box-sizing:border-box;display:flex;justify-content:flex-start;align-items:center;gap:.55rem;width:100%;height:auto;min-height:44px;margin:0;padding:.38rem .6rem;border:none;border-radius:.26rem;background:transparent;color:#244538;font:500 .92rem/1.3 system-ui,sans-serif;text-align:left;text-decoration:none}
+nav.site-carnet-nav .site-carnet-panel .site-links>a:is(:hover,:focus-visible,[aria-current=page]){background:#e8e9dc;color:#244538;outline-offset:-2px}
+nav.site-carnet-nav .site-carnet-panel .site-links>a.site-account{border-top:1px solid #d6c6a6;margin-top:.25rem;border-radius:0}
+nav.site-carnet-nav .site-carnet-panel .site-account svg{width:1.05rem;height:1.05rem}
