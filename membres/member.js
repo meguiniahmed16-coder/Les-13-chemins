@@ -122,7 +122,8 @@ function setPage(refreshRoom=false){
     if(name===key)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   }
   const showAuthorEntry=!wantsPreview&&key==='parcours';
-  $('author-entry').hidden=!showAuthorEntry;
+  $('author-entry').hidden=true;
+  $('journey-admin').hidden=!showAuthorEntry;
   $('admin-return').hidden=showAuthorEntry||wantsPreview||!member.author;
   $('admin-sign-in').hidden=showAuthorEntry||wantsPreview||!$('admin-return').hidden;
   const roomOnly=key==='salon'||key==='avatar';

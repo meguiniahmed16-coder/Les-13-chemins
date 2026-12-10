@@ -73,11 +73,15 @@
 /* Mon parcours : les mêmes liens éditoriaux et les mêmes images que le plateau. */
 #author-entry{display:flex;justify-content:flex-end;margin:0 0 16px}
 #author-entry[hidden]{display:none}
-.journey-cta{display:flex;justify-content:center;margin:14px 0 23px}
+.journey-cta{display:flex;align-items:stretch;justify-content:center;gap:clamp(7px,2vw,14px);margin:14px auto 23px;max-width:34rem}
 .journey-entry{display:inline-flex;align-items:center;gap:.65rem;min-height:44px;padding:.45rem .8rem;border:1px solid #aa956a;border-radius:6px;color:#294c3c;background:#fbf8ee;text-decoration:none;font-weight:650}
 .journey-entry span,.journey-mark{color:#8e6e37}
 .journey-entry:hover,.journey-entry:focus-visible{background:#eee5d3}
-.journey-board{padding-inline:1.15rem}
+.journey-cta .journey-entry{flex:1 1 0;min-width:0;justify-content:center;gap:clamp(4px,1.3vw,9px);padding-inline:clamp(5px,1.6vw,14px);font-size:clamp(.77rem,3.55vw,1rem);line-height:1.18;text-align:center}
+.journey-cta .journey-entry:only-child,.journey-cta:not(:has(.journey-admin:not([hidden]))) .journey-board{flex:0 1 auto;padding-inline:1.15rem}
+.journey-cta .journey-entry b{font-weight:inherit}
+.journey-cta .journey-entry span{flex:none}
+.journey-cta .journey-entry[hidden]{display:none}
 #parcours .paths{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
 #parcours .path{min-width:0}
 #parcours .path h3{margin:0;font:700 1.14rem/1.3 system-ui,sans-serif}

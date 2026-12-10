@@ -179,6 +179,6 @@ test('Mon parcours reprend les quinze vignettes officielles et conserve le retou
  assert.deepEqual(journeyArtwork('a410').crop,[435,148,334,340]);
  assert.equal(journeyArtwork('traitre').src,'/assets/perf/board/le-traitre.webp');
  const member=readFileSync(new URL('./membre.html',import.meta.url),'utf8');
- assert.match(member,/<p class="journey-cta"><a[^>]*href="\/jeu">Rejoindre le plateau/);
+ assert.match(member,/<div class="journey-cta"><a[^>]*href="\/jeu"><span[^>]*>←<\/span> <b>Rejoindre le plateau<\/b><\/a><a[^>]*id="journey-admin"[^>]*><b>Mon administration<\/b> <span[^>]*>→<\/span>/);
  assert.match(member,/<footer data-site-return-footer><\/footer><\/main>/);
 });
