@@ -271,7 +271,7 @@ class SalonV27 extends HTMLElement{
       };
       frame.addEventListener('load',settle,{signal});
     });
-    frame.style.visibility='hidden';frame.src='/membres/v27/salon.html?v=call58&plateau=2&fit=brasinvites1&ange=1'+(this.hasAttribute('ahmed-numerique')?'&ahmed=solo&rev=ahmeddirect3'+(this.hasAttribute('ahmed-original')?'&portrait=original':''):(this.hasAttribute('salon-auteur')?'&resident=marianne':''))+(this.hasAttribute('visite-invite')?'&visite=1':'');
+    frame.style.visibility='hidden';frame.src='/membres/v27/salon.html?v=call58&plateau=2&fit=brasinvites1&ange=1&podcasts=1'+(this.hasAttribute('ahmed-numerique')?'&ahmed=solo&rev=ahmeddirect3'+(this.hasAttribute('ahmed-original')?'&portrait=original':''):(this.hasAttribute('salon-auteur')?'&resident=marianne':''))+(this.hasAttribute('visite-invite')?'&visite=1':'');
     this.shadowRoot.querySelector('.scene-viewport').prepend(frame);
   }
   async #software(){

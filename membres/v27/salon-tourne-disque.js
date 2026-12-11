@@ -8,6 +8,32 @@ export const DISQUES=Object.freeze([
  {title:'Prélude pour violoncelle, BWV 1007',explain:'Jean-Sébastien Bach · joué par Chris (Fopseh) · extrait de 16 s, volume ajusté et fondu · Le Café',src:'/assets/prison/bach-cello-prelude-16s.mp3',page:'https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg',licence:'https://creativecommons.org/publicdomain/zero/1.0/',licenceLabel:'CC0 1.0'}
 ].map(Object.freeze));
 
+const premierPodcast=Object.freeze({
+ title:'Les Marmousets',explain:'Les Voix du Chemin · Les Marmousets',
+ src:'/assets/podcast/les-marmousets.m4a',page:'/podcast/#les-marmousets',number:1
+});
+
+export function lirePodcasts(xml,origin,Parser){
+ const feed=new Parser().parseFromString(xml,'application/xml');
+ if(feed.querySelector('parsererror'))return [];
+ const episodes=new Map([[premierPodcast.src,premierPodcast]]),base=new URL(origin);
+ const media=/^\/assets\/podcast\/episodes\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(?:m4a|mp3)$/;
+ const anchor=/^#episode-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+ for(const item of feed.querySelectorAll('rss > channel > item')){
+  const title=item.querySelector('title')?.textContent.trim().slice(0,200);
+  const enclosure=item.querySelector('enclosure');
+  if(!title||!enclosure?.getAttribute('type')?.startsWith('audio/'))continue;
+  try{
+   const src=new URL(enclosure.getAttribute('url'),base),page=new URL(item.querySelector('link')?.textContent,base);
+   if(src.origin!==base.origin||src.username||src.password||src.search||src.hash||!media.test(src.pathname)||
+    page.origin!==base.origin||page.username||page.password||page.pathname!=='/podcast/'||!anchor.test(page.hash))continue;
+   const number=Number(item.getElementsByTagNameNS('http://www.itunes.com/dtds/podcast-1.0.dtd','episode')[0]?.textContent);
+   episodes.set(src.pathname,{title,explain:'Les Voix du Chemin · '+title,src:src.pathname,page:'/podcast/'+page.hash,number:Number.isInteger(number)&&number>1?number:Infinity});
+  }catch{}
+ }
+ return [...episodes.values()].sort((a,b)=>a.number-b.number);
+}
+
 export function mountTourneDisque({T,indoor,inside,clearInput,doc=document,win=window}){
  const trigger=doc.getElementById('salonTourneDisqueButton');
  if(!trigger)return null;
@@ -36,53 +62,78 @@ export function mountTourneDisque({T,indoor,inside,clearInput,doc=document,win=w
  const panel=node('dialog');panel.className='salon-arcade salon-tourne-disque';panel.setAttribute('aria-labelledby','salon-tourne-disque-title');
  const head=node('header'),title=node('h2','Le tourne-disque'),close=button('×');
  title.id='salon-tourne-disque-title';close.setAttribute('aria-label','Fermer le tourne-disque');head.append(title,close);
- const labelDisque=node('label','Choisir un disque'),select=node('select');
- for(let i=0;i<DISQUES.length;i++){const option=node('option',DISQUES[i].title);option.value=String(i);select.append(option);}
+ const labelDisque=node('label','Choisir un disque ou un épisode'),select=node('select');
+ const musique=node('optgroup'),podcasts=node('optgroup');
+ musique.label='Musiques';podcasts.label='Podcasts · Les Voix du Chemin';
+ const option=(parent,track,value)=>{const entry=node('option',track.title);entry.value=value;parent.append(entry);};
+ for(let i=0;i<DISQUES.length;i++)option(musique,DISQUES[i],String(i));
+ option(podcasts,premierPodcast,premierPodcast.src);
+ select.append(musique,podcasts);
+ let episodes=new Map([[premierPodcast.src,premierPodcast]]);
+ let feedRequest=0;
+ async function refreshPodcasts(){
+  const ticket=++feedRequest;
+  try{
+   const response=await win.fetch('/podcast/rss.xml',{credentials:'omit'});
+   if(!response.ok||!panel.open||ticket!==feedRequest)return;
+   // The canonical feed uses absolute production URLs, including on previews.
+   const list=lirePodcasts(await response.text(),'https://tectonique-des-ames.com',win.DOMParser);
+   if(!panel.open||ticket!==feedRequest||!list.length)return;
+   const chosen=select.value;
+   episodes=new Map(list.map(track=>[track.src,episodes.get(track.src)||track]));
+   podcasts.replaceChildren();
+   for(const track of episodes.values())option(podcasts,track,track.src);
+   select.value=episodes.has(chosen)||DISQUES[Number(chosen)]?chosen:'0';
+   describe();
+  }catch{/* Music and the first episode stay available without the feed. */}
+ }
  labelDisque.append(select);
  const buttons=node('div');buttons.className='tourne-disque-controls';const play=button('Écouter'),stopButton=button('Arrêter');buttons.append(play,stopButton);
  const status=node('p','');status.setAttribute('role','status');
  const info=node('p'),credit=node('a'),license=node('a');
  for(const a of [credit,license]){a.target='_blank';a.rel='noopener noreferrer';}
+ const allPodcasts=node('a','Voir tous les épisodes →');allPodcasts.className='tourne-disque-library';allPodcasts.href='/podcast/';allPodcasts.target='_blank';allPodcasts.rel='noopener noreferrer';
  info.append(credit,doc.createTextNode(' '),license);
  const audio=node('audio');audio.preload='none';audio.volume=.35;audio.hidden=true;
- let source=null,origin=null,request=0;
- const selected=()=>DISQUES[Number(select.value)]||DISQUES[0];
+ let source=null,origin=null,request=0,spinning=false;
+ const selected=()=>episodes.get(select.value)||DISQUES[Number(select.value)]||DISQUES[0];
  function describe(){const track=selected();credit.textContent=track.explain;credit.href=track.page;license.hidden=!track.licence;if(track.licence){license.href=track.licence;license.textContent=track.licenceLabel||'CC BY 4.0';}else license.removeAttribute('href');}
  function reset(){
-  request++;audio.pause();try{audio.currentTime=0;}catch{}
+  request++;spinning=false;audio.pause();try{audio.currentTime=0;}catch{}
   play.textContent='Écouter';stopButton.disabled=true;status.textContent='';
  }
  function go(){
   if(!panel.open||!inside())return;
   const track=selected();
   if(source===track&&!audio.paused){request++;audio.pause();status.textContent='En pause : '+track.title;return;}
-  if(source!==track){source=track;audio.src=track.src;}
-  const token=++request;stopButton.disabled=false;status.textContent='Chargement du disque…';
+  if(source!==track){source=track;audio.volume=track.number ? .75 : .35;audio.src=track.src;}
+  const token=++request;stopButton.disabled=false;status.textContent='Chargement audio…';
   let started;
   try{started=audio.play();}catch{started=Promise.reject();}
   Promise.resolve(started).catch(()=>{
    if(token!==request||!panel.open)return;
-   reset();status.textContent='Le disque n’a pas pu démarrer. Réessaie ou ouvre la source ci-dessous.';
+   reset();status.textContent='La lecture n’a pas pu démarrer. Réessaie ou ouvre la source ci-dessous.';
   });
  }
- audio.addEventListener('playing',()=>{if(!panel.open||!inside()){reset();return;}play.textContent='Pause';stopButton.disabled=false;status.textContent='En écoute : '+selected().title;});
- audio.addEventListener('pause',()=>{if(audio.paused)play.textContent='Écouter';});
+ audio.addEventListener('playing',()=>{if(!panel.open||!inside()){reset();return;}spinning=true;play.textContent='Pause';stopButton.disabled=false;status.textContent='En écoute : '+selected().title;});
+ audio.addEventListener('pause',()=>{if(audio.paused){spinning=false;play.textContent='Écouter';}});
+ audio.addEventListener('waiting',()=>{spinning=false;});
  audio.addEventListener('ended',reset);
- audio.addEventListener('error',()=>{if(!panel.open||!source)return;reset();status.textContent='Le disque est indisponible. Tu peux ouvrir la source ci-dessous.';});
+ audio.addEventListener('error',()=>{if(!panel.open||!source)return;reset();status.textContent='Cet audio est indisponible. Tu peux ouvrir la source ci-dessous.';});
  play.onclick=go;stopButton.onclick=reset;
  select.addEventListener('change',()=>{reset();if(source){audio.removeAttribute('src');source=null;audio.load();}describe();});
- panel.append(head,labelDisque,buttons,status,info,audio);doc.body.append(panel);describe();stopButton.disabled=true;
+ panel.append(head,labelDisque,buttons,status,info,audio,allPodcasts);doc.body.append(panel);describe();stopButton.disabled=true;
  function dismiss(){reset();if(panel.open)panel.close();}
  close.onclick=dismiss;panel.addEventListener('cancel',reset);panel.addEventListener('close',()=>{reset();clearInput();origin?.focus?.({preventScroll:true});origin=null;});
  panel.addEventListener('click',event=>{if(event.target===panel)dismiss();});
  win.addEventListener('pagehide',dismiss);
- function open(from){if(!inside()||panel.open)return;origin=from;clearInput();panel.showModal();play.focus();}
+ function open(from){if(!inside()||panel.open)return;origin=from;clearInput();panel.showModal();play.focus();void refreshPodcasts();}
  trigger.onclick=()=>open(trigger);
  const sync=()=>{trigger.hidden=!inside();if(trigger.hidden&&panel.open)dismiss();};
  sync();
  return {
   has(object){if(!inside())return false;for(;object;object=object.parent)if(object===rig)return true;return false;},
   open,close:dismiss,sync,active:()=>panel.open,
-  tick(dt){if(!audio.paused&&panel.open)vinyl.rotation.y-=dt*Math.PI*2*33.333/60;}
+  tick(dt){if(spinning&&!audio.paused&&panel.open)vinyl.rotation.y-=dt*Math.PI*2*33.333/60;}
  };
 }

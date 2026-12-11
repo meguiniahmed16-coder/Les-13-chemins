@@ -54,3 +54,20 @@ test('additional game music uses only published assets with performer, source an
  }
  assert.equal(f.audio.playCount,0);
 });
+
+test('Les Marmousets is available without the feed, uses the turntable and stops on close',()=>{
+ const f=fixture(),[play]=f.controls;
+ f.trigger.onclick();
+ const groups=f.select.children;
+ assert.equal(groups[0].label,'Musiques');
+ assert.equal(groups[1].label,'Podcasts · Les Voix du Chemin');
+ assert.equal(groups[1].children[0].textContent,'Les Marmousets');
+ f.select.value=groups[1].children[0].value;
+ f.select.dispatchEvent(new Event('change'));
+ assert.equal(f.audio.playCount,0);
+ play.onclick();
+ assert.equal(f.audio.src,'/assets/podcast/les-marmousets.m4a');
+ assert.match(f.panel.children[3].textContent,/En écoute : Les Marmousets/);
+ f.unit.close();
+ assert.equal(f.audio.paused,true);
+});
