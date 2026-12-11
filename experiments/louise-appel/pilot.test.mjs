@@ -1,18 +1,20 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {reserveLifetime,spokenAnswer,LIMIT,MAX_TURN,BUDGET_KEY} from './budget.mjs';
+import {reserveLifetime,spokenAnswer,MAX_TURN,BUDGET_KEY} from './budget.mjs';
 import {pilotVoice} from './provider.mjs';
 import {createCall} from './call-client.mjs';
 const tick=()=>new Promise(r=>setImmediate(r));
-test('plafond partagé, atomique, sans réinitialisation journalière',async()=>{
+test('compteur atomique sans plafond ni réinitialisation',async()=>{
   let tail=Promise.resolve();const m=new Map();
   const storage={transaction(fn){let p=tail.then(()=>fn({get:k=>m.get(k),put:(k,v)=>m.set(k,v)}));tail=p.catch(()=>{});return p;}};
   const settled=await Promise.all(Array.from({length:80},()=>reserveLifetime(storage,'é'.repeat(150))));
-  assert.equal(settled.filter(Boolean).length,16);
-  assert.equal(m.get(BUDGET_KEY),4800);
+  assert.equal(settled.filter(Boolean).length,80);
+  assert.equal(m.get(BUDGET_KEY),24000);
   assert.equal(await reserveLifetime(storage,'x'.repeat(200)),true);
-  assert.equal(m.get(BUDGET_KEY),LIMIT);
-  assert.equal(await reserveLifetime(storage,'x'),false);
+  assert.equal(m.get(BUDGET_KEY),24200);
+  assert.equal(await reserveLifetime(storage,'x'),true);
+  assert.equal(await reserveLifetime(storage,'x'.repeat(MAX_TURN+1)),false);
+  assert.equal(m.get(BUDGET_KEY),24201);
 });
 test('les réponses restent brèves, sans lien ni balisage vocal',()=>{
   let reply=spokenAnswer('Voici <break time="10s"/> le jeu. https://example.com Joue ici. Je suis la troisième phrase.');
@@ -57,7 +59,7 @@ test('raccrocher interrompt une réponse et ne relance pas le micro',async()=>{
   finish('réponse'); await pending; await tick();
   assert.equal(N,1); assert.deepEqual(played,['bonjour']);
 });
-test('route publique vocale sans texte et refus à la limite',async()=>{
+test('route publique vocale au-delà de l’ancien plafond',async()=>{
   const {default:worker,GuideQuota}=await import('../../louise-guide/worker.mjs');
   const storage=new Map();
   const quota=new GuideQuota({storage:{transaction:fn=>fn({get:k=>storage.get(k),put:(k,v)=>storage.set(k,v)})}});
@@ -72,9 +74,10 @@ test('route publique vocale sans texte et refus à la limite',async()=>{
   assert.equal(successful.status,200);
   assert.equal(successful.headers.get('content-type'),'audio/wav');
   assert.equal(await successful.text(),'faux WAV');
-  storage.set(BUDGET_KEY,LIMIT);
-  assert.equal((await worker.fetch(req(),env)).status,429);
-  assert.equal(expected,1);
+  storage.set(BUDGET_KEY,5000);
+  assert.equal((await worker.fetch(req(),env)).status,200);
+  assert.equal(expected,2);
+  assert(storage.get(BUDGET_KEY)>5000);
 });
 
 test('la limite vocale ne laisse pas le prénom seul en fin de phrase',()=>{

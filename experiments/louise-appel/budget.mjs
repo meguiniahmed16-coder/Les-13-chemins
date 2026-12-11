@@ -1,4 +1,3 @@
-export const LIMIT = 5000;
 export const MAX_TURN = 320;
 export const BUDGET_KEY = 'louise-public-pilot-2026-12-08';
 const encoder = new TextEncoder();
@@ -20,12 +19,12 @@ export function spokenAnswer(answer) {
 }
 export async function reserveLifetime(storage, spoken) {
   // UTF-8 bytes conservatively bound billable characters, including accents.
-  // Reserve before upstream fetch, never retry or refund uncertain attempts.
+  // Keep the historical usage counter without enforcing a lifetime cap.
   const cost = encoder.encode(spoken).length;
   if (!cost || cost > MAX_TURN) return false;
   return storage.transaction(async tx => {
     const used = (await tx.get(BUDGET_KEY)) ?? 0;
-    if (!Number.isSafeInteger(used) || used < 0 || used + cost > LIMIT) return false;
+    if (!Number.isSafeInteger(used) || used < 0 || !Number.isSafeInteger(used + cost)) return false;
     await tx.put(BUDGET_KEY, used + cost);
     return true;
   });
