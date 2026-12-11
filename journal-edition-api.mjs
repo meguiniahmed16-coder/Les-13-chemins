@@ -47,7 +47,7 @@ export function buildJournalSources(posts,dynamic,pieces,now=Date.now()){
  const creations=(Array.isArray(pieces)?pieces:[]).filter(p=>p.state==='published'&&typeof p.id==='string'&&/^[\w-]{1,80}$/.test(p.id)&&plain(p.title,180)&&p.variants?.some?.(v=>Number(v.stock)>0)).slice(0,8).map(p=>{
   const photo=p.photos?.[0],src=photo?.src||'';
   const image=asset.test(src)?site+'/api/creations'+src:/^\/assets\/atelier\/[\w.-]+\.(?:webp|jpe?g|png)$/i.test(src)?site+src:'';
-  return {id:'piece:'+p.id,kind:'Création',title:plain(p.title,180),link:site+'/l-odeur-du-bois.html?vue=piece&piece='+encodeURIComponent(p.id),text:plain(p.description||p.category,230),image,preview:image,alt:plain(photo?.caption||p.title,180)};
+  return {id:'piece:'+p.id,kind:'Création',title:plain(p.title,180),link:site+'/l-odeur-du-bois.html?vue=piece&piece='+encodeURIComponent(p.id),text:defaultBlogDescription(plain(p.description||p.category,4000),230),image,preview:image,alt:plain(photo?.caption||p.title,180)};
  });
  const images=[...articles,...creations,...movies].filter(p=>p.image).map(p=>({...p,id:'photo:'+p.id.replace(':','-'),kind:'Image',title:p.alt||p.title,text:p.caption||''})).slice(0,18);
  return [...articles,...movies,...creations,...images];

@@ -4,7 +4,20 @@ const permitted=new Set(['https://tectonique-des-ames.com','https://ahmed-marie-
 function url(value){
  try{const target=new URL(value);return permitted.has(target.origin)&&!target.username&&!target.password?escape(target.href):'';}catch{return '';}
 }
-const links={'Billet':'Lire le billet','Film':'Voir le film','Création':'Voir la pièce','Image':'Retrouver cette image'};
+export const journalLinks={
+ 'Billet':{label:'Lire le billet',symbol:'▤'},
+ 'Film':{label:'Voir le film',symbol:'▷'},
+ 'Création':{label:'Voir la pièce',symbol:'◇'},
+ 'Image':{label:'Retrouver cette image',symbol:'▧'},
+};
+function editorialRow(href,{label,symbol}){
+ // Table and inline styling survive email clients that strip layout CSS and SVG.
+ const edge='border-top:1px solid #d5c6a9;border-bottom:1px solid #d5c6a9';
+ return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:13px"><tr>'
+  +'<td width="24" style="'+edge+';color:#75582a;font:18px Arial" aria-hidden="true">'+escape(symbol)+'</td>'
+  +'<td style="'+edge+'"><a href="'+href+'" style="display:block;padding:12px 0;color:#294539;font:600 16px/1.35 Arial;text-decoration:none">'+escape(label)+'</a></td>'
+  +'<td width="20" align="right" style="'+edge+';color:#42634f;font:18px Arial" aria-hidden="true">→</td></tr></table>';
+}
 export function editionHtml(subject,intro,entries){
  const body=entries.map(e=>{
    const image=url(e.image),link=url(e.link);
@@ -12,7 +25,7 @@ export function editionHtml(subject,intro,entries){
     +(image?'<img src="'+image+'" alt="'+escape(e.alt||e.title)+'" width="552" style="display:block;width:100%;max-width:552px;height:auto">':'')
     +'<h2 style="margin:12px 0 8px;font:normal 25px Georgia;color:#203b33">'+escape(e.title)+'</h2>'
     +(e.text?'<p style="margin:0 0 12px;font:16px/1.5 Arial;color:#243b31">'+plain(e.text)+'</p>':'')
-    +(link?'<a href="'+link+'" style="color:#203b33;font:600 16px Arial">'+escape(links[e.kind]||'Découvrir')+' →</a>':'')+'</td></tr>';
+    +(link?editorialRow(link,journalLinks[e.kind]||{label:'Découvrir',symbol:'◇'}):'')+'</td></tr>';
  }).join('');
  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(subject)+'</title></head>'
   +'<body style="margin:0;background:#eee9dd"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:12px 6px">'

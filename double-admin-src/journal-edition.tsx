@@ -1,10 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
-import {editionHtml} from './journal-mail.mjs';
+import {editionHtml,journalLinks} from './journal-mail.mjs';
+import {EditorialLinks} from './editorial-links';
 
 const api='/api/admin/journal-edition';
 const kindOrder=['Billet','Film','Création','Image'];
-const actions:Record<string,string>={'Billet':'Lire le billet','Film':'Voir le film','Création':'Voir la pièce','Image':'Retrouver cette image'};
-type Entry={id:string;kind:string;title:string;link:string;text:string;image:string;preview:string;alt:string};
+const icons={Billet:'book',Film:'films',Création:'craft',Image:'photo'} as const;
+type Entry={id:string;kind:keyof typeof icons;title:string;link:string;text:string;image:string;preview:string;alt:string};
 type Draft={subject:string;intro:string;welcome:string;ids:string[]|null;interval:string;date:string;time:string};
 type Bundle={draft:Draft;revision:string|null;savedAt:string|null;candidates:Entry[];unavailable:string[]};
 const calendar='https://dashboard.emailoctopus.com/campaigns';
@@ -116,7 +117,7 @@ export default function JournalEdition(){
      {entry.preview&&<img src={entry.preview} alt={entry.alt||''} loading="lazy" onError={e=>{e.currentTarget.hidden=true;}}/>}
      <h4>{entry.title}</h4>
      {entry.text&&<p>{entry.text}</p>}
-     <a href={entry.link} target="_blank" rel="noopener noreferrer">{actions[entry.kind]} →</a>
+     <EditorialLinks label={'Lien : '+entry.title} links={[{href:entry.link,label:journalLinks[entry.kind].label,icon:icons[entry.kind],newTab:true}]}/>
     </section>)}
     <p className="am-edition-end">Ahmed Marie · Le lien de désabonnement est ajouté par EmailOctopus.</p>
    </article>

@@ -51,3 +51,10 @@ test('Rejects malformed layout and calendar settings and defuses markup in expor
  assert.match(html,/href="\{\{UnsubscribeURL\}\}"/);assert.match(html,/\{\{SenderInfo\}\}/);assert.match(html,/href="\{\{RewardsURL\}\}"/);
  assert.ok(buildJournalSources([],[],[],when).every(row=>row.kind==='Film'||row.kind==='Image'));
 });
+test('Every exported editorial call to action uses the same bordered link row',()=>{
+ const kinds=['Billet','Film','Création','Image'];
+ const links=['Lire le billet','Voir le film','Voir la pièce','Retrouver cette image'];
+ const result=editionHtml('Journal','',kinds.map((kind,i)=>({kind,title:kind,link:origin+'/journal/?rubrique='+i})));
+ assert.equal((result.match(/border-top:1px solid #d5c6a9;border-bottom:1px solid #d5c6a9/g)||[]).length,12);
+ links.forEach((label,i)=>assert.match(result,new RegExp('href="'+origin+'/journal/\\?rubrique='+i+'"[^>]*text-decoration:none">'+label+'</a>')));
+});
