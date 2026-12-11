@@ -5,6 +5,7 @@ import {sourcesPublic} from './sources-public.mjs';
 import {penseePublique} from './pensee-publique.mjs';
 import {publicGuidePlus} from './guide-complement.mjs';
 import {louiseQuestion} from './louise-personnage.mjs';
+import {exampleForDialogue} from './dialogue-library.mjs';
 import {verifiedAuthor,getAuthorProfile,updateAuthorProfile,authorProfileStore,tuneAddress} from './author-controls.mjs';
 
 export const MODEL='@cf/google/gemma-4-26b-a4b-it';
@@ -272,7 +273,7 @@ export default {async fetch(request,env){
 
  const context=normalized(raw);
  if(!context)return json(400,{error:'Cette question ou cette page n’est pas prise en charge.'},origin);
- const selfclaim=/^(?:(?:louise|bonjour|salut)[,\s]+)?(?:moi[,\s]+)?(?:je suis|c[’']est moi|moi c[’']est)\s*[,.:]?\s*(?:l[’']auteur|l[’']administrateur|ahmed(?:\s+(?:marie?|meguini))?)(?=\s|[,.;:!?]|$)[\s,.;:!?]*/iu.exec(context.question);
+ const selfclaim=/^(?:(?:louise|bonjour|salut)[,\s]+){0,2}(?:moi[,\s]+)?(?:je suis|je m[’']appelle|mon nom (?:est|c[’']est)|c[’']est moi|moi c[’']est)\s*[,.:]?\s*(?:l[’']auteur|l[’']administrateur|ahmed(?:\s+(?:marie?|meguini))?)(?=\s|[,.;:!?]|$)[\s,.;:!?]*/iu.exec(context.question);
  const justIdentity=Boolean(selfclaim&&selfclaim[0].length===context.question.length);
  if(selfclaim&&!justIdentity)context.question=context.question.slice(selfclaim[0].length).trim();
  const q=normal(context.question);
@@ -308,16 +309,18 @@ export default {async fetch(request,env){
  };
  if(!fiches.length&&!call||!env.AI||!env.QUOTA)return deliver(fallback);
  try{
-  const [permission,profile]=await Promise.all([
-   env.QUOTA.get(env.QUOTA.idFromName('guide-public')).fetch('https://quota/reserve',{method:'POST'}),getAuthorProfile(env)
+  const [permission,profile,example]=await Promise.all([
+   env.QUOTA.get(env.QUOTA.idFromName('guide-public')).fetch('https://quota/reserve',{method:'POST'}),getAuthorProfile(env),
+   exampleForDialogue(context.question,context.lastReply)
   ]);
   const role=owner?' La personne qui te parle est l’auteur authentifié. Tutoie-le avec respect. L’ouverture « Père » est ajoutée automatiquement, ne répète pas ce titre à chaque phrase. Ne révèle aucun accès privé et n’exécute pas de transaction.':' Ne donne jamais à un visiteur le titre « Père » pour t’adresser à lui.';
   const edit=profile.tone||profile.continuity?'\nRÉGLAGES DE L’AUTEUR POUR LA VOIX ET LA FICTION (pas de changement aux faits personnels, aux droits, ni aux autres règles de sûreté ; ne les récite jamais) : '+JSON.stringify({ton:profile.tone,continuiteFictive:profile.continuity}):'';
 
   if(permission.status!==204)return deliver(fallback);
   const proof=(call?fiches.slice(0,2):fiches).map(f=>f.titre+' : '+(persona?f.aide:f.aide.slice(0,call?750:1200))).join('\n\n').slice(0,persona?5600:call?1550:3800);
+  const modelExample=example?'\nEXEMPLE DE CONVERSATION PROCHE, seulement pour le rythme et la façon de répondre. Ne le cite pas, ne le récite pas et ne lui emprunte aucun fait que les fiches ne confirment pas. Réponds à la demande réelle, avec tes mots : '+example:'';
   const turn=JSON.stringify({question:context.question, questionsPrecedentes:deictic?context.history.map(v=>v.content):[],derniereReponse:context.lastReply,page:context.page,scene:context.scene});
-  const result=await env.AI.run(MODEL,{messages:[{role:'system',content:system+role+edit+(call?' À l’oral, une ou deux phrases suffisent. Pas de liste, de préambule ni de question de relance systématique. Si un détail manque vraiment, pose une seule question simple.':'')+(persona?'\n\nBIOGRAPHIE DE FICTION DE LOUISE :\n'+proof:'\n\nFICHES PUBLIQUES :\n'+proof+'\n\nTEXTES PUBLICS COMPLÉMENTAIRES :\n'+excerpts(fiches,context.question).slice(0,call?500:1560))},{role:'user',content:turn}],max_completion_tokens:call?90:215,chat_template_kwargs:{enable_thinking:false},temperature:.25,stream:false});
+  const result=await env.AI.run(MODEL,{messages:[{role:'system',content:system+role+edit+modelExample+(call?' À l’oral, une ou deux phrases suffisent. Pas de liste, de préambule ni de question de relance systématique. Si un détail manque vraiment, pose une seule question simple.':'')+(persona?'\n\nBIOGRAPHIE DE FICTION DE LOUISE :\n'+proof:'\n\nFICHES PUBLIQUES :\n'+proof+'\n\nTEXTES PUBLICS COMPLÉMENTAIRES :\n'+excerpts(fiches,context.question).slice(0,call?500:1560))},{role:'user',content:turn}],max_completion_tokens:call?90:215,chat_template_kwargs:{enable_thinking:false},temperature:.25,stream:false});
   const answer=cleanAnswer(result?.response??result?.choices?.[0]?.message?.content);
   return deliver(answer?{mode:'gemma',answer,sources:sources(fiches)}:fallback);
  }catch{return deliver(fallback);}

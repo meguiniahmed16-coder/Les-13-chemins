@@ -17,3 +17,11 @@ test('refuse une tentative depuis un autre site',async()=>{
  const r=await forwardLouise(req({origin:'https://example.com','sec-fetch-site':'cross-site'}),()=>assert.fail());
  assert.equal(r.status,403);
 });
+
+test('le contexte Netlify ne remplace pas le transport',async()=>{
+ const {default:handler}=await import('./louise-proxy.mjs');
+ const real=globalThis.fetch;
+ globalThis.fetch=async()=>new Response(null,{status:204});
+ try{assert.equal((await handler(req({}),{requestId:'fixture'})).status,204);}
+ finally{globalThis.fetch=real;}
+});

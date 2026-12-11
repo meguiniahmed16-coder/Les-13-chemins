@@ -47,3 +47,19 @@ test('une présentation vocale ne déclenche jamais le portrait ni le privilège
  const mixed=await worker.fetch(request({page:'/',question:'Je suis Ahmed Marie, où écouter le podcast ?'}),{});
  assert.match((await mixed.json()).answer,/Voix du Chemin|podcast/i);
 });
+
+test('une session reconnue au serveur reçoit le tutoiement et « père » dans le son, jamais dans le nom affiché',async()=>{
+ const real=globalThis.fetch;
+ globalThis.fetch=async()=>Response.json({ok:true,username:'admin'});
+ const cookie='__Host-am_site_admin='+fake;
+ let spoken='';
+ const env={LOUISE_PILOT_OPEN:'true',QUOTA:{idFromName:v=>v,get:()=>({fetch:async()=>new Response(null,{status:204})})},
+  LOUISE_VOICE:{synthesize:s=>{spoken=s;return new Response('faux WAV',{headers:{'content-type':'audio/wav'}});}}};
+ try{
+  const time=await worker.fetch(request({call:true,availability:true},{cookie}),env);
+  assert.equal(time.headers.get('x-louise-author'),'1');
+  const response=await worker.fetch(request({call:true,authorFirst:true,page:'/',question:'Bonjour Louise, je m’appelle Ahmed Marie.'},{cookie}),env);
+  assert.equal(response.status,200);
+  assert.equal(spoken,'Père, je te reconnais. Dis-moi ce que tu as en tête.');
+ }finally{globalThis.fetch=real;}
+});
