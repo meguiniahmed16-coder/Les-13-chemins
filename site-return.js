@@ -3,6 +3,7 @@ const ADMIN=Object.freeze({
   blog:['Blog et billets','.amb-toolbar'],
   films:['Les films','#am-films-index'],
   pages:['Pages du site','.am-pages-nav'],
+  menus:['Menus du site',null],
   creations:['Mes créations','.bc-nav'],
   members:['Membres','.am-members h1'],
   journal:['Journal des chemins','.am-journal-admin h1'],

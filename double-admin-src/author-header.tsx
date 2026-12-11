@@ -13,6 +13,7 @@ const destinations=[
   ['Les films',home+'?view=films'],
   ['Les Voix du Chemin',home+'?view=podcast'],
   ['Pages du site',home+'?view=pages'],
+  ['Menus du site',home+'?view=menus'],
   ['Sauvegardes',home+'?view=backups'],
   ['Le Journal des chemins',home+'?view=journal'],
   ['L’odeur du bois',home+'?view=creations'],

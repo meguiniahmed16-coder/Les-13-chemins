@@ -10,7 +10,7 @@ const fast=[
 ] as const;
 const sections=[
  ['Publier sur le site','Billets, films, podcasts et pages','book',[
-  ['Blog et billets',admin('blog')],['Billets proposés par les membres','/membres/carnet-relecture.html'],['Les films',admin('films')],['Les Voix du Chemin : publier un podcast',admin('podcast')],['Pages du site',admin('pages')]]],
+  ['Blog et billets',admin('blog')],['Billets proposés par les membres','/membres/carnet-relecture.html'],['Les films',admin('films')],['Les Voix du Chemin : publier un podcast',admin('podcast')],['Pages du site',admin('pages')],['Menus du site',admin('menus')]]],
  ['Journal et membres','Newsletter, inscriptions et invitations','people',[
   ['Journal des chemins : prochain numéro et inscriptions',admin('journal')],['Membres et invitations',admin('members')]]],
  ['Boutique et commandes','Créations, ventes et rétractations','shop',[

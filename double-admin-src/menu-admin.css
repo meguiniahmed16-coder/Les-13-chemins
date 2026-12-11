@@ -1,0 +1,65 @@
+.am-menu-builder{box-sizing:border-box;width:min(100% - 24px,960px);margin:clamp(16px,4vw,36px) auto 48px;color:#243f34}
+.am-menu-builder *{box-sizing:border-box}
+.am-menu-builder h1,.am-menu-builder h2,.am-menu-builder h3,.am-menu-builder h4{font-family:Georgia,serif;line-height:1.13;overflow-wrap:anywhere}
+.am-menu-builder h1{font-size:clamp(2rem,4vw,3.8rem);margin:.2em 0}
+.am-menu-builder h2{font-size:clamp(1.38rem,3vw,2rem);margin:0}
+.am-menu-builder h3{font-size:1.28rem;margin:0}
+.am-menu-builder h4{font-size:1.09rem;margin:0}
+.am-menu-builder p{overflow-wrap:anywhere}
+.mam-cover,.mam-card{padding:clamp(13px,3vw,24px);margin:0 0 14px;border:1px solid #c8b487;border-radius:12px;background:#fffaee}
+.mam-cover{background:#243e34;color:#fff4d8}
+.mam-cover>p:last-child{margin:.65rem 0 0;max-width:60ch}
+.mam-kicker{color:#75572a;font-size:.73rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;margin:0 0 6px}
+.mam-cover .mam-kicker{color:#e2c788}
+.mam-fields{margin:0;padding:0;border:0;min-width:0}
+.mam-heading-line,.mam-actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.mam-actions{justify-content:flex-start}
+.mam-help{font-size:.87rem;color:#615236;margin:.65rem 0;line-height:1.45}
+.mam-button,.mam-mini,.mam-preview-trigger{font:650 .88rem/1.26 system-ui,sans-serif;cursor:pointer;min-height:44px;background:#284b39;color:#fff5da;border:1px solid #9a8050;border-radius:8px;padding:.42rem .68rem}
+.mam-quiet,.mam-mini,.mam-preview-trigger{background:#f9eed1;color:#264437}
+.mam-danger{background:#fffaf0;color:#762d24;border-color:#bf998b}
+.mam-button:disabled,.mam-mini:disabled{opacity:.42;cursor:not-allowed}
+.mam-button[aria-pressed=true]{background:#e5ddbd;border-color:#866834}
+.mam-mini{padding:0;min-width:44px;display:grid;place-items:center}
+.am-menu-builder svg{display:block;width:17px;height:17px;flex:none;fill:none;stroke:#886736;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.am-menu-builder :focus-visible{outline:2px solid #886736;outline-offset:2px}
+.mam-rows{padding:0;margin:10px 0 0;list-style:none;border-top:1px solid #cfbe97}
+.mam-rows>li{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:5px;align-items:center;border-bottom:1px solid #d5c9aa;padding:4px 0;min-width:0}
+.mam-rows .mam-active{background:#eae5cc;border-radius:7px}
+.mam-pick{background:transparent;color:inherit;border:0;display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:8px;width:100%;text-align:left;padding:5px 8px;min-height:44px;font:inherit;cursor:pointer}
+.mam-pick small,.mam-preview-list small{display:block;color:#695637;font-size:.73rem;margin-top:3px;overflow-wrap:anywhere}
+.mam-pick strong,.mam-preview-list strong{overflow-wrap:anywhere}
+.mam-reorder{display:flex;align-items:center;gap:3px;padding-right:2px}
+.mam-edit-anchor{scroll-margin-top:96px}
+.mam-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.mam-label{font-size:.83rem;font-weight:650;display:grid;gap:4px;min-width:0;text-align:left;align-content:start}
+.mam-wide{grid-column:1/-1}
+.mam-label input,.mam-label select,.mam-label .tda-dropdown-trigger{font-family:inherit;font-size:.9rem;min-height:44px;margin:0;width:100%;max-width:100%;padding:.46rem .58rem;color:#243f34;background:#fffdf6;border:1px solid #a68e60;border-radius:7px;min-width:0}
+.mam-label .tda-dropdown-trigger{background:#f9eed1;padding-inline:.42rem}
+.mam-icon-control{display:flex;align-items:center;gap:7px;min-width:0}
+.mam-icon-control .tda-dropdown-trigger{min-width:0;flex:1}
+.mam-icon-control select:not(.tda-dropdown-native){min-width:0;flex:1}
+.mam-rules{padding-top:14px;border-top:1px solid #cdbb92;margin-top:15px}
+.mam-link-form,.mam-catalog,.mam-confirm,.mam-preview-wrap{border:1px solid #cbb88a;background:#fcf2d8;border-radius:10px;padding:12px;margin:11px 0 0;min-width:0}
+.mam-link-form .mam-actions,.mam-tabs{margin-top:9px}
+.mam-catalog .mam-label{margin-top:7px}
+.mam-results{max-height:min(350px,48vh);overflow:auto;overscroll-behavior:contain}
+.mam-results>li{grid-template-columns:minmax(0,1fr)}
+.mam-results .mam-pick{grid-template-columns:18px minmax(0,1fr) 15px}
+.mam-preview-actions{margin-top:14px}
+.mam-preview-list{padding:0;margin:0;list-style:none;border-block:1px solid #cbb88a}
+.mam-preview-list>li{display:grid;grid-template-columns:18px minmax(0,1fr) 15px;align-items:center;gap:8px;min-height:44px;padding:.44rem .55rem;font-size:.84rem;text-align:left}
+.mam-preview-list>li+li{border-top:1px solid #d8c7a2}
+.mam-preview-list>.mam-preview-empty{display:block;color:#635137}
+.mam-preview{max-width:31rem;width:100%;margin:12px auto 0;background:#fff8e6;border-radius:9px;padding:8px}
+.mam-preview-trigger,.mam-preview-heading{display:grid;grid-template-columns:18px minmax(0,1fr) 15px;gap:8px;align-items:center;text-align:left;width:100%;margin:0;font:650 .92rem/1.25 system-ui,sans-serif}
+.mam-preview-heading{padding:.52rem .55rem;margin:0 0 .4rem}
+.mam-preview-bubble{border:1px solid #b39866;border-radius:20px;box-shadow:0 7px 18px #283e2e24;max-width:min(100%,300px);margin:9px auto 0;background:#fff8e6;overflow:hidden}
+.mam-preview-bubble>header{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 6px 6px 10px}
+.mam-preview-bubble .mam-preview-list{max-height:min(260px,38vh);overflow:auto;overscroll-behavior:contain}
+.mam-preview-accordion-body{margin-top:5px}
+.mam-notice,.mam-warning,.mam-confirm{background:#faf0d7;border:1px solid #cbb78b;padding:.75rem .85rem;border-radius:8px}
+.mam-warning{color:#762d24}
+.mam-confirm>p{margin:.1rem 0 .7rem}
+.mam-reload{border:0;background:transparent;cursor:pointer;color:#285642;text-decoration:underline;text-underline-offset:.18em;min-height:44px;padding:0;font:inherit;font-size:.81rem}
+@media(max-width:540px){.mam-field-grid{grid-template-columns:minmax(0,1fr)}.mam-button{font-size:.81rem}.mam-rows>li{gap:2px}.mam-reorder{gap:1px}.mam-pick{padding-inline:3px}.mam-cover,.mam-card{padding:13px 11px}.mam-link-form,.mam-catalog,.mam-preview-wrap{padding:8px}.mam-mini{min-width:44px}}

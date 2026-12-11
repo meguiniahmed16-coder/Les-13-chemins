@@ -12,7 +12,8 @@ const owner=[
  ['Journal et membres',/membre|abonn|newsletter|invitation|journal/,'La rubrique « Journal et membres » sépare les inscriptions au Journal des chemins et la gestion des membres et invitations.',admin+'dashboard'],
  ['Archives, sauvegardes et suivi',/archive|sauvegarde|analyt|statist|visite|trafic/,'« Atelier et manuscrit » contient les archives. « Suivi du site » contient les statistiques et les sauvegardes XML.',admin+'dashboard'],
  ['Modifier une page',/page|accueil/,'Ouvre « Pages du site », puis sélectionne la page que tu veux modifier.',admin+'pages'],
- ['Ateliers de continuité',/continuit|fiche.*personnag|personnag.*fiche|400 personn/,'Dans « Ateliers de continuité », cherche le personnage par son nom, son rôle ou son numéro. Tu peux reprendre son histoire et garder des notes privées ; l’enregistrement ne modifie pas les dialogues publics.',admin+'continuity']
+ ['Ateliers de continuité',/continuit|fiche.*personnag|personnag.*fiche|400 personn/,'Dans « Ateliers de continuité », cherche le personnage par son nom, son rôle ou son numéro. Tu peux reprendre son histoire et garder des notes privées ; l’enregistrement ne modifie pas les dialogues publics.',admin+'continuity'],
+ ['Menus du site',/menu|accordeon|deroulant/,'Ouvre « Menus du site » pour réorganiser la navigation ou ajouter un déroulant ou un accordéon. Tu peux reprendre le titre d’une page ou d’un billet, modifier le libellé et choisir une icône. Vérifie l’aperçu : le brouillon reste privé tant que tu ne publies pas.',admin+'menus']
 ];
 const member=[
  ['Écrire un billet',/ecri|billet|blog|brouillon|publication/,'Dans « Mon parcours », ouvre « Mon espace de publication ». Écris ton titre et ton texte. « Garder en brouillon » te permet de reprendre plus tard sans rien envoyer.'],
@@ -29,7 +30,7 @@ export function answerLouise(role,question){
  const list=topics(role),exact=list.find(([label])=>normalize(label)===q);
  if(exact)return exact;
  // Specific questions (validation, profile, document) take priority over broad words like « billet ».
- const priority=role==='author'?[11,2,0,3,4,5,6,7,8,9,10,1]:[5,1,0,2,3,4];
+ const priority=role==='author'?[12,11,2,0,3,4,5,6,7,8,9,10,1]:[5,1,0,2,3,4];
  return priority.map(i=>list[i]).find(([,pattern])=>pattern.test(q))||null;
 }
 const portrait='/assets/lectures/louise-portrait-1080-v1.webp';
@@ -76,7 +77,7 @@ export function mountLouiseSpace(host,{role='member',screen='parcours',siteButto
    }
  }
  const list=topics(role);
- const initial=role==='author'?(screen==='blog'?[0,1,2]:screen==='documents'?[3,5,0]:screen==='continuity'?[11,4,5]:screen==='atelier'||screen==='review'?[4,3,5]:[0,2,4,5]):[0,1,2,4];
+ const initial=role==='author'?(screen==='blog'?[0,1,2]:screen==='documents'?[3,5,0]:screen==='continuity'?[11,4,5]:screen==='menus'?[12,10,0]:screen==='atelier'||screen==='review'?[4,3,5]:[0,2,4,5]):[0,1,2,4];
  const addChip=i=>{const b=create('button',{type:'button'},list[i][0]);b.onclick=()=>show(list[i][0]);chips.append(b);};
  initial.forEach(addChip);
  const more=create('details');const summary=create('summary',{},'Tous les sujets');const extra=create('div',{class:'louise-espace-chips'});
