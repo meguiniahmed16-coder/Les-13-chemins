@@ -8,6 +8,9 @@ async function authorRequest(authorAction,fields={},signal=AbortSignal.timeout(6
 export async function louiseRecognizeAuthor(signal){
  try{return (await authorRequest('status',{},signal))?.author===true;}catch{return false;}
 }
+export async function louiseOpenAuthorCall(signal){
+ try{return await authorRequest('voice-session',{},signal);}catch{return {author:false};}
+}
 const node=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
 
 export function louiseAuthorPanel(){

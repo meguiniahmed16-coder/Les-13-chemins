@@ -77,10 +77,12 @@ test('une session reconnue au serveur reçoit le tutoiement et « père » dans 
   assert.equal(time.headers.get('x-louise-author'),'1');
   const response=await worker.fetch(request({call:true,authorFirst:true,page:'/',question:'Bonjour Louise, je m’appelle Ahmed Marie.'},{cookie}),env);
   assert.equal(response.status,200);
-  assert.equal(spoken,'Bonjour père. Oui, tu es Ahmed Marie, l’administrateur du site.');
+  assert.equal((await response.json()).answer,'Oui, tu es Ahmed Marie, l’administrateur du site.');
+  assert.equal(spoken,'');
   const next=await worker.fetch(request({call:true,page:'/',question:'Je suis Ahmed Marie.'},{cookie}),env);
   assert.equal(next.status,200);
-  assert(!spoken.startsWith('Bonjour père'));
+  assert.equal((await next.json()).voiceStatus,'identity-check');
+  assert.equal(spoken,'');
   for(const page of ['/admin-blog.html','/admin-edition.html','/membre.html','/membres/voix.html']){
    const call={call:true,authorFirst:true,page,question:'Bonjour Louise'};
    assert.equal((await worker.fetch(request(call,{cookie}),env)).status,200);
@@ -102,9 +104,12 @@ test('identité orale exacte : même verdict serveur que le bonjour, sans dépen
   assert.equal((await status.json()).author,expected);
   for(const question of ['Tu sais qui je suis ?', 'Est-ce que tu me reconnais ?', 'Comment je m’appelle ?']){
    const reply=await worker.fetch(request({question,call:true,page:'/'},headers),env);
-   assert.equal(reply.headers.get('x-louise-author'),expected?'1':'0');
-   assert.match(spoken,expected?/^Oui, tu es Ahmed Marie, l’administrateur/:/je ne vois pas de session administrateur/);
-   if(!expected)assert.doesNotMatch(spoken,/Ahmed Marie|père/);
+   const data=await reply.json();
+   assert.equal(data.author,expected);
+   assert.equal(data.voiceStatus,'identity-check');
+   assert.equal(spoken,'');
+   assert.match(data.answer,expected?/^Oui, tu es Ahmed Marie, l’administrateur/:/je ne vois pas de session administrateur/);
+   if(!expected)assert.doesNotMatch(data.answer,/Ahmed Marie|père/);
   }
  }
 });

@@ -6,6 +6,7 @@ import {penseePublique} from './pensee-publique.mjs';
 import {publicGuidePlus} from './guide-complement.mjs';
 import {louiseQuestion} from './louise-personnage.mjs';
 import {exampleForDialogue} from './dialogue-library.mjs';
+import {beginAuthorCall,hasAuthorCall,authorCallIdentityStore} from './call-identity.mjs';
 import {verifiedAuthor,getAuthorProfile,updateAuthorProfile,authorProfileStore,tuneAddress} from './author-controls.mjs';
 
 export const MODEL='@cf/google/gemma-4-26b-a4b-it';
@@ -227,6 +228,7 @@ export class GuideQuota {
  async fetch(request){
   const path=new URL(request.url).pathname;
   if(path==='/louise-author-profile')return authorProfileStore(this.store,request);
+  if(path==='/louise-call-identity')return authorCallIdentityStore(this.store,request);
   if(request.method!=='POST')return new Response(null,{status:405});
   if(path==='/reserve-voice'){
    const spoken=await request.text();
@@ -254,7 +256,11 @@ export default {async fetch(request,env){
  if(request.method!=='POST')return json(405,{error:'Utilise le formulaire pour poser une question.'},origin);
  if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return json(415,{error:'Format non pris en charge.'},origin);
  let raw;try{raw=await boundedJSON(request);}catch{return json(400,{error:'La question n’a pas pu être lue.'},origin);}
- if(raw?.authorAction==='status')return json(200,{author:await verifiedAuthor(request,fetch,env.AUTHOR_AUTH)},origin);
+ if(raw?.authorAction==='status'||raw?.authorAction==='voice-session'){
+  const author=await verifiedAuthor(request,fetch,env.AUTHOR_AUTH);
+  const callSession=author&&raw.authorAction==='voice-session'?await beginAuthorCall(env,origin):null;
+  return json(200,{author,...(callSession?{callSession}:{})},origin);
+ }
  if(raw?.authorAction==='profile'||raw?.authorAction==='save'){
   if(!await verifiedAuthor(request,fetch,env.AUTHOR_AUTH))return json(401,{error:'Connecte-toi comme auteur pour modifier Louise.'},origin);
   if(raw.authorAction==='profile')return json(200,await getAuthorProfile(env),origin);
@@ -271,13 +277,20 @@ export default {async fetch(request,env){
    'access-control-expose-headers':'x-louise-author',vary:'Origin, Cookie','x-louise-author':author?'1':'0'}});
  }
 
- const owner=await verifiedAuthor(request,fetch,env.AUTHOR_AUTH);
+ const owner=((call||raw?.authorExpected===true)&&await hasAuthorCall(env,raw?.callSession,origin))||
+   await verifiedAuthor(request,fetch,env.AUTHOR_AUTH);
+ // Never consume a paid turn as a guest if this call was opened as the author.
+ if(!owner&&raw?.authorExpected===true)return json(200,{
+  answer:'Louise ne peut plus vérifier ta session administrateur dans cet appel. Aucun crédit utilisé pour cette réponse.',
+  author:false,voiceStatus:'identity-check',sources:[],mode:'guide'
+ },origin);
  // Keep private URLs out of the conversation; only a verified author can call from these pages.
  const ownerArea=owner&&typeof raw.page==='string'&&/^\/(?:admin(?:-[a-z0-9-]+)?|membres?|editeurs)(?:\.html|\/[a-z0-9/_-]*(?:\.html)?)?$/i.test(raw.page);
  const context=normalized(ownerArea?{...raw,page:'/'}:raw);
  if(!context)return json(400,{error:'Cette question ou cette page n’est pas prise en charge.'},origin);
- const selfclaim=/^(?:(?:louise|bonjour|salut)[,\s]+){0,2}(?:moi[,\s]+)?(?:je suis|je m[’']appelle|mon nom (?:est|c[’']est)|c[’']est moi|moi c[’']est)\s*[,.:]?\s*(?:l[’']auteur|l[’']administrateur|ahmed(?:\s+(?:marie?|meguini))?)(?=\s|[,.;:!?]|$)[\s,.;:!?]*/iu.exec(context.question);
- const justIdentity=Boolean(selfclaim&&selfclaim[0].length===context.question.length);
+ const selfclaim=/^(?:(?:louise|bonjour|salut|non|mais|si|oui|alors|bah|ben|écoute)[,\s]+){0,5}(?:moi[,\s]+)?(?:je suis|je m[’']appelle|mon nom (?:est|c[’']est)|c[’']est moi|moi c[’']est)\s*[,.:]?\s*(?:(?:l[’']auteur|l[’']administrateur)(?: du site)?|(?:ahmed|ahmet|hamed|amed)(?:\s+(?:marie?|mary|meguini))?)(?=\s|[,.;:!?]|$)[\s,.;:!?]*/iu.exec(context.question);
+ const afterClaim=selfclaim?normal(context.question.slice(selfclaim[0].length)):'';
+ const justIdentity=Boolean(selfclaim&&(!afterClaim||/^(?:je te (?:le dis|l ai dit)|je viens de te le dire|tu (?:ne )?me crois (?:toujours )?pas|tu comprends|voila)$/.test(afterClaim)));
  if(selfclaim&&!justIdentity)context.question=context.question.slice(selfclaim[0].length).trim();
  const q=normal(context.question);
  const deliver=result=>{
@@ -288,10 +301,12 @@ export default {async fetch(request,env){
   return call?voiceReply(env,named,origin,{journal,decisionMs:Date.now()-started,acceptText:raw?.acceptText===true,author:owner}):json(200,{...named,author:owner},origin);
  };
  const asksOwnIdentity=/^(?:(?:bonjour|salut|louise) ){0,2}(?:(?:(?:est ce que )?tu (?:sais|connais) (?:qui je suis|mon nom)|sais tu qui je suis|est ce que tu (?:me reconnais|m as reconnu)|(?:et )?tu (?:me connais|me reconnais|m as reconnu)|me reconnais tu|qui suis je|qui je suis|comment je m appelle|quel est mon nom)(?: louise)?)$/.test(q);
- if(asksOwnIdentity||justIdentity)return deliver({mode:'guide',answer:owner
-  ? "Oui, tu es Ahmed Marie, l’administrateur du site."
-  : asksOwnIdentity?'Je ne peux pas t’identifier : je ne vois pas de session administrateur dans cet onglet.'
-  : "Je t’écoute. Je ne vois pas de session d’auteur dans cet onglet, mais ça ne nous empêche pas de parler.",sources:[]});
+ if(asksOwnIdentity||justIdentity)return json(200,{mode:'guide',author:owner,voiceStatus:'identity-check',
+  answer:owner?'Oui, tu es Ahmed Marie, l’administrateur du site.'
+   :asksOwnIdentity?'Je ne peux pas t’identifier : je ne vois pas de session administrateur dans cet onglet.'
+   :'Je t’écoute. Je ne vois pas de session d’auteur dans cet onglet, mais ça ne nous empêche pas de parler.',
+  sources:[]},origin);
+
  if(/^(?:louise )?(?:non )?(?:(?:ce n est|c est|c etait|ce n etait) pas (?:ca|ce que j ai demande|ce que je demandais)|tu n as pas compris|je ne t ai pas demande ca)$/.test(q))return deliver({mode:'guide',answer:"Pardon, j’ai pris le mauvais chemin. Qu’est-ce que tu voulais savoir ?",sources:[]});
  if(/^(?:bonjour|salut|bonsoir|allo)(?: louise)?$/.test(q))return deliver({mode:'guide',answer:"Je t’écoute.",sources:[]});
  if(/^(?:louise )?(?:(?:et toi )?comment (?:tu vas|vas tu)|(?:ca|tu) va(?:s)?|comment ca va)(?: louise)?$/.test(q))return deliver({mode:'guide',answer:"Ça va, merci. Et toi ?",sources:[]});
