@@ -3,6 +3,7 @@ import {getStore} from '@netlify/blobs';
 import {films} from './films-data.mjs';
 import {blogArticlePath,defaultBlogDescription} from './double-backend/blog-seo.js';
 import {normalizeCover,parseStored} from './blog-content.js';
+import {isWeeklyPublication,MAX_EDITORIAL_ITEMS} from './double-admin-src/journal-selection.mjs';
 
 const site='https://tectonique-des-ames.com';
 const worker='https://ahmed-marie-double.meguiniahmed16.workers.dev';
@@ -23,10 +24,12 @@ export const defaults={subject:'Le Journal des chemins',intro:'Quelques nouvelle
 export function cleanEdition(data){
  if(!data||typeof data.subject!=='string'||!data.subject.trim()||data.subject.length>140||typeof data.intro!=='string'||data.intro.length>1200||typeof data.welcome!=='string'||data.welcome.length>1400)return null;
  if(!['manual','7','14','28'].includes(data.interval)||typeof data.date!=='string'||(data.date!==''&&!dateOnly(data.date))||typeof data.time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(data.time))return null;
- if(data.ids!==null&&(!Array.isArray(data.ids)||data.ids.length>12||data.ids.some(id=>typeof id!=='string'||!key.test(id))||new Set(data.ids).size!==data.ids.length))return null;
+ if(data.ids!==null&&(!Array.isArray(data.ids)||data.ids.length>MAX_EDITORIAL_ITEMS||data.ids.some(id=>typeof id!=='string'||!key.test(id))||new Set(data.ids).size!==data.ids.length))return null;
+ const excluded=data.excludedWeeklyIds??[];
+ if(!Array.isArray(excluded)||excluded.length>MAX_EDITORIAL_ITEMS||new Set(excluded).size!==excluded.length||excluded.some(id=>typeof id!=='string'||!key.test(id)||!id.startsWith('post:')))return null;
  const edits={};
  if(data.edits!==undefined){
-  if(!data.edits||typeof data.edits!=='object'||Array.isArray(data.edits)||Object.keys(data.edits).length>12)return null;
+  if(!data.edits||typeof data.edits!=='object'||Array.isArray(data.edits)||Object.keys(data.edits).length>MAX_EDITORIAL_ITEMS)return null;
   for(const [id,edit] of Object.entries(data.edits)){
    if(!data.ids?.includes(id)||!edit||typeof edit!=='object'||Array.isArray(edit)||Object.keys(edit).some(k=>!['title','text','photo'].includes(k)))return null;
    const cleaned={};
@@ -36,17 +39,17 @@ export function cleanEdition(data){
    if(Object.keys(cleaned).length)edits[id]=cleaned;
   }
  }
- return {...(Object.keys(edits).length?{edits}:{}),subject:plain(data.subject,140),intro:plain(data.intro,1200),welcome:plain(data.welcome,1400),ids:data.ids,interval:data.interval,date:data.date,time:data.time};
+ return {...(Object.keys(edits).length?{edits}:{}),...(excluded.length?{excludedWeeklyIds:excluded}:{}),subject:plain(data.subject,140),intro:plain(data.intro,1200),welcome:plain(data.welcome,1400),ids:data.ids,interval:data.interval,date:data.date,time:data.time};
 }
 export function buildJournalSources(posts,dynamic,pieces,now=Date.now(),pins=[]){
  const pinned=new Set(pins);
  const photoId=id=>'photo:'+id.replace(':','-');
  const keeps=(id)=>pinned.has(id)||pinned.has(photoId(id));
  const articles=(Array.isArray(posts)?posts:[]).filter(p=>(!p.status||p.status==='published')&&ts(p.published_at)>0&&ts(p.published_at)<=now&&/^[\w-]{1,100}$/.test(p.id)&&plain(p.title,180))
- .sort((a,b)=>ts(b.published_at)-ts(a.published_at)).filter((p,i)=>i<9||keeps('post:'+p.id)).map(p=>{
+ .sort((a,b)=>ts(b.published_at)-ts(a.published_at)).filter((p,i)=>i<9||isWeeklyPublication(p.published_at,now)||keeps('post:'+p.id)).map(p=>{
    const cover=normalizeCover(parseStored(p.cover_json)), photo=asset.exec(cover?.src||'');
    const image=photo&&uuid.test(photo[1])?worker+photo[0]:'';
-   return {id:'post:'+p.id,kind:'Billet',title:plain(p.title,180),link:site+blogArticlePath(p),text:plain(defaultBlogDescription(plain(p.body,4000)),230),image,preview:image?endpoint+'?image='+encodeURIComponent(photo[0].slice(7)):'',alt:plain(cover?.alt,180),caption:plain(cover?.caption,230)};
+   return {id:'post:'+p.id,kind:'Billet',weekly:isWeeklyPublication(p.published_at,now),title:plain(p.title,180),link:site+blogArticlePath(p),text:plain(defaultBlogDescription(plain(p.body,4000)),230),image,preview:image?endpoint+'?image='+encodeURIComponent(photo[0].slice(7)):'',alt:plain(cover?.alt,180),caption:plain(cover?.caption,230)};
  });
  const originals=films.map(f=>({...f,poster:'/assets/films/'+(f.poster||f.slug)+'.webp'}));
  const filmRows=new Map(originals.map(f=>[f.slug,f]));
@@ -74,7 +77,7 @@ async function smallBody(request){
  let size=0;
  for(;;){
    const {done,value}=await read.read();if(done)break;
-   size+=value.byteLength;if(size>20000){await read.cancel();return null;}
+   size+=value.byteLength;if(size>1500000){await read.cancel();return null;}
    chunks.push(Buffer.from(value));
  }
  try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return null;}

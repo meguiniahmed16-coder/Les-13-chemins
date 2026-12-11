@@ -4,7 +4,7 @@ import {journalLinks} from './journal-mail.mjs';
 import {useJournalDrag} from './journal-drag';
 
 const icons={Billet:'book',Film:'films',Création:'craft',Image:'photo'} as const;
-export type Entry={id:string;kind:keyof typeof icons;title:string;link:string;text:string;image:string;preview:string;alt:string};
+export type Entry={id:string;kind:keyof typeof icons;weekly?:boolean;title:string;link:string;text:string;image:string;preview:string;alt:string};
 export type Override={title?:string;text?:string;photo?:string|null};
 type Edit={id:string;field:'title'|'text'|'photo'}|{id:'heading';field:'subject'|'intro'};
 const original='__original';
@@ -15,10 +15,11 @@ export function applyEdits(entry:Entry,overrides:Record<string,Override>|undefin
  return {...entry,...image,title:e.title??entry.title,text:e.text??entry.text};
 }
 
-function StoryLink({entry}:{entry:Entry}){
- return <EditorialLinks label={'Lien : '+entry.title} links={[{href:entry.link,label:journalLinks[entry.kind].label,icon:icons[entry.kind],newTab:true}]}/>;
+function StoryLink({entry,brief=false}:{entry:Entry;brief?:boolean}){
+ return <EditorialLinks label={'Lien : '+entry.title} links={[{href:entry.link,label:brief?entry.title:journalLinks[entry.kind].label,icon:icons[entry.kind],newTab:true}]}/>;
 }
-export function ReadonlyStory({entry}:{entry:Entry}){
+export function ReadonlyStory({entry,brief=false}:{entry:Entry;brief?:boolean}){
+ if(brief)return <section className="am-edition-story am-edition-story-brief"><StoryLink entry={entry} brief/></section>;
  return <section className="am-edition-story">
   <p className="am-eyebrow">{entry.kind}</p>
   {entry.preview&&<img key={entry.preview} src={entry.preview} alt={entry.alt||''} loading="lazy" onError={e=>{e.currentTarget.hidden=true;}}/>}

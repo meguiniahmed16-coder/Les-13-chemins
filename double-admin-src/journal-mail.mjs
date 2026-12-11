@@ -1,3 +1,4 @@
+import {journalPresentation} from './journal-selection.mjs';
 const escape=value=>String(value??'').replace(/[&<>"'{}]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','{':'&#123;','}':'&#125;'})[c]);
 const plain=value=>escape(value).replace(/\r?\n/g,'<br>');
 const permitted=new Set(['https://tectonique-des-ames.com','https://ahmed-marie-double.meguiniahmed16.workers.dev']);
@@ -19,8 +20,9 @@ function editorialRow(href,{label,symbol}){
   +'<td width="20" align="right" style="'+edge+';color:#42634f;font:18px Arial" aria-hidden="true">→</td></tr></table>';
 }
 export function editionHtml(subject,intro,entries){
- const body=entries.map(e=>{
+ const body=journalPresentation(entries).map(({entry:e,brief})=>{
    const image=url(e.image),link=url(e.link);
+   if(brief)return link?'<tr><td style="padding:0 24px 9px">'+editorialRow(link,{label:e.title,symbol:journalLinks.Billet.symbol})+'</td></tr>':'';
    return '<tr><td style="padding:21px 24px;border-top:1px solid #d5c6a9"><p style="font:600 12px Arial;color:#75582a;margin:0 0 10px">'+escape(e.kind)+'</p>'
     +(image?'<img src="'+image+'" alt="'+escape(e.alt||e.title)+'" width="552" style="display:block;width:100%;max-width:552px;height:auto">':'')
     +'<h2 style="margin:12px 0 8px;font:normal 25px Georgia;color:#203b33">'+escape(e.title)+'</h2>'

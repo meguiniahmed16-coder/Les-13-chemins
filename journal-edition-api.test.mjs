@@ -74,3 +74,31 @@ test('Previously selected rubrics remain available beyond the latest-publication
  assert.ok(sources.some(r=>r.id==='post:billet-9'));
  assert.ok(sources.some(r=>r.id==='photo:post-billet-10'));
 });
+test('The automatic newsletter includes every publication in the last seven days',async()=>{
+ const {journalSelection}=await import('./double-admin-src/journal-selection.mjs');
+ const recent=Array.from({length:14},(_,i)=>({...published,id:'recent-'+i,published_at:new Date(when-(i+1)*3600000).toISOString()}));
+ const older={...published,id:'older',published_at:new Date(when-8*86400000).toISOString()};
+ const future={...published,id:'future',published_at:new Date(when+3600000).toISOString()};
+ const source=buildJournalSources([...recent,older,future],[],[],when);
+ assert.equal(source.filter(e=>e.weekly).length,14);
+ assert.equal(journalSelection(source).filter(id=>id.startsWith('post:')).length,14);
+ assert.ok(!journalSelection(source).includes('post:older'));
+ assert.ok(!source.find(e=>e.id==='post:future'));
+ const selection=journalSelection(source,['post:recent-3','film:la-tectonique-des-ames'],['post:recent-1']);
+ assert.equal(selection[0],'post:recent-3');
+ assert.equal(selection.at(-1),'film:la-tectonique-des-ames');
+ assert.ok(!selection.includes('post:recent-1'));
+ assert.equal(new Set(selection).size,selection.length);
+ assert.deepEqual(cleanEdition({...defaults,ids:selection,excludedWeeklyIds:['post:recent-1']}).excludedWeeklyIds,['post:recent-1']);
+ assert.equal(cleanEdition({...defaults,excludedWeeklyIds:['film:not-an-article']}),null);
+});
+test('Two articles get excerpts and images; all later articles keep their titled links in exported mail',()=>{
+ const make=(i)=>({kind:'Billet',title:'Billet '+i,text:'Résumé '+i,image:origin+'/couv-'+i+'.jpg',link:origin+'/blog/billets/billet-'+i+'/'});
+ const markup=editionHtml('Journal','',[make(1),{kind:'Film',title:'Film',text:'Notice du film',link:origin+'/films/'},make(2),make(3),make(4)]);
+ assert.match(markup,/Résumé 1/);
+ assert.match(markup,/Résumé 2/);
+ assert.match(markup,/Notice du film/);
+ assert.doesNotMatch(markup,/Résumé 3|Résumé 4|couv-3|couv-4/);
+ assert.match(markup,/billet-3\/"[^>]*>Billet 3<\/a>/);
+ assert.match(markup,/billet-4\/"[^>]*>Billet 4<\/a>/);
+});
