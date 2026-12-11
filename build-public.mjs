@@ -46,7 +46,7 @@ for (const args of [
   ['--test','membres/incarnations-dialog.test.mjs','membres/v27/reference-groom.test.mjs'],
   ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','public-editorial.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','journal-edition-api.test.mjs','continuity-admin-api.test.mjs','content-admin-api.test.mjs','editorial-placements.test.mjs','films-manager.test.mjs','film-returns.test.mjs'],
   ['build-double-admin.mjs'],
-  ['--test', 'site-analytics.test.mjs', 'engagement.test.mjs', 'site-nav.test.mjs', 'site-return.test.mjs', 'site-origin.test.mjs', 'soutien.test.mjs'],
+  ['--test', 'site-analytics.test.mjs', 'engagement.test.mjs', 'editorial-style.test.mjs', 'site-nav.test.mjs', 'site-return.test.mjs', 'site-origin.test.mjs', 'soutien.test.mjs'],
   ['--test', 'netlify/coin-psg/data.test.mjs'],
   ['build-a410-3d.mjs'],
   ['build-yoyo-hands.mjs'],

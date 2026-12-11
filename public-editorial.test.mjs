@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { editorialHandler } from './public-editorial.mjs';
 
 const templates = {article:'<!doctype html><html lang="fr"><head><title>Le carnet</title></head><body><!-- billet-public --></body></html>',blog:await readFile(new URL('ahmed-marie.html',import.meta.url),'utf8'),
+  feature:await readFile(new URL('blog/ou-demarre-le-voyage/index.html',import.meta.url),'utf8'),
   dialogues:await readFile(new URL('dialogues.html',import.meta.url),'utf8')};
 const url = path => new Request('https://tectonique-des-ames.com'+path,{headers:{cookie:'secret=never-forward'}});
 function fetcher(blog,dialogues,calls) {
@@ -137,13 +138,13 @@ test('offers one previous published billet, one pillar and the Journal without d
  const withLink={...published,content_json:JSON.stringify({type:'doc',content:[{type:'editorialLink',attrs:{href:'/jeu',label:'Explorer les chemins'}}]})};
  const h=editorialHandler(templates,fetcher([older,future,hidden,withLink],{},[]));
  const page=await (await h(url('/blog/billets/public/'))).text();
- assert.match(page,/href="\/blog\/billets\/older\/" rel="prev">Billet précédent : Un billet précédent/);
+ assert.match(page,/href="\/blog\/billets\/older\/" rel="prev">[\s\S]*?<span>Billet précédent : Un billet précédent<\/span>/);
  assert.equal(page.match(/href="\/jeu"/g)?.length,1);
- assert.match(page,/href="\/journal\/">Pour suivre la suite, recevoir Le Journal des chemins/);
- assert.doesNotMatch(page,/href="\/auteur\.html">Découvrir l’auteur|href="\/blog\/billets\/(?:future|hidden-older)\//);
+ assert.match(page,/href="\/journal\/"><svg[^>]*>[^<]*(?:<path[^>]*\/>)*<\/svg><span>Pour suivre la suite, recevoir Le Journal des chemins/);
+ assert.doesNotMatch(page,/href="\/auteur\.html"><svg[^>]*>[^<]*(?:<path[^>]*\/>)*<\/svg><span>Découvrir l’auteur|href="\/blog\/billets\/(?:future|hidden-older)\//);
  const first=await (await h(url('/blog/billets/older/'))).text();
  assert.doesNotMatch(first,/rel="prev"/);
- assert.match(first,/href="\/auteur\.html">Découvrir l’auteur et sa démarche/);
+ assert.match(first,/href="\/auteur\.html"><svg[^>]*>[^<]*(?:<path[^>]*\/>)*<\/svg><span>Découvrir l’auteur et sa démarche/);
 });
 
 test('carnet entry has one compact archive menu; date and title precede the cover',async()=>{
@@ -173,9 +174,8 @@ test('custom article addresses retain exactly one current archive entry after se
  assert.deepEqual(current(),['/blog/billets/adresse-publique/']);
  const {runInNewContext}=await import('node:vm');
  const BlogContent=await import('./blog-content.js');
- const script=html.slice(html.indexOf('function renderPostPager('),html.indexOf('function directAhmed('));
- const pagerLinks={older:{querySelector:()=>({}),removeAttribute(key){delete this[key];}},newer:{querySelector:()=>({}),removeAttribute(key){delete this[key];}}};
- const pager={querySelector:s=>pagerLinks[s.includes('older')?'older':'newer']};
+ const script=html.slice(html.indexOf('async function selectPost('),html.indexOf('function directAhmed('));
+ const pager={innerHTML:''};
  const sandbox={
    busy:false,dictating:false,blogPosts:posts,BlogContent,$:key=>key==='postPager'?pager:{},
    document:{querySelectorAll:()=>links,dispatchEvent(){}},Event,ui:{messageInput:{}},
@@ -185,9 +185,51 @@ test('custom article addresses retain exactly one current archive entry after se
  const select=runInNewContext(script+'\nselectPost',sandbox);
  await select(custom.id);
  assert.deepEqual(current(),['/blog/billets/adresse-publique/']);
- assert.equal(pagerLinks.older.href,'/blog/billets/adresse-precedente/');
+ assert.match(pager.innerHTML,/href="\/blog\/billets\/adresse-precedente\/"/);
+ assert.doesNotMatch(pager.innerHTML,/href="\/blog\/billets\/adresse-publique\/"/);
  assert.equal(commentId,custom.id);
  await select(previous.id);
  assert.deepEqual(current(),['/blog/billets/adresse-precedente/']);
- assert.equal(pagerLinks.newer.href,'/blog/billets/adresse-publique/');
+ assert.match(pager.innerHTML,/href="\/blog\/billets\/adresse-publique\/"/);
+ assert.doesNotMatch(pager.innerHTML,/href="\/blog\/billets\/adresse-precedente\/"/);
+});
+
+const crosslinkSection=html=>html.match(/<section class="billet-autres">[\s\S]*?<\/section>/)?.[0]||'';
+test('every billet gets other published articles as styled canonical rows without draft or future links',async()=>{
+ const feature={...published,id:'ou-demarre-le-voyage',title:'Où démarre le voyage ?'};
+ const p1={...published,id:'one',title:'Une <étape>',content_json:JSON.stringify({seo:{slug:'titre-public'}})};
+ const p2={...published,id:'two',title:'Billet déjà lié'};
+ const p3={...published,id:'three',title:'Billet suivant'};
+ const duplicate={...p1,id:'duplicate-one'};
+ const withLink={...published,content_json:JSON.stringify({type:'doc',content:[{type:'editorialLink',attrs:{href:'/blog/billets/two/',label:'Billet déjà lié'}}]})};
+ const draft={...published,id:'invisible',status:'draft'};
+ const unpublished={...published,id:'pas-encore',published_at:'2199-12-01T10:00:00Z'};
+ const h=editorialHandler(templates,fetcher([withLink,p1,p2,feature,p3,duplicate,draft,unpublished],{},[]));
+ const page=await (await h(url('/blog/billets/public/'))).text();
+ const links=crosslinkSection(page);
+ assert.match(links,/contact-feature--stacked/);
+ assert.equal((links.match(/contact-feature-mark/g)||[]).length,4);
+ assert.equal((links.match(/contact-feature-arrow/g)||[]).length,4);
+ assert.equal((links.match(/href="\/blog\/billets\/titre-public\/"/g)||[]).length,1);
+ assert.match(links,/<span>Une &lt;étape&gt;<\/span>/);
+ assert.match(links,/href="\/blog\/ou-demarre-le-voyage\/"/);
+ assert.doesNotMatch(links,/href="\/blog\/billets\/(?:public|one|invisible|pas-encore)\//);
+ assert.equal((links.match(/href="\/blog\/billets\/two\/"/g)||[]).length,1);
+ assert.equal((page.match(/href="\/blog\/billets\/two\/"/g)||[]).length,2);
+ const featured=await (await h(url('/blog/ou-demarre-le-voyage/'))).text();
+ const featuredLinks=crosslinkSection(featured);
+ assert.equal((featuredLinks.match(/contact-feature-mark/g)||[]).length,4);
+ assert.doesNotMatch(featuredLinks,/href="\/blog\/ou-demarre-le-voyage\/"/);
+ assert.doesNotMatch(featured,/id="postPager"/);
+ assert.match(featured,/commentaires-voyage/);
+ assert.match(featured,/id="voyage-partage"/);
+ assert.equal((await h(url('/blog/ou-demarre-le-voyage'))).headers.get('location'),'https://tectonique-des-ames.com/blog/ou-demarre-le-voyage/');
+});
+test('featured original remains readable if the public catalogue is unavailable',async()=>{
+ const h=editorialHandler(templates,async()=>{throw Error('offline');});
+ const response=await h(url('/blog/ou-demarre-le-voyage/'));
+ assert.equal(response.status,200);
+ const html=await response.text();
+ assert.match(html,/id="voyage-partage"/);
+ assert.doesNotMatch(html,/billet-autres"><h2>/);
 });

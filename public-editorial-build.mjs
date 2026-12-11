@@ -21,13 +21,17 @@ function articleTemplate(){
  .public-billet .blog-banner{margin:1.6rem 0 2.4rem}
  .public-billet .blog-banner img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border:1px solid #ccb48a;border-radius:4px;box-sizing:border-box}
  .public-billet figcaption{text-align:center;color:#625841;font:500 .84rem/1.5 system-ui;margin:.6rem 0}
- .public-billet .blog-body,.billet-links{max-width:680px;margin-right:auto;margin-left:auto}
+ .public-billet .blog-body,.billet-links,.billet-autres{max-width:680px;margin-right:auto;margin-left:auto}
  .public-billet .blog-body{font:clamp(17px,2.1vw,20px)/1.75 Georgia,serif;overflow-wrap:anywhere}
  .public-billet .blog-body>p:first-child{font-size:1.12em;color:#334f3e}
  .public-billet a{color:#254638;text-underline-offset:.2em}
  .public-billet a:focus-visible{outline:2px solid #9a6d2d;outline-offset:3px}
- .billet-back,.billet-links a{display:inline-flex;align-items:center;min-height:44px;font:650 15px/1.35 system-ui}
- .billet-links{display:flex;flex-wrap:wrap;gap:.45rem 1rem;margin-top:2rem;padding-top:1rem;border-top:1px solid #ccb48a}
+ .billet-autres{margin-top:2rem}
+ .billet-autres h2{margin-bottom:0;font:normal 30px Georgia,serif}
+ .billet-autres nav a{text-decoration:none;overflow-wrap:anywhere}
+ .billet-back{display:inline-flex;align-items:center;min-height:44px;font:650 15px/1.35 system-ui}
+ .billet-links{margin-top:2rem}
+ .billet-links a{overflow-wrap:anywhere}
  </style></head>
  <body><nav class="site-nav"></nav><!-- billet-public --></body></html>`;
  const shared=injectSharedNavigation(shell,page).replace('href="site-nav.css','href="/site-nav.css').replace('src="site-nav.js','src="/site-nav.js');
@@ -38,12 +42,12 @@ export async function publishPublicEditorial(root,output) {
   const site = join(root,'.netlify');
   await mkdir(join(site,'functions'),{recursive:true});
   const templates = {blog:await readFile(join(output,'ahmed-marie.html'),'utf8'),
-    dialogues:await readFile(join(output,'dialogues.html'),'utf8'),article:articleTemplate()};
+    dialogues:await readFile(join(output,'dialogues.html'),'utf8'),feature:await readFile(join(output,'blog/ou-demarre-le-voyage/index.html'),'utf8'),article:articleTemplate()};
   // Bundled by Netlify; the export is a template only. No editorial API call at build.
   await writeFile(join(site,'public-editorial-templates.mjs'),'export default '+JSON.stringify(templates)+';\n');
   await writeFile(join(site,'functions','public-editorial.mjs'),`import {editorialHandler} from '../../public-editorial.mjs';
 import templates from '../public-editorial-templates.mjs';
-export const config={path:['/ahmed-marie','/ahmed-marie.html','/dialogues','/dialogues.html','/blog/billets/:id','/sitemap-billets.xml'],preferStatic:false};
+export const config={path:['/ahmed-marie','/ahmed-marie.html','/dialogues','/dialogues.html','/blog/billets/:id','/blog/ou-demarre-le-voyage','/sitemap-billets.xml'],preferStatic:false};
 export default editorialHandler(templates);
 `);
   const robots=join(output,'robots.txt'), current=await readFile(robots,'utf8');

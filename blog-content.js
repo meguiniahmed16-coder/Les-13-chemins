@@ -1,5 +1,6 @@
 import {allowedEditorialIcon,editorialIconSVG} from './double-backend/editorial-icons.js';
-export {blogArticlePath} from './double-backend/blog-seo.js';
+import {blogArticlePath} from './double-backend/blog-seo.js';
+export {blogArticlePath};
 
 // One allowlisted document format and renderer for the editor preview and public blog.
 export const MEDIA_RE=/^\/media\/[0-9a-f-]{36}\.webp$/;
@@ -30,6 +31,32 @@ export function editorialLinkHTML(a={},preview=false){
  const href=preview?'':` href="${esc(attrs.href)}"${attrs.newTab?' target="_blank" rel="noopener noreferrer"':''}`;
  return `<div class="contact-feature contact-feature--one blog-editorial-link"><a${href}>${editorialIconSVG(attrs.icon,'contact-feature-mark')}<span>${esc(attrs.label||'Ton lien éditorial')}</span>${editorialArrow}</a></div>`;
 }
+export function otherBilletsHTML(post,posts,previous,now=Date.now()){
+ const paths=new Set([blogArticlePath(post)]), ids=new Set([post.id]);
+ const available=posts.filter(p=>p&&/^[a-zA-Z0-9_-]{1,100}$/.test(p.id||'')&&
+   (p.status===undefined||p.status==='published')&&!(Date.parse(p.published_at)>now)&&typeof p.title==='string'&&p.title.trim())
+  .sort((a,b)=>(Date.parse(b.published_at)||0)-(Date.parse(a.published_at)||0));
+ const rows=[];
+ for(const p of available){
+  const href=blogArticlePath(p);
+  if(ids.has(p.id)||paths.has(href))continue;
+  ids.add(p.id);paths.add(href);
+  rows.push('<a href="'+esc(href)+'"'+(href===previous?.href?' rel="prev"':'')+'>'+editorialIconSVG('book-open','contact-feature-mark')+'<span>'+esc(href===previous?.href?previous.label:p.title.slice(0,200))+'</span>'+editorialArrow+'</a>');
+ }
+ return rows.length?'<section class="billet-autres"><h2>Les autres billets</h2><nav class="contact-feature contact-feature--stacked" aria-label="Les autres billets">'+rows.join('')+'</nav></section>':'';
+}
+// A top-level paragraph containing only a link is navigation, not prose.
+function standaloneEditorial(node){
+ if(node.type!=='paragraph'||!node.content?.length||node.content.some(t=>t.type!=='text'))return node;
+ const label=node.content.map(t=>t.text).join('').trim();
+ if(!label||label.length>160)return node;
+ const parts=node.content.filter(t=>t.text.trim());
+ const mark=part=>part.marks?.find(m=>m.type==='link');
+ const first=mark(parts[0])?.attrs;
+ const href=first?.href&&parts.every(t=>mark(t)?.attrs.href===first.href)?safeEditorialHref(first.href):
+   parts.every(t=>!mark(t))&&/^(?:https?:\/\/|mailto:|tel:)/i.test(label)?safeEditorialHref(label):'';
+ return href?{type:'editorialLink',attrs:normalizeEditorialLink({label,href,newTab:first?.target==='_blank'})}:node;
+}
 function color(v){return typeof v==='string'&&(/^[#][0-9a-f]{3,8}$/i.test(v)||/^rgba?\([0-9.,%\s]+\)$/.test(v))?v:null;}
 export function normalizeImage(a={}){
  if(!MEDIA_RE.test(a.src||''))throw new Error('Ajoute une image depuis le bouton prévu.');
@@ -56,7 +83,7 @@ export function normalizeDoc(value){
   if(Array.isArray(n.content))out.content=n.content.map(c=>node(c,depth+1));
   return out;
  }
- return node(value);
+ const document=node(value);if(document.content)document.content=document.content.map(standaloneEditorial);return document;
 }
 export function plainDoc(text=''){return {type:'doc',content:String(text).split(/\n\s*\n/).map(p=>({type:'paragraph',content:p.split('\n').flatMap((line,i)=>[...(i?[{type:'hardBreak'}]:[]),...(line?[{type:'text',text:line}]:[])])}))};}
 export function docText(doc){function walk(n){if(n.type==='text')return n.text||'';if(n.type==='hardBreak')return '\n';if(n.type==='image')return n.attrs?.caption||'';if(n.type==='editorialLink')return (n.attrs?.label||'')+'\n';const t=(n.content||[]).map(walk).join('');return t+(['paragraph','heading','listItem','blockquote','codeBlock','tableRow'].includes(n.type)?'\n':'');}return walk(doc).trim();}

@@ -1,5 +1,5 @@
 import {blogReadingLinks} from './blog-reading-links.js';
-import { coverHTML, normalizeCover, parseStored, plainDoc, renderDoc } from './blog-content.js';
+import { coverHTML, normalizeCover, parseStored, plainDoc, renderDoc, otherBilletsHTML } from './blog-content.js';
 
 import { blogArticlePath, defaultBlogDescription, FEATURE_POST_ID, readBlogSEO } from './double-backend/blog-seo.js';
 
@@ -47,16 +47,26 @@ function articleMeta(post,parts){
   published:iso(post.published_at),modified:iso(post.updated_at)
  };
 }
+const bookMark='<svg class="contact-feature-mark" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 5.5c2.8-.9 5.4 0 8 1.8v12c-2.6-1.8-5.2-2.7-8-1.8zm16 0c-2.8-.9-5.4 0-8 1.8v12c2.6-1.8 5.2-2.7 8-1.8z"/></svg>';
+const rightMark='<svg class="contact-feature-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg>';
+const voyagePath=articlePath({id:FEATURE_POST_ID});
+export function featuredBilletHTML(template,posts){
+ return block(template,'<!-- autres-billets -->',otherBilletsHTML({id:FEATURE_POST_ID},posts));
+}
+
 export function articleHTML(template,post,posts=[]){
  const title=asString(post.title,200), parts=postParts(post), meta=articleMeta(post,parts);
  const richClass=readBlogSEO(post.content_json).slug==='creer-son-double-numerique-ia-ecriture'?' blog-rich-literary':'';
- const nextLinks=blogReadingLinks(parts.body,post,posts).map(link=>'<a href="'+esc(link.href)+'"'+(link.rel?' rel="prev"':'')+'>'+esc(link.label)+'</a>').join('');
+ const readingLinks=blogReadingLinks(parts.body,post,posts);
+ const more=otherBilletsHTML(post,posts,readingLinks.find(link=>link.rel==='prev'));
  const commentHref=BLOG+'?billet='+encodeURIComponent(post.id)+'#commentaires';
+ const remark='<svg class="contact-feature-mark" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 5h16v12H9l-5 4zm4 4h8m-8 4h6"/></svg>';
+ const nextLinks=[...readingLinks.filter(link=>link.rel!=='prev'),{href:commentHref,label:'Commenter ce billet',mark:remark}].map(link=>'<a href="'+esc(link.href)+'">'+(link.mark||bookMark)+'<span>'+esc(link.label)+'</span>'+rightMark+'</a>').join('');
  let html=block(template,'<!-- billet-public -->','<main class="public-billet"><article aria-labelledby="titre-billet">'+
   '<header class="billet-header"><p class="billet-kicker">Le carnet d’Ahmed Marie</p>'+
   '<h1 id="titre-billet">'+esc(title)+'</h1><p class="billet-date"><a href="/auteur.html" rel="author">Ahmed Marie</a>'+(parts.date?' · '+parts.date:'')+'</p></header>'+parts.cover+
-  '<div class="blog-body blog-rich'+richClass+'">'+parts.body+'</div><nav class="billet-links" aria-label="Après la lecture">'+
-  nextLinks+'<a href="'+esc(commentHref)+'">Commenter ce billet</a></nav></article></main>');
+  '<div class="blog-body blog-rich'+richClass+'">'+parts.body+'</div><nav class="billet-links contact-feature contact-feature--stacked" aria-label="Après la lecture">'+
+  nextLinks+'</nav>'+more+'</article></main>');
  // The template gets the consent-aware script at build time; its report path
  // must be this particular billet, never the template path or a request query.
  const publicPath=articlePath(post);
@@ -125,6 +135,7 @@ export function blogHTML(template, posts, requested) {
   html = block(html,'<p class="blog-date" id="postDate"></p>','<p class="blog-date" id="postDate">'+date+'</p>');
   html = block(html,/<h2 id="postTitle">[^<]*<\/h2>/,'<h2 id="postTitle">'+esc(asString(post.title,200))+'</h2>');
   html = block(html,/<div id="postBody" class="blog-body blog-rich">[\s\S]*?<\/div>(?=<div id="postPager")/,'<div id="postBody" class="blog-body blog-rich">'+body+'</div>');
+  html=block(html,'<!-- carnet-autres-billets -->',otherBilletsHTML(post,available));
   return metadata(html, exact ? articleMeta(post,parts) : baseMeta);
 }
 
@@ -161,15 +172,18 @@ export function editorialHandler(templates, fetcher=fetch) {
     const url = new URL(request.url);
     const blog = /^\/ahmed-marie(?:\.html)?\/?$/.test(url.pathname);
     const article = url.pathname.match(/^\/blog\/billets\/([a-zA-Z0-9_-]{1,100})\/?$/);
+    const feature = templates.feature && url.pathname.replace(/\/$/,'')===voyagePath.slice(0,-1);
     const sitemap = url.pathname===BLOG_SITEMAP;
-    if (!blog && !article && !sitemap && !/^\/dialogues(?:\.html)?\/?$/.test(url.pathname)) return new Response(null,{status:404});
+    if (!blog && !article && !feature && !sitemap && !/^\/dialogues(?:\.html)?\/?$/.test(url.pathname)) return new Response(null,{status:404});
     const headers = {'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'};
     const reply = (html,status=200,extra={}) => new Response(request.method==='HEAD'?null:html,{status,headers:{...headers,...extra}});
-    if (sitemap||article) {
+    if(feature&&url.pathname!==voyagePath)return new Response(null,{status:301,headers:{location:SITE+voyagePath+url.search}});
+    if (sitemap||article||feature) {
       try {
         const data = await publicData(fetcher,WORKER+'/blog',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
         if(!Array.isArray(data.posts))throw Error('Invalid public post list');
         const available=postsOnly(data.posts);
+        if(feature)return reply(featuredBilletHTML(templates.feature,available));
         if(sitemap){
           const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
             available.map(p=>'<url><loc>'+esc(SITE+articlePath(p))+'</loc></url>').join('')+'</urlset>';
@@ -179,7 +193,7 @@ export function editorialHandler(templates, fetcher=fetch) {
         if(!post)return reply('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Billet introuvable</title><p><a href="'+BLOG+'#blog">Revenir au carnet</a></p></html>',404,{'x-robots-tag':'noindex'});
         if(post.id===FEATURE_POST_ID||url.pathname!==articlePath(post))return new Response(null,{status:301,headers:{location:SITE+articlePath(post)+url.search}});
         return reply(articleHTML(templates.article,post,available));
-      }catch{ return reply('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Le carnet</title><p><a href="'+BLOG+'#blog">Revenir au carnet</a></p></html>',503,{'retry-after':'120'}); }
+      }catch{ if(feature)return reply(featuredBilletHTML(templates.feature,[])); return reply('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Le carnet</title><p><a href="'+BLOG+'#blog">Revenir au carnet</a></p></html>',503,{'retry-after':'120'}); }
     }
     if (blog) {
       try {

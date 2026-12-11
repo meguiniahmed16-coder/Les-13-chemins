@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {EditorialLink,EditorialLinks,EditorialMark,type EditorialIconName} from './editorial-links';
 import './content-audience.css';
 
 const sections={
@@ -14,6 +15,10 @@ const sections={
  salon_info:['Page du Salon','Ouvertures de la page de présentation du Salon']
 } as const;
 type Key=keyof typeof sections;
+const icons:Record<Key,EditorialIconName>={
+ post_view:'book',text_view:'book',audio_play:'book',film_view:'films',video_play:'films',video_open:'films',
+ game_view:'page',game_start:'page',salon_visit:'page',salon_info:'page'
+};
 type Row={id:string;title:string;href:string|null;views:number};
 type Report={days:number;from:string;to:string;hasEvents:boolean;sections:Record<Key,Row[]>;unavailable:string[]};
 const format=new Intl.NumberFormat('fr-FR');
@@ -53,10 +58,17 @@ export default function ContentAudience({postsOnly=false}:{postsOnly?:boolean}){
    {category==='audio_play'&&<p>Une écoute est comptée après le démarrage effectif, une fois par texte et par page ouverte.</p>}
    {report.unavailable.length>0&&<p role="status">Le catalogue est partiel : {report.unavailable.join(', ')}.</p>}
    {shown.length>0?<ol className="am-content-audience-list" aria-label="Classement, du plus consulté au moins consulté">
-    {(all?shown:shown.slice(0,8)).map(row=><li key={row.id}><span>{row.href?<a href={row.href} target="_blank" rel="noopener noreferrer">{row.title}</a>:row.title}</span><strong aria-label={format.format(row.views)+' actions'}>{format.format(row.views)}</strong></li>)}
+    {(all?shown:shown.slice(0,8)).map(row=>{
+      const count=<strong aria-label={format.format(row.views)+' actions'}>{format.format(row.views)}</strong>;
+      const icon=icons[category];
+      return <li key={row.id} className="contact-feature contact-feature--one">
+       {row.href?<EditorialLink href={row.href} label={row.title} icon={icon} newTab meta={count}/>:
+        <div className="am-content-audience-unlinked"><EditorialMark icon={icon}/><span>{row.title}</span>{count}</div>}
+      </li>;
+    })}
    </ol>:<p>{query?'Aucun titre correspondant.':'Aucun contenu dans cette rubrique.'}</p>}
    {shown.length>8&&<button className="am-button am-button-secondary" type="button" aria-expanded={all} onClick={()=>setAll(!all)}>{all?'Afficher moins de titres':'Afficher tous les titres'}</button>}
   </>}
-  {postsOnly&&<p><a className="am-button am-button-secondary" href="/admin-blog.html?view=statistics#mesure-des-contenus">Films, textes, jeux et Salon →</a></p>}
+  {postsOnly&&<EditorialLinks label="Autres classements" links={[{href:'/admin-blog.html?view=statistics#mesure-des-contenus',label:'Films, textes, jeux et Salon',icon:'films'}]}/>}
  </section>;
 }

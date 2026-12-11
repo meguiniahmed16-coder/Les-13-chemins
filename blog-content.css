@@ -69,3 +69,5 @@
 .blog-post-pager>a strong{font-weight:600}
 .blog-post-pager small{font-size:.77rem}
 .blog-post-pager-arrow{font-size:.96rem}
+
+#postPager .billet-autres{margin:2rem 0}#postPager .billet-autres h2{margin-bottom:0;font:normal 30px Georgia,serif}#postPager .billet-autres nav a{overflow-wrap:anywhere}
