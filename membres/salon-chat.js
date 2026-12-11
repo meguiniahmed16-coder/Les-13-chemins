@@ -489,7 +489,8 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize,
       if(playback.supportsVoice&&!voiceEnabled()){
         voiceSwitch.setAttribute('aria-pressed','true');playback.voice(true);
       }
-      if(!thread.length)void say(sky?skyOpening:opening,false,sky?undefined:p.welcome);
+      if(sky){if(!thread.length)void say(skyOpening,false);}
+      else if(!thread.length)void say(opening,false,p.welcome);
       arrival.textContent=sky?'Vous vous retrouvez dans les airs.':'';styleButton.hidden=sky||!customize;change();
       const selected=onChoice;onChoice=null;if(!sky)selected?.();
     }catch{if(ticket===version){if(sky){finish();void openPicker(p.id).then(()=>{pickerState.textContent='Le mode ange n’a pas pu s’ouvrir. Tu peux réessayer.';});}else arrival.textContent='Son portrait 3D est indisponible. Tu peux continuer à lui écrire.';onChoice=null;}}
