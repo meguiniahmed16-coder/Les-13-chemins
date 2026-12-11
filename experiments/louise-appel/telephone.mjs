@@ -91,6 +91,9 @@ function mount({launch,make,portrait,path,currentScene}) {
    new MutationObserver(place).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
    place();
  }
+ // Android shares audio focus between playback and the browser recognizer.
+ // Use the native audio element there, as in the December 10 call path.
+ const nativeAudioOnly=/android/i.test(`${navigator.userAgentData?.platform??''} ${navigator.userAgent??''}`);
  const player = new Audio();
  const greeting = createGreeting(() => window.localStorage);
  const journal = createJournalCue(() => window.sessionStorage);
@@ -168,7 +171,7 @@ function mount({launch,make,portrait,path,currentScene}) {
    if(dial.open){hang.focus();return;}
    try {
      const AudioCtx=window.AudioContext||window.webkitAudioContext;
-     if(AudioCtx&&!audioContext)audioContext=new AudioCtx();
+     if(!nativeAudioOnly&&AudioCtx&&!audioContext)audioContext=new AudioCtx();
      if(audioContext?.state==='suspended')audioContext.resume().catch(()=>{});
    }catch{}
    for(const audio of document.querySelectorAll('.lecture-audio audio'))if(!audio.paused)audio.pause();
