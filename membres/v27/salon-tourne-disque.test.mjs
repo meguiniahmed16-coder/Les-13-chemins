@@ -39,3 +39,18 @@ test('keyboard/touch alternative opens the same controls; changing discs never s
  f.win.dispatchEvent(new Event('pagehide'));assert.equal(f.audio.paused,true);assert.equal(f.panel.open,false);
  f.trigger.onclick();play.onclick();f.leave();assert.equal(f.trigger.hidden,true);assert.equal(f.panel.open,false);assert.equal(f.audio.paused,true);
 });
+
+test('additional game music uses only published assets with performer, source and appropriate licence',()=>{
+ const f=fixture(),licence=f.panel.children[4].children[2];
+ for(const [src,credit,label] of [
+  ['/assets/danse/funky-chunk-loop.mp3','Kevin MacLeod','CC BY 4.0'],
+  ['/assets/stoppub/funk-v16.mp3','Kevin MacLeod','CC BY 4.0'],
+  ['/assets/prison/bach-cello-prelude-16s.mp3','Chris (Fopseh)','CC0 1.0']
+ ]){
+  const n=DISQUES.findIndex(d=>d.src===src);assert.ok(n>=0);
+  assert.ok(DISQUES[n].explain.includes(credit)&&DISQUES[n].page.startsWith('https://')&&DISQUES[n].licence);
+  f.select.value=String(n);f.select.dispatchEvent(new Event('change'));
+  assert.equal(licence.textContent,label);
+ }
+ assert.equal(f.audio.playCount,0);
+});

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {canonicalizeSource,pageURL} from './site-origin-build.mjs';
 import {navigation} from './site-nav-build.mjs';
 test('navigation and canonical metadata always use the principal HTTPS domain',()=>{
@@ -26,4 +27,26 @@ test('the Compostelle category keeps its trailing-slash canonical and Open Graph
  assert.equal(pageURL(file),path);
  assert.ok(out.includes('rel="canonical" href="'+path+'"'));
  assert.ok(out.includes('property="og:url" content="'+path+'"'));
+});
+
+test('the Salon landing is indexable and leads to the non-indexable guest experience',()=>{
+ const read=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
+ const file='salon-3d/index.html',path='https://tectonique-des-ames.com/salon-3d/';
+ const out=canonicalizeSource(read(file),file);
+ assert.equal(pageURL(file),path);
+ assert.equal((out.match(/rel="canonical"/g)||[]).length,1);
+ assert.ok(out.includes('rel="canonical" href="'+path+'"'));
+ assert.ok(out.includes('property="og:url" content="'+path+'"'));
+ assert.doesNotMatch(out,/noindex|<iframe|http-equiv="refresh"/);
+ assert.match(out,/href="\/salon-invite\.html"/);
+ assert.match(out,/data-editorial-slot="salon-3d"/);
+ assert.match(out,/href="\/blog\/billets\/le-salon-en-3d\/" data-editorial-post-id="le-salon-en-3d"/);
+ assert.match(read('salon-invite.html'),/name="robots" content="noindex,follow"/);
+ const home=read('index.html');
+ assert.match(home,/class="home-invitation" href="\/salon-3d\/"/);
+ assert.match(home,/href="\/salon-invite\.html\?ouvrir=inviter"/);
+ assert.match(home,/href="\/salon-invite\.html\?ouvrir=appeler"/);
+ const sitemap=read('sitemap.xml');
+ assert.ok(sitemap.includes('<loc>'+path+'</loc>'));
+ assert.doesNotMatch(sitemap,/salon-invite/);
 });

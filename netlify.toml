@@ -61,6 +61,19 @@ X-Content-Type-Options = "nosniff"
 X-Robots-Tag = "noindex, nofollow"
 Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 
+[[redirects]]
+from = "/salon-3d/index.html"
+to = "/salon-3d/"
+status = 301
+force = true
+
+# Canonical public URL for the Salon's blog category.
+[[redirects]]
+from = "/blog/salon-3d/index.html"
+to = "/blog/salon-3d/"
+status = 301
+force = true
+
 # The Compostelle guide uses the same canonical route as its sitemap entry.
 [[redirects]]
 from = "/blog/preparer-chemin-de-compostelle/index.html"

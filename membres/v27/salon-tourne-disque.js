@@ -2,7 +2,10 @@ export const DISQUES=Object.freeze([
  {title:'Instants Suspendus',explain:'Musique du carnet de route · Flow Music',src:'https://storage.googleapis.com/producer-app-public/clips/ddf8dea2-92fc-43b5-a4d0-15c9a4f38bad.m4a',page:'https://www.flowmusic.app/song/ddf8dea2-92fc-43b5-a4d0-15c9a4f38bad'},
  {title:'Tectonique des Âmes (Opéra)',explain:'Musique du film de présentation · Flow Music',src:'https://storage.googleapis.com/producer-app-public/clips/0ed4d905-5730-4d14-8860-a9affcc4018f.m4a',page:'https://www.flowmusic.app/song/0ed4d905-5730-4d14-8860-a9affcc4018f'},
  {title:'L’Écho des Rayons',explain:'Musique du film Le pas suivant · Flow Music',src:'https://storage.googleapis.com/producer-app-public/clips/4ea34bd9-03d4-4260-888f-002ccb036a85.m4a',page:'https://www.flowmusic.app/song/4ea34bd9-03d4-4260-888f-002ccb036a85'},
- {title:'Effervescence',explain:'Scott Buckley · extrait de la cinématique, volume ajusté',src:'/assets/intro-sound/effervescence-intro.mp3',page:'https://www.scottbuckley.com.au/library/effervescence/',licence:'https://creativecommons.org/licenses/by/4.0/'}
+ {title:'Effervescence',explain:'Scott Buckley · extrait de la cinématique, volume ajusté',src:'/assets/intro-sound/effervescence-intro.mp3',page:'https://www.scottbuckley.com.au/library/effervescence/',licence:'https://creativecommons.org/licenses/by/4.0/'},
+ {title:'Funky Chunk',explain:'Kevin MacLeod · extrait en boucle, avec fondus · Le Danseur',src:'/assets/danse/funky-chunk-loop.mp3',page:'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500054',licence:'https://creativecommons.org/licenses/by/4.0/'},
+ {title:'Funkorama',explain:'Kevin MacLeod · extrait adapté en boucle, volume ajusté · À vos marqueurs !',src:'/assets/stoppub/funk-v16.mp3',page:'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100474',licence:'https://creativecommons.org/licenses/by/4.0/'},
+ {title:'Prélude pour violoncelle, BWV 1007',explain:'Jean-Sébastien Bach · joué par Chris (Fopseh) · extrait de 16 s, volume ajusté et fondu · Le Café',src:'/assets/prison/bach-cello-prelude-16s.mp3',page:'https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg',licence:'https://creativecommons.org/publicdomain/zero/1.0/',licenceLabel:'CC0 1.0'}
 ].map(Object.freeze));
 
 export function mountTourneDisque({T,indoor,inside,clearInput,doc=document,win=window}){
@@ -44,7 +47,7 @@ export function mountTourneDisque({T,indoor,inside,clearInput,doc=document,win=w
  const audio=node('audio');audio.preload='none';audio.volume=.35;audio.hidden=true;
  let source=null,origin=null,request=0;
  const selected=()=>DISQUES[Number(select.value)]||DISQUES[0];
- function describe(){const track=selected();credit.textContent=track.explain;credit.href=track.page;license.hidden=!track.licence;if(track.licence){license.href=track.licence;license.textContent='CC BY 4.0';}else license.removeAttribute('href');}
+ function describe(){const track=selected();credit.textContent=track.explain;credit.href=track.page;license.hidden=!track.licence;if(track.licence){license.href=track.licence;license.textContent=track.licenceLabel||'CC BY 4.0';}else license.removeAttribute('href');}
  function reset(){
   request++;audio.pause();try{audio.currentTime=0;}catch{}
   play.textContent='Écouter';stopButton.disabled=true;status.textContent='';

@@ -1,0 +1,24 @@
+body{margin:0;background:#f3ecd9;color:#233f34;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.salon-guide{width:min(1040px,calc(100% - 32px));margin:clamp(20px,5vw,62px) auto 50px}
+.salon-guide-hero{display:grid;grid-template-columns:1fr .95fr;align-items:center;gap:clamp(22px,6vw,78px);background:#253f35;color:#fff4d8;border:1px solid #a68e60;border-radius:20px;padding:clamp(20px,4.7vw,54px);box-shadow:0 12px 30px #3b302322}
+.salon-guide-hero img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:11px;border:1px solid #ae9569}
+.salon-kicker{font-size:.77rem;letter-spacing:.11em;text-transform:uppercase;font-weight:650;color:#715b32;margin:0 0 .45rem}
+.salon-guide-hero .salon-kicker{color:#e5cc98}
+.salon-guide h1,.salon-guide h2{font-family:Georgia,"Times New Roman",serif;font-weight:600;line-height:1.04;margin:.4rem 0 .8rem;text-wrap:balance}
+.salon-guide h1{font-size:clamp(2.5rem,5.3vw,4.8rem)}
+.salon-guide h2{font-size:clamp(1.7rem,3vw,2.7rem)}
+.salon-guide-lede{font-size:clamp(1.05rem,2vw,1.27rem);line-height:1.55;max-width:37ch;margin:0 0 1.15rem}
+.salon-guide-actions{display:grid;justify-items:start;gap:.45rem}
+.salon-cta{display:inline-flex;align-items:center;gap:.65em;min-height:44px;padding:.25rem .86rem;box-sizing:border-box;background:#f7e6bc;border:1px solid #d5b97e;border-radius:7px;color:#213e34;text-decoration:none;font-weight:680}
+.salon-guide a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.salon-cta:hover{background:#ffefd0}.salon-guide-actions small{color:#efe1bf}
+.salon-guide-paper{border:1px solid #c6b898;border-radius:15px;margin-top:clamp(14px,3vw,24px);background:#faf5e8;padding:clamp(18px,4vw,36px);line-height:1.62}
+.salon-guide-paper p:not(.salon-kicker){max-width:70ch;margin:.55rem 0}
+.salon-guide-items{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.salon-guide-items div{padding-top:.6rem;border-top:1px solid #cbb98e}
+.salon-guide-items dt{font-weight:680}.salon-guide-items dd{margin:.25rem 0 0}
+.salon-guide-paper a{color:#264c3e;text-underline-offset:.2em}
+.salon-guide-more{display:flex;flex-wrap:wrap;gap:.1rem 1.2rem}
+.salon-guide-more a{display:inline-flex;align-items:center;min-height:44px;font-size:.95rem}
+.salon-guide-footer{width:min(1040px,calc(100% - 32px));margin:0 auto 32px}
+@media(max-width:700px){.salon-guide-hero,.salon-guide-items{grid-template-columns:1fr}.salon-guide-hero{gap:16px}.salon-guide-hero img{max-block-size:260px}}

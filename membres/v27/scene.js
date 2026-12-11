@@ -584,7 +584,6 @@ function lookAtHome(){centeredOnPlayer=false;
 
 const walkBlocks=[[-.49,1.62,-2.58,-2.16],[-3.08,-2.18,-1.17,1.64],[-2.79,-2.35,-1.56,-1.10],[-1.84,-1.14,.83,1.93],[-1.00,.02,-.34,.66],[.96,1.74,-.71,1.04],[2.54,3.15,-.43,.79]];
 // The wall-side record-player stand occupies only the ordinary Salon.
-if(!cinemaArrival&&!soloAhmed)walkBlocks.push([2.65,3.03,-1.94,-1.46]);
 for(let x of [.42,2.30])for(let z of [-.12,.51])walkBlocks.push([x-.20,x+.20,z-.2,z+.2]);walkBlocks.push([1.13,1.61,-1.47,-1.08],[1.20,1.64,1.41,1.88],[2.15,3.8,-1.39,-.67]);
 function canWalk(x,z){
  if(where==='salon'){
@@ -1125,6 +1124,7 @@ function placeBooks(){
 }
 placeBooks();
 if(!cinemaArrival&&!soloAhmed){
+ walkBlocks.push([2.65,3.03,-1.94,-1.46]);
  tourneDisque=mountTourneDisque({T,indoor,clearInput:()=>{cancelTap();keys.clear();releaseStick();held.clear();touch=null;goal=null;},
   inside:()=>where==='salon'&&!arrivalFinale?.active&&!invitationScene?.active});
  arcade=mountArcade({T,indoor,clearInput:()=>{cancelTap();keys.clear();releaseStick();held.clear();touch=null;goal=null;},
