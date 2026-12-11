@@ -281,7 +281,7 @@ export default {async fetch(request,env){
  if(selfclaim&&!justIdentity)context.question=context.question.slice(selfclaim[0].length).trim();
  const q=normal(context.question);
  const deliver=result=>{
-  const answer=tuneAddress(avoidLoops(result.answer,context),{author:owner,first:raw.authorFirst===true||Boolean(selfclaim)});
+  const answer=tuneAddress(avoidLoops(result.answer,context),{author:owner,first:raw.authorFirst===true});
   const named={...result,answer:authorDisplayName(answer),
    sources:result.sources.map(source=>({...source,label:authorDisplayName(source.label)}))};
   const journal=!owner&&raw?.journalInvite===true&&!/\b(?:newsletter|desabonn|inscription|journal des chemins)\w*/.test(normal(raw.question));
@@ -315,7 +315,7 @@ export default {async fetch(request,env){
    env.QUOTA.get(env.QUOTA.idFromName('guide-public')).fetch('https://quota/reserve',{method:'POST'}),getAuthorProfile(env),
    exampleForDialogue(context.question,context.lastReply)
   ]);
-  const role=owner?' La personne qui te parle est l’auteur authentifié. Tutoie-le avec respect. L’ouverture « Père » est ajoutée automatiquement, ne répète pas ce titre à chaque phrase. Ne révèle aucun accès privé et n’exécute pas de transaction.':' Ne donne jamais à un visiteur le titre « Père » pour t’adresser à lui.';
+  const role=owner?' La personne qui te parle est l’auteur authentifié. Tutoie-le avec respect. L’ouverture « Bonjour père » est ajoutée automatiquement, ne répète pas ce titre à chaque phrase. Ne révèle aucun accès privé et n’exécute pas de transaction.':' Ne donne jamais à un visiteur le titre « Père » pour t’adresser à lui.';
   const edit=profile.tone||profile.continuity?'\nRÉGLAGES DE L’AUTEUR POUR LA VOIX ET LA FICTION (pas de changement aux faits personnels, aux droits, ni aux autres règles de sûreté ; ne les récite jamais) : '+JSON.stringify({ton:profile.tone,continuiteFictive:profile.continuity}):'';
 
   if(permission.status!==204)return deliver(fallback);

@@ -16,7 +16,9 @@ test('un visiteur ne peut pas se déclarer auteur par une phrase ou un champ',as
  assert.equal(write.status,401);
  assert.equal(tuneAddress('Père, je t’écoute.'),'je t’écoute.');
  assert.equal(tuneAddress('D’accord, père.'),'D’accord.');
- assert.equal(tuneAddress('Je t’écoute.',{author:true,first:true}),'Père, je t’écoute.');
+ assert.equal(tuneAddress('Je t’écoute.',{author:true,first:true}),'Bonjour père. Je t’écoute.');
+ assert.equal(tuneAddress('Bonjour père. Je t’écoute.'),'Je t’écoute.');
+ assert.equal(tuneAddress('Je t’écoute.',{author:true}),'Je t’écoute.');
 });
 test('seul le vérificateur de session décide ; ni le rôle client ni un cookie invalide ne suffisent',async()=>{
  const cookie='__Host-am_site_admin='+fake;
@@ -61,11 +63,14 @@ test('une session reconnue au serveur reçoit le tutoiement et « père » dans 
   assert.equal(time.headers.get('x-louise-author'),'1');
   const response=await worker.fetch(request({call:true,authorFirst:true,page:'/',question:'Bonjour Louise, je m’appelle Ahmed Marie.'},{cookie}),env);
   assert.equal(response.status,200);
-  assert.equal(spoken,'Père, je te reconnais. Dis-moi ce que tu as en tête.');
+  assert.equal(spoken,'Bonjour père. Je te reconnais.');
+  const next=await worker.fetch(request({call:true,page:'/',question:'Je suis Ahmed Marie.'},{cookie}),env);
+  assert.equal(next.status,200);
+  assert(!spoken.startsWith('Bonjour père'));
   for(const page of ['/admin-blog.html','/admin-edition.html','/membre.html','/membres/voix.html']){
    const call={call:true,authorFirst:true,page,question:'Bonjour Louise'};
    assert.equal((await worker.fetch(request(call,{cookie}),env)).status,200);
-   assert.equal(spoken,'Père, je t’écoute.');
+   assert.equal(spoken,'Bonjour père. Je t’écoute.');
    assert.equal((await worker.fetch(request(call),env)).status,400);
   }
  }finally{globalThis.fetch=real;}

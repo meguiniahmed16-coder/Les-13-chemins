@@ -53,8 +53,8 @@ export async function authorProfileStore(storage,request){
   return next?Response.json(next):new Response(null,{status:409});
 }
 export function tuneAddress(answer,{author=false,first=false}={}){
- const clean=answer.replace(/^(?:(?:mon\s+|cher\s+)?père)(?=[\s,!.?…:—-]|$)[\s,!.?…:—-]*/iu,'')
+ const clean=answer.replace(/^(?:(?:bonjour|salut|bonsoir)[,\s]+)?(?:(?:mon\s+|cher\s+)?père)(?=[\s,!.?…:—-]|$)[\s,!.?…:—-]*/iu,'')
   .replace(/,\s*(?:(?:mon|cher)\s+)?père(?=\s*[,!.?…]|$)/giu,'').trim();
  const content=clean||'Je t’écoute.';
- return author&&first?'Père, '+content[0].toLowerCase()+content.slice(1):content;
+ return author&&first?'Bonjour père. '+content[0].toLocaleUpperCase('fr')+content.slice(1):content;
 }
