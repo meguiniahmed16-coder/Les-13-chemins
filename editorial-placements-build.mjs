@@ -31,7 +31,7 @@ export function placementDocument(html,filename){
   const defaults=slot==='salon-3d'?[...new Set([...html.matchAll(/\bdata-editorial-post-id=["']([^"']+)["']/g)].map(m=>m[1]).filter(x=>safeId.test(x)))].slice(0,8):[];
   return {key:page+'#'+slot,page,label:displayTitle(html,page),slot,slotLabel:slotLabels[slot]||slot,defaults};
  });
- const assets='<meta name="editorial-placement-page" content="'+page+'"><link rel="stylesheet" href="/assets/editorial-placements.css?v=1"><script type="module" src="/assets/editorial-placements.js?v=1"></script>';
+ const assets='<meta name="editorial-placement-page" content="'+page+'"><link rel="stylesheet" href="/assets/editorial-placements.css?v=1"><script type="module" src="/assets/editorial-placements.js?v=2"></script>';
  return {targets,html:html.replace('</head>',assets+'</head>')};
 }
 export async function publishEditorialPlacements(root,output){
