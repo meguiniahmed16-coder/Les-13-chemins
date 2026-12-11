@@ -285,7 +285,7 @@ export default {async fetch(request,env){
   const named={...result,answer:authorDisplayName(answer),
    sources:result.sources.map(source=>({...source,label:authorDisplayName(source.label)}))};
   const journal=!owner&&raw?.journalInvite===true&&!/\b(?:newsletter|desabonn|inscription|journal des chemins)\w*/.test(normal(raw.question));
-  return call?voiceReply(env,named,origin,{journal,decisionMs:Date.now()-started,acceptText:raw?.acceptText===true}):json(200,named,origin);
+  return call?voiceReply(env,named,origin,{journal,decisionMs:Date.now()-started,acceptText:raw?.acceptText===true,author:owner}):json(200,{...named,author:owner},origin);
  };
  if(justIdentity)return deliver({mode:'guide',answer:owner
   ? "Je te reconnais. Dis-moi ce que tu as en tête."

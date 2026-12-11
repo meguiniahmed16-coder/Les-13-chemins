@@ -8,7 +8,9 @@ const verifiers=[
 export async function verifiedAuthor(request,verify=fetch,admin){
  const site=request.headers.get('sec-fetch-site');
  if(site&&site!=='same-origin')return false;
- const cookies=(request.headers.get('cookie')||'').split(';').map(s=>s.trim());
+ // Netlify reconstitue cet en-tête à partir des seuls cookies auteur avant l’appel.
+ // Même transmis séparément, le jeton doit toujours être validé par le serveur d’authentification.
+ const cookies=[request.headers.get('x-louise-session'),request.headers.get('cookie')].filter(s=>s&&s.length<500).join(';').split(';').map(s=>s.trim());
  const checks=verifiers.flatMap(v=>{
   const token=cookies.find(s=>s.startsWith(v.name+'='))?.slice(v.name.length+1);
   if(!token||!v.format.test(token))return [];

@@ -40,7 +40,7 @@ test('contrôle commun à l’administration, sans rotation de jeton ni appel au
   assert.equal(r.headers.get('cookie'),cookie);
   return Response.json({ok:true,username:'admin'});
  }},LOUISE_VOICE:{synthesize:()=>assert.fail('audio interdit pour ces vérifications')}};
- const status=await worker.fetch(request({authorAction:'status'},{cookie}),env);
+ const status=await worker.fetch(request({authorAction:'status'},{'x-louise-session':cookie}),env);
  assert.deepEqual(await status.json(),{author:true});
  const reply=await worker.fetch(request({page:'/admin-blog.html',question:'Bonjour Louise',authorFirst:true},{cookie}),env);
  assert.equal((await reply.json()).answer,'Bonjour père. Je t’écoute.');

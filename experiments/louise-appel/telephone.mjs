@@ -124,21 +124,21 @@ function mount({launch,make,portrait,path,currentScene}) {
      catch(e){if(!keyboard||signal.aborted)throw e;}
      if(r?.ok&&r.headers.get('content-type')?.includes('application/json')){
        const data=await r.json();
-       if(typeof data.answer==='string')return {text:data.answer,heard:data.answer,voiceStatus:data.voiceStatus};
+       if(typeof data.answer==='string')return {text:data.answer,heard:data.answer,author:r.headers.get('x-louise-author')==='1',voiceStatus:data.voiceStatus};
      }
      if(!r?.ok||!r.headers.get('content-type')?.startsWith('audio/wav')){
        if(!keyboard)throw Object.assign(Error('no audio'),{code:r?.status===429?'limit':'call'});
        const reply=await sendRequest({...payload,call:false,journalInvite:false},14000);
        const data=await reply.json();
        if(!reply.ok||typeof data.answer!=='string')throw Error('no reply');
-       return {text:data.answer,heard:data.answer};
+       return {text:data.answer,heard:data.answer,author:data.author===true};
      }
      let heard='';
      try { heard=new TextDecoder().decode(Uint8Array.from(atob(r.headers.get('x-louise-last-reply')??''),c=>c.charCodeAt(0))); } catch {}
-     return {response:r,heard,journal:r.headers.get('x-louise-journal')==='1'};
+     return {response:r,heard,author:r.headers.get('x-louise-author')==='1',journal:r.headers.get('x-louise-journal')==='1'};
    },
    async play(data,signal){
-    const heard=()=>{if(typeof data!=='string')first=false;if(data?.journal)journal.markOffered();if(data?.heard)lastReply=data.heard;};
+    const heard=()=>{if(data?.author)first=false;if(data?.journal)journal.markOffered();if(data?.heard)lastReply=data.heard;};
     if(data?.text){
       fallback.hidden=false;
       readOnly.textContent=data.voiceStatus==='pilot-cap'?'Plafond vocal atteint. Tu peux continuer à parler ; Louise répond par écrit.':

@@ -7,6 +7,7 @@ test('le relais du site transmet les sessions auteur et rien d’autre, sans mis
  const response=await forwardLouise(req({'cookie':'random=private; __Host-am_site_admin=fixture; __Host-editor-admin=edition; other_id=secret','sec-fetch-site':'same-origin'}),async(url,options)=>{
   assert.match(url,/\/api\/louise-guide$/);
   assert.equal(options.headers.cookie,'__Host-am_site_admin=fixture; __Host-editor-admin=edition');
+  assert.equal(options.headers['x-louise-session'],options.headers.cookie);
   assert.equal(options.headers.origin,origin);
   return new Response(null,{status:204,headers:{'x-louise-author':'1','set-cookie':'nope=1'}});
  });
@@ -24,4 +25,15 @@ test('le contexte Netlify ne remplace pas le transport',async()=>{
  globalThis.fetch=async()=>new Response(null,{status:204});
  try{assert.equal((await handler(req({}),{requestId:'fixture'})).status,204);}
  finally{globalThis.fetch=real;}
+});
+
+test('le diagnostic sur téléphone ne demande jamais de synthèse et ne montre pas le jeton',async()=>{
+ const auth='__Host-am_site_admin=fake-cookie';
+ const r=await forwardLouise(new Request(origin+'/api/louise-guide?session=1',{headers:{cookie:auth,'x-louise-session':'une valeur à ignorer'}}),async(url,options)=>{
+  assert.deepEqual(JSON.parse(options.body),{authorAction:'status'});
+  assert.equal(options.headers['x-louise-session'],auth);
+  return Response.json({author:true});
+ });
+ assert.match(await r.text(),/reconnaît ta session administrateur/);
+ assert.equal(r.headers.get('x-robots-tag'),'noindex, nofollow');
 });

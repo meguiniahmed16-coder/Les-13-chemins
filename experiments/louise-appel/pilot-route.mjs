@@ -14,12 +14,12 @@ export function prepareSpeech(answer, journal=false) {
   }
   return {spoken,offered:false};
 }
-export async function voiceReply(env, result, origin, {journal=false,decisionMs=0,acceptText=false}={}) {
+export async function voiceReply(env, result, origin, {journal=false,decisionMs=0,acceptText=false,author=false}={}) {
   const soundStarted=Date.now();
   const {spoken,offered} = prepareSpeech(result.answer,journal);
-  const headers = {'cache-control':'private, no-store','access-control-allow-origin':origin,vary:'Origin, Cookie','x-content-type-options':'nosniff'};
+  const headers = {'cache-control':'private, no-store','access-control-allow-origin':origin,vary:'Origin, Cookie','x-content-type-options':'nosniff','x-louise-author':author?'1':'0'};
   const noVoice=(reason,status)=>{
-    const info={...headers,'x-louise-voice-status':reason,'access-control-expose-headers':'x-louise-voice-status'};
+    const info={...headers,'x-louise-voice-status':reason,'access-control-expose-headers':'x-louise-voice-status, x-louise-author'};
     if(!acceptText)return new Response(null,{status,headers:info});
     return Response.json({answer:result.answer,voiceStatus:reason},{status:200,headers:info});
   };
@@ -34,7 +34,7 @@ export async function voiceReply(env, result, origin, {journal=false,decisionMs=
       return audio.status===429?noVoice('voice-provider-limit',429):noVoice('voice-unavailable',503);
     const audible=btoa(String.fromCharCode(...new TextEncoder().encode(spoken)));
     return new Response(audio.body,{headers:{...headers,'content-type':'audio/wav',
-      'server-timing':`guide;dur=${decisionMs}, voice;dur=${Date.now()-soundStarted}`,'x-louise-last-reply':audible,'access-control-expose-headers':'x-louise-last-reply, x-louise-journal',
+      'server-timing':`guide;dur=${decisionMs}, voice;dur=${Date.now()-soundStarted}`,'x-louise-last-reply':audible,'access-control-expose-headers':'x-louise-last-reply, x-louise-journal, x-louise-author',
       ...(offered?{'x-louise-journal':'1'}:{})}});
   } catch {
     return noVoice('voice-unavailable',503);
