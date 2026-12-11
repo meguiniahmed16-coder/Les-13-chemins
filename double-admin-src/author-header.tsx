@@ -11,6 +11,7 @@ const destinations=[
   ['Tableau de bord',home+'?view=dashboard'],
   ['Blog et billets',home+'?view=blog'],
   ['Les films',home+'?view=films'],
+  ['Les Voix du Chemin',home+'?view=podcast'],
   ['Pages du site',home+'?view=pages'],
   ['Sauvegardes',home+'?view=backups'],
   ['Le Journal des chemins',home+'?view=journal'],

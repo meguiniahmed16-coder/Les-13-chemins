@@ -3,6 +3,7 @@ import {useEffect,useRef,useState, type FormEvent} from 'react';
 import {createRoot} from 'react-dom/client';
 import Blog from './blog';
 import Films from './films';
+import Podcast from './podcast';
 import Backups from './backups';
 import PagesEditor from './pages';
 import JournalAdmin from './journal';
@@ -80,6 +81,7 @@ function App(){
     return <>{header}<LouiseHelp screen={view}/>{
       view==='creations'?<Creations/>:
       view==='films'?<Films/>:
+      view==='podcast'?<Podcast/>:
       view==='backups'?<Backups/>:
       view==='pages'?<PagesEditor/>:
       view==='journal'?<JournalAdmin/>:
