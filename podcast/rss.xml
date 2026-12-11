@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>Les Voix du Chemin</title>
+<link>https://tectonique-des-ames.com/podcast/</link>
+<atom:link href="https://tectonique-des-ames.com/podcast/rss.xml" rel="self" type="application/rss+xml"/>
+<description>Le podcast de La Tectonique des âmes, par Ahmed Marie. Un passage du manuscrit, une lecture et un souvenir qui lui répond, un jeu à la fois.</description>
+<language>fr</language>
+<copyright>Ahmed Marie</copyright>
+<itunes:author>Ahmed Marie</itunes:author>
+<itunes:owner><itunes:name>Ahmed Marie</itunes:name><itunes:email>ahmedmarie@tectonique-des-ames.com</itunes:email></itunes:owner>
+<itunes:category text="Arts"><itunes:category text="Books"/></itunes:category>
+<itunes:explicit>false</itunes:explicit>
+<itunes:type>serial</itunes:type>
+<itunes:image href="https://tectonique-des-ames.com/assets/podcast/les-voix-du-chemin.jpg"/>
+<item>
+<title>Les Marmousets</title>
+<link>https://tectonique-des-ames.com/podcast/#les-marmousets</link>
+<guid isPermaLink="false">les-voix-du-chemin-001-les-marmousets</guid>
+<pubDate>Fri, 11 Dec 2026 06:09:00 GMT</pubDate>
+<description>Ferney-Voltaire, 1984. Une séparation, le souvenir d’un cheval blanc qui n’a peut-être jamais existé et ce qu’on raconte, ou qu’on tait, aux enfants. Lecture : Louise. Cour de récréation : rombart, Andernos-les-Bains, 2014, CC0 ; il ne s’agit pas d’une archive des Marmousets. Jingle : Podcast Intro Lo-Fi, créé avec Google Flow Music.</description>
+<enclosure url="https://tectonique-des-ames.com/assets/podcast/les-marmousets.m4a" length="4751606" type="audio/x-m4a"/>
+<itunes:duration>00:03:55</itunes:duration>
+<itunes:episode>1</itunes:episode>
+<itunes:episodeType>full</itunes:episodeType>
+<itunes:explicit>false</itunes:explicit>
+</item>
+</channel>
+</rss>
