@@ -127,5 +127,6 @@ a{color:inherit;text-underline-offset:.2em}a:focus-visible,button:focus-visible{
 .films-watch .films-player{min-inline-size:0;max-inline-size:100%}
 
 .films-related{margin-block:12px 0;color:var(--ink)}
-.films-related summary{min-height:44px;padding:.65rem 0;cursor:pointer;font-weight:650}
+.films-watch-text details.films-related>summary{grid-template-columns:18px minmax(0,1fr) 18px;font-size:clamp(.85rem,3.8vw,1rem);text-align:left}
+.films-related>summary>span{display:block;min-width:0;word-break:normal;overflow-wrap:normal}
 .films-related .contact-feature{margin-block-start:0}
