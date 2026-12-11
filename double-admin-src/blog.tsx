@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import './blog-backoffice.css';
 import NotificationSettings from './notification-settings';
+import BlogPlacements from './blog-placements';
 import {EditorialLinks} from './editorial-links';
 import {normalizeDisplayDate,parisLocalDateTime,parisDateTimeToUTC,parisPublicationLabel,publicationState,visibleDateLabel} from '../double-backend/publication-date.js';
 import RichEditor from './rich-editor';
@@ -469,6 +470,7 @@ export default function BlogBackoffice() {
               </div>
               {editState==='published'&&<p className="amb-publishing-note">Enregistrer les modifications met aussi à jour le billet public. Le dépublier le retire du carnet et le conserve dans les brouillons.</p>}
             </form>
+            {selected&&<BlogPlacements key={selected.id} post={selected.id} published={editState==='published'} disabled={disabled}/>}
           </section>
 
           {view === 'write' && <aside className="amb-history amb-card" aria-labelledby="amb-history-title"><div className="amb-card-heading"><div><p className="amb-eyebrow">Les pages du carnet</p><h2 id="amb-history-title">Les billets <span>{data.posts.length}</span></h2></div></div><button type="button" className="amb-button amb-button-secondary amb-new" onClick={() => choosePost()} disabled={disabled}>＋ Nouveau billet</button><label className="amb-sr-only" htmlFor="amb-search">Chercher un billet par titre</label><input id="amb-search" className="amb-search" type="search" placeholder="Chercher un titre…" value={postSearch} onChange={event => setPostSearch(event.target.value)} /><label className="amb-sr-only" htmlFor="amb-post-filter">État des billets</label><select id="amb-post-filter" className="amb-select" value={postFilter} onChange={event => setPostFilter(event.target.value as 'all' | PublicationState)}><option value="all">Tous les billets</option><option value="draft">Brouillons</option><option value="published">Publiés</option><option value="scheduled">Programmés</option></select><div className="amb-post-list">{posts.length ? posts.map(post => <button type="button" className={`amb-post ${editor.id === post.id ? 'is-selected' : ''}`} key={post.id} onClick={() => choosePost(post)} disabled={disabled} aria-current={editor.id === post.id ? 'true' : undefined}><PublicationBadge state={stateOf(post,clock)}/><strong>{post.title}</strong><span className="amb-post-excerpt">{post.body.slice(0, 105)}{post.body.length > 105 ? '…' : ''}</span>{stateOf(post,clock)==='scheduled'&&<time dateTime={post.published_at||undefined}>En ligne le {parisPublicationLabel(post.published_at)} (Paris)</time>}<time dateTime={post.updated_at}>{formatDate(post.updated_at)}</time></button>) : <p className="amb-small-empty">{data.posts.length ? 'Aucun billet ne correspond à cette recherche.' : 'Le premier billet attend ses premiers mots.'}</p>}</div></aside>}

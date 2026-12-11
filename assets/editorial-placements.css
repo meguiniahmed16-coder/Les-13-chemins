@@ -1,0 +1,11 @@
+.placed-billets{max-width:70rem;margin:clamp(1rem,3vw,2rem) auto;padding:clamp(.85rem,2.2vw,1.35rem);border:1px solid #bca878;border-radius:14px;background:#faf5e8;color:#28443a}
+.placed-billets-kicker{display:flex;align-items:center;gap:.6rem;margin:0 0 .45rem;color:#6b5636;font:650 .76rem/1.3 system-ui;letter-spacing:.1em;text-transform:uppercase}
+.placed-billets-kicker::before{content:"";width:1.55rem;height:1px;background:#ac8b4e}
+.placed-billets [role=list]{list-style:none;padding:0;margin:0;color:inherit}
+.placed-billets li+li{border-top:1px solid #d5c6a9}
+.placed-billets a{box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:.18rem .8rem;align-items:center;min-height:44px;padding:.64rem .35rem;color:#28443a;text-decoration:none}
+.placed-billets a:hover strong{text-decoration:underline;text-underline-offset:.2em}
+.placed-billets a:focus-visible{outline:2px solid #806127;outline-offset:2px}
+.placed-billets strong{overflow-wrap:anywhere;font:600 clamp(1.05rem,2.4vw,1.3rem)/1.24 Georgia,serif}
+.placed-billets-arrow{color:#7a602d}
+.placed-billets a small{grid-column:1;font:400 .86rem/1.4 system-ui;color:#5b5140}

@@ -1,0 +1,18 @@
+.amb-place{margin:1rem 0 0;border:1px solid #c5b88d;border-radius:.72rem;background:#fff9ec;color:#294136}
+.amb-place>summary{cursor:pointer;min-height:44px;padding:.65rem .82rem;font-weight:650;box-sizing:border-box}
+.amb-place-body{padding:0 .82rem .82rem}
+.amb-place-body p{margin:.45rem 0;line-height:1.45}
+.amb-place-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.amb-place-picker label{display:grid;gap:.22rem}
+.amb-place-picker select{box-sizing:border-box;width:100%;min-height:44px;font:inherit;color:#294136;background:#fffdf6;border:1px solid #b1a57e;border-radius:.45rem;padding:.38rem}
+.amb-place-picker button{grid-column:1/-1;justify-self:start}
+.amb-place-list{list-style:none;padding:0;margin:.6rem 0}
+.amb-place-list li{border-top:1px solid #ded0ab;padding:.52rem 0;display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap}
+.amb-place-list small{display:block;color:#615441}
+.amb-place-list a{color:inherit;text-underline-offset:.2em}
+.amb-place-actions{display:flex;flex-wrap:wrap;gap:.3rem}
+.amb-place-actions button{min-width:44px;min-height:44px;padding:.32rem .55rem;font:inherit;color:inherit;background:#fffdf7;border:1px solid #b1a57e;border-radius:.45rem}
+.amb-place :focus-visible{outline:2px solid #896425;outline-offset:2px}
+.amb-place-actions button:disabled{opacity:.5}
+.amb-place-error{color:#8f2f25}
+@media(max-width:560px){.amb-place-picker{grid-template-columns:minmax(0,1fr)}}
