@@ -8,6 +8,7 @@ import PagesEditor from './pages';
 import JournalAdmin from './journal';
 import Creations from './creations';
 import Atelier from './atelier';
+import ContinuityWorkshops from './continuity-workshops';
 import Archives from './archives';
 import AuthorHeader from './author-header';
 import {Statistics} from './dashboard';
@@ -83,6 +84,7 @@ function App(){
       view==='pages'?<PagesEditor/>:
       view==='journal'?<JournalAdmin/>:
       view==='archives'?<Archives/>:
+      view==='continuity'?<ContinuityWorkshops/>:
       view==='atelier'||view==='review'?<Atelier/>:
       view==='members'||view==='membres'?<MembersAdmin/>:
       view==='logiciel'?<LegacySoftwareRedirect/>:

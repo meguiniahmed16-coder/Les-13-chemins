@@ -16,7 +16,7 @@ const sections=[
  ['Boutique et commandes','Créations, ventes et rétractations','shop',[
   ['Catalogue des créations',admin('creations')],['Commandes',admin('creations','&onglet=orders')],['Rétractations',admin('creations','&onglet=returns')],['Stripe',admin('creations','&onglet=stripe')]]],
  ['Atelier et manuscrit','Documents, archives et monde 3D','box',[
-  ['Documents et accès éditeurs',admin('documents')],['Archives',admin('archives')],['Conversations et révision',admin('review')],['Atelier de continuité',admin('atelier')]]],
+  ['Documents et accès éditeurs',admin('documents')],['Archives',admin('archives')],['Conversations et révision',admin('review')],['Ateliers de continuité',admin('continuity')]]],
  ['Salon et personnages','Ouverture à la demande, sans cinématique imposée','people',[
   ['Ouvrir le Salon 3D','/membre.html?auteur=atelier&intro=terminee#salon'],
   ['Laboratoire de personnages','/membre-atelier.html?auteur=atelier'],

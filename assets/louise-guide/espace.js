@@ -5,13 +5,14 @@ const owner=[
  ['Publier un billet',/blog|billet|publier|seo|referencement/,'Dans « Blog et billets », choisis « Nouveau billet ». Renseigne le titre et le texte, puis vérifie l’aperçu. Tu peux conserver le brouillon ou publier lorsque le billet est prêt.',admin+'blog&new=1'],
  ['Relire les propositions',/valid|moderat|relire|accept|proposition|soumi|propos|selection/,'Ouvre « Billets proposés par les membres ». Tu peux retenir le texte ou le renvoyer avec un mot. Retenir ne publie rien : crée ensuite le brouillon dans le blog et décide de sa publication.','/membres/carnet-relecture.html'],
  ['Mes textes et documents',/document|manuscrit|fichier|mes textes|v19/,'Dans « Atelier et manuscrit », ouvre « Documents et accès éditeurs ». C’est là que tu retrouves tes fichiers et les outils de partage pour les éditeurs.',admin+'documents'],
- ['Laboratoire de personnages',/laboratoire|personnag|avatar|salon|3d|marianne/,'« Laboratoire de personnages » ouvre ton atelier d’avatar privé. « Personnaliser les personnages » sert à régler leur apparence dans le Salon. Pour le travail éditorial, utilise « Atelier de continuité ».','/membre-atelier.html?auteur=atelier'],
+ ['Laboratoire de personnages',/laboratoire|personnag|avatar|salon|3d|marianne/,'« Laboratoire de personnages » ouvre ton atelier d’avatar privé. « Personnaliser les personnages » sert à régler leur apparence dans le Salon. Pour les fiches écrites, ouvre « Ateliers de continuité ».','/membre-atelier.html?auteur=atelier'],
  ['Retour à Mon parcours',/parcours|retour|plateau|revenir/,'« Mon parcours » te ramène à tes chemins et à tes jeux. Tes outils d’auteur restent disponibles depuis « Mon administration ».',parcours],
  ['Ajouter un film',/film|video|youtube/,'Choisis « Ajouter un film ». Tu peux y renseigner le lien vidéo, la description et les informations de partage.',admin+'films'],
  ['Boutique et commandes',/boutique|creation|command|bijou|stripe/,'Dans « Boutique et commandes », choisis le catalogue pour les fiches ou « Commandes » pour suivre les ventes.',admin+'creations'],
  ['Journal et membres',/membre|abonn|newsletter|invitation|journal/,'La rubrique « Journal et membres » sépare les inscriptions au Journal des chemins et la gestion des membres et invitations.',admin+'dashboard'],
  ['Archives, sauvegardes et suivi',/archive|sauvegarde|analyt|statist|visite|trafic/,'« Atelier et manuscrit » contient les archives. « Suivi du site » contient les statistiques et les sauvegardes XML.',admin+'dashboard'],
- ['Modifier une page',/page|accueil/,'Ouvre « Pages du site », puis sélectionne la page que tu veux modifier.',admin+'pages']
+ ['Modifier une page',/page|accueil/,'Ouvre « Pages du site », puis sélectionne la page que tu veux modifier.',admin+'pages'],
+ ['Ateliers de continuité',/continuit|fiche.*personnag|personnag.*fiche|400 personn/,'Dans « Ateliers de continuité », cherche le personnage par son nom, son rôle ou son numéro. Tu peux reprendre son histoire et garder des notes privées ; l’enregistrement ne modifie pas les dialogues publics.',admin+'continuity']
 ];
 const member=[
  ['Écrire un billet',/ecri|billet|blog|brouillon|publication/,'Dans « Mon parcours », ouvre « Mon espace de publication ». Écris ton titre et ton texte. « Garder en brouillon » te permet de reprendre plus tard sans rien envoyer.'],
@@ -28,7 +29,7 @@ export function answerLouise(role,question){
  const list=topics(role),exact=list.find(([label])=>normalize(label)===q);
  if(exact)return exact;
  // Specific questions (validation, profile, document) take priority over broad words like « billet ».
- const priority=role==='author'?[2,0,3,4,5,6,7,8,9,10,1]:[5,1,0,2,3,4];
+ const priority=role==='author'?[11,2,0,3,4,5,6,7,8,9,10,1]:[5,1,0,2,3,4];
  return priority.map(i=>list[i]).find(([,pattern])=>pattern.test(q))||null;
 }
 const portrait='/assets/lectures/louise-portrait-1080-v1.webp';
@@ -75,7 +76,7 @@ export function mountLouiseSpace(host,{role='member',screen='parcours',siteButto
    }
  }
  const list=topics(role);
- const initial=role==='author'?(screen==='blog'?[0,1,2]:screen==='documents'?[3,5,0]:screen==='atelier'||screen==='review'?[4,3,5]:[0,2,4,5]):[0,1,2,4];
+ const initial=role==='author'?(screen==='blog'?[0,1,2]:screen==='documents'?[3,5,0]:screen==='continuity'?[11,4,5]:screen==='atelier'||screen==='review'?[4,3,5]:[0,2,4,5]):[0,1,2,4];
  const addChip=i=>{const b=create('button',{type:'button'},list[i][0]);b.onclick=()=>show(list[i][0]);chips.append(b);};
  initial.forEach(addChip);
  const more=create('details');const summary=create('summary',{},'Tous les sujets');const extra=create('div',{class:'louise-espace-chips'});
