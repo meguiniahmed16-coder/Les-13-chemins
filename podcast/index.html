@@ -35,15 +35,23 @@
 <p class="podcast-kicker">La Tectonique des âmes · Podcast</p>
 <h1>Les Voix du Chemin</h1>
 <p>Un passage du manuscrit, un souvenir qui lui répond. Écoutez la série d’Ahmed Marie, un jeu à la fois.</p>
-<section class="podcast-player" aria-labelledby="lecteur-titre" data-podcast-player>
+<section class="podcast-player" aria-labelledby="lecteur-titre" data-podcast-player data-duration="235.31">
 <p class="podcast-kicker">Chemin I · Épisode 1</p>
 <h2 id="lecteur-titre">Les Marmousets</h2>
 <audio controls preload="none" aria-labelledby="lecteur-titre" src="/assets/podcast/les-marmousets.m4a">Votre navigateur ne lit pas cet audio.</audio>
 <div class="podcast-controls" hidden>
 <button class="podcast-play" type="button" aria-label="Écouter Les Marmousets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.6v14.8L20 12z"/></svg><span>Écouter</span></button>
 <div class="podcast-timeline">
-<input type="range" min="0" max="235.31" step="0.1" value="0" aria-label="Position dans l’épisode" aria-valuetext="0:00 sur 3:55">
+<div class="podcast-track">
+<svg class="podcast-wave" aria-hidden="true" focusable="false" viewBox="0 0 448 40" preserveAspectRatio="none"><path d="M4 17v6m8-10v14m8-12v10m8-14v18m8-21v24m8-29v34m8-26v18m8-16v14m8-23v32m8-24v16m8-20v24m8-22v20m8-15v10m8-13v16m8-12v8m8-19v30m8-24v18m8-21v24m8-25v26m8-17v8m8-15v22m8-20v18m8-12v6m8-12v18m8-16v14m8-21v28m8-32v36m8-29v22m8-19v16m8-18v20m8-24v28m8-22v16m8-10v4m8-10v16m8-20v24m8-21v18m8-25v32m8-25v18m8-16v14m8-22v30m8-26v22m8-18v14m8-21v28m8-20v12m8-16v20m8-13v6m8-10v14m8-20v26m8-22v18m8-21v24m8-18v12m8-15v18m8-13v8m8-10v12m8-10v8m8-6v4"/></svg>
+<input type="range" min="0" max="235.31" step="0.25" value="0" aria-label="Position dans l’épisode" aria-valuetext="0:00 sur 3:55">
+</div>
 <div class="podcast-times"><span data-current>0:00</span><span data-duration>3:55</span></div>
+</div>
+<div class="podcast-tools" aria-label="Commandes de lecture">
+<button type="button" data-podcast-skip="-15" aria-label="Reculer de 15 secondes"><span aria-hidden="true">↶</span> 15 s</button>
+<button type="button" data-podcast-speed aria-label="Vitesse de lecture : 1 fois">1×</button>
+<button type="button" data-podcast-skip="15" aria-label="Avancer de 15 secondes">15 s <span aria-hidden="true">↷</span></button>
 </div>
 </div>
 <p class="podcast-error" role="status" hidden></p>
