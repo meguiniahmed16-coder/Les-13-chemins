@@ -46,3 +46,7 @@ body.louise-guide-calling .louise-guide-launch.louise-guide-dock-visible:not(.lo
 .louise-phone-fallback textarea{width:100%;box-sizing:border-box;font:inherit;}
 .louise-phone-fallback p{margin:0;white-space:pre-wrap;}
 .louise-phone-fallback p:empty{display:none;}
+
+.louise-phone-fallback [role=log] {max-height:24vh;overflow:auto;padding:.1rem .25rem;}
+.louise-phone-fallback > small {display:block;padding:.1rem .25rem;}
+.louise-phone-fallback > small:empty {display:none;}

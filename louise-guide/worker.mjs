@@ -264,7 +264,7 @@ export default {async fetch(request,env){
   return json(200,await saved.json(),origin);
  }
  const call=raw?.call===true;
- if(call&&(env.LOUISE_PILOT_OPEN!=='true'||!env.LOUISE_VOICE)) return json(503,{error:'Appel momentanément indisponible.'},origin);
+ if(call&&(raw?.availability===true||raw?.acceptText!==true)&&(env.LOUISE_PILOT_OPEN!=='true'||!env.LOUISE_VOICE)) return json(503,{error:'Appel momentanément indisponible.'},origin);
  if(call&&raw.availability===true){
   const author=await verifiedAuthor(request);
   return new Response(null,{status:204,headers:{'cache-control':'private, no-store','access-control-allow-origin':origin,
@@ -283,7 +283,7 @@ export default {async fetch(request,env){
   const named={...result,answer:authorDisplayName(answer),
    sources:result.sources.map(source=>({...source,label:authorDisplayName(source.label)}))};
   const journal=!owner&&raw?.journalInvite===true&&!/\b(?:newsletter|desabonn|inscription|journal des chemins)\w*/.test(normal(raw.question));
-  return call?voiceReply(env,named,origin,{journal,decisionMs:Date.now()-started}):json(200,named,origin);
+  return call?voiceReply(env,named,origin,{journal,decisionMs:Date.now()-started,acceptText:raw?.acceptText===true}):json(200,named,origin);
  };
  if(justIdentity)return deliver({mode:'guide',answer:owner
   ? "Je te reconnais. Dis-moi ce que tu as en tête."

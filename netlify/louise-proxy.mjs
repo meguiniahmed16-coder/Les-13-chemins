@@ -22,7 +22,7 @@ export async function forwardLouise(request,send=fetch){
   body+=decoder.decode();
   const upstream=await send(BACKEND,{method:'POST',headers:{origin:SITE,'content-type':'application/json','sec-fetch-site':'same-origin',...(cookie?{cookie}:{})},body,redirect:'error',cache:'no-store',signal:request.signal});
   const headers=new Headers(responseHeaders);
-  for(const key of ['content-type','x-louise-author','x-louise-last-reply','x-louise-journal','server-timing']){
+  for(const key of ['content-type','x-louise-author','x-louise-last-reply','x-louise-journal','x-louise-voice-status','server-timing']){
     const value=upstream.headers.get(key);if(value)headers.set(key,value);
   }
   return new Response(upstream.status===204?null:upstream.body,{status:upstream.status,headers});
