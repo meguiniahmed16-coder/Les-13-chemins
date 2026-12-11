@@ -344,7 +344,7 @@ await buildAccueilDuo(root,output);
 await buildSalonVoices(root,output);
 const terms=await readFile(join(root,termsFile.slice(1)),'utf8');
 const termsPage='conditions-de-vente.html';
-const currentOrderContact = '<p>Pour écrire au service des commandes, utilisez <a href="mailto:ahmedmarie@tectonique-des-ames.com">ahmedmarie@tectonique-des-ames.com</a>.</p>';
+const currentOrderContact = '<p><strong>Vendeur :</strong> Ahmed Meguini (Ahmed Marie), pour son activité au sein de la coopérative Oriú, sous le SIRET de la coopérative <strong>812&nbsp;311&nbsp;405&nbsp;00011</strong>. Voir les <a href="/mentions-legales#creations-en-bois">coordonnées professionnelles</a>.</p><p>Pour écrire au service des commandes, utilisez <a href="mailto:ahmedmarie@tectonique-des-ames.com">ahmedmarie@tectonique-des-ames.com</a>.</p>';
 const termsWithContact = terms.replace('</h1>', '</h1>' + currentOrderContact);
 await writeFile(join(output,termsPage),canonicalizeSource(injectLegal(injectSharedNavigation(injectAnalytics(termsWithContact,termsPage),termsPage),termsPage),termsPage));
 await writeFile(join(output,termsFile.slice(1)),terms.replace('<head>','<head><base href="https://tectonique-des-ames.com/"><style>body{max-width:48rem;margin:2rem auto;padding:1rem;font:16px/1.6 Georgia,serif}.legal-box{padding:1rem;border:1px solid}</style>'));
