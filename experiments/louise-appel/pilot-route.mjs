@@ -10,11 +10,12 @@ export function prepareSpeech(answer, journal=false) {
     if(!candidate)continue;
     const clean=candidate.replace(/[,;:\s]+$/u,'');
     const combined=clean+(/[.!?…]$/u.test(clean)?' ':'. ')+invite;
-    if(encoder.encode(combined).length<=MAX_TURN)return {spoken:combined,offered:true};
+    if(encoder.encode(combined).length<=MAX_TURN&&spokenAnswer(combined)===combined)return {spoken:combined,offered:true};
   }
   return {spoken,offered:false};
 }
-export async function voiceReply(env, result, origin, {journal=false}={}) {
+export async function voiceReply(env, result, origin, {journal=false,decisionMs=0}={}) {
+  const soundStarted=Date.now();
   const {spoken,offered} = prepareSpeech(result.answer,journal);
   const headers = {'cache-control':'private, no-store','access-control-allow-origin':origin,vary:'Origin','x-content-type-options':'nosniff'};
   if (!env.LOUISE_VOICE || env.LOUISE_PILOT_OPEN !== 'true' || !env.QUOTA || !spoken)
@@ -28,7 +29,7 @@ export async function voiceReply(env, result, origin, {journal=false}={}) {
       return new Response(null,{status:result.status===429?429:503,headers});
     const audible=btoa(String.fromCharCode(...new TextEncoder().encode(spoken)));
     return new Response(result.body,{headers:{...headers,'content-type':'audio/wav',
-      'x-louise-last-reply':audible,'access-control-expose-headers':'x-louise-last-reply, x-louise-journal',
+      'server-timing':`guide;dur=${decisionMs}, voice;dur=${Date.now()-soundStarted}`,'x-louise-last-reply':audible,'access-control-expose-headers':'x-louise-last-reply, x-louise-journal',
       ...(offered?{'x-louise-journal':'1'}:{})}});
 
   } catch {

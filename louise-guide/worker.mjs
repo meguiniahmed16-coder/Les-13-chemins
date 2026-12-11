@@ -240,6 +240,7 @@ export class GuideQuota {
  }
 }
 export default {async fetch(request,env){
+ const started=Date.now();
  const origin=request.headers.get('origin')??'';
  const path=new URL(request.url).pathname;
  if(path!=='/api/louise-guide')return json(404,{error:'Route inconnue.'},origin);
@@ -261,7 +262,7 @@ export default {async fetch(request,env){
   const named={...result,answer:authorDisplayName(answer),
    sources:result.sources.map(source=>({...source,label:authorDisplayName(source.label)}))};
   const journal=raw?.journalInvite===true&&!/\b(?:newsletter|desabonn|inscription|journal des chemins)\w*/.test(normal(raw.question));
-  return call?voiceReply(env,named,origin,{journal}):json(200,named,origin);
+  return call?voiceReply(env,named,origin,{journal,decisionMs:Date.now()-started}):json(200,named,origin);
  };
  if(/^(?:louise )?(?:non )?(?:(?:ce n est|c est|c etait|ce n etait) pas (?:ca|ce que j ai demande|ce que je demandais)|tu n as pas compris|je ne t ai pas demande ca)$/.test(q))return deliver({mode:'guide',answer:"Pardon, j’ai pris le mauvais chemin. Qu’est-ce que tu voulais savoir ?",sources:[]});
  if(/^(?:bonjour|salut|bonsoir|allo)(?: louise)?$/.test(q))return deliver({mode:'guide',answer:"Je t’écoute.",sources:[]});
@@ -271,6 +272,10 @@ export default {async fetch(request,env){
  }
  const author=publicAuthorReply(context);
  if(author)return deliver(author);
+ if(call&&/\b(?:podcast|voix du chemin|spotify)\b/.test(q)&&/^(?:et )?(?:ou (?:est ce que je peux |peut on |je peux )?ecouter|quel est le nom)\b/.test(q)&&!/\b(?:salon|abonner|rss|apple|iphone|spotify)\b/.test(q)){
+  const guide=publicGuidePlus.find(f=>f.id==='podcast-ecoute');
+  return deliver({mode:'guide',answer:"Le podcast s’appelle Les Voix du Chemin. Ouvre la page Podcast, puis appuie sur le disque en haut.",sources:sources([guide])});
+ }
  const persona=louiseQuestion(context);
  if(persona?.literal)return deliver({mode:'guide',answer:persona.answer,sources:[]});
  const deictic=refersBack(q);
@@ -282,9 +287,9 @@ export default {async fetch(request,env){
  try{
   const permission=await env.QUOTA.get(env.QUOTA.idFromName('guide-public')).fetch('https://quota/reserve',{method:'POST'});
   if(permission.status!==204)return deliver(fallback);
-  const proof=fiches.map(f=>f.titre+' : '+(persona?f.aide:f.aide.slice(0,1200))).join('\n\n').slice(0,persona?5600:3800);
+  const proof=(call?fiches.slice(0,2):fiches).map(f=>f.titre+' : '+(persona?f.aide:f.aide.slice(0,call?750:1200))).join('\n\n').slice(0,persona?5600:call?1550:3800);
   const turn=JSON.stringify({question:context.question, questionsPrecedentes:deictic?context.history.map(v=>v.content):[],derniereReponse:context.lastReply,page:context.page,scene:context.scene});
-  const result=await env.AI.run(MODEL,{messages:[{role:'system',content:system+(call?' À l’oral, une ou deux phrases suffisent. Pas de liste, de préambule ni de question de relance systématique. Si un détail manque vraiment, pose une seule question simple.':'')+(persona?'\n\nBIOGRAPHIE DE FICTION DE LOUISE :\n'+proof:'\n\nFICHES PUBLIQUES :\n'+proof+'\n\nTEXTES PUBLICS COMPLÉMENTAIRES :\n'+excerpts(fiches,context.question))},{role:'user',content:turn}],max_completion_tokens:215,chat_template_kwargs:{enable_thinking:false},temperature:.25,stream:false});
+  const result=await env.AI.run(MODEL,{messages:[{role:'system',content:system+(call?' À l’oral, une ou deux phrases suffisent. Pas de liste, de préambule ni de question de relance systématique. Si un détail manque vraiment, pose une seule question simple.':'')+(persona?'\n\nBIOGRAPHIE DE FICTION DE LOUISE :\n'+proof:'\n\nFICHES PUBLIQUES :\n'+proof+'\n\nTEXTES PUBLICS COMPLÉMENTAIRES :\n'+excerpts(fiches,context.question).slice(0,call?500:1560))},{role:'user',content:turn}],max_completion_tokens:call?90:215,chat_template_kwargs:{enable_thinking:false},temperature:.25,stream:false});
   const answer=cleanAnswer(result?.response??result?.choices?.[0]?.message?.content);
   return deliver(answer?{mode:'gemma',answer,sources:sources(fiches)}:fallback);
  }catch{return deliver(fallback);}

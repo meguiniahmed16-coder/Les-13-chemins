@@ -1,4 +1,5 @@
 import {createCall} from './call-client.mjs';
+import {playWavStream} from './wav-stream.mjs';
 import {createGreeting, createCallContext, createJournalCue} from './continuation.mjs';
 function mount({launch,make,portrait,path,currentScene}) {
  const dial=make('dialog',{class:'louise-guide-dialog louise-telephone',id:'louise-guide-dialog','aria-labelledby':'louise-guide-title'});
@@ -58,7 +59,7 @@ function mount({launch,make,portrait,path,currentScene}) {
  const player = new Audio();
  const greeting = createGreeting(() => window.localStorage);
  const journal = createJournalCue(() => window.sessionStorage);
- let lastReply='';
+ let lastReply='',audioContext=null;
  const call=createCall({
    context: createCallContext(() => window.sessionStorage),
    getRecognition:()=>window.SpeechRecognition||window.webkitSpeechRecognition,
@@ -71,20 +72,25 @@ function mount({launch,make,portrait,path,currentScene}) {
      const scene=currentScene();if(scene)payload.scene=scene;
      const r=await fetch('/api/louise-guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),credentials:'omit',cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
      if(!r.ok||!r.headers.get('content-type')?.startsWith('audio/wav'))throw Object.assign(Error('no audio'),{code:r.status===429?'limit':'call'});
-     const blob=await r.blob();if(!blob.size||blob.size>2500000)throw Error('audio size');
      let heard='';
      try { heard=new TextDecoder().decode(Uint8Array.from(atob(r.headers.get('x-louise-last-reply')??''),c=>c.charCodeAt(0))); } catch {}
-     return {blob,heard,journal:r.headers.get('x-louise-journal')==='1'};
+     return {response:r,heard,journal:r.headers.get('x-louise-journal')==='1'};
    },
-   play(data,signal){return new Promise((resolve,reject)=>{
+   async play(data,signal){
+    const heard=()=>{if(data?.journal)journal.markOffered();if(data?.heard)lastReply=data.heard;};
+    const blob=typeof data==='string'?null:await playWavStream(data.response,audioContext,signal);
+    if(typeof data!=='string'&&!blob){heard();return;}
+    if(blob&&(!blob.size||blob.size>2500000))throw Error('audio size');
+    return new Promise((resolve,reject)=>{
+
      let src;const clean=()=>{
        player.removeEventListener('ended',end);player.removeEventListener('error',fail);signal.removeEventListener('abort',cancel);
        player.pause();player.removeAttribute('src');player.load();if(src&&typeof data!=='string')URL.revokeObjectURL(src);
      };
-     const end=()=>{if(data?.journal)journal.markOffered();if(data?.heard)lastReply=data.heard;clean();resolve();},fail=()=>{clean();reject(Error('audio indisponible'));};
+     const end=()=>{heard();clean();resolve();},fail=()=>{clean();reject(Error('audio indisponible'));};
      const cancel=()=>{clean();reject(new DOMException('Appel interrompu','AbortError'));};
      if(signal.aborted){cancel();return;}
-     src=typeof data==='string'?data:URL.createObjectURL(data.blob);
+     src=typeof data==='string'?data:URL.createObjectURL(blob);
      player.addEventListener('ended',end,{once:true});player.addEventListener('error',fail,{once:true});signal.addEventListener('abort',cancel,{once:true});
      player.src=src;player.play().catch(fail);
    });}
@@ -104,6 +110,11 @@ function mount({launch,make,portrait,path,currentScene}) {
  launch.setAttribute('aria-expanded','false');
  launch.addEventListener('click',()=>{
    if(dial.open){hang.focus();return;}
+   try {
+     const AudioCtx=window.AudioContext||window.webkitAudioContext;
+     if(AudioCtx&&!audioContext)audioContext=new AudioCtx();
+     if(audioContext?.state==='suspended')audioContext.resume().catch(()=>{});
+   }catch{}
    for(const audio of document.querySelectorAll('.lecture-audio audio'))if(!audio.paused)audio.pause();
    document.body.classList.add('louise-guide-calling');
    launch.setAttribute('aria-expanded','true');
@@ -123,7 +134,7 @@ function mount({launch,make,portrait,path,currentScene}) {
  hang.addEventListener('click',()=>finish(true));
  document.addEventListener('keydown',e=>{if(dial.open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(true);}},{capture:true});
  dial.addEventListener('cancel',e=>{e.preventDefault();finish(true);});
- addEventListener('pagehide',()=>finish());
+ addEventListener('pagehide',()=>{finish();audioContext?.close().catch(()=>{});audioContext=null;});
  return true;
 }
 window.LouiseTelephone=Object.freeze({mount});

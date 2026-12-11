@@ -92,3 +92,10 @@ test('l’invitation au journal suit la réponse sans la remplacer, dans le budg
  assert(!long.offered);
  assert.equal(prepareSpeech('Pour t’abonner, ouvre le Journal des chemins.',true).spoken.match(/Journal des chemins/g).length,1);
 });
+
+test('une invitation au journal n’envoie pas au service vocal une troisième phrase refusée',async()=>{
+ const {prepareSpeech}=await import('./pilot-route.mjs');
+ const response=prepareSpeech('Ouvre Le Voyage. Choisis ensuite un jeu.',true);
+ assert(response.offered);
+ assert.equal(spokenAnswer(response.spoken),response.spoken);
+});
