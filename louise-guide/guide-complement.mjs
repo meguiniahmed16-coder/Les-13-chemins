@@ -157,5 +157,30 @@ export const publicGuidePlus = Object.freeze([
     aide:'Ahmed Marie est la personne et l’auteur, à nommer toujours avec ces deux mots. Ahmed Numérique est un double numérique : les dialogues publiés sont des échanges choisis, pas des paroles à attribuer automatiquement à Ahmed Marie. Louise est la guide fictionnelle, distincte du double et des personnages du Salon. L’IA fournit des interlocuteurs d’exploration, pas une voix officielle, une mémoire partagée, ni la certitude qu’une scène s’est passée ainsi. Pour savoir ce que l’auteur soutient, partir de ses textes signés.',
     mots:['double','ahmed numérique','louise','guide','ia','modèle','auteur','qui parle','fiction','témoignage','avatar'],
     liens:[['Dialogues publiés','/dialogues.html'],['Le texte d’Ahmed Marie','/auteur'],['Le Salon en 3D','/salon-3d/']]
+  },
+  {
+    id:'oeuvre-et-dispositif',titre:'Ce que le livre, la carte, le jeu et les voix font chacun',
+    aide:'Le livre ne sert pas de scénario prêt à jouer : c’est le centre, et on peut le lire seul. L’atlas donne des repères géographiques. Le plateau fixe des règles et un ordre, que des rencontres et des choix viennent parfois bousculer. Les mini-jeux font éprouver un rythme, un geste ou un obstacle ; le film impose son montage, le podcast fait entendre un souvenir à côté du passage lu. Le Salon propose de demeurer dans un lieu avec des personnages. Toutes ces formes n’ont pas à raconter la même chose mot pour mot.',
+    mots:['transmédia','multimédia','dispositif','formes','récit interactif','livre seul','écriture','carte','jeu','film','podcast','salon'],
+    liens:[['Lire la présentation du projet','/presentation'],['Les Voix du Chemin','/podcast/'],['Le Salon en 3D','/salon-3d/']]
+  },
+  {
+    id:'verite-et-incertitude',titre:'Vérité du récit, incertitude du souvenir et liberté de la fiction',
+    aide:'Il importe de distinguer ce qu’Ahmed Marie affirme avoir vécu, ce dont il dit douter et ce qu’il a imaginé pour une adaptation. Le cheval blanc des Marmousets est un souvenir dont il n’érige pas l’existence en certitude. La présence de Lionel dans le jeu de Sarajevo est au contraire un choix de fiction dit ouvertement. Garder ces régimes distincts évite d’inventer à sa place. L’essai part du vécu, mais sa question est ce que les rencontres changent, pas une chronologie exhaustive ni une enquête d’archives.',
+    mots:['vrai','vérité','vécu','faits','fiction','mémoire','doute','souvenir','autobiographie','inventé','archive','témoin','adaptation'],
+    liens:[['Le livre et son propos','/le-livre'],['Les Marmousets','/podcast/'],['Le billet Sarajevo','/blog/billets/sarajevo-jeu-narratif/']]
+  },
+  {
+    id:'presences-et-limites',titre:'Ce qu’une présence numérique change, et ce qu’elle ne peut pas faire',
+    aide:'Le billet sur la fiction interactive pose une difficulté : pouvoir dialoguer ne donne pas à un serveur les qualités d’un lieu où quelqu’un s’est trouvé, ni à une réponse générée la valeur d’une rencontre vécue. Mettre des personnages dans le Salon et leur inventer une continuité donne des repères et de l’épaisseur à une scène ; cela ne reconstitue pas la conscience d’une personne. Louise peut raconter sa propre histoire de personnage quand on la lui demande, sans présenter celle-ci comme une biographie humaine, ni parler au nom d’Ahmed Marie.',
+    mots:['présence','numérique','génération','ia','intelligence artificielle','conscience','affection','amitié','serveur','lieu','personnage','inventer','guide'],
+    liens:[['Fiction interactive et lieu','/blog/billets/pourquoi-recit-de-vie-fiction-interactive/'],['Les dialogues publiés','/dialogues.html'],['Le Salon et ses personnages','/salon-3d/']]
+  },
+  {
+    id:'retours-jeu-public',titre:'Aider à améliorer une étape du voyage',
+    aide:'Le tableau de jeu invite les visiteurs à signaler une épreuve peu claire, un détail qui manque à une carte ou une idée de bifurcation. Pour un retour utile, note le nom de la scène, à quel geste tu t’attendais et ce qui s’est réellement passé, même en une phrase. Prends le lien de retour visible sur la page, ou la page Contact. Louise peut t’aider à savoir quoi essayer, mais ne transmet pas un retour automatiquement et ne promet pas que l’étape sera modifiée.',
+    mots:['retour','avis','signaler','améliorer','épreuve','bug','test','bifurcation','contact','idée','blocage'],
+    liens:[['Le voyage','/jeu'],['Contacter l’auteur','/contact']]
   }
+
 ]);
