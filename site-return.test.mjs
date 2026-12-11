@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {returnPlan,sameSitePrevious} from './site-return.js';
 import {withReturnNavigation} from './site-return-build.mjs';
+import {prepareVoyage} from './performance-build.mjs';
 const web='https://tectonique-des-ames.com';
 const admin=(query,signedAuthor=true)=>returnPlan(web+'/admin-blog.html?'+query,{signedAuthor});
 test('destinations separate the current admin rubric from its dashboard',()=>{
@@ -39,4 +40,18 @@ test('every real HTML gets the component once without modifying redirects or ver
  assert.equal(withReturnNavigation(page,'googleabc123.html'),page);
  const redirect=page.replace('<title>','<meta http-equiv="refresh" content="0;url=/"><title>');
  assert.equal(withReturnNavigation(redirect,'redirect.html'),redirect);
+});
+
+test('already-present navigation assets get refreshed without duplicates',()=>{
+ const old='<head><link rel="stylesheet" href="/site-return.css?v=old"><script type="module" src="/site-return.js?v=old"></script></head>';
+ const html=withReturnNavigation(old,'catalogue.html');
+ assert.equal((html.match(/liseret1/g)||[]).length,2);
+ assert.equal(withReturnNavigation(html,'catalogue.html'),html);
+});
+test('Voyage prebuilt navigation is below the content and has no false previous action',()=>{
+ const html=prepareVoyage('<meta charset="utf-8"><nav class="site-nav">Menu</nav><main>Le plateau</main><section id="journal-des-chemins"></section>');
+ assert.ok(html.indexOf('data-noel-prebuilt aria-label')<html.indexOf('Le plateau'));
+ assert.ok(html.indexOf('id="tda-return"')>html.indexOf('</main>'));
+ assert.ok(html.indexOf('id="tda-return"')<html.indexOf('id="journal-des-chemins"'));
+ assert.doesNotMatch(html,/Page précédente/);
 });

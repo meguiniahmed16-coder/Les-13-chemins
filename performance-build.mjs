@@ -22,14 +22,15 @@ function rootUrls(css,name){
   });
 }
 const icon=path=>'<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
-const voyageReturns='<nav id="tda-return" class="tda-return" aria-label="Revenir dans le site"><a class="tda-return-link" href="/">'+icon('M10 5 3 12l7 7M3 12h17')+'<span>Page précédente</span></a><a class="tda-return-link" href="/">'+icon('M8 5 3 10l5 5M3 10h11a6 6 0 0 1 6 6v3')+'<span>Retour : Accueil</span></a></nav>';
+const voyageReturns='<nav id="tda-return" class="tda-return" aria-label="Revenir dans le site"><a class="tda-return-link" href="/">'+icon('m3 10 9-7 9 7M5 9v12h14V9M10 21v-6h4v6')+'<span>Retour à l’accueil</span></a></nav>';
 const voyageNoel='<aside class="noel-mini" data-noel-prebuilt aria-label="Noël sur les chemins"><span class="noel-mini-houx" aria-hidden="true"></span><p class="noel-message"><span class="noel-etoile" aria-hidden="true">✦</span><strong>Joyeux Noël !</strong> Que la joie de la naissance de Jésus vous accompagne.</p><button class="noel-neige-bouton" data-neige-bouton type="button">'+icon('M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7')+'<span>Arrêter la neige</span></button></aside>';
 export function prepareVoyage(html){
   const preload=['dm-sans','cormorant-garamond'].map(f=>'<link rel="preload" href="/assets/perf/fonts/'+f+'-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>').join('');
   const early='<script>(()=>{const r=document.documentElement,t=Date.now();if(window.self!==window.top)r.classList.add("voyage-embed");else if(t>=Date.UTC(2026,11,6,0)&&t<Date.UTC(2027,0,6,23))r.classList.add("noel-avant-peinture");})();</script>';
   const styles='<style>.voyage-embed #tda-return,.voyage-embed [data-noel-prebuilt]{display:none!important}@media(min-width:761px){#boardTargets{min-height:580px}}</style>';
   return html.replace(/<meta charset=["']utf-8["']>/i,tag=>tag+preload+early+styles)
-    .replace(/<nav\b[^>]*class=["'][^"']*\bsite-nav\b[^"']*["'][^>]*>[\s\S]*?<\/nav>/i,tag=>tag+voyageReturns+voyageNoel)
+    .replace(/<nav\b[^>]*class=["'][^"']*\bsite-nav\b[^"']*["'][^>]*>[\s\S]*?<\/nav>/i,tag=>tag+voyageNoel)
+    .replace(/<\/main>/i,tag=>tag+voyageReturns)
     .replace('noel-site.js?v=site4','noel-site.js?v=site5');
 }
 export async function publishPerformance(root,out){

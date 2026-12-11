@@ -42,7 +42,8 @@ test('each detail page has a first party URL and an in-page player',()=>{
     assert.match(html,/<iframe src="https:\/\/www\.(youtube-nocookie\.com\/embed|instagram\.com\/reel|tiktok\.com\/player\/v1)\//);
     assert.doesNotMatch(html,/autoplay=1/);
     assert.ok(html.includes('/films/#films-explore'));
-    assert.ok(html.includes('Tous les films'));
+    assert.ok(html.indexOf('Tous les films')>html.indexOf('À propos du film'));
+    assert.equal((html.match(/Tous les films/g)||[]).length,1);
     if(f.yt)assert.ok(JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]).uploadDate);
     if(!f.date)assert.doesNotMatch(html,/"@type":"VideoObject"/);
     if((f.yt||f.tt)&&f.ig)assert.match(html,/<template data-film-variant>/);

@@ -121,9 +121,12 @@ if(typeof document!=='undefined'&&window.top===window){
     if(!bar){
       bar=document.createElement('nav');bar.id='tda-return';bar.className='tda-return';
       bar.setAttribute('aria-label','Revenir dans le site');
-      const footer=document.querySelector('[data-site-return-footer]');
-      if(footer&&!isCarnet)footer.append(bar);else document.body.append(bar);
     }
+    const footer=overlay?null:(document.querySelector('[data-site-return-footer]')
+      ||document.querySelector('footer#suivre-le-chemin, #journal-des-chemins, .tda-legal-footer, body > footer'));
+    if(footer){
+      if(bar.nextElementSibling!==footer||bar.parentElement!==footer.parentElement)footer.before(bar);
+    }else if(!bar.isConnected)document.body.append(bar);
     bar.classList.toggle('tda-return-overlay',overlay);
     bar.classList.toggle('tda-return-carnet',isCarnet);
     const controls=[];
@@ -140,7 +143,10 @@ if(typeof document!=='undefined'&&window.top===window){
       then.addEventListener('click',event=>{if(plainClick(event)&&next()){event.preventDefault();history.forward();}});
       controls.push(then);
     }
-    if(special&&plan.parent&&plan.parent.href!=='/'){
+    if(document.querySelector('main.films-watch')){
+      controls.push(link('Tous les films','/films/#films-explore',arrows));
+      controls.push(link('Retour à l’accueil','/',house));
+    }else if(special&&plan.parent&&plan.parent.href!=='/'){
       const route=plan.parent;
       const up=link('Retour : '+route.label,route.href,corner);
       up.addEventListener('click',event=>{
