@@ -13,3 +13,13 @@ if(root){
   audio.addEventListener('error',failed);
   audio.hidden=true;controls.hidden=false;update();state();
 }
+const rssCopy=document.querySelector('[data-copy-podcast-rss]');
+if(rssCopy&&navigator.clipboard?.writeText){
+  const field=rssCopy.previousElementSibling, status=document.querySelector('[data-podcast-rss-status]');
+  rssCopy.hidden=false;
+  rssCopy.addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(field.value);status.textContent='Flux RSS copié.'}
+    catch{field.focus();field.select();status.textContent='L’adresse est sélectionnée. Copiez-la pour l’ajouter dans votre application.'}
+    status.hidden=false;
+  });
+}
