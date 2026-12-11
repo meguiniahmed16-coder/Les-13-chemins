@@ -2,7 +2,7 @@ import {createCall} from './call-client.mjs';
 import {confirmedGreetingOwner,ownerGreetingClip} from './owner-greeting.mjs';
 import {createDictee} from '../../membres/salon-dictee.js';
 import {playWavStream} from './wav-stream.mjs';
-import {louiseAuthorPanel} from '../../assets/louise-guide/author-panel.mjs';
+import {louiseAuthorPanel,louiseRecognizeAuthor} from '../../assets/louise-guide/author-panel.mjs';
 import {createGreeting, createCallContext, createJournalCue} from './continuation.mjs';
 function mount({launch,make,portrait,path,currentScene}) {
  const dial=make('dialog',{class:'louise-guide-dialog louise-telephone',id:'louise-guide-dialog','aria-labelledby':'louise-guide-title'});
@@ -191,15 +191,14 @@ function mount({launch,make,portrait,path,currentScene}) {
    dial.show();position();hang.focus({preventScroll:true});
    const generation=++openCount;first=true;name.textContent='Louise';panel.hidden=true;panel.open=false;
    const check=new AbortController();probe=check;
-   // This check never submits a question or requests a Cartesia generation.
-   void fetch('/api/louise-guide',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'same-origin',
-     body:JSON.stringify({call:true,availability:true}),signal:AbortSignal.any([check.signal,AbortSignal.timeout(6000)])})
-     .then(r=>{
-      if(r.status===204&&dial.open&&generation===openCount&&r.headers.get('x-louise-author')==='1'){
+   // The server confirms permissions independently of voice availability.
+   // This check never requests a Cartesia generation.
+   void louiseRecognizeAuthor(AbortSignal.any([check.signal,AbortSignal.timeout(6000)]))
+     .then(confirmed=>{
+      if(confirmed&&dial.open&&generation===openCount&&!check.signal.aborted){
         panel.hidden=false;position();
       }
-      return r.status===204;
-     }).catch(()=>false);
+     });
    const normalGreeting=()=>{
      const next=greeting.next();
      return next==='intro'?'/assets/louise-guide/bonjour-louise-v3.mp3?v=1':

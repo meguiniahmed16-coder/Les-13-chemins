@@ -1,12 +1,12 @@
-async function authorRequest(authorAction,fields={}){
+async function authorRequest(authorAction,fields={},signal=AbortSignal.timeout(6000)){
  const response=await fetch('/api/louise-guide',{method:'POST',credentials:'same-origin',cache:'no-store',
-  headers:{'Content-Type':'application/json'},body:JSON.stringify({authorAction,...fields}),signal:AbortSignal.timeout(6000)});
+  headers:{'Content-Type':'application/json'},body:JSON.stringify({authorAction,...fields}),signal});
  const data=await response.json();
  if(!response.ok)throw Error(data.error||'Le serveur ne répond pas.');
  return data;
 }
-export async function louiseRecognizeAuthor(){
- try{return (await authorRequest('status'))?.author===true;}catch{return false;}
+export async function louiseRecognizeAuthor(signal){
+ try{return (await authorRequest('status',{},signal))?.author===true;}catch{return false;}
 }
 const node=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
 
