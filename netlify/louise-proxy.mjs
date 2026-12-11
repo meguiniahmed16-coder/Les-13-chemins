@@ -25,7 +25,7 @@ export async function forwardLouise(request,send=fetch){
   for(const key of ['content-type','x-louise-author','x-louise-last-reply','x-louise-journal','server-timing']){
     const value=upstream.headers.get(key);if(value)headers.set(key,value);
   }
-  return new Response(upstream.body,{status:upstream.status,headers});
+  return new Response(upstream.status===204?null:upstream.body,{status:upstream.status,headers});
  }catch{return error(503,'Louise est momentanément indisponible.');}
 }
-export default forwardLouise;
+export default request=>forwardLouise(request);
