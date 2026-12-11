@@ -1,0 +1,40 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {authorProfileStore,verifiedAuthor,tuneAddress} from './author-controls.mjs';
+import worker from './worker.mjs';
+
+const origin='https://tectonique-des-ames.com';
+const fake='1234567890.1.00000000-0000-0000-0000-000000000000.'+'f'.repeat(64);
+const request=(data,headers={})=>new Request(origin+'/api/louise-guide',{method:'POST',
+ headers:{origin,'content-type':'application/json',...headers},body:JSON.stringify(data)});
+test('un visiteur ne peut pas se déclarer auteur par une phrase ou un champ',async()=>{
+ const r=await worker.fetch(request({authorAction:'status',role:'author',authorFirst:true}),{});
+ assert.deepEqual(await r.json(),{author:false});
+ const read=await worker.fetch(request({authorAction:'profile'}),{});
+ assert.equal(read.status,401);
+ const write=await worker.fetch(request({authorAction:'save',version:0,tone:'X',continuity:'Y'}),{});
+ assert.equal(write.status,401);
+ assert.equal(tuneAddress('Père, je t’écoute.'),'je t’écoute.');
+ assert.equal(tuneAddress('D’accord, père.'),'D’accord.');
+ assert.equal(tuneAddress('Je t’écoute.',{author:true,first:true}),'Père, je t’écoute.');
+});
+test('seul le vérificateur de session décide ; ni le rôle client ni un cookie invalide ne suffisent',async()=>{
+ const cookie='__Host-am_site_admin='+fake;
+ const verify=(url,options)=>{
+  assert.match(url,/\/web-admin\/auth\/session$/);assert.equal(options.headers.Cookie,cookie);
+  return Promise.resolve(Response.json({ok:true,username:'admin'}));
+ };
+ assert(!await verifiedAuthor(request({},{cookie:'other='+fake}),verify));
+ assert(!await verifiedAuthor(request({},{cookie,'sec-fetch-site':'cross-site'}),verify));
+ assert(await verifiedAuthor(request({},{cookie,'sec-fetch-site':'same-origin'}),verify));
+ assert(!await verifiedAuthor(request({},{cookie}),async()=>Response.json({ok:true,username:'member'})));
+});
+test('consignes conservées sur le serveur et version protégée contre l’écrasement',async()=>{
+ const m=new Map();const storage={get:k=>m.get(k),put:(k,v)=>m.set(k,v),transaction:f=>f(storage)};
+ const endpoint='https://quota/louise-author-profile';
+ assert.deepEqual(await (await authorProfileStore(storage,new Request(endpoint))).json(),{version:0,tone:'',continuity:''});
+ const save=(version,tone)=>authorProfileStore(storage,new Request(endpoint,{method:'POST',body:JSON.stringify({version,tone,continuity:''})}));
+ assert.equal((await save(0,'Va droit au but.')).status,200);
+ assert.equal((await save(0,'Incorrect')).status,409);
+ assert.equal((await (await authorProfileStore(storage,new Request(endpoint))).json()).tone,'Va droit au but.');
+});

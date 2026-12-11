@@ -1,11 +1,13 @@
 import {createCall} from './call-client.mjs';
 import {playWavStream} from './wav-stream.mjs';
+import {louiseAuthorPanel} from '../../assets/louise-guide/author-panel.mjs';
 import {createGreeting, createCallContext, createJournalCue} from './continuation.mjs';
 function mount({launch,make,portrait,path,currentScene}) {
  const dial=make('dialog',{class:'louise-guide-dialog louise-telephone',id:'louise-guide-dialog','aria-labelledby':'louise-guide-title'});
  const head=make('div',{class:'louise-telephone-info'});
  const state=make('p',{class:'louise-guide-call-state',role:'status'},'Connexion…');
- head.append(make('strong',{id:'louise-guide-title'},'Louise'),state);
+ const name=make('strong',{id:'louise-guide-title'},'Louise');
+ head.append(name,state);
  const buttons=make('div',{class:'louise-telephone-actions','aria-label':'Commandes de l’appel'});
  const hang=make('button',{class:'louise-guide-hang',type:'button','aria-label':'Raccrocher',title:'Raccrocher'});
  const mute=make('button',{type:'button','aria-label':'Couper le micro','aria-pressed':'false',title:'Couper le micro',disabled:''});
@@ -17,7 +19,10 @@ function mount({launch,make,portrait,path,currentScene}) {
  const mic='M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3m-6-4v1a6 6 0 0 0 12 0v-1m-6 7v3m-3 0h6';
  const end='M2 14c0-3 4-6 10-6s10 3 10 6v2h-5v-3a16 16 0 0 0-10 0v3H2z';
  icon(mute,mic);icon(hang,end);
- buttons.append(mute,hang);dial.append(head,buttons);
+ buttons.append(mute,hang);
+ const panel=louiseAuthorPanel();dial.append(head,buttons,panel);
+ let first=true,openCount=0;
+ panel.addEventListener('toggle',()=>{if(panel.open&&dial.open)finishAudioForEditor();position();});
  let frame=0,probe=null;
  function position(){
    cancelAnimationFrame(frame);
@@ -68,16 +73,17 @@ function mount({launch,make,portrait,path,currentScene}) {
    async respond(question,history,signal){
      const payload={call:true,question,history,page:path};
      if(journal.shouldOffer())payload.journalInvite=true;
+     if(first)payload.authorFirst=true;
      if(lastReply)payload.lastReply=lastReply;
      const scene=currentScene();if(scene)payload.scene=scene;
-     const r=await fetch('/api/louise-guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),credentials:'omit',cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
+     const r=await fetch('/api/louise-guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),credentials:'same-origin',cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
      if(!r.ok||!r.headers.get('content-type')?.startsWith('audio/wav'))throw Object.assign(Error('no audio'),{code:r.status===429?'limit':'call'});
      let heard='';
      try { heard=new TextDecoder().decode(Uint8Array.from(atob(r.headers.get('x-louise-last-reply')??''),c=>c.charCodeAt(0))); } catch {}
      return {response:r,heard,journal:r.headers.get('x-louise-journal')==='1'};
    },
    async play(data,signal){
-    const heard=()=>{if(data?.journal)journal.markOffered();if(data?.heard)lastReply=data.heard;};
+    const heard=()=>{if(typeof data!=='string')first=false;if(data?.journal)journal.markOffered();if(data?.heard)lastReply=data.heard;};
     const blob=typeof data==='string'?null:await playWavStream(data.response,audioContext,signal);
     if(typeof data!=='string'&&!blob){heard();return;}
     if(blob&&(!blob.size||blob.size>2500000))throw Error('audio size');
@@ -95,6 +101,7 @@ function mount({launch,make,portrait,path,currentScene}) {
      player.src=src;player.play().catch(fail);
    });}
  });
+ function finishAudioForEditor(){call.stop();state.textContent='Appel coupé pour la saisie';}
  function finish(focus=false){
    probe?.abort();probe=null;
    call.stop();
@@ -119,11 +126,17 @@ function mount({launch,make,portrait,path,currentScene}) {
    document.body.classList.add('louise-guide-calling');
    launch.setAttribute('aria-expanded','true');
    dial.show();position();hang.focus({preventScroll:true});
+   const generation=++openCount;first=true;name.textContent='Louise';panel.hidden=true;panel.open=false;
    const check=new AbortController();probe=check;
    // This check never submits a question or requests a Cartesia generation.
-   const available=fetch('/api/louise-guide',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'omit',
+   const available=fetch('/api/louise-guide',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'same-origin',
      body:JSON.stringify({call:true,availability:true}),signal:AbortSignal.any([check.signal,AbortSignal.timeout(6000)])})
-     .then(r=>r.status===204).catch(()=>false);
+     .then(r=>{
+      if(r.status===204&&dial.open&&generation===openCount&&r.headers.get('x-louise-author')==='1'){
+        name.textContent='Louise · Père';panel.hidden=false;position();
+      }
+      return r.status===204;
+     }).catch(()=>false);
    void call.start(() => {
      const next = greeting.next();
      return next === 'intro' ? '/assets/louise-guide/bonjour-louise-v3.mp3?v=1' :

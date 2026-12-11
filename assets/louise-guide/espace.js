@@ -1,3 +1,4 @@
+import {louiseRecognizeAuthor,louiseAuthorPanel} from './author-panel.mjs';
 const admin='/admin-blog.html?view=';
 const parcours='/membre.html#parcours';
 const owner=[
@@ -40,7 +41,7 @@ const create=(tag,attrs={},text='')=>{
 export function mountLouiseSpace(host,{role='member',screen='parcours',siteButton=false}={}){
  if(!host||typeof HTMLDialogElement==='undefined'||!HTMLDialogElement.prototype.showModal)return ()=>{};
  const styleId='louise-espace-css';
- if(!document.getElementById(styleId))document.head.append(create('link',{id:styleId,rel:'stylesheet',href:'/assets/louise-guide/espace.css?v=2'}));
+ if(!document.getElementById(styleId))document.head.append(create('link',{id:styleId,rel:'stylesheet',href:'/assets/louise-guide/espace.css?v=3'}));
  const root=create('div',{class:'louise-espace'});
  const launch=create('button',{class:siteButton?'louise-guide-dock-button':'louise-espace-launch',type:'button','aria-haspopup':'dialog','aria-controls':'louise-espace-dialog'});
  const photo=create('img',{src:portrait,alt:'',width:'26',height:'26',decoding:'async'});
@@ -63,6 +64,7 @@ export function mountLouiseSpace(host,{role='member',screen='parcours',siteButto
  const headings=create('header');headings.append(title,close);
  const center=create('div',{class:'louise-espace-main'});
  const intro=create('p',{},role==='author'?'Besoin de retrouver un outil ? Je peux t’indiquer où cliquer.':'Je peux te guider dans ton parcours et ton espace de publication.');
+ const panel=role==='author'?louiseAuthorPanel():null;
  const chips=create('div',{class:'louise-espace-chips','aria-label':'Questions suggérées'});
  const reply=create('div',{class:'louise-espace-reply','aria-live':'polite'});
  const form=create('form');const input=create('input',{'aria-label':'Ta question',placeholder:'Où trouver… ?',maxlength:'280',autocomplete:'off'});
@@ -83,8 +85,15 @@ export function mountLouiseSpace(host,{role='member',screen='parcours',siteButto
  const more=create('details');const summary=create('summary',{},'Tous les sujets');const extra=create('div',{class:'louise-espace-chips'});
  list.forEach(([label],i)=>{if(initial.includes(i))return;const b=create('button',{type:'button'},label);b.onclick=()=>show(label);extra.append(b);});more.append(summary,extra);
  form.onsubmit=e=>{e.preventDefault();const q=input.value.trim();if(q)show(q);};
- form.append(input,send);center.append(intro,chips,more,reply,form,privacy);dialog.append(headings,center);root.append(launch,dialog);host.append(root);
- launch.onclick=()=>{if(!dialog.open){input.value='';reply.replaceChildren();more.open=false;dialog.showModal();close.focus();}};
+ form.append(input,send);center.append(intro,chips,more,reply,form,privacy);
+ if(panel)center.append(panel);dialog.append(headings,center);root.append(launch,dialog);host.append(root);
+ launch.onclick=()=>{if(!dialog.open){input.value='';reply.replaceChildren();more.open=false;dialog.showModal();close.focus();
+  if(panel){panel.hidden=true;panel.open=false;
+    void louiseRecognizeAuthor().then(ok=>{if(!dialog.open||!root.isConnected||!ok)return;
+      intro.textContent='Je t’écoute, père.';panel.hidden=false;
+    });
+  }
+ }};
  close.onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{input.value='';reply.replaceChildren();if(root.isConnected)launch.focus();});
  return ()=>{if(dialog.open)dialog.close();root.remove();};

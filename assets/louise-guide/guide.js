@@ -1,11 +1,11 @@
 (() => {
  'use strict';
  if(window.self!==window.top||typeof HTMLDialogElement==='undefined'||typeof HTMLDialogElement.prototype.showModal!=='function')return;
- const rootPages=new Set(`index presentation parcours-editeurs jeu carte lecture dialogues l-odeur-du-bois atelier-fabrication atelier auteur le-livre extrait-chemin-de-compostelle extrait-sarajevo extraits-a-emporter ahmed-marie soutien le-depart-a-deux mode_emploi mode_emploi_treize_chemins mentions-legales confidentialite conditions-de-vente retractation arcade-a410 arcade-catalogne-3d arcade-catalogne arcade-marmousets jeu-bosnie jeu-chemin-peguy jeu-cyrano-bd jeu-cyrano jeu-danse jeu-demenagement jeu-faire-rire jeu-frontiere jeu-le-traitre jeu-manifestation jeu-rencontre jeu-stoppub jeu-yoyo prison-3d-prototype`.split(' '));
+ const rootPages=new Set(`index presentation contact parcours-editeurs jeu carte lecture dialogues l-odeur-du-bois atelier-fabrication atelier auteur le-livre extrait-chemin-de-compostelle extrait-sarajevo extraits-a-emporter ahmed-marie soutien le-depart-a-deux mode_emploi mode_emploi_treize_chemins mentions-legales confidentialite conditions-de-vente retractation arcade-a410 arcade-catalogne-3d arcade-catalogne arcade-marmousets jeu-bosnie jeu-chemin-peguy jeu-cyrano-bd jeu-cyrano jeu-danse jeu-demenagement jeu-faire-rire jeu-frontiere jeu-le-traitre jeu-manifestation jeu-rencontre jeu-stoppub jeu-yoyo prison-3d-prototype`.split(' '));
  function allowed(path){
    if(path==='/'||/^[a-z0-9_-]+$/i.test(path.slice(1).replace(/\.html\/?$|\/$/,''))
        &&rootPages.has(path.slice(1).replace(/\.html\/?$|\/$/,'')))return true;
-   return /^\/(?:videos|blog|jeux|boutique|journal|sarajevo-v31)(?:\/[a-z0-9][a-z0-9_-]*)*(?:\.html)?\/?$/i.test(path)
+   return /^\/(?:videos|blog|jeux|boutique|journal|podcast|salon-3d|sarajevo-v31)(?:\/[a-z0-9][a-z0-9_-]*)*(?:\.html)?\/?$/i.test(path)
     && !/(?:^|\/)(?:admin(?:[-.][^/]*)?|membres?|editeurs|connexion|inscription|desinscription|prive|checkout|paiement|drafts?|brouillons?|invites?|preview|api|assets)(?:\/|\.|$)/i.test(path);
  }
  const path=location.pathname.replace(/^\/films(?=\/|$)/,'/videos');

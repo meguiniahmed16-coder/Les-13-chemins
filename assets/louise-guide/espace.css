@@ -20,3 +20,12 @@
 .louise-espace-dialog input{flex:1;min-width:0;min-height:44px;padding:.45rem .6rem;border:1px solid #ae996c;border-radius:.5rem;background:#fffdf6;color:#243f35;font:inherit;font-size:16px}
 .louise-espace-dialog small{display:block;color:#575047;margin-top:.45rem}
 .louise-admin-help{max-width:76rem;margin-inline:auto;padding-inline:1rem}
+
+.louise-author-panel {font:inherit;margin-top:.35rem;color:#203a32;text-align:left;}
+.louise-author-panel[hidden] {display:none!important;}
+.louise-author-panel summary {cursor:pointer;color:inherit;padding:.35rem .45rem;}
+.louise-author-panel[open] {min-width:0;max-height:min(55vh,410px);overflow:auto;}
+.louise-author-panel form {display:grid;gap:.45rem;padding:.25rem .4rem;}
+.louise-author-panel label {display:grid;gap:.18rem;font-size:.88rem;}
+.louise-author-panel textarea {font:inherit;width:100%;min-width:0;box-sizing:border-box;resize:vertical;}
+.louise-author-panel p {font-size:.8rem;margin:.18rem 0;}

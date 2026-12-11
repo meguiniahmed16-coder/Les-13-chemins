@@ -11,7 +11,7 @@ test('requests use Gemma with bounded public evidence and server-chosen relative
  const env={AI:{run:async (...args)=>{call=args;return {response:'Bonjour ! C’est Louise. Les Treize Chemins prolongent un manuscrit par des jeux et des cartes.'};}},QUOTA:quota};
  const response=await worker.fetch(request({page:'/presentation',question:'Pourquoi existe le site des Treize Chemins ?'}),env);
  const body=await response.json();
- assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');
+ assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'private, no-store');
  assert.equal(body.mode,'gemma');assert.equal(call[0],MODEL);
  assert.match(call[1].messages[0].content,/Ahmed Marie/);
  assert.equal(body.answer,'Les Treize Chemins prolongent un manuscrit par des jeux et des cartes.');

@@ -21,3 +21,15 @@
 body.louise-guide-calling .louise-guide-dock{visibility:hidden}
 body.louise-guide-calling .louise-guide-launch.louise-guide-dock-visible:not(.louise-guide-in-reader){display:grid}
 @media (max-width:320px){.louise-guide-dialog.louise-telephone{width:min(205px,calc(100vw - 20px))}}
+
+.louise-guide-dialog.louise-telephone[open]:has(.louise-author-panel:not([hidden])) {display:grid;grid-template-columns:1fr auto;}
+.louise-guide-dialog.louise-telephone[open]:has(.louise-author-panel[open]) {width:min(330px,calc(100vw - 20px));}
+.louise-telephone .louise-author-panel {grid-column:1/-1;}
+.louise-author-panel {font:inherit;margin-top:.35rem;color:#203a32;text-align:left;}
+.louise-author-panel[hidden] {display:none!important;}
+.louise-author-panel summary {cursor:pointer;color:inherit;padding:.35rem .45rem;}
+.louise-author-panel[open] {min-width:0;max-height:min(55vh,410px);overflow:auto;}
+.louise-author-panel form {display:grid;gap:.45rem;padding:.25rem .4rem;}
+.louise-author-panel label {display:grid;gap:.18rem;font-size:.88rem;}
+.louise-author-panel textarea {font:inherit;width:100%;min-width:0;box-sizing:border-box;resize:vertical;}
+.louise-author-panel p {font-size:.8rem;margin:.18rem 0;}
