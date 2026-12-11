@@ -67,6 +67,25 @@ to = "/salon-3d/"
 status = 301
 force = true
 
+# Convenience URL for the existing Carnet; article and category URLs are unchanged.
+[[redirects]]
+from = "/blog"
+to = "/ahmed-marie#blog"
+status = 301
+force = true
+
+[[redirects]]
+from = "/blog/"
+to = "/ahmed-marie#blog"
+status = 301
+force = true
+
+[[redirects]]
+from = "/podcast/index.html"
+to = "/podcast/"
+status = 301
+force = true
+
 # Canonical public URL for the Salon's blog category.
 [[redirects]]
 from = "/blog/salon-3d/index.html"

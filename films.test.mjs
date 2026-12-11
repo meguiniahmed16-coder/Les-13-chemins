@@ -171,3 +171,17 @@ test('le film de pr√©sentation reprend la description, la date YouTube et les m√
  assert.equal(meta.url,'https://tectonique-des-ames.com/films/la-tectonique-des-ames/');
  assert.ok(videoSitemap().includes('<video:publication_date>2026-12-10T15:06:30Z</video:publication_date>'));
 });
+
+test('film pages keep one visible continuation and preserve supporting links',()=>{
+ const first=watch(films.find(f=>f.slug==='the-guy-with-a-trolley'));
+ assert.match(first,/aria-label="Prolonger le film"><a href="\/l-odeur-du-bois\.html"/);
+ assert.match(first,/<details class="films-related">[\s\S]*?href="\/blog\/ou-demarre-le-voyage\/"/);
+ const game=watch(films.find(f=>f.slug==='le-demenagement'));
+ assert.match(game,/<details data-film-game /);
+ assert.doesNotMatch(game,/aria-label="Prolonger le film"/);
+ assert.match(game,/<details class="films-related">[\s\S]*?href="\/jeu-demenagement\.html#extrait"/);
+ for(const f of films){
+  const html=watch(f);
+  assert.equal((html.match(/aria-label="Prolonger le film"|<details data-film-game /g)||[]).length,1,f.slug);
+ }
+});

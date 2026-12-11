@@ -33,3 +33,9 @@
 @media(max-width:1039px){
   .coin-psg{margin-top:-8px;margin-bottom:2px}
 }
+
+/* Accueil : le coin reste disponible sans concurrencer le livre. */
+.home-hero-layout:has(.coin-psg details[data-compact]){grid-template-columns:minmax(0,1fr);gap:0}
+.home-hero-layout:has(.coin-psg details[data-compact])>.coin-psg{grid-area:1/1}
+.home-hero-layout:has(.coin-psg details[data-compact])>.home-hero{grid-area:2/1}
+.coin-psg details[data-compact]>.coin-psg-card{max-width:330px;margin:0 0 10px auto}

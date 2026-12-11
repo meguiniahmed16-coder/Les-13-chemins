@@ -53,3 +53,18 @@ body{margin:0;color:#233f34;background:#f3ecd9;font-family:system-ui,-apple-syst
 .podcast-player.is-spinning .podcast-turntable-light{fill:#f4d18c}
 @keyframes podcast-vinyl-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.podcast-record{animation:none}.podcast-tonearm{transition:none}}
+
+#ecouter{scroll-margin-top:9rem}
+/* La transcription reste lisible et accessible sans JavaScript. */
+.podcast-transcript{margin-block:1rem;border-block:1px solid #ad93666b;scroll-margin-top:9rem}
+.podcast-transcript summary{display:flex;align-items:center;gap:.65rem;min-height:44px;padding:.42rem .5rem;box-sizing:border-box;cursor:pointer;list-style:none;color:#294539;font:650 .97rem/1.35 system-ui}
+.podcast-transcript summary::-webkit-details-marker{display:none}
+.podcast-transcript summary>svg{width:18px;height:18px;flex:none;fill:none;stroke:#75582a;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.podcast-transcript summary>svg:last-child{margin-inline-start:auto;width:15px;height:15px}
+.podcast-transcript[open] summary>svg:last-child{transform:rotate(180deg)}
+.podcast-transcript summary:focus-visible{outline:2px solid #8a6531;outline-offset:-2px}
+.podcast-transcript-words{padding:0 .5rem .85rem;max-width:68ch}
+.podcast-transcript-words h3{display:flex;align-items:baseline;gap:.65rem;margin:1.2rem 0 .45rem;font:600 clamp(1.13rem,2vw,1.3rem)/1.25 Georgia,serif;color:#294539}
+.podcast-transcript-words h3::before{content:"";width:1rem;flex:none;border-top:1px solid #a68e60;transform:translateY(-.25em)}
+.podcast-transcript-words h3 small{font:600 .76rem system-ui;white-space:nowrap;color:#735928;font-variant-numeric:tabular-nums}
+.podcast-transcript-words p.podcast-stage{font-style:italic;color:#685734;font-size:.88rem}

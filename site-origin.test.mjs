@@ -50,3 +50,25 @@ test('the Salon landing is indexable and leads to the non-indexable guest experi
  assert.ok(sitemap.includes('<loc>'+path+'</loc>'));
  assert.doesNotMatch(sitemap,/salon-invite/);
 });
+
+
+test('podcast canonical and Open Graph URL match the sitemap after the public build rewrite',()=>{
+ const file='podcast/index.html', path='https://tectonique-des-ames.com/podcast/';
+ const read=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
+ const out=canonicalizeSource(read(file),file);
+ assert.equal(pageURL(file),path);
+ assert.equal((out.match(/rel="canonical"/g)||[]).length,1);
+ assert.equal((out.match(/property="og:url"/g)||[]).length,1);
+ assert.ok(out.includes('rel="canonical" href="'+path+'"'));
+ assert.ok(out.includes('property="og:url" content="'+path+'"'));
+ assert.ok(read('sitemap.xml').includes('<loc>'+path+'</loc>'));
+});
+
+test('the flagship podcast exposes a listen anchor and a separate transcript',()=>{
+ const page=readFileSync(new URL('./podcast/index.html',import.meta.url),'utf8');
+ assert.match(page,/<section id="ecouter"[^>]+data-podcast-player/);
+ assert.match(page,/<audio[^>]+src="\/assets\/podcast\/les-marmousets\.m4a"/);
+ assert.match(page,/<details class="podcast-transcript" id="transcription">[\s\S]+Lire la transcription[\s\S]+Louise · Lecture du manuscrit[\s\S]+Viens près de moi[\s\S]+Je n’ai pas posé de questions[\s\S]+<\/details>/);
+ assert.match(page,/Lire l’extrait du manuscrit/);
+ assert.doesNotMatch(page,/podcastsconnect\.apple\.com/);
+});

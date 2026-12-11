@@ -160,10 +160,12 @@ test('Ahmed numérique montre une attente jusqu’au modèle prêt et le statut 
  assert.match(js,/previous\.close\(\)/);
 });
 
-test('Le guide ouvre la discussion devant le Salon sans élargir le droit d’appel',()=>{
+test('Le guide reste accessible après le premier parcours sans élargir le droit d’appel',()=>{
  const home=src('index.html'),page=src('ahmed-marie.html'),script=src('membres/ahmed-3d.js');
  const link=home.indexOf('entree=guide#conversationSection'),salon=home.indexOf('class="home-invitation"');
- assert.ok(link>=0&&salon>link);
+ const encounter=home.indexOf('id="home-first-title"');
+ assert.ok(encounter>=0&&salon>encounter&&link>salon);
+ assert.match(home,/href="\/podcast\/#ecouter"/);
  assert.ok(page.includes("if(guideEntry)openGuide();else openBlog()"));
  assert.ok(page.includes("post_id:guideEntry?'premier-double':currentPost?.id"));
  assert.ok(page.includes('id="guideCall" type="button" hidden'));

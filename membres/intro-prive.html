@@ -25,6 +25,18 @@ dialog{width:min(560px,94vw);max-height:90vh;overflow:auto;border:0;border-radiu
 #welcome{background:#fdfcf3b0;backdrop-filter:blur(5px);padding:20px}.welcome-panel{background:#fffdf4ed;border:1px solid #e0dfce;border-radius:22px;box-shadow:0 12px 60px #19382b20;display:grid;justify-items:center;gap:22px;padding:clamp(20px,5vw,42px);width:min(480px,92vw);text-align:center}.welcome-panel h1{font:normal clamp(32px,6vw,55px)/1.13 Georgia,serif;color:#243e31;margin:0}.welcome-panel label{display:grid;gap:9px;width:100%;text-align:center}.welcome-panel input{width:100%;min-width:0!important}.welcome-panel button{min-width:140px;font-weight:600}
 #scene-wait{position:absolute;z-index:9;bottom:7px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;padding:10px 14px;border-radius:12px;background:#203b30e8;color:#fff;text-align:center}
 @media(max-height:450px){#loading{grid-template-columns:auto auto;gap:20px}.load-art{width:min(120px,25vw)}.welcome-panel{padding:16px;gap:9px}.welcome-panel h1{font-size:28px}}
+#salon-no-3d{display:none;width:100%;text-align:left;color:#fffdf4}
+#loading.startup-failed:has(#salon-no-3d){align-content:safe center}
+.startup-failed #salon-no-3d{display:block}
+.startup-failed:has(#salon-no-3d) .load-art{display:none}
+.startup-failed:has(#salon-no-3d) .load-panel{width:min(430px,calc(100vw - 32px))}
+#salon-no-3d img{display:block;width:100%;height:auto;max-height:clamp(82px,26dvh,230px);object-fit:cover;object-position:center 55%;border:1px solid #e8d0a290;border-radius:10px;background:#203b30}
+#salon-no-3d h2{margin:8px 0 3px;color:#fff4db;font:normal clamp(18px,4vw,25px)/1.15 Georgia,serif}
+#salon-no-3d nav{display:grid;border-block:1px solid #e8d0a280}
+#salon-no-3d a{display:grid;grid-template-columns:20px minmax(0,1fr) 18px;gap:7px;align-items:center;min-height:44px;padding:4px 2px;color:#fffdf4;text-decoration:none}
+#salon-no-3d a+a{border-top:1px solid #e8d0a255}
+#salon-no-3d a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.2em}
+#salon-no-3d svg{width:18px;height:18px;color:#f5dc9e;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 #loading.startup-failed{overflow:auto}.startup-failed .load-panel p{line-height:1.45}
 @media(max-height:450px){#loading.startup-failed{grid-template-columns:1fr;padding:12px;gap:0}.startup-failed .load-art,.startup-failed .load-kicker{display:none}.startup-failed .load-panel{gap:6px;width:min(530px,92vw)}.startup-failed .load-panel h1{font-size:24px}.startup-failed .load-panel p{font-size:13px;margin:0}.startup-failed #retry-load{margin-top:0;min-height:34px;padding:6px 12px}}
 
@@ -78,7 +90,14 @@ dialog{width:min(560px,94vw);max-height:90vh;overflow:auto;border:0;border-radiu
 <div id="dojo-help" hidden role="note" aria-label="Mode d’emploi de la nouvelle interface du Salon"></div>
 <div id="joystick" hidden aria-label="Joystick pour se déplacer dans le dojo"><div id="nub"></div></div>
 <div id="garden" hidden><iframe id="garden-frame" title="Le véritable jardin 3D et la maison" allow="camera; fullscreen"></iframe></div>
-<div id="loading"><div class="load-art" aria-hidden="true"><div class="portal"><div class="horizon"></div><div class="path"></div><i></i><i></i><i></i></div></div><div class="load-panel"><div class="load-kicker">LA CROISÉE DES ÂMES</div><h1 id="load-title">Un instant…</h1><p id="load-description">La rencontre se prépare.</p><progress id="load-progress" max="100" value="0" aria-label="Chargement de la rencontre"></progress><span id="load-percent">0 %</span><button id="retry-load" type="button" hidden>Réessayer</button><small id="load-error-details" hidden style="max-width: min(350px,82vw);overflow-wrap:anywhere;color:#e0e8df;font-size:11px;line-height:1.4"></small></div></div>
+<div id="loading"><div class="load-art" aria-hidden="true"><div class="portal"><div class="horizon"></div><div class="path"></div><i></i><i></i><i></i></div></div><div class="load-panel"><div class="load-kicker">LA CROISÉE DES ÂMES</div><h1 id="load-title">Un instant…</h1><p id="load-description">La rencontre se prépare.</p><progress id="load-progress" max="100" value="0" aria-label="Chargement de la rencontre"></progress><span id="load-percent">0 %</span><button id="retry-load" type="button" hidden>Réessayer</button><small id="load-error-details" hidden style="max-width: min(350px,82vw);overflow-wrap:anywhere;color:#e0e8df;font-size:11px;line-height:1.4"></small><section id="salon-no-3d" aria-labelledby="salon-no-3d-title">
+<img src="/assets/membres/invitation-salon.webp" width="800" height="520" alt="Deux personnages assis l’un près de l’autre dans le Salon." loading="lazy" decoding="async">
+<h2 id="salon-no-3d-title">Découvrir le Salon sans 3D</h2>
+<nav aria-label="Le Salon sans 3D">
+<a href="/lecture.html?niveau=1&amp;plateau=1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5c2.8-.9 5.4 0 8 1.8v12c-2.6-1.8-5.2-2.7-8-1.8zm16 0c-2.8-.9-5.4 0-8 1.8v12c2.6-1.8 5.2-2.7 8-1.8z"/></svg><span>Feuilleter un extrait du calepin</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h14M13.5 7l5 5-5 5"/></svg></a>
+<a href="/podcast/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 13h4v6H6a2 2 0 0 1-2-2zm16 0h-4v6h2a2 2 0 0 0 2-2z"/></svg><span>Écouter Les Voix du Chemin</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h14M13.5 7l5 5-5 5"/></svg></a>
+<a href="/salon-3d/#salon-personnages"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM5 20v-1a7 7 0 0 1 14 0v1"/></svg><span>Découvrir les personnages du Salon</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h14M13.5 7l5 5-5 5"/></svg></a>
+</nav></section></div></div>
 <div id="welcome" hidden><div class="welcome-panel"><h1>Qu’est-ce qu’une rencontre ?</h1><label>Ton prénom ou pseudonyme<input id="pseudo" maxlength="40" autocomplete="nickname" placeholder="Ton pseudonyme"></label><button class="primary" id="enter" disabled>Commencer</button></div></div>
 <div id="access-denied" hidden><h2>Accès réservé à l’auteur</h2><p>Connecte-toi à ton administration pour accéder à ce monde.</p><a href="/admin-blog.html">Administration</a></div>
 </main>

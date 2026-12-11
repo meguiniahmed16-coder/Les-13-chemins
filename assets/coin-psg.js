@@ -2,9 +2,10 @@
   const panel = document.getElementById('coin-psg');
   if (!panel) return;
   const wide = matchMedia('(min-width:1040px)');
+  const compact = panel.hasAttribute('data-compact');
   const setLayout = () => {
-    panel.toggleAttribute('data-wide', wide.matches);
-    panel.open = wide.matches;
+    panel.toggleAttribute('data-wide', wide.matches && !compact);
+    if (!compact) panel.open = wide.matches;
   };
   const set = (key, value) => { panel.querySelector('[data-psg-' + key + ']').textContent = value; };
   const rank = (value) => Number.isInteger(value) && value > 0 ? value + (value === 1 ? 'er' : 'e') : '—';

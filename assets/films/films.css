@@ -119,9 +119,13 @@ a{color:inherit;text-underline-offset:.2em}a:focus-visible,button:focus-visible{
 @media(max-width:500px){.films-category-guide dl{grid-template-columns:1fr}}
 
 /* The tall featured still must not expand the image track into the text. */
-@media (min-width:701px) and (orientation:landscape){
+@media (min-width:701px){
  .films-hero{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
  .films-hero-art{min-inline-size:0;inline-size:100%;aspect-ratio:auto}
  .films-hero-copy{min-inline-size:0;overflow-wrap:anywhere}
 }
 .films-watch .films-player{min-inline-size:0;max-inline-size:100%}
+
+.films-related{margin-block:12px 0;color:var(--ink)}
+.films-related summary{min-height:44px;padding:.65rem 0;cursor:pointer;font-weight:650}
+.films-related .contact-feature{margin-block-start:0}
