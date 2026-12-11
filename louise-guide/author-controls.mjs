@@ -1,21 +1,25 @@
-const cookieName='__Host-am_site_admin';
-const sessionURL='https://ahmed-marie-double.meguiniahmed16.workers.dev/web-admin/auth/session';
 const profileKey='louise-author-profile';
 const empty=()=>({version:0,tone:'',continuity:''});
-
-export async function verifiedAuthor(request, verify=fetch) {
-  const site=request.headers.get('sec-fetch-site');
-  if(site&&site!=='same-origin')return false;
-  const token=(request.headers.get('cookie')||'').split(';').map(s=>s.trim())
-    .find(s=>s.startsWith(cookieName+'='))?.slice(cookieName.length+1);
-  if(!token||!/^\d{10}\.\d{1,8}\.[a-f\d-]{36}\.[a-f\d]{64}$/.test(token))return false;
-  try {
-    const response=await verify(sessionURL,{method:'GET',headers:{Cookie:cookieName+'='+token},
-      redirect:'error',cache:'no-store',signal:AbortSignal.timeout(2400)});
-    if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))return false;
-    const data=await response.json();
-    return data?.ok===true&&data.username==='admin';
-  }catch{return false;}
+const verifiers=[
+ {name:'__Host-am_site_admin',format:/^\d{10}\.\d{1,8}\.[a-f\d-]{36}\.[a-f\d]{64}$/,url:'https://tectonique-des-ames.com/api/atelier/auth/session?passive=1',check:d=>d?.ok===true&&d.username==='admin'},
+ {name:'__Host-editor-admin',format:/^[a-f\d]{64}$/,url:'https://tectonique-des-ames.com/.netlify/functions/editor?action=owner-session',check:d=>d?.ok===true}
+];
+export async function verifiedAuthor(request,verify=fetch){
+ const site=request.headers.get('sec-fetch-site');
+ if(site&&site!=='same-origin')return false;
+ const cookies=(request.headers.get('cookie')||'').split(';').map(s=>s.trim());
+ const checks=verifiers.flatMap(v=>{
+  const token=cookies.find(s=>s.startsWith(v.name+'='))?.slice(v.name.length+1);
+  if(!token||!v.format.test(token))return [];
+  return [(async()=>{
+   try{
+    const r=await verify(v.url,{method:'GET',headers:{Cookie:v.name+'='+token},
+     redirect:'error',cache:'no-store',signal:AbortSignal.timeout(2800)});
+    return r.ok&&r.headers.get('content-type')?.includes('application/json')&&v.check(await r.json());
+   }catch{return false;}
+  })()];
+ });
+ return (await Promise.all(checks)).includes(true);
 }
 const storageObject=env=>env.QUOTA?.get(env.QUOTA.idFromName(profileKey));
 export async function getAuthorProfile(env){

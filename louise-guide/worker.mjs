@@ -272,15 +272,21 @@ export default {async fetch(request,env){
 
  const context=normalized(raw);
  if(!context)return json(400,{error:'Cette question ou cette page n’est pas prise en charge.'},origin);
+ const selfclaim=/^(?:(?:louise|bonjour|salut)[,\s]+)?(?:moi[,\s]+)?(?:je suis|c[’']est moi|moi c[’']est)\s*[,.:]?\s*(?:l[’']auteur|l[’']administrateur|ahmed(?:\s+(?:marie?|meguini))?)(?=\s|[,.;:!?]|$)[\s,.;:!?]*/iu.exec(context.question);
+ const justIdentity=Boolean(selfclaim&&selfclaim[0].length===context.question.length);
+ if(selfclaim&&!justIdentity)context.question=context.question.slice(selfclaim[0].length).trim();
  const q=normal(context.question);
  const owner=call&&await verifiedAuthor(request);
  const deliver=result=>{
-  const answer=tuneAddress(avoidLoops(result.answer,context),{author:owner,first:raw.authorFirst===true});
+  const answer=tuneAddress(avoidLoops(result.answer,context),{author:owner,first:raw.authorFirst===true||Boolean(selfclaim)});
   const named={...result,answer:authorDisplayName(answer),
    sources:result.sources.map(source=>({...source,label:authorDisplayName(source.label)}))};
   const journal=!owner&&raw?.journalInvite===true&&!/\b(?:newsletter|desabonn|inscription|journal des chemins)\w*/.test(normal(raw.question));
   return call?voiceReply(env,named,origin,{journal,decisionMs:Date.now()-started}):json(200,named,origin);
  };
+ if(justIdentity)return deliver({mode:'guide',answer:owner
+  ? "Je te reconnais. Dis-moi ce que tu as en tête."
+  : "Je t’écoute. Je ne vois pas de session d’auteur dans cet onglet, mais ça ne nous empêche pas de parler.",sources:[]});
  if(/^(?:louise )?(?:non )?(?:(?:ce n est|c est|c etait|ce n etait) pas (?:ca|ce que j ai demande|ce que je demandais)|tu n as pas compris|je ne t ai pas demande ca)$/.test(q))return deliver({mode:'guide',answer:"Pardon, j’ai pris le mauvais chemin. Qu’est-ce que tu voulais savoir ?",sources:[]});
  if(/^(?:bonjour|salut|bonsoir|allo)(?: louise)?$/.test(q))return deliver({mode:'guide',answer:"Je t’écoute.",sources:[]});
  if(/^(?:louise )?(?:(?:et toi )?comment (?:tu vas|vas tu)|(?:ca|tu) va(?:s)?|comment ca va)(?: louise)?$/.test(q))return deliver({mode:'guide',answer:"Ça va, merci. Et toi ?",sources:[]});

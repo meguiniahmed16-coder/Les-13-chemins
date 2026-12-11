@@ -133,7 +133,7 @@ function mount({launch,make,portrait,path,currentScene}) {
      body:JSON.stringify({call:true,availability:true}),signal:AbortSignal.any([check.signal,AbortSignal.timeout(6000)])})
      .then(r=>{
       if(r.status===204&&dial.open&&generation===openCount&&r.headers.get('x-louise-author')==='1'){
-        name.textContent='Louise · Père';panel.hidden=false;position();
+        panel.hidden=false;position();
       }
       return r.status===204;
      }).catch(()=>false);

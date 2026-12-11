@@ -1,0 +1,19 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {forwardLouise} from './louise-proxy.mjs';
+const origin='https://tectonique-des-ames.com';
+const req=(headers)=>new Request(origin+'/api/louise-guide',{method:'POST',headers:{origin,'content-type':'application/json',...headers},body:'{"authorAction":"status"}'});
+test('le relais du site transmet les sessions auteur et rien d’autre, sans mise en cache',async()=>{
+ const response=await forwardLouise(req({'cookie':'random=private; __Host-am_site_admin=fixture; __Host-editor-admin=edition; other_id=secret','sec-fetch-site':'same-origin'}),async(url,options)=>{
+  assert.match(url,/\/api\/louise-guide$/);
+  assert.equal(options.headers.cookie,'__Host-am_site_admin=fixture; __Host-editor-admin=edition');
+  assert.equal(options.headers.origin,origin);
+  return new Response(null,{status:204,headers:{'x-louise-author':'1','set-cookie':'nope=1'}});
+ });
+ assert.equal(response.status,204);assert.equal(response.headers.get('x-louise-author'),'1');
+ assert.equal(response.headers.get('set-cookie'),null);assert.match(response.headers.get('cache-control'),/no-store/);
+});
+test('refuse une tentative depuis un autre site',async()=>{
+ const r=await forwardLouise(req({origin:'https://example.com','sec-fetch-site':'cross-site'}),()=>assert.fail());
+ assert.equal(r.status,403);
+});

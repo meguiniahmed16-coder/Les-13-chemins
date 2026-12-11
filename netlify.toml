@@ -180,10 +180,10 @@ to = "https://tectonique-des-ames.com/:splat"
 status = 301
 force = true
 
-# Louise receives only public guide questions and a sanitized page, not account context.
+# Louise passe par le relais du site, qui ne transmet que les deux cookies auteur éventuels.
 [[redirects]]
 from = "/api/louise-guide"
-to = "https://louise-guide.meguiniahmed16.workers.dev/api/louise-guide"
+to = "/.netlify/functions/louise-proxy"
 status = 200
 force = true
 

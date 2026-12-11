@@ -1,0 +1,31 @@
+const SITE='https://tectonique-des-ames.com';
+const BACKEND='https://louise-guide.meguiniahmed16.workers.dev/api/louise-guide';
+const responseHeaders={'cache-control':'private, no-store','vary':'Origin, Cookie','x-content-type-options':'nosniff'};
+const error=(status,message)=>Response.json({error:message},{status,headers:responseHeaders});
+const allowedCookies=/^(?:__Host-am_site_admin|__Host-editor-admin)=/;
+export async function forwardLouise(request,send=fetch){
+ const url=new URL(request.url);
+ if(url.origin!==SITE||request.method!=='POST'||request.headers.get('origin')!==SITE)
+   return error(403,'Ouvre Louise depuis le site.');
+ const from=request.headers.get('sec-fetch-site');
+ if(from&&from!=='same-origin')return error(403,'Origine invalide.');
+ if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return error(415,'Format non pris en charge.');
+ const cookie=(request.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>allowedCookies.test(x)&&x.length<230).join('; ');
+ try {
+  const reader=request.body?.getReader();
+  if(!reader)return error(400,'La question n’a pas pu être lue.');
+  const decoder=new TextDecoder();let length=0,body='';
+  for(;;){const {done,value}=await reader.read();if(done)break;length+=value.length;
+    if(length>8200){await reader.cancel();return error(413,'Message trop long.');}
+    body+=decoder.decode(value,{stream:true});
+  }
+  body+=decoder.decode();
+  const upstream=await send(BACKEND,{method:'POST',headers:{origin:SITE,'content-type':'application/json','sec-fetch-site':'same-origin',...(cookie?{cookie}:{})},body,redirect:'error',cache:'no-store',signal:request.signal});
+  const headers=new Headers(responseHeaders);
+  for(const key of ['content-type','x-louise-author','x-louise-last-reply','x-louise-journal','server-timing']){
+    const value=upstream.headers.get(key);if(value)headers.set(key,value);
+  }
+  return new Response(upstream.body,{status:upstream.status,headers});
+ }catch{return error(503,'Louise est momentanément indisponible.');}
+}
+export default forwardLouise;
