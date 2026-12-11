@@ -40,3 +40,20 @@ export function createCallContext(storage, clock = Date.now) {
     }
   };
 }
+
+const journalKey = 'tda:louise:dernier-journal';
+export function createJournalCue(storage, clock = Date.now) {
+ let last = null;
+ return {
+  shouldOffer() {
+   const raw = get(storage,journalKey);
+   const saved = raw == null ? NaN : Number(raw);
+   const previous = Math.max(last ?? -Infinity,Number.isFinite(saved)?saved:-Infinity);
+   return clock()-previous>=DAY;
+  },
+  markOffered() {
+   last=clock();
+   put(storage,journalKey,String(last));
+  }
+ };
+}

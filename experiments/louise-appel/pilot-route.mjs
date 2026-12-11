@@ -1,6 +1,21 @@
-import { spokenAnswer } from './budget.mjs';
-export async function voiceReply(env, result, origin) {
-  const spoken = spokenAnswer(result.answer);
+import { spokenAnswer, MAX_TURN } from './budget.mjs';
+const invite = 'Si tu veux garder le fil, tu peux t’abonner au Journal des chemins.';
+export function prepareSpeech(answer, journal=false) {
+  const spoken=spokenAnswer(answer);
+  if(!journal||!spoken)return {spoken,offered:false};
+  if(/Journal des chemins/i.test(spoken))return {spoken,offered:true};
+  const first=spoken.match(/^.{1,}?[.!?…](?=\s|$)/u)?.[0];
+  const encoder=new TextEncoder();
+  for(const candidate of [spoken,first]){
+    if(!candidate)continue;
+    const clean=candidate.replace(/[,;:\s]+$/u,'');
+    const combined=clean+(/[.!?…]$/u.test(clean)?' ':'. ')+invite;
+    if(encoder.encode(combined).length<=MAX_TURN)return {spoken:combined,offered:true};
+  }
+  return {spoken,offered:false};
+}
+export async function voiceReply(env, result, origin, {journal=false}={}) {
+  const {spoken,offered} = prepareSpeech(result.answer,journal);
   const headers = {'cache-control':'private, no-store','access-control-allow-origin':origin,vary:'Origin','x-content-type-options':'nosniff'};
   if (!env.LOUISE_VOICE || env.LOUISE_PILOT_OPEN !== 'true' || !env.QUOTA || !spoken)
     return new Response(null,{status:503,headers});
@@ -11,7 +26,7 @@ export async function voiceReply(env, result, origin) {
     const result = await env.LOUISE_VOICE.synthesize(spoken);
     if (!result.ok || !result.body || result.headers.get('content-type')!=='audio/wav')
       return new Response(null,{status:result.status===429?429:503,headers});
-    return new Response(result.body,{headers:{...headers,'content-type':'audio/wav'}});
+    return new Response(result.body,{headers:{...headers,'content-type':'audio/wav',...(offered?{'x-louise-journal':'1','access-control-expose-headers':'x-louise-journal'}:{})}});
   } catch {
     return new Response(null,{status:503,headers});
   }

@@ -81,3 +81,14 @@ test('la limite vocale ne laisse pas le prénom seul en fin de phrase',()=>{
  const reply=spokenAnswer('a'.repeat(306)+' Ahmed Marie écrit le récit');
  assert(!reply.endsWith('Ahmed.'));
 });
+
+test('l’invitation au journal suit la réponse sans la remplacer, dans le budget existant',async()=>{
+ const {prepareSpeech}=await import('./pilot-route.mjs');
+ const t=prepareSpeech('Le premier jeu, ce sont Les Marmousets.',true);
+ assert(t.offered);
+ assert.match(t.spoken,/^Le premier jeu, ce sont Les Marmousets[.] Si tu veux garder le fil/);
+ assert(!prepareSpeech('Essaie Les Marmousets pour commencer.',false).offered);
+ const long=prepareSpeech('Essaye '.repeat(39)+'ce jeu.',true);
+ assert(!long.offered);
+ assert.equal(prepareSpeech('Pour t’abonner, ouvre le Journal des chemins.',true).spoken.match(/Journal des chemins/g).length,1);
+});

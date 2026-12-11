@@ -40,3 +40,13 @@ test('le rappel reprend les questions de cet onglet seulement, sans rejouer le b
  now+=DAY;
  assert.deepEqual(createCallContext(tab,()=>now).read(),[]);
 });
+
+test('une seule invitation discrète dans une conversation, y compris après rappel',async()=>{
+ const {createJournalCue}=await import('./continuation.mjs');
+ const tab=storage(); let now=100;
+ const cue=createJournalCue(tab,()=>now);
+ assert(cue.shouldOffer()); cue.markOffered();
+ assert(!createJournalCue(tab,()=>now).shouldOffer());
+ now+=DAY;
+ assert(createJournalCue(tab,()=>now).shouldOffer());
+});

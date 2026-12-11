@@ -101,3 +101,12 @@ test('Louise ne répète pas les variantes du nom produites par le modèle',asyn
  assert.equal(body.mode,'gemma');
  assert.equal(body.answer,'Ahmed Marie a écrit le récit. Ahmed Marie a créé le site. Ahmed Marie a conçu les jeux. Ahmed Numérique est le double.');
 });
+
+test('les nouvelles fiches remontent sur les demandes ciblées',()=>{
+ for(const [question,id] of [
+  ['Je veux entendre le podcast','podcast-ecoute'],
+  ['Je veux commencer','porte-marmousets'],
+  ['Où trouver la platine dans le Salon ?', 'salon-objets'],
+  ['Où puis-je m’abonner à la newsletter ?', 'journal-abonnement']
+ ])assert.equal(findFiches({question,page:'/'})[0]?.id,id,question);
+});

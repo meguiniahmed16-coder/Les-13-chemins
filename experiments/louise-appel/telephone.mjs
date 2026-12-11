@@ -1,5 +1,5 @@
 import {createCall} from './call-client.mjs';
-import {createGreeting, createCallContext} from './continuation.mjs';
+import {createGreeting, createCallContext, createJournalCue} from './continuation.mjs';
 function mount({launch,make,portrait,path,currentScene}) {
  const dial=make('dialog',{class:'louise-guide-dialog louise-telephone',id:'louise-guide-dialog','aria-labelledby':'louise-guide-title'});
  const head=make('div',{class:'louise-telephone-info'});
@@ -57,6 +57,7 @@ function mount({launch,make,portrait,path,currentScene}) {
  }
  const player = new Audio();
  const greeting = createGreeting(() => window.localStorage);
+ const journal = createJournalCue(() => window.sessionStorage);
  const call=createCall({
    context: createCallContext(() => window.sessionStorage),
    getRecognition:()=>window.SpeechRecognition||window.webkitSpeechRecognition,
@@ -64,21 +65,22 @@ function mount({launch,make,portrait,path,currentScene}) {
    setMuted(value){const label=value?'Réactiver le micro':'Couper le micro';mute.setAttribute('aria-pressed',String(value));mute.setAttribute('aria-label',label);mute.title=label;icon(mute,value?mic+'M3 3l18 18':mic);},
    async respond(question,history,signal){
      const payload={call:true,question,history,page:path};
+     if(journal.shouldOffer())payload.journalInvite=true;
      const scene=currentScene();if(scene)payload.scene=scene;
      const r=await fetch('/api/louise-guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),credentials:'omit',cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
      if(!r.ok||!r.headers.get('content-type')?.startsWith('audio/wav'))throw Object.assign(Error('no audio'),{code:r.status===429?'limit':'call'});
      const blob=await r.blob();if(!blob.size||blob.size>2500000)throw Error('audio size');
-     return blob;
+     return {blob,journal:r.headers.get('x-louise-journal')==='1'};
    },
    play(data,signal){return new Promise((resolve,reject)=>{
      let src;const clean=()=>{
        player.removeEventListener('ended',end);player.removeEventListener('error',fail);signal.removeEventListener('abort',cancel);
        player.pause();player.removeAttribute('src');player.load();if(src&&typeof data!=='string')URL.revokeObjectURL(src);
      };
-     const end=()=>{clean();resolve();},fail=()=>{clean();reject(Error('audio indisponible'));};
+     const end=()=>{if(data?.journal)journal.markOffered();clean();resolve();},fail=()=>{clean();reject(Error('audio indisponible'));};
      const cancel=()=>{clean();reject(new DOMException('Appel interrompu','AbortError'));};
      if(signal.aborted){cancel();return;}
-     src=typeof data==='string'?data:URL.createObjectURL(data);
+     src=typeof data==='string'?data:URL.createObjectURL(data.blob);
      player.addEventListener('ended',end,{once:true});player.addEventListener('error',fail,{once:true});signal.addEventListener('abort',cancel,{once:true});
      player.src=src;player.play().catch(fail);
    });}
