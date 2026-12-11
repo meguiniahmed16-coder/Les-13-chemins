@@ -1,4 +1,4 @@
-import {mountLouiseSpace} from '../assets/louise-guide/espace.js?v=1';
+import {mountLouiseSpace} from '../assets/louise-guide/espace.js?v=2';
 import {authorDashboardURL,confirmedAuthor,hasAuthorSession,logoutAuthor} from './author-access.js?v=20261210-account';
 import {createMemberPreview} from './free-preview.js?v=louise-billets';
 import {normaliseStudio} from './studio-look.js?v=incarnations33';

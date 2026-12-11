@@ -8,7 +8,7 @@ test('Louise sépare l’aide éditoriale de l’administration privée',()=>{
  const lab=answerLouise('member','Où est le laboratoire de personnages ?');
  assert.match(lab[2],/espace d’auteur/);
  assert.equal(lab[3],undefined);
- assert.match(answerLouise('author','Où est mon laboratoire ?')[3],/#avatar$/);
+ assert.match(answerLouise('author','Où est mon laboratoire ?')[3],/membre-atelier/);
  assert.match(answerLouise('author','Comment voir un brouillon ?')[2],/Aperçu/);
  assert.equal(answerLouise('author','Cocorico'),null);
 });

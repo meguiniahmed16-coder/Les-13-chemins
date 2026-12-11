@@ -19,6 +19,7 @@ const sections=[
   ['Documents et accès éditeurs',admin('documents')],['Archives',admin('archives')],['Conversations et révision',admin('review')],['Atelier de continuité',admin('atelier')]]],
  ['Salon et personnages','Ouverture à la demande, sans cinématique imposée','people',[
   ['Ouvrir le Salon 3D','/membre.html?auteur=atelier&intro=terminee#salon'],
+  ['Laboratoire de personnages','/membre-atelier.html?auteur=atelier'],
   ['Personnaliser les personnages','/membre.html?auteur=atelier&intro=terminee#avatar'],
   ['Voir la cinématique et les salles 3D','/membres/intro-prive.html?auteur=atelier']]],
  ['Suivi du site','Visites et partages','chart',[
