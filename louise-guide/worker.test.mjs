@@ -134,3 +134,9 @@ test('la légèreté ne se récite pas et une même réponse ne tourne pas en bo
  assert.equal(avoidLoops(prior,{lastReply:prior,question:'Et le Salon ?'}),'J’ai peut-être mal compris. Tu peux me le dire autrement ?');
  assert.equal(avoidLoops(prior,{lastReply:prior,question:'Tu peux répéter ?'}),prior);
 });
+
+test('« où l’écouter ? » reprend le podcast, pas le portrait précédent',()=>{
+ const history=[{role:'user',content:'Qui est Ahmed Marie ?'},{role:'user',content:'Quel est le nom de son podcast ?'}];
+ assert.equal(findFiches({question:'Et où est-ce que je peux l’écouter ?',page:'/',history})[0].id,'podcast-ecoute');
+ assert.equal(findFiches({question:'Comment je démarre le jeu de Sarajevo ?',page:'/',history})[0].id,'sarajevo');
+});

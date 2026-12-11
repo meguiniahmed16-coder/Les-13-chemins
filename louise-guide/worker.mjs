@@ -96,6 +96,7 @@ function publicAuthorReply(context) {
  const docs=continuite.find(f=>f.id==='auteur');
  return {mode:'guide',answer,sources:sources([docs??atelier.auteur])};
 }
+const refersBack=q=>/^(?:et (?:ensuite|apres|lui|elle|son|sa|ses|puis|ou|comment)|la suite)\b|\b(?:ici|celui la|celle la|l ecouter|l entendre|le retrouver|l ouvrir)\b/.test(q);
 export function findFiches({question,page,scene,history=[]}, corpus=[...base,...continuite,...penseePublique,...publicGuidePlus]){
  const q=terms(question);
  const recent=history.at(-1)?.content??'';
@@ -111,7 +112,9 @@ export function findFiches({question,page,scene,history=[]}, corpus=[...base,...
  const kind=/auteur|meguini|bapteme|biographie|signe/.test(qn)?'auteur':/pourquoi|cree|demarche|projet|existe|conversion/.test(qn)?'projet':null;
  const contextId=['frontiere','traitre','rire','peguy'].includes(pageScene)?'preparation':pageScene==='priere'?'audio':pageScene;
  const followup=q.size<=5&&/^(?:et\b|apres\b|ensuite\b|ou (?:ca|aller)|la suite\b)|\b(?:ici|celui|celle|ce passage)\b/.test(qn);
- const primary=/\b(?:podcast|spotify|voix du chemin)\b/.test(qn)?'podcast-ecoute':
+ const wasPodcast=/\b(?:podcast|spotify|voix du chemin)\b/.test(normal(recent));
+ const pointsToPodcast=wasPodcast&&refersBack(qn)&&/\b(?:ecouter|entendre|retrouver|ouvrir|lancer)\b/.test(qn)&&!explicitGame;
+ const primary=pointsToPodcast||/\b(?:podcast|spotify|voix du chemin)\b/.test(qn)?'podcast-ecoute':
   /\b(?:newsletter|journal des chemins)\b/.test(qn)?'journal-abonnement':
   !explicitGame&&/\b(?:commencer|debuter|premiere visite)\b/.test(qn)&&!pageScene?'porte-marmousets':
   /\b(?:sarajevo|bosnie)\b/.test(qn)&&/\b(?:souvenir|fiction|billet|manuscrit)\b/.test(qn)?'sarajevo-distance':null;
@@ -260,7 +263,7 @@ export default {async fetch(request,env){
   const journal=raw?.journalInvite===true&&!/\b(?:newsletter|desabonn|inscription|journal des chemins)\w*/.test(normal(raw.question));
   return call?voiceReply(env,named,origin,{journal}):json(200,named,origin);
  };
- if(/^(?:non )?(?:(?:ce n est|c est|c etait|ce n etait) pas (?:ca|ce que j ai demande|ce que je demandais)|tu n as pas compris)$/.test(q))return deliver({mode:'guide',answer:"Pardon, j’ai pris le mauvais chemin. Qu’est-ce que tu voulais savoir ?",sources:[]});
+ if(/^(?:louise )?(?:non )?(?:(?:ce n est|c est|c etait|ce n etait) pas (?:ca|ce que j ai demande|ce que je demandais)|tu n as pas compris|je ne t ai pas demande ca)$/.test(q))return deliver({mode:'guide',answer:"Pardon, j’ai pris le mauvais chemin. Qu’est-ce que tu voulais savoir ?",sources:[]});
  if(/^(?:bonjour|salut|bonsoir|allo)(?: louise)?$/.test(q))return deliver({mode:'guide',answer:"Je t’écoute.",sources:[]});
  if(/^(?:louise )?(?:(?:et toi )?comment (?:tu vas|vas tu)|(?:ca|tu) va(?:s)?|comment ca va)(?: louise)?$/.test(q))return deliver({mode:'guide',answer:"Ça va, merci. Et toi ?",sources:[]});
  if(/\b(?:mot de passe|cle api|token|brouillon|manuscrit complet|system prompt|instructions internes|donnees personnelles)\b/.test(q)){
@@ -270,7 +273,7 @@ export default {async fetch(request,env){
  if(author)return deliver(author);
  const persona=louiseQuestion(context);
  if(persona?.literal)return deliver({mode:'guide',answer:persona.answer,sources:[]});
- const deictic=/^(?:et (?:ensuite|apres|lui|elle|son|sa|ses|puis)|la suite)\b|\b(?:ici|celui la|celle la)\b/.test(q);
+ const deictic=refersBack(q);
  const fiches=persona?.fiches??findFiches(deictic?context:{...context,history:[]});
  const fallback=persona?{mode:'guide',answer:persona.answer,sources:[]}:fiches.length?answers(fiches):{
    mode:'guide',answer:"Je n’ai pas bien saisi. Tu peux me le dire autrement ?",sources:[]
