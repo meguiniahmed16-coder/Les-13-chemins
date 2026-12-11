@@ -417,7 +417,9 @@ await copyFile(join(root, 'editor-api.mjs'), join(root, '.netlify/functions/edit
 await copyFile(join(root, 'double-admin-api.mjs'), join(root, '.netlify/functions/double-admin.mjs'));
 await copyFile(join(root, 'ga4-report.mjs'), join(root, '.netlify/functions/ga4-report.mjs'));
 await copyFile(join(root, 'journal-admin-api.mjs'), join(root, '.netlify/functions/journal-admin.mjs'));
-await copyFile(join(root, 'journal-edition-api.mjs'), join(root, '.netlify/functions/journal-edition.mjs'));
+await writeFile(join(root, '.netlify/functions/journal-edition.mjs'), `export {default} from '../../journal-edition-api.mjs';
+export const config={path:'/api/admin/journal-edition'};
+`);
 await copyFile(join(root,'backup-xml.mjs'),join(root,'.netlify/backup-xml.mjs'));
 const backupPages=new Set();
 for(const name of [...publicFiles.filter(file=>file.endsWith('.html')),'films/index.html','conditions-de-vente.html']){
