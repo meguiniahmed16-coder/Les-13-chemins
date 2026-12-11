@@ -50,7 +50,7 @@ export function injectSharedNavigation(html, filename) {
     && /<(?:h[1-6]|p|figcaption|blockquote)\b/i.test(html)) {
     const path=filename==='films/index.html'?'/videos/':'/'+filename.replace(/(?:^|\/)index\.html$/,match=>match.startsWith('/')?'/':'');
     const navSheet=/href=["'][^"']*site-nav\.css/.test(html)?'':'<link rel="stylesheet" href="/site-nav.css?v=20261210-menu-public">';
-    html=html.replace(/<\/head>/i,navSheet+'<meta name="site-editor-page" content="'+path+'"><script type="module" src="/site-context-editor.js?v=' + (path==='/' ? '20261210-edit-bas' : '20261210-footer') + '"></script></head>');
+    html=html.replace(/<\/head>/i,navSheet+'<meta name="site-editor-page" content="'+path+'"><script type="module" src="/site-context-editor.js?v=20261211-page-bas"></script></head>');
   }
   if (!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename) && !/src=["'](?:\.\/|\/)?site-visits\.js/.test(html)) {
     const pathPrefix = filename.includes('/') ? '/' : '';

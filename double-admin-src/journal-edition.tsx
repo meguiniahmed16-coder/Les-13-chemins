@@ -1,12 +1,10 @@
 import {useEffect,useRef,useState} from 'react';
-import {editionHtml,journalLinks} from './journal-mail.mjs';
-import {EditorialLinks} from './editorial-links';
+import {editionHtml} from './journal-mail.mjs';
+import {applyEdits,JournalVisual,ReadonlyStory,type Entry,type Override} from './journal-visual';
 
 const api='/api/admin/journal-edition';
 const kindOrder=['Billet','Film','Création','Image'];
-const icons={Billet:'book',Film:'films',Création:'craft',Image:'photo'} as const;
-type Entry={id:string;kind:keyof typeof icons;title:string;link:string;text:string;image:string;preview:string;alt:string};
-type Draft={subject:string;intro:string;welcome:string;ids:string[]|null;interval:string;date:string;time:string};
+type Draft={subject:string;intro:string;welcome:string;ids:string[]|null;interval:string;date:string;time:string;edits?:Record<string,Override>};
 type Bundle={draft:Draft;revision:string|null;savedAt:string|null;candidates:Entry[];unavailable:string[]};
 const calendar='https://dashboard.emailoctopus.com/campaigns';
 const automation='https://dashboard.emailoctopus.com/automations';
@@ -49,7 +47,8 @@ export default function JournalEdition(){
  const current=draft;
  const ids=current.ids||proposal(bundle.candidates);
  const source=new Map(bundle.candidates.map(item=>[item.id,item]));
- const contents=ids.flatMap(id=>source.get(id)||[]);
+ const edits=current.edits||{};
+ const contents=ids.flatMap(id=>{const entry=source.get(id);return entry?applyEdits(entry,edits,source):[];});
  const missing=ids.length-contents.length;
  const remaining=bundle.candidates.filter(e=>!ids.includes(e.id));
  const dirty=JSON.stringify(bundle.draft)!==JSON.stringify(current);
@@ -58,6 +57,21 @@ export default function JournalEdition(){
   const next=ids.slice();if(i+offset<0||i+offset>=next.length)return;
   [next[i],next[i+offset]]=[next[i+offset],next[i]];change({ids:next});
  };
+ function insert(from:string,before:string|null){
+  if(from===before||!ids.includes(from)||(before!==null&&!ids.includes(before)))return;
+  const order=ids.filter(id=>id!==from);
+  order.splice(before===null?order.length:order.indexOf(before),0,from);
+  if(order.some((id,i)=>id!==ids[i]))change({ids:order});
+ }
+ function modify(id:string,patch:Override){
+  const next={...edits,[id]:{...edits[id],...patch}};
+  for(const key of ['title','text','photo'] as const)if(next[id][key]===undefined)delete next[id][key];
+  if(!Object.keys(next[id]).length)delete next[id];
+  change({ids,edits:next});
+ }
+ function remove(id:string){
+  const next={...edits};delete next[id];change({ids:ids.filter(x=>x!==id),edits:next});
+ }
  async function save(){
   if(saving||!bundle)return;
   setSaving(true);setProblem('');setNotice('');
@@ -83,18 +97,12 @@ export default function JournalEdition(){
   {problem&&<p role="alert" className="am-journal-error">{problem}</p>}
   {notice&&<p role="status">{notice}</p>}
   <fieldset disabled={saving} className="am-edition-fields"><legend>Composer le numéro</legend>
-   <label>Objet du message<input maxLength={140} required value={current.subject} onChange={e=>change({subject:e.target.value})}/></label>
-   <label>Mot d’ouverture<textarea rows={3} maxLength={1200} value={current.intro} onChange={e=>change({intro:e.target.value})}/></label>
-   <ol className="am-edition-list">{ids.map((id,i)=>{const entry=source.get(id);const title=entry?.title||'Rubrique momentanément indisponible';return <li key={id}><div><small>{entry?.kind||'Non disponible'}</small><strong>{title}</strong></div><div className="am-edition-moves">
-    <button type="button" disabled={i===0} aria-label={'Monter : '+title} onClick={()=>move(i,-1)}>↑</button>
-    <button type="button" disabled={i===ids.length-1} aria-label={'Descendre : '+title} onClick={()=>move(i,1)}>↓</button>
-    <button type="button" aria-label={'Retirer : '+title} onClick={()=>change({ids:ids.filter(x=>x!==id)})}>×</button>
-   </div></li>;})}</ol>
-   {!ids.length&&<p>Aucune rubrique sélectionnée.</p>}
+   <JournalVisual ids={ids} source={source} overrides={edits} subject={current.subject} intro={current.intro} disabled={saving}
+    onHeading={(field,value)=>change({[field]:value})} onEdit={modify} onMove={move} onDrop={insert} onRemove={remove}/>
    <label>Ajouter une rubrique <select aria-label="Ajouter une rubrique" value={pick} onChange={e=>setPick(e.target.value)}><option value="">Choisir parmi les nouveautés</option>{kindOrder.map(kind=><optgroup label={kind} key={kind}>{remaining.filter(entry=>entry.kind===kind).map(entry=><option key={entry.id} value={entry.id}>{entry.title}</option>)}</optgroup>)}</select></label>
    <div className="am-journal-actions">
     <button className="am-button am-button-secondary" type="button" disabled={!pick||!remaining.some(e=>e.id===pick)||ids.length>=12} onClick={()=>{change({ids:[...ids,pick]});setPick('');}}>Ajouter au numéro</button>
-    <button className="am-button am-button-secondary" type="button" onClick={()=>change({ids:null})}>Revenir à la sélection automatique</button>
+    <button className="am-button am-button-secondary" type="button" onClick={()=>{if(!Object.keys(edits).length||window.confirm('Revenir à la sélection automatique et retirer les retouches des rubriques ?'))change({ids:null,edits:{}});}}>Revenir à la sélection automatique</button>
    </div>
   </fieldset>
   <div className="am-journal-actions">
@@ -112,13 +120,7 @@ export default function JournalEdition(){
     <p className="am-eyebrow">✦ La Tectonique des âmes · Aperçu privé</p>
     <h3>{welcome?'Bienvenue dans le Journal des chemins':current.subject}</h3>
     <p className="am-edition-word">{welcome?current.welcome:current.intro}</p>
-    {!welcome&&contents.map(entry=><section key={entry.id} className="am-edition-story">
-     <p className="am-eyebrow">{entry.kind}</p>
-     {entry.preview&&<img src={entry.preview} alt={entry.alt||''} loading="lazy" onError={e=>{e.currentTarget.hidden=true;}}/>}
-     <h4>{entry.title}</h4>
-     {entry.text&&<p>{entry.text}</p>}
-     <EditorialLinks label={'Lien : '+entry.title} links={[{href:entry.link,label:journalLinks[entry.kind].label,icon:icons[entry.kind],newTab:true}]}/>
-    </section>)}
+    {!welcome&&contents.map(entry=><ReadonlyStory key={entry.id} entry={entry}/>)}
     <p className="am-edition-end">Ahmed Marie · Le lien de désabonnement est ajouté par EmailOctopus.</p>
    </article>
    {!welcome&&missing>0&&<p>{missing} rubrique(s) indisponible(s) ne figurent pas dans cet aperçu.</p>}

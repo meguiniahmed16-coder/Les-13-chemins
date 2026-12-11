@@ -64,58 +64,31 @@ if(typeof document!=='undefined'){
       return a;
     }
     function render(){
-      const host=document.querySelector('nav.site-nav')||document.body.firstElementChild;
-      if(carnet){
-        let footer=document.getElementById('tda-return');
-        if(!footer){
-          footer=document.createElement('nav');footer.id='tda-return';footer.className='tda-return tda-return-carnet';
-          footer.setAttribute('aria-label','Revenir dans le site');document.body.append(footer);
-        }
-        let edit=document.getElementById('site-page-edit-tools');
-        if(!edit){
-          edit=link('site-page-edit-tools','Éditer la page');
-          edit.className='site-context-edit tda-return-link';
-          edit.dataset.carnetEditor='true';
-          footer.append(edit);
-        }
-        const current=safePostId(document.querySelector('.blog-public-links [aria-current="page"][data-post-id]')?.dataset.postId);
-        const opened=page===blogPage&&(new URLSearchParams(location.search).has('billet')||location.hash==='#billet');
-        const post=directPost||(opened?current:'');
-        edit.href=post?contextualEditor(blogPage,{article:true,post}):contextualEditor(page);
-        edit.textContent=post?'Éditer le billet':'Éditer la page';
-        return;
-      }
-
-      if(!host)return;
+      const query=new URLSearchParams(location.search);
       let toolbar=document.getElementById('site-page-edit-tools');
       if(!toolbar){
         toolbar=document.createElement('div');toolbar.id='site-page-edit-tools';toolbar.className='site-context-tools';toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','Outils de l’administrateur');
-        toolbar.append(link('site-page-edit',creation?'Éditer cette création':dedicated?labels.film:page.startsWith('/blog/')?labels.post:labels.page));
-        const homeFooter=page==='/'?document.querySelector('footer#suivre-le-chemin'):null;
-        if(homeFooter)homeFooter.before(toolbar);
-        else if(host.matches('nav.site-nav'))host.after(toolbar);
-        else document.body.prepend(toolbar);
+        toolbar.append(link('site-page-edit',labels.page));
+        const footer=document.querySelector('footer#suivre-le-chemin')
+          ||document.querySelector('footer[data-site-return-footer]')
+          ||document.getElementById('journal-des-chemins')
+          ||document.querySelector('.tda-legal-footer')
+          ||document.querySelector('body > footer');
+        if(footer)footer.before(toolbar);else document.body.append(toolbar);
       }
-      const film=new URLSearchParams(location.search).get('film')||'';
       const pageLink=toolbar.querySelector('a');
-      pageLink.href=contextualEditor(page,{film,piece});
-      if(dedicated&&/\/(?:videos|films)\/[a-z0-9-]+\//.test(page))pageLink.textContent='Éditer ce film';
-      if(page!==blogPage)return;
-      const article=document.getElementById('billet'), select=document.getElementById('postSelect');
-      let edit=document.getElementById('site-post-edit');
-      const target=safePostId(select?.value);
-      if(!article||!target){edit?.remove();return;}
-      if(!edit){
-        edit=link('site-post-edit',labels.post);
-        edit.classList.add('site-context-edit-post');
-        article.prepend(edit);
+      if(carnet){
+        const current=safePostId(document.querySelector('.blog-public-links [aria-current="page"][data-post-id]')?.dataset.postId);
+        const opened=page===blogPage&&(query.has('billet')||location.hash==='#billet');
+        const post=directPost||(opened?current:'');
+        pageLink.href=post?contextualEditor(blogPage,{article:true,post}):contextualEditor(page);
+        pageLink.textContent=post?labels.post:labels.page;
+        return;
       }
-      edit.href=contextualEditor(page,{post:target,article:true});
-      // A direct link to a note should use the note’s manager without scrolling.
-      const linked=new URLSearchParams(location.search).has('billet')||location.hash==='#billet';
-      if(linked){pageLink.href=edit.href;pageLink.textContent=labels.post;}
-      else pageLink.textContent=labels.page;
+      pageLink.href=contextualEditor(page,{film:query.get('film')||'',piece});
+      pageLink.textContent=creation?'Éditer cette création':dedicated?(/\/(?:videos|films)\/[a-z0-9-]+\//.test(page)?'Éditer ce film':labels.film):labels.page;
     }
+
     let authorRequest=0,author=false;
     const refreshLink=()=>{if(author)render();};
     async function verify(){

@@ -24,11 +24,26 @@ export function cleanEdition(data){
  if(!data||typeof data.subject!=='string'||!data.subject.trim()||data.subject.length>140||typeof data.intro!=='string'||data.intro.length>1200||typeof data.welcome!=='string'||data.welcome.length>1400)return null;
  if(!['manual','7','14','28'].includes(data.interval)||typeof data.date!=='string'||(data.date!==''&&!dateOnly(data.date))||typeof data.time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(data.time))return null;
  if(data.ids!==null&&(!Array.isArray(data.ids)||data.ids.length>12||data.ids.some(id=>typeof id!=='string'||!key.test(id))||new Set(data.ids).size!==data.ids.length))return null;
- return {subject:plain(data.subject,140),intro:plain(data.intro,1200),welcome:plain(data.welcome,1400),ids:data.ids,interval:data.interval,date:data.date,time:data.time};
+ const edits={};
+ if(data.edits!==undefined){
+  if(!data.edits||typeof data.edits!=='object'||Array.isArray(data.edits)||Object.keys(data.edits).length>12)return null;
+  for(const [id,edit] of Object.entries(data.edits)){
+   if(!data.ids?.includes(id)||!edit||typeof edit!=='object'||Array.isArray(edit)||Object.keys(edit).some(k=>!['title','text','photo'].includes(k)))return null;
+   const cleaned={};
+   if(Object.hasOwn(edit,'title')){if(typeof edit.title!=='string'||!edit.title.trim()||edit.title.length>180)return null;cleaned.title=plain(edit.title,180);}
+   if(Object.hasOwn(edit,'text')){if(typeof edit.text!=='string'||edit.text.length>1200)return null;cleaned.text=plain(edit.text,1200);}
+   if(Object.hasOwn(edit,'photo')){if(edit.photo!==null&&(typeof edit.photo!=='string'||!key.test(edit.photo)||!edit.photo.startsWith('photo:')))return null;cleaned.photo=edit.photo;}
+   if(Object.keys(cleaned).length)edits[id]=cleaned;
+  }
+ }
+ return {...(Object.keys(edits).length?{edits}:{}),subject:plain(data.subject,140),intro:plain(data.intro,1200),welcome:plain(data.welcome,1400),ids:data.ids,interval:data.interval,date:data.date,time:data.time};
 }
-export function buildJournalSources(posts,dynamic,pieces,now=Date.now()){
+export function buildJournalSources(posts,dynamic,pieces,now=Date.now(),pins=[]){
+ const pinned=new Set(pins);
+ const photoId=id=>'photo:'+id.replace(':','-');
+ const keeps=(id)=>pinned.has(id)||pinned.has(photoId(id));
  const articles=(Array.isArray(posts)?posts:[]).filter(p=>(!p.status||p.status==='published')&&ts(p.published_at)>0&&ts(p.published_at)<=now&&/^[\w-]{1,100}$/.test(p.id)&&plain(p.title,180))
- .sort((a,b)=>ts(b.published_at)-ts(a.published_at)).slice(0,9).map(p=>{
+ .sort((a,b)=>ts(b.published_at)-ts(a.published_at)).filter((p,i)=>i<9||keeps('post:'+p.id)).map(p=>{
    const cover=normalizeCover(parseStored(p.cover_json)), photo=asset.exec(cover?.src||'');
    const image=photo&&uuid.test(photo[1])?worker+photo[0]:'';
    return {id:'post:'+p.id,kind:'Billet',title:plain(p.title,180),link:site+blogArticlePath(p),text:plain(defaultBlogDescription(plain(p.body,4000)),230),image,preview:image?endpoint+'?image='+encodeURIComponent(photo[0].slice(7)):'',alt:plain(cover?.alt,180),caption:plain(cover?.caption,230)};
@@ -40,16 +55,16 @@ export function buildJournalSources(posts,dynamic,pieces,now=Date.now()){
   const old=filmRows.get(f.slug);
   filmRows.set(f.slug,{...old,...f,poster:staticPoster.test(f.poster||'')?f.poster:old?.poster});
  }
- const movies=[...filmRows.values()].filter(f=>!ts(f.date||f.siteDate)||ts(f.date||f.siteDate)<=now).sort((a,b)=>ts(b.date||b.siteDate)-ts(a.date||a.siteDate)).slice(0,8).map(f=>{
+ const movies=[...filmRows.values()].filter(f=>!ts(f.date||f.siteDate)||ts(f.date||f.siteDate)<=now).sort((a,b)=>ts(b.date||b.siteDate)-ts(a.date||a.siteDate)).filter((f,i)=>i<8||keeps('film:'+f.slug)).map(f=>{
   const image=staticPoster.test(f.poster||'')?site+f.poster:'';
   return {id:'film:'+f.slug,kind:'Film',title:plain(f.title,180),link:site+(originals.some(o=>o.slug===f.slug)?'/films/'+f.slug+'/':'/films/?film='+encodeURIComponent(f.slug)),text:plain(f.blurb,230),image,preview:image,alt:plain(f.alt,180)};
  });
- const creations=(Array.isArray(pieces)?pieces:[]).filter(p=>p.state==='published'&&typeof p.id==='string'&&/^[\w-]{1,80}$/.test(p.id)&&plain(p.title,180)&&p.variants?.some?.(v=>Number(v.stock)>0)).slice(0,8).map(p=>{
+ const creations=(Array.isArray(pieces)?pieces:[]).filter(p=>p.state==='published'&&typeof p.id==='string'&&/^[\w-]{1,80}$/.test(p.id)&&plain(p.title,180)&&p.variants?.some?.(v=>Number(v.stock)>0)).filter((p,i)=>i<8||keeps('piece:'+p.id)).map(p=>{
   const photo=p.photos?.[0],src=photo?.src||'';
   const image=asset.test(src)?site+'/api/creations'+src:/^\/assets\/atelier\/[\w.-]+\.(?:webp|jpe?g|png)$/i.test(src)?site+src:'';
   return {id:'piece:'+p.id,kind:'Création',title:plain(p.title,180),link:site+'/l-odeur-du-bois.html?vue=piece&piece='+encodeURIComponent(p.id),text:defaultBlogDescription(plain(p.description||p.category,4000),230),image,preview:image,alt:plain(photo?.caption||p.title,180)};
  });
- const images=[...articles,...creations,...movies].filter(p=>p.image).map(p=>({...p,id:'photo:'+p.id.replace(':','-'),kind:'Image',title:p.alt||p.title,text:p.caption||''})).slice(0,18);
+ const images=[...articles,...creations,...movies].filter(p=>p.image).map(p=>({...p,id:photoId(p.id),kind:'Image',title:p.alt||p.title,text:p.caption||''})).filter((p,i)=>i<18||pinned.has(p.id));
  return [...articles,...movies,...creations,...images];
 }
 async function smallBody(request){
@@ -107,8 +122,9 @@ export function createEditionHandler({requestFetch=fetch,store=()=>getStore({nam
     if(!Array.isArray(data))throw Error('Source absente');
     return data;
    }));
+   const pins=[...(previous?.draft?.ids||[]),...Object.values(previous?.draft?.edits||{}).flatMap(edit=>edit.photo||[])];
    return reply({draft:previous?.draft||defaults,revision:previous?.revision??null,savedAt:previous?.savedAt??null,
-    candidates:buildJournalSources(...fetched.map(f=>f.status==='fulfilled'?f.value:[]),now()),
+    candidates:buildJournalSources(...fetched.map(f=>f.status==='fulfilled'?f.value:[]),now(),pins),
     unavailable:fetched.flatMap((f,i)=>f.status==='rejected'?[['billets','films récents','créations'][i]]:[])});
   }catch{return error('La préparation du Journal est momentanément indisponible.',503);}
  };

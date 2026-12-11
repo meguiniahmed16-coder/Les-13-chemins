@@ -58,3 +58,19 @@ test('Every exported editorial call to action uses the same bordered link row',(
  assert.equal((result.match(/border-top:1px solid #d5c6a9;border-bottom:1px solid #d5c6a9/g)||[]).length,12);
  links.forEach((label,i)=>assert.match(result,new RegExp('href="'+origin+'/journal/\\?rubrique='+i+'"[^>]*text-decoration:none">'+label+'</a>')));
 });
+test('Visual edits round-trip only for selected rubrics and only reference existing photo IDs',async()=>{
+ const {call}=fixture();
+ const draft={...defaults,ids:['post:premier'],edits:{'post:premier':{title:'Titre du Journal',text:'Un nouveau texte.',photo:'photo:post-premier'}}};
+ const saved=await (await call({draft,revision:null})).json();
+ assert.deepEqual(saved.draft.edits,draft.edits);
+ assert.deepEqual((await (await call()).json()).draft.edits,draft.edits);
+ assert.equal(cleanEdition({...draft,edits:{'post:absent':{title:'Autre'}}}),null);
+ assert.equal(cleanEdition({...draft,edits:{'post:premier':{photo:'https://example.com/image.jpg'}}}),null);
+ assert.deepEqual(cleanEdition({...draft,edits:{'post:premier':{text:'',photo:null}}}).edits['post:premier'],{text:'',photo:null});
+});
+test('Previously selected rubrics remain available beyond the latest-publication window',()=>{
+ const rows=Array.from({length:12},(_,i)=>({...published,id:'billet-'+i,cover_json:JSON.stringify({src:'/media/8c574e16-942b-45d7-b282-1bcc8c4f9fa0.webp',alt:'Paysage'})}));
+ const sources=buildJournalSources(rows,[],[],when,['post:billet-9','photo:post-billet-10']);
+ assert.ok(sources.some(r=>r.id==='post:billet-9'));
+ assert.ok(sources.some(r=>r.id==='photo:post-billet-10'));
+});

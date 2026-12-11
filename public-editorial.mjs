@@ -62,7 +62,7 @@ export function articleHTML(template,post,posts=[]){
   ...(meta.published?{datePublished:meta.published}:{}),
   ...(meta.modified&&meta.modified>=meta.published?{dateModified:meta.modified}:{}),
   ...(parts.image?{image:{'@type':'ImageObject',url:parts.image.url,...(parts.image.caption?{caption:parts.image.caption}:{}),...(parts.image.alt?{description:parts.image.alt}:{})}}:{})};
- return block(metadata(html,meta),'</head>',jsonLD(structured)+'<meta name="site-editor-page" content="'+esc(articlePath(post))+'"><meta name="site-editor-post" content="'+esc(post.id)+'"><script type="module" src="/site-context-editor.js?v=20261210-footer"></script></head>');
+ return block(metadata(html,meta),'</head>',jsonLD(structured)+'<meta name="site-editor-page" content="'+esc(articlePath(post))+'"><meta name="site-editor-post" content="'+esc(post.id)+'"><script type="module" src="/site-context-editor.js?v=20261211-page-bas"></script></head>');
 }
 
 function metadata(html, {title, description, url, type='website', image, published, modified}) {
