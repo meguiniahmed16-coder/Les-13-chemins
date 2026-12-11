@@ -5,6 +5,7 @@ import {generateKeyPairSync} from 'node:crypto';
 import vm from 'node:vm';
 import {ga4Config,ga4Tag} from './ga4-config.mjs';
 import {injectLegal} from './legal-build.mjs';
+import {articleHTML} from './public-editorial.mjs';
 import {createGA4Report} from './ga4-report.mjs';
 const id='G-TEST12345';
 test('the build inserts GA only on intentional public pages, only when configured',()=>{
@@ -13,11 +14,20 @@ test('the build inserts GA only on intentional public pages, only when configure
  assert.match(ga4Tag('index.html',config),/data-ga4-path="\/"/);
  assert.match(ga4Tag('films/portrait/index.html',config),/data-ga4-path="\/films\/portrait\/"/);
  assert.match(ga4Tag('blog/ou-demarre-le-voyage/index.html',config),/data-ga4-path="\/blog\/ou-demarre-le-voyage\/"/);
- for(const file of ['admin.html','admin-blog.html','membre.html','membres/private/atelier.html','contact.html','editeurs.html','retractation.html'])assert.equal(ga4Tag(file,config),'');
+ assert.match(ga4Tag('salon-3d/index.html',config),/data-ga4-path="\/salon-3d\/"/);
+ assert.match(ga4Tag('salon-invite.html',config),/data-ga4-path="\/salon-invite\.html"/);
+ for(const file of ['membres/v27/salon.html','admin.html','admin-blog.html','membre.html','membres/private/atelier.html','contact.html','editeurs.html','retractation.html'])assert.equal(ga4Tag(file,config),'');
  assert.equal(ga4Tag('index.html',{}),'');
  const html='<head></head><body></body>';
  assert.match(injectLegal(html,'index.html',config),/data-google-analytics[\s\S]*Google Analytics/);
  assert.doesNotMatch(injectLegal(html,'index.html',{}),/data-google-analytics|site-ga4/);
+});
+test('canonical article uses its public slug instead of the shared analytics template',()=>{
+ const template=injectLegal('<head><title>Carnet</title></head><body><!-- billet-public --></body>','blog/billets/article.html',{measurementId:id});
+ const html=articleHTML(template,{id:'internal-id',title:'Un billet',body:'Texte',content_json:JSON.stringify({seo:{slug:'adresse-publique'}})});
+ assert.match(html,/data-ga4-path="\/blog\/billets\/adresse-publique\/"/);
+ assert.doesNotMatch(html,/data-ga4-path="\/blog\/billets\/article\.html"/);
+ assert.equal((html.match(/data-ga4=/g)||[]).length,1);
 });
 function client({old=false,frame=false,host='tectonique-des-ames.com'}={}){
  const values=new Map(old?[['tda-audience-v1',JSON.stringify({allow:true,until:Date.now()+10000})]]:[]);

@@ -57,6 +57,12 @@ export function articleHTML(template,post,posts=[]){
   '<h1 id="titre-billet">'+esc(title)+'</h1><p class="billet-date"><a href="/auteur.html" rel="author">Ahmed Marie</a>'+(parts.date?' · '+parts.date:'')+'</p></header>'+parts.cover+
   '<div class="blog-body blog-rich'+richClass+'">'+parts.body+'</div><nav class="billet-links" aria-label="Après la lecture">'+
   nextLinks+'<a href="'+esc(commentHref)+'">Commenter ce billet</a></nav></article></main>');
+ // The template gets the consent-aware script at build time; its report path
+ // must be this particular billet, never the template path or a request query.
+ const publicPath=articlePath(post);
+ if(/^\/blog\/(?:billets\/)?[a-z0-9-]+\/$/.test(publicPath)){
+  html=html.replace('data-ga4-path="/blog/billets/article.html"',()=>`data-ga4-path="${publicPath}"`);
+ }
  const structured={'@context':'https://schema.org','@type':'BlogPosting',headline:title,description:meta.description,inLanguage:'fr-FR',
   mainEntityOfPage:{'@type':'WebPage','@id':meta.url},author,publisher:author,isPartOf:{'@type':'Blog',name:'Le carnet d’Ahmed Marie',url:SITE+BLOG},
   ...(meta.published?{datePublished:meta.published}:{}),

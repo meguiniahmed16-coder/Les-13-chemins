@@ -17,6 +17,7 @@ import { join, dirname } from 'node:path';
 import {termsFile} from './bois/conditions.mjs';
 import {injectLegal} from './legal-build.mjs';
 import { injectAnalytics } from './site-analytics-build.mjs';
+import {publishEngagement} from './engagement-build.mjs';
 import {publishReturnNavigation} from './site-return-build.mjs';
 import { injectSharedNavigation } from './site-nav-build.mjs';
 import {salonDirectory} from './salon-directory.mjs';
@@ -45,7 +46,7 @@ for (const args of [
   ['--test','membres/incarnations-dialog.test.mjs','membres/v27/reference-groom.test.mjs'],
   ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','public-editorial.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','journal-edition-api.test.mjs','continuity-admin-api.test.mjs','content-admin-api.test.mjs','editorial-placements.test.mjs','films-manager.test.mjs','film-returns.test.mjs'],
   ['build-double-admin.mjs'],
-  ['--test', 'site-analytics.test.mjs', 'site-nav.test.mjs', 'site-return.test.mjs', 'site-origin.test.mjs', 'soutien.test.mjs'],
+  ['--test', 'site-analytics.test.mjs', 'engagement.test.mjs', 'site-nav.test.mjs', 'site-return.test.mjs', 'site-origin.test.mjs', 'soutien.test.mjs'],
   ['--test', 'netlify/coin-psg/data.test.mjs'],
   ['build-a410-3d.mjs'],
   ['build-yoyo-hands.mjs'],
@@ -353,7 +354,7 @@ await writeFile(join(output,'salon-lectures.json'),JSON.stringify(await salonLec
 await writeFile(join(output, 'etapes-data.js'), 'window.TreizeEtapesData=' + JSON.stringify(arrivalData).replace(/</g, '\\u003c') + ';\n');
 for (const name of publicFiles) {
   await mkdir(dirname(join(output, name)), { recursive: true });
-  if (name==='membres/v27/salon.html'||name==='salon-invite.html'||name==='journal/inscription.html'||/^google[a-f0-9]+\.html$/.test(name)) {
+  if (name==='membres/v27/salon.html'||name==='journal/inscription.html'||/^google[a-f0-9]+\.html$/.test(name)) {
     // These pages supply their own layout; Google's verification file must remain byte-for-byte identical.
     await copyFile(join(root,name),join(output,name));
   } else if (name.endsWith('.html')) {
@@ -404,6 +405,7 @@ const {publishCanonicalVoyageLinks}=await import('./voyage-canonical-build.mjs')
 await publishCanonicalVoyageLinks(output);
 const {publishEditorialPlacements}=await import('./editorial-placements-build.mjs');
 await publishEditorialPlacements(root,output);
+await publishEngagement(root,output);
 await publishPublicEditorial(root,output);
 console.log('Build public : ' + (publicFiles.length + 1) + ' fichiers vérifiés dans dist/.');
 const danseChecks=await run(process.execPath,['--test','danse.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});
@@ -422,6 +424,9 @@ export const config={path:'/api/admin/journal-edition'};
 `);
 await writeFile(join(root, '.netlify/functions/continuity-admin.mjs'), `export {default} from '../../continuity-admin-api.mjs';
 export const config={path:'/api/admin/ateliers-continuite'};
+`);
+await writeFile(join(root, '.netlify/functions/engagement.mjs'), `export {default} from '../../engagement-api.mjs';
+export const config={path:['/api/audience-content','/api/admin/audience-content']};
 `);
 await copyFile(join(root,'backup-xml.mjs'),join(root,'.netlify/backup-xml.mjs'));
 const backupPages=new Set();

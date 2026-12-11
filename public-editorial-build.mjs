@@ -4,6 +4,7 @@ import { injectSharedNavigation } from './site-nav-build.mjs';
 import { injectLegal } from './legal-build.mjs';
 import { withReturnNavigation } from './site-return-build.mjs';
 import { withLouiseGuide } from './louise-guide-build.mjs';
+import {withContentMeasure} from './engagement-build.mjs';
 
 function articleTemplate(){
  const page='blog/billets/article.html';
@@ -30,7 +31,7 @@ function articleTemplate(){
  </style></head>
  <body><nav class="site-nav"></nav><!-- billet-public --></body></html>`;
  const shared=injectSharedNavigation(shell,page).replace('href="site-nav.css','href="/site-nav.css').replace('src="site-nav.js','src="/site-nav.js');
- return withReturnNavigation(withLouiseGuide(injectLegal(shared,page),page),page);
+ return withContentMeasure(withReturnNavigation(withLouiseGuide(injectLegal(shared,page),page),page),page);
 }
 
 export async function publishPublicEditorial(root,output) {
