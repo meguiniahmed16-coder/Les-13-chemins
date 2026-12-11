@@ -38,7 +38,7 @@ async function openDemenagement(){
 
 function LouiseHelp({screen}:{screen:string}){
   const host=useRef<HTMLDivElement>(null);
-  useEffect(()=>mountLouiseSpace(host.current,{role:'author',screen}),[screen]);
+  useEffect(()=>mountLouiseSpace(host.current,{role:'author',screen,siteButton:true}),[screen]);
   return <div ref={host} className="louise-admin-help"/>;
 }
 

@@ -35,14 +35,27 @@ const portrait='/assets/lectures/louise-portrait-1080-v1.webp';
 const create=(tag,attrs={},text='')=>{
  const n=document.createElement(tag);for(const [key,value] of Object.entries(attrs))n.setAttribute(key,value);n.textContent=text;return n;
 };
-export function mountLouiseSpace(host,{role='member',screen='parcours'}={}){
+export function mountLouiseSpace(host,{role='member',screen='parcours',siteButton=false}={}){
  if(!host||typeof HTMLDialogElement==='undefined'||!HTMLDialogElement.prototype.showModal)return ()=>{};
  const styleId='louise-espace-css';
- if(!document.getElementById(styleId))document.head.append(create('link',{id:styleId,rel:'stylesheet',href:'/assets/louise-guide/espace.css?v=1'}));
+ if(!document.getElementById(styleId))document.head.append(create('link',{id:styleId,rel:'stylesheet',href:'/assets/louise-guide/espace.css?v=2'}));
  const root=create('div',{class:'louise-espace'});
- const launch=create('button',{class:'louise-espace-launch',type:'button','aria-haspopup':'dialog'},'Demander à Louise');
- launch.prepend(create('img',{src:portrait,alt:'',width:'26',height:'26'}));
- const dialog=create('dialog',{class:'louise-espace-dialog','aria-labelledby':'louise-espace-title'});
+ const launch=create('button',{class:siteButton?'louise-guide-dock-button':'louise-espace-launch',type:'button','aria-haspopup':'dialog','aria-controls':'louise-espace-dialog'});
+ const photo=create('img',{src:portrait,alt:'',width:'26',height:'26',decoding:'async'});
+ if(siteButton){
+   root.classList.add('louise-guide-dock');
+   const copy=create('span',{class:'louise-guide-dock-copy'});
+   copy.append(create('span',{class:'louise-guide-dock-question'},'Une question sur ton espace d’auteur ?'),create('strong',{},'Demande à Louise'));
+   const arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   arrow.setAttribute('class','louise-guide-dock-arrow');arrow.setAttribute('viewBox','0 0 42 21');arrow.setAttribute('aria-hidden','true');
+   const line=document.createElementNS(arrow.namespaceURI,'path');line.setAttribute('d','M2 14c13-7 24-7 37-3m-7-6 7 6-7 5');arrow.append(line);
+   const portraitFrame=create('span',{class:'louise-guide-dock-portrait','aria-hidden':'true'});
+   photo.removeAttribute('width');photo.removeAttribute('height');portraitFrame.append(photo);
+   launch.append(copy,arrow,portraitFrame);
+ }else{
+   launch.append(photo,'Demander à Louise');
+ }
+ const dialog=create('dialog',{id:'louise-espace-dialog',class:'louise-espace-dialog','aria-labelledby':'louise-espace-title'});
  const title=create('h2',{id:'louise-espace-title'},'Louise · Aide de l’espace');
  const close=create('button',{type:'button','aria-label':'Fermer l’aide'},'×');
  const headings=create('header');headings.append(title,close);

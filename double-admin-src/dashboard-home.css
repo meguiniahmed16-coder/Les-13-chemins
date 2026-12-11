@@ -1,10 +1,10 @@
 .author-dash{color-scheme:light;--green:#203b33;--muted:#52645a;--gold:#805e33;--line:#d3c5aa;--paper:#f0eadc;--white:#fbf7ec;font:15px/1.35 system-ui,sans-serif}
 .author-dash *,.author-dash *:before,.author-dash *:after{box-sizing:border-box}
 .author-dash{margin:0;color:var(--green);background:var(--paper)}
-.author-dash button,.author-dash input{font:inherit;color:inherit}
+.author-dash button:not(.louise-guide-dock-button),.author-dash input{font:inherit;color:inherit}
 .author-dash button{cursor:pointer}
-.author-dash button:focus-visible,.author-dash summary:focus-visible,.author-dash input:focus-visible{outline:2px solid #ac7231;outline-offset:3px}
-.author-dash svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.author-dash button:not(.louise-guide-dock-button):focus-visible,.author-dash summary:focus-visible,.author-dash input:focus-visible{outline:2px solid #ac7231;outline-offset:3px}
+.author-dash svg:not(.louise-guide-dock-arrow){width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .author-dash .mast{background:#203b33;color:#fff4df;border-bottom:3px solid #b99862}
 .author-dash .mast-inner{max-width:1220px;margin:auto;padding:16px 27px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .author-dash .brand{display:flex;align-items:center;gap:11px;font:600 23px/1.1 Georgia,serif}
