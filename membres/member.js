@@ -1,5 +1,6 @@
+import {mountLouiseSpace} from '../assets/louise-guide/espace.js?v=1';
 import {authorDashboardURL,confirmedAuthor,hasAuthorSession,logoutAuthor} from './author-access.js?v=20261210-account';
-import {createMemberPreview} from './free-preview.js?v=incarnations33';
+import {createMemberPreview} from './free-preview.js?v=louise-billets';
 import {normaliseStudio} from './studio-look.js?v=incarnations33';
 import {games,videos,journeyArtwork,pathJourney,mergeJourney,importDeviceJourney,enableJourneyTracking,disableJourneyTracking} from './journey.js?v=20261210-statut-jeux';
 
@@ -88,7 +89,7 @@ function openCarnet(){
   if(carnetModules.get(target)===member.id)return;
   carnetModules.set(target,member.id);
   const instance=el('div');target.replaceChildren(instance);
-  void import('./carnet-ui.js?v=espace-commun').then(module=>{
+  void import('./carnet-ui.js?v=louise-billets').then(module=>{
     if(member?.id!==currentMember.id||!target.contains(instance))return;
     return module.mountCarnet(instance,pathRequest=>{
       if(member?.id!==currentMember.id||!target.contains(instance))throw Error('Le compte a changé.');
@@ -100,6 +101,13 @@ function openCarnet(){
     target.replaceChildren(el('p',error.message||'Le carnet est momentanément indisponible.'));
     const retry=el('button','Réessayer');retry.type='button';retry.onclick=openCarnet;target.append(retry);
   });
+}
+let louiseRole='', unmountLouise=()=>{};
+function updateLouise(role){
+  if(louiseRole===role)return;
+  unmountLouise();louiseRole=role;
+  const host=$('louise-space-member');host.hidden=!role;
+  unmountLouise=role?mountLouiseSpace(host,{role}):()=>{};
 }
 function setPage(refreshRoom=false){
   if(!member||pendingGift())return;
@@ -125,7 +133,8 @@ function setPage(refreshRoom=false){
   $('author-entry').hidden=true;
   $('journey-admin').hidden=!showAuthorTools;
   $('outils-auteur').hidden=!showAuthorTools;
-  const showBillets=!wantsPreview&&!member.author&&key==='parcours';
+  const showBillets=!member.author&&key==='parcours';
+  $('editeur-apercu').hidden=!wantsPreview;
   $('parcours-billets').hidden=!showBillets;
   $('journey-billets').hidden=!showBillets;
   if(showBillets&&location.hash==='#parcours-billets'){
@@ -137,6 +146,7 @@ function setPage(refreshRoom=false){
   if(showAuthorTools&&location.hash==='#outils-auteur')requestAnimationFrame(()=>$('outils-auteur').scrollIntoView({block:'start'}));
   const roomOnly=key==='salon'||key==='avatar';
   $('salon-panels').hidden=roomOnly;
+  updateLouise(roomOnly?'':member.author&&!wantsPreview?'author':'member');
   const showRoom=roomOnly&&Boolean(member.pseudo)&&!invitation&&!giftToken;
   $('salon').hidden=!showRoom;
   $('salon-layout').classList.toggle('has-panel',showRoom&&!roomOnly);
@@ -295,6 +305,7 @@ function previewControls(host,kind,plan,gender,fromProfile){
 }
 async function refresh(){
   const previous=member, previousDraft=appearance;
+  updateLouise('');
   // A plain account link is not an explicit visit to the Salon.
   const neutralEntry=!location.search&&!location.hash&&!giftToken&&!invitation;
   const signedInAuthor=!wantsPreview&&await confirmedAuthor();
@@ -417,7 +428,7 @@ $('close-player').onclick=closeFilm;
 $('film-player').addEventListener('error',()=>{const f=videos.find(x=>x.id===playing);if(!f)return;const player=$('film-player');if(f.alternate&&player.src===f.alternate){player.src=f.url;player.play().catch(()=>{});}else note('Cette vidéo est momentanément indisponible.');});
 $('film-player').addEventListener('timeupdate',async()=>{const p=$('film-player');if(!member||recorded||!playing||p.paused||p.currentTime<.5||document.hidden)return;recorded=true;const id=playing,uid=member.id;try{await api('journey',{memberId:uid,videos:[id]});if(member?.id===uid){member.journey=mergeJourney(member.journey,{videos:[id]});renderJourney();}}catch{if(playing===id)recorded=false;}});
 window.addEventListener('hashchange',()=>setPage());
-window.addEventListener('pagehide',()=>{clearCarnet();clearJourneyPosts();});
+window.addEventListener('pagehide',()=>{updateLouise('');clearCarnet();clearJourneyPosts();});
 window.addEventListener('pageshow',e=>{if(e.persisted)void openSpace();});
 async function start(){
   await refresh();
@@ -457,15 +468,15 @@ function clearJourneyPosts(){
 }
 $('parcours-billets').addEventListener('toggle',async()=>{
   const details=$('parcours-billets'),target=$('parcours-billets-content');
-  if(!details.open||details.hidden||!member||member.author||wantsPreview||journeyPostsMember===member.id)return;
+  if(!details.open||details.hidden||!member||member.author||journeyPostsMember===member.id)return;
   const id=member.id,instance=el('div','Ouverture de tes billets…');
   journeyPostsMember=id;target.replaceChildren(instance);
   try{
-    const {mountMemberPosts}=await import('./carnet-ui.js?v=espace-commun');
+    const {mountMemberPosts}=await import('./carnet-ui.js?v=louise-billets');
     await mountMemberPosts(instance,({path,data})=>{
       if(member?.id!==id||!target.contains(instance))throw Error('Le compte a changé.');
       return api(path,data);
-    });
+    },{preview:wantsPreview});
   }catch(error){
     if(!target.contains(instance))return;
     journeyPostsMember='';instance.textContent=error.message||'Rouvre cette rubrique pour réessayer.';

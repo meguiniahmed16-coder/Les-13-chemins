@@ -9,7 +9,7 @@ const portraits=[
 ];
 const options=[['papier','Papier doré'],['foret','Forêt'],['mer','Mer'],['crepuscule','Crépuscule']];
 const kinds=[['idee','Une idée'],['bug','Un problème'],['impression','Une impression']];
-const statusLabel={draft:'Brouillon privé',pending:'Envoyé à Ahmed',returned:'À reprendre',accepted:'Retenu après relecture'};
+const statusLabel={draft:'Brouillon privé',pending:'En attente de validation',returned:'À reprendre',accepted:'Retenu après relecture'};
 const dateText=t=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium'}).format(new Date(t*1000));
 function node(tag,text='',attrs={}){
  const x=document.createElement(tag);if(text)x.textContent=text;
@@ -136,12 +136,12 @@ export async function mountCarnet(target,api,games){
  shell.append(carnetPosts(data,request,'carnet-billets'));
  target.replaceChildren(shell);
 }
-export async function mountMemberPosts(target,api){
+export async function mountMemberPosts(target,api,{preview=false}={}){
  const request=(path,data)=>api({path,data});
  const data=await request('carnet/posts');
- target.replaceChildren(carnetPosts(data,request,'parcours-billets-form'));
+ target.replaceChildren(carnetPosts(data,request,'parcours-billets-form',preview));
 }
-function carnetPosts(data,request,id){
+function carnetPosts(data,request,id,preview=false){
  let editing=null;
  const letters=node('section','',{id,class:'carnet-card',tabindex:'-1'});
  const draftList=node('ul','',{class:'carnet-posts'});
@@ -149,7 +149,7 @@ function carnetPosts(data,request,id){
  const title=node('input','',{name:'title',maxlength:'150'}),body=node('textarea','',{name:'body',maxlength:'5000',rows:'7'});
  const postStatus=node('p','',{class:'carnet-status',role:'status'});
  const postTitle=node('h4','Un nouveau billet'),newBtn=makeButton('Nouveau billet','carnet-button carnet-outline'),remove=makeButton('Supprimer ce brouillon','carnet-button carnet-outline');
- const save=makeButton('Garder en brouillon','carnet-button carnet-outline','submit'),submit=makeButton('Proposer à Ahmed',undefined,'submit');
+ const save=makeButton('Garder en brouillon','carnet-button carnet-outline','submit'),submit=makeButton('Soumettre à validation',undefined,'submit');
  let postId=crypto.randomUUID();remove.hidden=true;
  function switchPost(post=null){
   editing=post;
@@ -185,11 +185,11 @@ function carnetPosts(data,request,id){
   const saved=await request('carnet/post',{id:postId,title:title.value,body:body.value,submit:send});
   data.posts=[saved.post,...data.posts.filter(p=>p.id!==saved.post.id)];
   switchPost(send?null:saved.post);updatePosts();
-  postStatus.textContent=send?'Ton billet a été proposé. Rien n’est publié automatiquement.':'Ton brouillon a été gardé.';
+  postStatus.textContent=send?(preview?'Envoi simulé : aucun billet n’a été transmis.':'Ton billet attend la validation d’Ahmed. Il n’est pas publié.'):'Ton brouillon a été gardé.';
  });
  const postButtons=node('div','',{class:'carnet-links'});postButtons.append(save,submit,remove);
  postForm.append(postTitle,field('Titre',title),field('Ton billet',body),postButtons,postStatus);
- letters.append(node('h3','Mes billets de route'),node('p','Écris pour toi ou propose ton texte à Ahmed. Un billet ne devient public qu’après relecture et publication par Ahmed.'),draftList,newBtn,postForm);
+ letters.append(node('h3','Écrire et suivre mes billets'),node('p','Écris pour toi ou propose ton texte à Ahmed. Un billet ne devient public qu’après relecture et publication par Ahmed.'),draftList,newBtn,postForm);
  updatePosts();
  return letters;
 }

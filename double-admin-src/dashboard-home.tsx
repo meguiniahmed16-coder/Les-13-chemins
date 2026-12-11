@@ -43,7 +43,7 @@ const index=[...fast.map(([title,desc,,link])=>({title,link,text:title+' '+desc}
 function Row({title,link}:{title:string,link:string}){
  return <a className="row" href={link}><span>{title}</span><Icon name="arrow"/></a>;
 }
-export default function DashboardHome({account}:{account:ReactNode}){
+export default function DashboardHome({account,help}:{account:ReactNode;help?:ReactNode}){
  const [query,setQuery]=useState('');
  const [expanded,setExpanded]=useState<string|null>(()=>location.hash==='#google-analytics'?'Suivi du site':null);
  const q=normalize(query);const results=q?index.filter(option=>q.split(/\s+/).every(word=>normalize(option.text).includes(word))):[];
@@ -56,6 +56,7 @@ export default function DashboardHome({account}:{account:ReactNode}){
   <header className="mast"><div className="mast-inner"><div className="brand"><span className="star" aria-hidden="true">✦</span>La tectonique des âmes</div><span className="mode">Privé</span></div></header>
   <main>
    <header className="hero"><p className="eyebrow">Ahmed Marie · Administration</p><h1>Espace d’auteur</h1><p>Écrire, publier et faire vivre le site.</p><a className="author-parcours-link" href="/membre.html#parcours">← Mon parcours</a></header>
+   {help}
    <label className="srch"><Icon name="search"/><input ref={search} type="search" placeholder="Trouver un outil…" aria-label="Trouver un outil" autoComplete="off" value={query} onChange={event=>setQuery(event.currentTarget.value)} onKeyDown={event=>{if(event.key==='Escape')setQuery('');if(event.key==='Enter'&&results.length===1)location.assign(results[0].link);}}/></label>
    {q&&<section className="search-list" aria-label="Résultats de recherche" aria-live="polite">
     {results.length?results.map(item=><Row key={item.title} {...item}/>):<p>Aucun outil correspondant.</p>}

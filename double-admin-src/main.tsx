@@ -1,4 +1,5 @@
-import {useEffect,useState, type FormEvent} from 'react';
+import {mountLouiseSpace} from '../assets/louise-guide/espace.js';
+import {useEffect,useRef,useState, type FormEvent} from 'react';
 import {createRoot} from 'react-dom/client';
 import Blog from './blog';
 import Films from './films';
@@ -35,6 +36,12 @@ async function openDemenagement(){
   return true;
 }
 
+function LouiseHelp({screen}:{screen:string}){
+  const host=useRef<HTMLDivElement>(null);
+  useEffect(()=>mountLouiseSpace(host.current,{role:'author',screen}),[screen]);
+  return <div ref={host} className="louise-admin-help"/>;
+}
+
 function App(){
   const [state,setState]=useState<'loading'|'login'|'ready'|'error'>('loading');
   const [error,setError]=useState('');const [busy,setBusy]=useState(false);
@@ -67,9 +74,9 @@ function App(){
   if(state==='ready'){
     const view=new URLSearchParams(location.search).get('view');
     const onLogout=()=>{history.replaceState(null,'','/admin-blog.html');setError('');setState('login');};
-    if(!view||view==='dashboard')return <DashboardHome account={<AuthorHeader compact onLogout={onLogout}/>}/>;
+    if(!view||view==='dashboard')return <DashboardHome help={<LouiseHelp screen="dashboard"/>} account={<AuthorHeader compact onLogout={onLogout}/>}/>;
     const header=<AuthorHeader onLogout={onLogout}/>;
-    return <>{header}{
+    return <>{header}<LouiseHelp screen={view}/>{
       view==='creations'?<Creations/>:
       view==='films'?<Films/>:
       view==='backups'?<Backups/>:
