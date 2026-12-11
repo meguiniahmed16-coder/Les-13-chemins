@@ -36,7 +36,7 @@ export const atelier = Object.freeze({
   },
   auteur: {
     titre: "L’auteur",
-    aide: "Ahmed Meguini signe Ahmed Marie, son nom de baptême. Sa page retrace son parcours public, des plateaux de télévision et de la scène au chemin de pèlerinage, et explique ce que sa conversion change dans sa lecture du passé.",
+    aide: "La page d’Ahmed Marie retrace son parcours public, des plateaux de télévision et de la scène au chemin de pèlerinage, et explique ce que sa conversion change dans sa lecture du passé.",
     liens: [["La page L’auteur", "/auteur.html"], ["Où démarre le voyage ?", "/blog/ou-demarre-le-voyage/"]],
   },
   bois: {

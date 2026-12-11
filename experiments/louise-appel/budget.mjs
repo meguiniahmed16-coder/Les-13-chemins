@@ -15,7 +15,7 @@ export function spokenAnswer(answer) {
     encoder.encode(out.value+ch).length <= MAX_TURN-3
       ? {value:out.value+ch,closed:false} : {...out,closed:true},{value:'',closed:false}).value;
   return plain.length && encoder.encode(plain).length >= MAX_TURN-7
-    ? (plain.replace(/\s+\S*$/u,'') || plain).replace(/[,;:\s]+$/u,'')+'.'
+    ? (plain.replace(/\s+\S*$/u,'') || plain).replace(/(?:\s+|^)Ahmed$/u,'').replace(/[,;:\s]+$/u,'')+'.'
     : plain;
 }
 export async function reserveLifetime(storage, spoken) {

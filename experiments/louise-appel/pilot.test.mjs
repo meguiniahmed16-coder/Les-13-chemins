@@ -76,3 +76,8 @@ test('route publique vocale sans texte et refus à la limite',async()=>{
   assert.equal((await worker.fetch(req(),env)).status,429);
   assert.equal(expected,1);
 });
+
+test('la limite vocale ne laisse pas le prénom seul en fin de phrase',()=>{
+ const reply=spokenAnswer('a'.repeat(306)+' Ahmed Marie écrit le récit');
+ assert(!reply.endsWith('Ahmed.'));
+});

@@ -60,7 +60,7 @@
  const sound=control('Voix activée','M4 10h4l4-4v12l-4-4H4zM15 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10');
  callControls.append(microphone,sound);
  const suggestions=make('div',{class:'louise-guide-suggestions','aria-label':'Exemples de questions'});
- const defaultChips=['Par où commencer ?', 'Pourquoi ce site existe-t-il ?', 'Qui est Ahmed Meguini ?'];
+ const defaultChips=['Par où commencer ?', 'Pourquoi ce site existe-t-il ?', 'Qui est Ahmed Marie ?'];
  const contextChips=/^\/(?:jeu[^a-z]|jeu$|jeux\/|arcade-|sarajevo-v31|prison-3d-)/.test(path)
  ?['Comment jouer ici ?', 'Où lire ou écouter le passage ?']
  :/^\/videos(?:\/|$)/.test(path)?['Comment passer du film au jeu ?', 'Comment écouter un extrait ?']

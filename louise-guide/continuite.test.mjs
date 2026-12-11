@@ -27,7 +27,7 @@ test('les espaces privés, et les chemins ambigus, ne fournissent aucune fiche',
  assert.equal(fichePourPage('/'),atelier.accueil);
  assert.equal(fichePourPage('/blog/ou-demarre-le-voyage/'),atelier.blog);
  assert.equal(fichePourPage('/videos/je-suis-fatigue/'),atelier.films);
- assert.match(fichePourPage('/auteur.html').aide,/Ahmed Meguini signe Ahmed Marie, son nom de baptême/);
+ assert.match(fichePourPage('/auteur.html').aide,/La page d’Ahmed Marie/);
 });
 test('base éditoriale cohérente ; tous les liens sont relatifs, permis et présents si le site a été construit',()=>{
  assert.equal(new Set(continuite.map(f=>f.id)).size,continuite.length);

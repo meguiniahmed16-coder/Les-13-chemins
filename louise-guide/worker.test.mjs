@@ -57,9 +57,9 @@ test('portrait public direct, pas de réintroduction ni de déni d’identité',
  const response=await worker.fetch(request({page:'/auteur',question:'Qui est Ahmed Meguini ?'}),env);
  const body=await response.json();
  assert.equal(body.mode,'guide');
- assert.match(body.answer,/Ahmed Meguini signe aujourd’hui Ahmed Marie, son nom de baptême/);
+ assert.match(body.answer,/Ahmed Marie est l’auteur/);
  assert.match(body.answer,/La Tectonique des âmes/);
- assert.doesNotMatch(body.answer,/bonjour|je ne suis pas/i);
+ assert.doesNotMatch(body.answer,/bonjour|je ne suis pas|meguini/i);
  assert(body.sources.some(x=>x.href==='/auteur.html'));
 });
 test('le portrait sait poursuivre, ou distingue Louise du double numérique',async()=>{
@@ -90,6 +90,14 @@ test('les formulations orales et la route d’appel donnent la même réponse pu
   assert.equal(response.status,200);
   assert.equal(response.headers.get('content-type'),'audio/wav');
  }
- assert(received.every(s=>/Ahmed Meguini.*Ahmed Marie.*baptême/.test(s)&&!/bonjour/i.test(s)));
+ assert(received.every(s=>/Ahmed Marie est l’auteur/.test(s)&&!/bonjour|meguini/i.test(s)));
  assert(received.every(s=>new TextEncoder().encode(s).length<=320));
+});
+
+test('Louise ne répète pas les variantes du nom produites par le modèle',async()=>{
+ const env={AI:{run:async()=>({response:'Ahmed a écrit le récit. Ahmed Mari a créé le site. Meguini a conçu les jeux. Ahmed Numérique est le double.'})},QUOTA:quota};
+ const response=await worker.fetch(request({page:'/',question:'Quel est le lien entre le récit et les mini-jeux ?'}),env);
+ const body=await response.json();
+ assert.equal(body.mode,'gemma');
+ assert.equal(body.answer,'Ahmed Marie a écrit le récit. Ahmed Marie a créé le site. Ahmed Marie a conçu les jeux. Ahmed Numérique est le double.');
 });

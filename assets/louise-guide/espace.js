@@ -17,11 +17,11 @@ const owner=[
 ];
 const member=[
  ['Écrire un billet',/ecri|billet|blog|brouillon|publication/,'Dans « Mon parcours », ouvre « Mon espace de publication ». Écris ton titre et ton texte. « Garder en brouillon » te permet de reprendre plus tard sans rien envoyer.'],
- ['Soumettre un billet',/validation|valider|soumettre|propos|statut|publier|envoyer|relu/,'Dans « Mon espace de publication », choisis « Soumettre à validation ». Ton billet passe en attente de validation. Seul Ahmed décide s’il est publié.'],
+ ['Soumettre un billet',/validation|valider|soumettre|propos|statut|publier|envoyer|relu/,'Dans « Mon espace de publication », choisis « Soumettre à validation ». Ton billet passe en attente de validation. Seul Ahmed Marie décide s’il est publié.'],
  ['Comprendre ma progression',/chemin|progress|termine|etape|compteur|joue|film|video/,'« Mon parcours » réunit tes chemins, tes jeux joués et tes vidéos. Une étape encore en préparation n’est pas comptée comme parcourue.'],
  ['Rejoindre le plateau',/plateau|jouer|jeu/,'Depuis « Mon parcours », touche « Rejoindre le plateau » pour revenir aux jeux narratifs.'],
  ['Profil, Salon et abonnement',/profil|pseudo|salon|personnag|avatar|abonn|carnet|connexion/,'Le menu te donne accès à « Mon profil », « Mon abonnement » et « La Croisée des Âmes » pour le Salon. Le carnet de route apparaît si ton accès le permet.'],
- ['Accès aux outils privés',/admin|laboratoire|document|manuscrit|textes/,'Ton espace de publication sert à gérer tes propres billets. Les documents, les textes et le laboratoire d’Ahmed font partie de son espace d’auteur.']
+ ['Accès aux outils privés',/admin|laboratoire|document|manuscrit|textes/,'Ton espace de publication sert à gérer tes propres billets. Les documents, les textes et le laboratoire d’Ahmed Marie font partie de son espace d’auteur.']
 ];
 const normalize=q=>String(q??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const topics=role=>role==='author'?owner:member;
