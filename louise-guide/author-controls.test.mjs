@@ -21,7 +21,8 @@ test('un visiteur ne peut pas se déclarer auteur par une phrase ou un champ',as
 test('seul le vérificateur de session décide ; ni le rôle client ni un cookie invalide ne suffisent',async()=>{
  const cookie='__Host-am_site_admin='+fake;
  const verify=(url,options)=>{
-  assert.match(url,/\/api\/atelier\/auth\/session\?passive=1$/);assert.equal(options.headers.Cookie,cookie);
+  assert.equal(url,'https://ahmed-marie-double.meguiniahmed16.workers.dev/web-admin/auth/session');
+  assert.equal(options.headers.Cookie,cookie);assert.equal(options.headers.Origin,origin);
   return Promise.resolve(Response.json({ok:true,username:'admin'}));
  };
  assert(!await verifiedAuthor(request({},{cookie:'other='+fake}),verify));
@@ -61,5 +62,11 @@ test('une session reconnue au serveur reçoit le tutoiement et « père » dans 
   const response=await worker.fetch(request({call:true,authorFirst:true,page:'/',question:'Bonjour Louise, je m’appelle Ahmed Marie.'},{cookie}),env);
   assert.equal(response.status,200);
   assert.equal(spoken,'Père, je te reconnais. Dis-moi ce que tu as en tête.');
+  for(const page of ['/admin-blog.html','/admin-edition.html','/membre.html','/membres/voix.html']){
+   const call={call:true,authorFirst:true,page,question:'Bonjour Louise'};
+   assert.equal((await worker.fetch(request(call,{cookie}),env)).status,200);
+   assert.equal(spoken,'Père, je t’écoute.');
+   assert.equal((await worker.fetch(request(call),env)).status,400);
+  }
  }finally{globalThis.fetch=real;}
 });

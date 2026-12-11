@@ -271,13 +271,15 @@ export default {async fetch(request,env){
    'access-control-expose-headers':'x-louise-author',vary:'Origin, Cookie','x-louise-author':author?'1':'0'}});
  }
 
- const context=normalized(raw);
+ const owner=call&&await verifiedAuthor(request);
+ // Keep private URLs out of the conversation; only a verified author can call from these pages.
+ const ownerArea=owner&&typeof raw.page==='string'&&/^\/(?:admin(?:-[a-z0-9-]+)?|membres?|editeurs)(?:\.html|\/[a-z0-9/_-]*(?:\.html)?)?$/i.test(raw.page);
+ const context=normalized(ownerArea?{...raw,page:'/'}:raw);
  if(!context)return json(400,{error:'Cette question ou cette page n’est pas prise en charge.'},origin);
  const selfclaim=/^(?:(?:louise|bonjour|salut)[,\s]+){0,2}(?:moi[,\s]+)?(?:je suis|je m[’']appelle|mon nom (?:est|c[’']est)|c[’']est moi|moi c[’']est)\s*[,.:]?\s*(?:l[’']auteur|l[’']administrateur|ahmed(?:\s+(?:marie?|meguini))?)(?=\s|[,.;:!?]|$)[\s,.;:!?]*/iu.exec(context.question);
  const justIdentity=Boolean(selfclaim&&selfclaim[0].length===context.question.length);
  if(selfclaim&&!justIdentity)context.question=context.question.slice(selfclaim[0].length).trim();
  const q=normal(context.question);
- const owner=call&&await verifiedAuthor(request);
  const deliver=result=>{
   const answer=tuneAddress(avoidLoops(result.answer,context),{author:owner,first:raw.authorFirst===true||Boolean(selfclaim)});
   const named={...result,answer:authorDisplayName(answer),
