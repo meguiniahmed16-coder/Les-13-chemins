@@ -39,3 +39,17 @@ body{margin:0;color:#233f34;background:#f3ecd9;font-family:system-ui,-apple-syst
 .podcast-tools button:hover{border-color:#d6be89;background:#2c4a3e}
 .podcast-player .podcast-error{color:#f3d9a1}
 @media(max-width:375px){.podcast-controls{column-gap:9px;grid-template-columns:47px minmax(0,1fr)}.podcast-play{width:44px;height:44px;min-height:44px;min-width:44px}.podcast-tools button{font-size:.69rem;padding-inline:.15rem}}
+/* Le disque lui-même tourne ; les commandes restent immobiles et accessibles. */
+.podcast-controls:has(.podcast-turntable){grid-template-columns:clamp(83px,15vw,120px) minmax(0,1fr);column-gap:clamp(10px,2.4vw,16px)}
+.podcast-play.podcast-turntable{position:relative;grid-row:span 2;width:100%;height:auto;min-width:0;min-height:44px;aspect-ratio:128/108;padding:0;display:block;background:transparent;color:#253d31;border:0;border-radius:8px;box-shadow:none}
+.podcast-play.podcast-turntable:hover,.podcast-player.is-playing .podcast-play.podcast-turntable{background:transparent;color:#19352b}
+.podcast-play.podcast-turntable:hover .podcast-turntable-art>rect{fill:#395848}
+.podcast-play .podcast-turntable-art{display:block;width:100%;height:100%;fill:none}
+.podcast-play .podcast-transport-icon{position:absolute;left:41.40625%;top:48.148%;transform:translate(-50%,-50%);width:15%;height:auto;fill:currentColor}
+.podcast-record{transform-box:view-box;transform-origin:53px 52px;animation:podcast-vinyl-spin 2.7s linear infinite paused}
+.podcast-tonearm{transform-box:view-box;transform-origin:110px 23px;transition:transform .32s ease;transform:rotate(-9deg)}
+.podcast-player.is-playing .podcast-tonearm{transform:rotate(11deg)}
+.podcast-player.is-spinning .podcast-record{animation-play-state:running}
+.podcast-player.is-spinning .podcast-turntable-light{fill:#f4d18c}
+@keyframes podcast-vinyl-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.podcast-record{animation:none}.podcast-tonearm{transition:none}}

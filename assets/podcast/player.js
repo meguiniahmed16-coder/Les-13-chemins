@@ -7,7 +7,7 @@ for(const root of players){
   const fallback=Number(root.dataset.duration)||0;
   const duration=()=>Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:fallback;
   const update=()=>{const d=duration();slider.max=Math.max(1,d);slider.disabled=!d;slider.value=audio.currentTime;current.textContent=label(audio.currentTime);total.textContent=d?label(d):'--:--';slider.setAttribute('aria-valuetext',d?current.textContent+' sur '+total.textContent:current.textContent)};
-  const state=()=>{const paused=audio.paused||audio.ended;play.setAttribute('aria-label',(paused?'Écouter':'Mettre en pause')+' '+title);play.querySelector('span').textContent=paused?'Écouter':'Pause';play.querySelector('path').setAttribute('d',paused?'M8 4.6v14.8L20 12z':'M7 5h4v14H7zM14 5h4v14h-4z');root.classList.toggle('is-playing',!paused)};
+  const state=()=>{const paused=audio.paused||audio.ended;play.setAttribute('aria-label',(paused?'Écouter':'Mettre en pause')+' '+title);play.querySelector('span').textContent=paused?'Écouter':'Pause';(play.querySelector('.podcast-transport-icon path')??play.querySelector('path')).setAttribute('d',paused?'M8 4.6v14.8L20 12z':'M7 5h4v14H7zM14 5h4v14h-4z');root.classList.toggle('is-playing',!paused)};
   const failed=()=>{status.textContent='La lecture n’a pas démarré. Réessayez ou utilisez le lecteur standard.';status.hidden=false;audio.hidden=false;audio.controls=true;};
   play.addEventListener('click',()=>{status.hidden=true;if(!audio.paused){audio.pause();return;}audio.play().catch(failed)});
   const seek=n=>{const d=duration();if(d){audio.currentTime=Math.max(0,Math.min(d,n));update()}};
@@ -17,6 +17,8 @@ for(const root of players){
   for(const name of ['loadedmetadata','durationchange','timeupdate','seeked'])audio.addEventListener(name,update);
   for(const name of ['play','pause','ended'])audio.addEventListener(name,state);
   audio.addEventListener('play',()=>{for(const other of players){const previous=other.querySelector('audio');if(other!==root&&previous&&!previous.paused)previous.pause();}});
+  audio.addEventListener('playing',()=>root.classList.add('is-spinning'));
+  for(const name of ['pause','waiting','ended','error','emptied'])audio.addEventListener(name,()=>root.classList.remove('is-spinning'));
   audio.addEventListener('error',failed);
   audio.hidden=true;controls.hidden=false;update();state();
 }
