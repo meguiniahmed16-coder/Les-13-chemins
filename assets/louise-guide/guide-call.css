@@ -33,3 +33,5 @@ body.louise-guide-calling .louise-guide-launch.louise-guide-dock-visible:not(.lo
 .louise-author-panel label {display:grid;gap:.18rem;font-size:.88rem;}
 .louise-author-panel textarea {font:inherit;width:100%;min-width:0;box-sizing:border-box;resize:vertical;}
 .louise-author-panel p {font-size:.8rem;margin:.18rem 0;}
+
+.louise-telephone-actions button.louise-mic-retry{background:#e8c788;color:#203a32;border-color:#94763f}

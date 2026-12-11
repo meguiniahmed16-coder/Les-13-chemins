@@ -5,8 +5,11 @@ export function createCall({getRecognition, play, respond, status, setMuted, con
   let phase = "idle";
   let ended = false;
   let muted = false;
+  let endGrace;
+  const retryMessage="Micro interrompu. Touche le micro pour reprendre.";
   const handled = (s) => session === s && !s.signal.aborted;
   function detachMic() {
+    clearTimeout(endGrace);
     const previous = input; input = null; listening = false;
     if (previous) { try { previous.abort(); } catch {} }
   }
@@ -15,25 +18,38 @@ export function createCall({getRecognition, play, respond, status, setMuted, con
     detachMic(); phase="idle"; ended = true; muted = false; setMuted(false);
     status(message);
   }
+  function pauseMic(s,message){
+    if(!handled(s))return;
+    detachMic();phase='retry';status(message,{canRetry:true});
+  }
   function listen(s) {
     if (!handled(s) || muted || listening || phase!=="ready") return;
     if (s.turns >= 12) { stop('Appel terminé'); return; }
     const Recognition = getRecognition();
     if (!Recognition) { stop('Micro non compatible avec ce navigateur'); return; }
-    const mic = new Recognition();
+    let mic;
+    try{mic=new Recognition();}catch{pauseMic(s,retryMessage);return;}
     input = mic; listening = true;
     const valid = () => input === mic && handled(s);
     mic.lang = 'fr-FR'; mic.interimResults = false; mic.continuous = false; mic.maxAlternatives = 1;
     mic.onstart = () => { if (valid()) status('Louise écoute'); };
-    mic.onerror = e => { if (valid()) stop(
-      e.error === 'no-speech' ? 'Aucune voix détectée. Appuie pour rappeler.' :
-      'Micro inaccessible. Vérifie son autorisation puis rappelle.'); };
-    mic.onend = () => { if (valid()) stop('Micro interrompu. Appuie pour rappeler.'); };
+    mic.onerror = e => {
+      if(!valid())return;
+      const denied=['not-allowed','service-not-allowed','audio-capture'].includes(e.error);
+      pauseMic(s,denied?'Micro indisponible. Vérifie son accès, puis touche le micro.':
+        e.error==='no-speech'?'Je ne t’ai pas entendu. Touche le micro pour reprendre.':retryMessage);
+    };
+    mic.onend = () => {
+      if(!valid())return;
+      // The recognition service can disconnect before delivering its final result.
+      clearTimeout(endGrace);
+      endGrace=setTimeout(()=>{if(valid())pauseMic(s,retryMessage);},220);
+    };
     mic.onresult = async event => {
       if (!valid()) return;
       const transcript = event.results[event.resultIndex]?.[0]?.transcript?.trim().slice(0,520);
       detachMic();
-      if (!transcript) { stop('Aucune voix détectée. Appuie pour rappeler.'); return; }
+      if (!transcript) { pauseMic(s,'Je ne t’ai pas entendu. Touche le micro pour reprendre.'); return; }
       phase='busy'; status('Louise réfléchit');
       s.turns++;
       try {
@@ -50,7 +66,7 @@ export function createCall({getRecognition, play, respond, status, setMuted, con
         if (handled(s)) stop(e?.code === 'limit' ? 'Essai vocal terminé : plafond atteint' : 'Appel momentanément indisponible');
       }
     };
-    try { mic.start(); } catch { stop('Micro inaccessible. Appuie pour rappeler.'); }
+    try { status('Micro en cours d’ouverture…');mic.start(); } catch { pauseMic(s,retryMessage); }
   }
   return {
     async start(greeting, available=Promise.resolve(true)) {
@@ -71,6 +87,10 @@ export function createCall({getRecognition, play, respond, status, setMuted, con
     },
     toggleMute() {
       if (ended || !session) return;
+      if(phase==='retry'&&!muted){
+        // Keep start() in the tap handler: mobile Chrome can require a fresh gesture.
+        phase='ready';listen(session);return;
+      }
       muted = !muted; setMuted(muted);
       if (muted && listening) { detachMic(); status('Micro coupé'); }
       else if (!muted && !listening) listen(session);

@@ -68,7 +68,13 @@ function mount({launch,make,portrait,path,currentScene}) {
  const call=createCall({
    context: createCallContext(() => window.sessionStorage),
    getRecognition:()=>window.SpeechRecognition||window.webkitSpeechRecognition,
-   status(label){state.textContent=label;dial.dataset.phase=label;mute.disabled=!['Louise écoute','Louise réfléchit','Micro coupé'].includes(label);position();},
+   status(label,{canRetry=false}={}){
+     state.textContent=label;dial.dataset.phase=label;
+     mute.disabled=!canRetry&&!['Louise écoute','Louise réfléchit','Micro coupé'].includes(label);
+     const action=canRetry?'Reprendre le micro':label==='Micro coupé'?'Réactiver le micro':'Couper le micro';
+     mute.setAttribute('aria-label',action);mute.title=action;
+     mute.classList.toggle('louise-mic-retry',canRetry);position();
+   },
    setMuted(value){const label=value?'Réactiver le micro':'Couper le micro';mute.setAttribute('aria-pressed',String(value));mute.setAttribute('aria-label',label);mute.title=label;icon(mute,value?mic+'M3 3l18 18':mic);},
    async respond(question,history,signal){
      const payload={call:true,question,history,page:path};
