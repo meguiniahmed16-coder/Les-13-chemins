@@ -43,7 +43,7 @@ for (const args of [
   ['--test','membres/salon-call58.test.mjs'],
   ['--test','membres/salon-entry60.test.mjs'],
   ['--test','membres/incarnations-dialog.test.mjs','membres/v27/reference-groom.test.mjs'],
-  ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','public-editorial.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','content-admin-api.test.mjs','editorial-placements.test.mjs','films-manager.test.mjs','film-returns.test.mjs'],
+  ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','public-editorial.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','journal-edition-api.test.mjs','content-admin-api.test.mjs','editorial-placements.test.mjs','films-manager.test.mjs','film-returns.test.mjs'],
   ['build-double-admin.mjs'],
   ['--test', 'site-analytics.test.mjs', 'site-nav.test.mjs', 'site-return.test.mjs', 'site-origin.test.mjs', 'soutien.test.mjs'],
   ['--test', 'netlify/coin-psg/data.test.mjs'],
@@ -417,6 +417,7 @@ await copyFile(join(root, 'editor-api.mjs'), join(root, '.netlify/functions/edit
 await copyFile(join(root, 'double-admin-api.mjs'), join(root, '.netlify/functions/double-admin.mjs'));
 await copyFile(join(root, 'ga4-report.mjs'), join(root, '.netlify/functions/ga4-report.mjs'));
 await copyFile(join(root, 'journal-admin-api.mjs'), join(root, '.netlify/functions/journal-admin.mjs'));
+await copyFile(join(root, 'journal-edition-api.mjs'), join(root, '.netlify/functions/journal-edition.mjs'));
 await copyFile(join(root,'backup-xml.mjs'),join(root,'.netlify/backup-xml.mjs'));
 const backupPages=new Set();
 for(const name of [...publicFiles.filter(file=>file.endsWith('.html')),'films/index.html','conditions-de-vente.html']){

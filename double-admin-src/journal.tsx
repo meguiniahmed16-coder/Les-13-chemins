@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
+import JournalEdition from './journal-edition';
 import './journal.css';
 
 const api='/api/admin/journal';
@@ -62,8 +63,10 @@ export default function JournalAdmin(){
     }finally{setSaving(false);}
   }
   return <main className="am-unified-home am-journal-admin">
-    <p className="am-eyebrow">Publications · Inscriptions</p>
+    <p className="am-eyebrow">Publications · Lettre et inscriptions</p>
     <h1 ref={heading} tabIndex={-1}>Le Journal des chemins</h1>
+    <JournalEdition/>
+    <h2>Inscriptions au Journal</h2>
     <p className="am-unified-lead">La confirmation par mail reste la règle. Si le lien n’est pas arrivé, tu peux valider une demande en attente uniquement après avoir reçu l’accord explicite de la personne par un autre moyen.</p>
     <div className="am-journal-actions">
       <a className="am-button am-button-secondary" href={dashboard} target="_blank" rel="noopener noreferrer">Ouvrir les contacts dans EmailOctopus ↗</a>

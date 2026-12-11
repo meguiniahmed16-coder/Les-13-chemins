@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createEditionHandler,defaults,buildJournalSources,cleanEdition} from './journal-edition-api.mjs';
+import {editionHtml} from './double-admin-src/journal-mail.mjs';
+const origin='https://tectonique-des-ames.com',end=origin+'/api/admin/journal-edition',when=Date.parse('2026-12-11T04:30:00Z');
+const published={id:'premier',title:'Billet publié',body:'Le texte est public.',published_at:'2026-12-10',status:'published'};
+const selection=(id)=>({id:'piece-'+id,title:'Bijou',state:'published',variants:[{stock:1}]});
+function fixture(){
+ let writes=0,record=null;
+ const calls=[];
+ const handler=createEditionHandler({now:()=>when,requestFetch:async(url,o)=>{
+ calls.push([url,o.method||'GET']);
+ if(url.includes('auth/session'))return Response.json({ok:o.headers.cookie==='__Host-am_site_admin=real.session'});
+ if(url.endsWith('/blog'))return Response.json({posts:[published,{...published,id:'brouillon',status:'draft'},{...published,id:'futur',published_at:'2027-01-01'}]});
+ if(url.endsWith('/films'))return Response.json({films:[]});
+ if(url.endsWith('/catalog'))return Response.json({pieces:[selection(1),{...selection(2),variants:[{stock:0}]}]});
+ throw Error('unexpected network');
+ },store:()=>({
+ getWithMetadata:async()=>record?{data:record,etag:'saved'}:null,
+ setJSON:async(k,v,condition)=>{assert.deepEqual(condition,record?{onlyIfMatch:'saved'}:{onlyIfNew:true});record=v;writes++;return {modified:true};}
+ })});
+ const call=(value,opts={})=>handler(new Request(end,{method:value?'POST':'GET',headers:{cookie:'__Host-am_site_admin=real.session',origin,'content-type':'application/json',...opts},...(value?{body:JSON.stringify(value)}:{})}));
+ return {call,handler,calls,writes:()=>writes};
+}
+test('Anonymous and cross-origin requests do not read sources or write',async()=>{
+ const {handler,call,calls,writes}=fixture();
+ assert.equal((await handler(new Request(end))).status,401);
+ assert.equal((await call({draft:defaults},{origin:'https://example.com'})).status,403);
+ assert.deepEqual(calls,[]);assert.equal(writes(),0);
+});
+test('Uses only public, available sources and never schedules a delivery',async()=>{
+ const {call,calls,writes}=fixture();
+ const first=await (await call()).json();
+ assert.deepEqual(first.candidates.filter(x=>x.kind==='Billet').map(x=>x.id),['post:premier']);
+ assert.deepEqual(first.candidates.filter(x=>x.kind==='Création').map(x=>x.id),['piece:piece-1']);
+ assert.equal(writes(),0);
+ const save=await (await call({draft:{...defaults,ids:['post:premier','piece:piece-1'],interval:'14',date:'2026-12-22',time:'10:15'},revision:null})).json();
+ assert.equal(save.draft.interval,'14');assert.equal(save.draft.time,'10:15');assert.equal(writes(),1);
+ assert.equal((await call({draft:defaults,revision:null})).status,409);
+ assert.equal((await (await call()).json()).revision,save.revision);
+ assert.equal(writes(),1);
+ assert.ok(calls.every(([url])=>!url.includes('emailoctopus')));
+});
+test('Rejects malformed layout and calendar settings and defuses markup in export',()=>{
+ assert.equal(cleanEdition({...defaults,date:'2026-02-31'}),null);
+ assert.equal(cleanEdition({...defaults,ids:['post:premier','post:premier']}),null);
+ assert.equal(cleanEdition({...defaults,interval:'every-minute'}),null);
+ const html=editionHtml('<script>', 'Une ligne\nDeuxième ligne {{Malicious}}', [{kind:'Film',title:'Mon film',link:'javascript:alert(1)',image:'https://other.invalid/img.png'}]);
+ assert.doesNotMatch(html,/<script>|javascript:alert|other\.invalid|\{\{Malicious\}\}/);
+ assert.match(html,/Une ligne<br>Deuxième ligne/);
+ assert.match(html,/href="\{\{UnsubscribeURL\}\}"/);assert.match(html,/\{\{SenderInfo\}\}/);assert.match(html,/href="\{\{RewardsURL\}\}"/);
+ assert.ok(buildJournalSources([],[],[],when).every(row=>row.kind==='Film'||row.kind==='Image'));
+});
