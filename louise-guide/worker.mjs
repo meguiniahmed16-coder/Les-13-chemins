@@ -254,9 +254,9 @@ export default {async fetch(request,env){
  if(request.method!=='POST')return json(405,{error:'Utilise le formulaire pour poser une question.'},origin);
  if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return json(415,{error:'Format non pris en charge.'},origin);
  let raw;try{raw=await boundedJSON(request);}catch{return json(400,{error:'La question n’a pas pu être lue.'},origin);}
- if(raw?.authorAction==='status')return json(200,{author:await verifiedAuthor(request)},origin);
+ if(raw?.authorAction==='status')return json(200,{author:await verifiedAuthor(request,fetch,env.AUTHOR_AUTH)},origin);
  if(raw?.authorAction==='profile'||raw?.authorAction==='save'){
-  if(!await verifiedAuthor(request))return json(401,{error:'Connecte-toi comme auteur pour modifier Louise.'},origin);
+  if(!await verifiedAuthor(request,fetch,env.AUTHOR_AUTH))return json(401,{error:'Connecte-toi comme auteur pour modifier Louise.'},origin);
   if(raw.authorAction==='profile')return json(200,await getAuthorProfile(env),origin);
   let saved;try{saved=await updateAuthorProfile(env,raw);}catch{return json(503,{error:'Les consignes n’ont pas été enregistrées.'},origin);}
   if(!saved)return json(400,{error:'Les consignes sont trop longues ou invalides.'},origin);
@@ -266,12 +266,12 @@ export default {async fetch(request,env){
  const call=raw?.call===true;
  if(call&&(raw?.availability===true||raw?.acceptText!==true)&&(env.LOUISE_PILOT_OPEN!=='true'||!env.LOUISE_VOICE)) return json(503,{error:'Appel momentanément indisponible.'},origin);
  if(call&&raw.availability===true){
-  const author=await verifiedAuthor(request);
+  const author=await verifiedAuthor(request,fetch,env.AUTHOR_AUTH);
   return new Response(null,{status:204,headers:{'cache-control':'private, no-store','access-control-allow-origin':origin,
    'access-control-expose-headers':'x-louise-author',vary:'Origin, Cookie','x-louise-author':author?'1':'0'}});
  }
 
- const owner=call&&await verifiedAuthor(request);
+ const owner=await verifiedAuthor(request,fetch,env.AUTHOR_AUTH);
  // Keep private URLs out of the conversation; only a verified author can call from these pages.
  const ownerArea=owner&&typeof raw.page==='string'&&/^\/(?:admin(?:-[a-z0-9-]+)?|membres?|editeurs)(?:\.html|\/[a-z0-9/_-]*(?:\.html)?)?$/i.test(raw.page);
  const context=normalized(ownerArea?{...raw,page:'/'}:raw);

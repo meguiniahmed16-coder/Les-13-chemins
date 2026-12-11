@@ -5,7 +5,7 @@ const verifiers=[
  {name:'__Host-am_site_admin',format:/^\d{10}\.\d{1,8}\.[a-f\d-]{36}\.[a-f\d]{64}$/,url:'https://ahmed-marie-double.meguiniahmed16.workers.dev/web-admin/auth/session',check:d=>d?.ok===true&&d.username==='admin'},
  {name:'__Host-editor-admin',format:/^[a-f\d]{64}$/,url:'https://tectonique-des-ames.com/.netlify/functions/editor?action=owner-session',check:d=>d?.ok===true}
 ];
-export async function verifiedAuthor(request,verify=fetch){
+export async function verifiedAuthor(request,verify=fetch,admin){
  const site=request.headers.get('sec-fetch-site');
  if(site&&site!=='same-origin')return false;
  const cookies=(request.headers.get('cookie')||'').split(';').map(s=>s.trim());
@@ -14,8 +14,10 @@ export async function verifiedAuthor(request,verify=fetch){
   if(!token||!v.format.test(token))return [];
   return [(async()=>{
    try{
-    const r=await verify(v.url,{method:'GET',headers:{Cookie:v.name+'='+token,Origin:canonicalSite},
-     redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5200)});
+    const init={method:'GET',headers:{Cookie:v.name+'='+token,Origin:canonicalSite},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5200)};
+    const r=v.name==='__Host-am_site_admin'&&admin?.fetch
+     ? await admin.fetch(new Request(v.url,init))
+     : await verify(v.url,init);
     return r.ok&&r.headers.get('content-type')?.includes('application/json')&&v.check(await r.json());
    }catch{return false;}
   })()];

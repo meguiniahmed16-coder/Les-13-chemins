@@ -32,6 +32,20 @@ test('seul le vérificateur de session décide ; ni le rôle client ni un cookie
  assert(await verifiedAuthor(request({},{cookie,'sec-fetch-site':'same-origin'}),verify));
  assert(!await verifiedAuthor(request({},{cookie}),async()=>Response.json({ok:true,username:'member'})));
 });
+test('contrôle commun à l’administration, sans rotation de jeton ni appel audio',async()=>{
+ const cookie='__Host-am_site_admin='+fake;
+ const seen=[];
+ const env={AUTHOR_AUTH:{fetch:async r=>{
+  seen.push(new URL(r.url).pathname);
+  assert.equal(r.headers.get('cookie'),cookie);
+  return Response.json({ok:true,username:'admin'});
+ }},LOUISE_VOICE:{synthesize:()=>assert.fail('audio interdit pour ces vérifications')}};
+ const status=await worker.fetch(request({authorAction:'status'},{cookie}),env);
+ assert.deepEqual(await status.json(),{author:true});
+ const reply=await worker.fetch(request({page:'/admin-blog.html',question:'Bonjour Louise',authorFirst:true},{cookie}),env);
+ assert.equal((await reply.json()).answer,'Bonjour père. Je t’écoute.');
+ assert.deepEqual(seen,['/web-admin/auth/session','/web-admin/auth/session']);
+});
 test('consignes conservées sur le serveur et version protégée contre l’écrasement',async()=>{
  const m=new Map();const storage={get:k=>m.get(k),put:(k,v)=>m.set(k,v),transaction:f=>f(storage)};
  const endpoint='https://quota/louise-author-profile';
