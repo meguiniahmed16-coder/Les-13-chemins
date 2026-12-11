@@ -1,4 +1,5 @@
 import {createCall} from './call-client.mjs';
+import {createDictee} from '../../membres/salon-dictee.js';
 import {playWavStream} from './wav-stream.mjs';
 import {louiseAuthorPanel} from '../../assets/louise-guide/author-panel.mjs';
 import {createGreeting, createCallContext, createJournalCue} from './continuation.mjs';
@@ -20,7 +21,36 @@ function mount({launch,make,portrait,path,currentScene}) {
  const end='M2 14c0-3 4-6 10-6s10 3 10 6v2h-5v-3a16 16 0 0 0-10 0v3H2z';
  icon(mute,mic);icon(hang,end);
  buttons.append(mute,hang);
- const panel=louiseAuthorPanel();dial.append(head,buttons,panel);
+ const panel=louiseAuthorPanel();
+ const fallback=make('div',{class:'louise-phone-fallback',hidden:''});
+ const write=make('button',{type:'button'},'Écrire ou dicter');
+ const form=make('form',{hidden:''});
+ const label=make('label',{},'Ta question à Louise');
+ const input=make('textarea',{rows:'2',maxlength:'520',autocomplete:'off'});
+ const send=make('button',{type:'submit'},'Envoyer');
+ const dictation=make('button',{type:'button'},'Dicter sur cet appareil');
+ const help=make('small',{},'Tu peux aussi utiliser le micro de ton clavier.');
+ const feedback=make('p',{role:'status'});
+ const textReply=make('p',{role:'log','aria-live':'polite'});
+ label.append(input);form.append(label,help,dictation,send,feedback,textReply);fallback.append(write,form);
+ dial.append(head,buttons,fallback,panel);
+ const offline=createDictee({forceLocal:true,workerURL:'/membres/salon-dictee-worker.js',
+   onText(value){input.value=value;input.focus();},
+   onStatus(value){feedback.textContent=value;position();},
+   onState(value){dictation.textContent=value==='listening'?'Terminer la dictée':value==='idle'?'Dicter sur cet appareil':'Annuler la dictée';send.disabled=value!=='idle';},
+   onKeyboard(){input.focus();}
+ });
+ dictation.addEventListener('click',()=>offline.toggle());
+ write.addEventListener('click',()=>{
+   if(!call.useKeyboard())return;
+   form.hidden=false;write.hidden=true;input.focus();position();
+ });
+ form.addEventListener('submit',async e=>{
+   e.preventDefault();const question=input.value.trim();if(!question||send.disabled)return;
+   send.disabled=true;textReply.textContent='';input.value='';
+   try{if(!await call.askWithKeyboard(question))input.value=question;}
+   finally{send.disabled=false;}
+ });
  let first=true,openCount=0;
  panel.addEventListener('toggle',()=>{if(panel.open&&dial.open)finishAudioForEditor();position();});
  let frame=0,probe=null;
@@ -70,26 +100,38 @@ function mount({launch,make,portrait,path,currentScene}) {
    getRecognition:()=>window.SpeechRecognition||window.webkitSpeechRecognition,
    status(label,{canRetry=false}={}){
      state.textContent=label;dial.dataset.phase=label;
-     mute.disabled=!canRetry&&!['Louise écoute','Louise réfléchit','Micro coupé'].includes(label);
-     const action=canRetry?'Reprendre le micro':label==='Micro coupé'?'Réactiver le micro':'Couper le micro';
+     if(canRetry)fallback.hidden=false;
+     const typing=label==='Écris ou dicte ta question.';
+     mute.disabled=!canRetry&&!typing&&!['Louise écoute','Louise réfléchit','Micro coupé'].includes(label);
+     const action=canRetry||typing?'Reprendre le micro':label==='Micro coupé'?'Réactiver le micro':'Couper le micro';
      mute.setAttribute('aria-label',action);mute.title=action;
      mute.classList.toggle('louise-mic-retry',canRetry);position();
    },
    setMuted(value){const label=value?'Réactiver le micro':'Couper le micro';mute.setAttribute('aria-pressed',String(value));mute.setAttribute('aria-label',label);mute.title=label;icon(mute,value?mic+'M3 3l18 18':mic);},
-   async respond(question,history,signal){
+   async respond(question,history,signal,{keyboard=false}={}){
      const payload={call:true,question,history,page:path};
      if(journal.shouldOffer())payload.journalInvite=true;
      if(first)payload.authorFirst=true;
      if(lastReply)payload.lastReply=lastReply;
      const scene=currentScene();if(scene)payload.scene=scene;
-     const r=await fetch('/api/louise-guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),credentials:'same-origin',cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
-     if(!r.ok||!r.headers.get('content-type')?.startsWith('audio/wav'))throw Object.assign(Error('no audio'),{code:r.status===429?'limit':'call'});
+     const sendRequest=(body,timeout)=>fetch('/api/louise-guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(timeout)])});
+     let r;
+     try { r=await sendRequest(payload,keyboard?10000:20000); }
+     catch(e){if(!keyboard||signal.aborted)throw e;}
+     if(!r?.ok||!r.headers.get('content-type')?.startsWith('audio/wav')){
+       if(!keyboard)throw Object.assign(Error('no audio'),{code:r?.status===429?'limit':'call'});
+       const reply=await sendRequest({...payload,call:false,journalInvite:false},14000);
+       const data=await reply.json();
+       if(!reply.ok||typeof data.answer!=='string')throw Error('no reply');
+       return {text:data.answer,heard:data.answer};
+     }
      let heard='';
      try { heard=new TextDecoder().decode(Uint8Array.from(atob(r.headers.get('x-louise-last-reply')??''),c=>c.charCodeAt(0))); } catch {}
      return {response:r,heard,journal:r.headers.get('x-louise-journal')==='1'};
    },
    async play(data,signal){
     const heard=()=>{if(typeof data!=='string')first=false;if(data?.journal)journal.markOffered();if(data?.heard)lastReply=data.heard;};
+    if(data?.text){textReply.textContent=data.text;heard();position();return;}
     const blob=typeof data==='string'?null:await playWavStream(data.response,audioContext,signal);
     if(typeof data!=='string'&&!blob){heard();return;}
     if(blob&&(!blob.size||blob.size>2500000))throw Error('audio size');
@@ -109,6 +151,7 @@ function mount({launch,make,portrait,path,currentScene}) {
  });
  function finishAudioForEditor(){call.stop();state.textContent='Appel coupé pour la saisie';}
  function finish(focus=false){
+   offline.cancel();fallback.hidden=true;write.hidden=false;form.hidden=true;input.value='';textReply.textContent='';feedback.textContent='';
    probe?.abort();probe=null;
    call.stop();
    if(dial.open)dial.close();
@@ -149,7 +192,12 @@ function mount({launch,make,portrait,path,currentScene}) {
        next === 'bonjour' ? '/assets/louise-guide/bonjour-bref.mp3' : null;
    },available);
  });
- mute.addEventListener('click',()=>call.toggleMute());
+ mute.addEventListener('click',()=>{
+  if(!form.hidden&&state.textContent==='Écris ou dicte ta question.'){
+    offline.cancel();form.hidden=true;write.hidden=false;
+  }
+  call.toggleMute();
+ });
  hang.addEventListener('click',()=>finish(true));
  document.addEventListener('keydown',e=>{if(dial.open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(true);}},{capture:true});
  dial.addEventListener('cancel',e=>{e.preventDefault();finish(true);});

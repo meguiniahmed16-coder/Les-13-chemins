@@ -35,3 +35,14 @@ body.louise-guide-calling .louise-guide-launch.louise-guide-dock-visible:not(.lo
 .louise-author-panel p {font-size:.8rem;margin:.18rem 0;}
 
 .louise-telephone-actions button.louise-mic-retry{background:#e8c788;color:#203a32;border-color:#94763f}
+
+.louise-guide-dialog.louise-telephone[open]:has(.louise-phone-fallback:not([hidden])){display:grid;grid-template-columns:1fr auto;}
+.louise-guide-dialog.louise-telephone[open]:has(.louise-phone-fallback form:not([hidden])){width:min(330px,calc(100vw - 20px));}
+.louise-phone-fallback{grid-column:1/-1;font:500 .78rem/1.35 system-ui;color:#203a32;text-align:left;}
+.louise-phone-fallback[hidden],.louise-phone-fallback [hidden]{display:none!important;}
+.louise-phone-fallback form{display:grid;gap:.35rem;max-height:46vh;overflow:auto;padding:.1rem .25rem;}
+.louise-phone-fallback button{padding:.35rem .55rem;justify-self:start;}
+.louise-phone-fallback label{display:grid;gap:.2rem;}
+.louise-phone-fallback textarea{width:100%;box-sizing:border-box;font:inherit;}
+.louise-phone-fallback p{margin:0;white-space:pre-wrap;}
+.louise-phone-fallback p:empty{display:none;}

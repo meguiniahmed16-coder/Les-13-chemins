@@ -51,3 +51,18 @@ test('aucune ouverture automatique après un refus ; le bouton permet de réessa
  call.stop();
  assert(mikes[1].aborted);
 });
+
+test('le clavier reprend le fil et ne relance pas le micro automatiquement',async()=>{
+ const questions=[];
+ const {call,mikes,status}=fixture(async(q,h,signal,mode)=>{questions.push([q,h,mode]);return 'audio';});
+ await call.start(null);
+ await speak(mikes[0],'Où est la platine ?');
+ mikes[1].onerror({error:'not-allowed'});
+ assert(call.useKeyboard());
+ assert(await call.askWithKeyboard('Et je peux écouter quoi ?'));
+ assert.equal(questions[1][1][0].content,'Où est la platine ?');
+ assert.equal(questions[1][2].keyboard,true);
+ assert.match(status.at(-1)[0],/Écris ou dicte/);
+ assert.equal(mikes.length,2);
+ call.stop();
+});

@@ -1,5 +1,5 @@
 // The native recognizer and the local model both deliver editable text, never submit it.
-export function createDictee({onText,onStatus,onState,onKeyboard}){
+export function createDictee({onText,onStatus,onState,onKeyboard,forceLocal=false,workerURL=null}){
   const Native=window.SpeechRecognition||window.webkitSpeechRecognition;
   const help='Touche le champ du message, puis le micro de ton clavier pour dicter.';
   let state='idle',session=null,serial=0,worker=null,releaseTimer=0,nativeFailed=false,emptyAttempts=0;
@@ -71,7 +71,7 @@ export function createDictee({onText,onStatus,onState,onKeyboard}){
     releaseModel();finish(run,'La transcription sur cet appareil est indisponible. '+help,true);
   }
   function localWorker(run){
-    if(!worker)worker=new Worker(new URL('./salon-dictee-worker.js',import.meta.url),{type:'module'});
+    if(!worker)worker=new Worker(workerURL||'/membres/salon-dictee-worker.js',{type:'module'});
     worker.onerror=()=>localFailure(run);
     worker.onmessage=({data})=>{
       if(session!==run||(data.id!==undefined&&data.id!==run.id))return;
@@ -188,7 +188,7 @@ export function createDictee({onText,onStatus,onState,onKeyboard}){
     }
     clearTimeout(releaseTimer);
     const run={id:++serial};session=run;setState('starting');onStatus('Ouverture du micro…');
-    if(Native&&!nativeFailed){
+    if(Native&&!nativeFailed&&!forceLocal){
       try{native(run);return;}catch{nativeFailed=true;}
     }
     void local(run);
