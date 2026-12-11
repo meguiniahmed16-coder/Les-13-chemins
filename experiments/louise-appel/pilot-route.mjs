@@ -26,7 +26,11 @@ export async function voiceReply(env, result, origin, {journal=false}={}) {
     const result = await env.LOUISE_VOICE.synthesize(spoken);
     if (!result.ok || !result.body || result.headers.get('content-type')!=='audio/wav')
       return new Response(null,{status:result.status===429?429:503,headers});
-    return new Response(result.body,{headers:{...headers,'content-type':'audio/wav',...(offered?{'x-louise-journal':'1','access-control-expose-headers':'x-louise-journal'}:{})}});
+    const audible=btoa(String.fromCharCode(...new TextEncoder().encode(spoken)));
+    return new Response(result.body,{headers:{...headers,'content-type':'audio/wav',
+      'x-louise-last-reply':audible,'access-control-expose-headers':'x-louise-last-reply, x-louise-journal',
+      ...(offered?{'x-louise-journal':'1'}:{})}});
+
   } catch {
     return new Response(null,{status:503,headers});
   }

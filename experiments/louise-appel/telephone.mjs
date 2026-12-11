@@ -58,6 +58,7 @@ function mount({launch,make,portrait,path,currentScene}) {
  const player = new Audio();
  const greeting = createGreeting(() => window.localStorage);
  const journal = createJournalCue(() => window.sessionStorage);
+ let lastReply='';
  const call=createCall({
    context: createCallContext(() => window.sessionStorage),
    getRecognition:()=>window.SpeechRecognition||window.webkitSpeechRecognition,
@@ -66,18 +67,21 @@ function mount({launch,make,portrait,path,currentScene}) {
    async respond(question,history,signal){
      const payload={call:true,question,history,page:path};
      if(journal.shouldOffer())payload.journalInvite=true;
+     if(lastReply)payload.lastReply=lastReply;
      const scene=currentScene();if(scene)payload.scene=scene;
      const r=await fetch('/api/louise-guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),credentials:'omit',cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
      if(!r.ok||!r.headers.get('content-type')?.startsWith('audio/wav'))throw Object.assign(Error('no audio'),{code:r.status===429?'limit':'call'});
      const blob=await r.blob();if(!blob.size||blob.size>2500000)throw Error('audio size');
-     return {blob,journal:r.headers.get('x-louise-journal')==='1'};
+     let heard='';
+     try { heard=new TextDecoder().decode(Uint8Array.from(atob(r.headers.get('x-louise-last-reply')??''),c=>c.charCodeAt(0))); } catch {}
+     return {blob,heard,journal:r.headers.get('x-louise-journal')==='1'};
    },
    play(data,signal){return new Promise((resolve,reject)=>{
      let src;const clean=()=>{
        player.removeEventListener('ended',end);player.removeEventListener('error',fail);signal.removeEventListener('abort',cancel);
        player.pause();player.removeAttribute('src');player.load();if(src&&typeof data!=='string')URL.revokeObjectURL(src);
      };
-     const end=()=>{if(data?.journal)journal.markOffered();clean();resolve();},fail=()=>{clean();reject(Error('audio indisponible'));};
+     const end=()=>{if(data?.journal)journal.markOffered();if(data?.heard)lastReply=data.heard;clean();resolve();},fail=()=>{clean();reject(Error('audio indisponible'));};
      const cancel=()=>{clean();reject(new DOMException('Appel interrompu','AbortError'));};
      if(signal.aborted){cancel();return;}
      src=typeof data==='string'?data:URL.createObjectURL(data.blob);

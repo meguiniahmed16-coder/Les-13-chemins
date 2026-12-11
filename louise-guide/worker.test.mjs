@@ -110,3 +110,27 @@ test('les nouvelles fiches remontent sur les demandes ciblées',()=>{
   ['Où puis-je m’abonner à la newsletter ?', 'journal-abonnement']
  ])assert.equal(findFiches({question,page:'/'})[0]?.id,id,question);
 });
+
+test('un ancien portrait ne prend pas le dessus sur une nouvelle demande',async()=>{
+ const history=[{role:'user',content:'Qui est Ahmed Marie ?'}];
+ for(const [question,expected] of [
+  ['Quel est le nom du podcast d’Ahmed Marie ?',/Les Voix du Chemin/i],
+  ['Et maintenant, comment écouter le podcast ?',/podcast|Marmousets|platine/i],
+  ['Où as-tu grandi dans ton histoire ?',/Saint-Nazaire/],
+  ['Louise, comment ça va ?',/Ça va|pas bien saisi/i],
+  ['C’est pas ce que j’ai demandé',/Pardon/]
+ ]){
+  const res=await worker.fetch(request({page:'/',history,question}),{});
+  const body=await res.json();
+  assert.match(body.answer,expected,question);
+  assert.doesNotMatch(body.answer,/Ahmed Marie est l’auteur/);
+ }
+});
+
+test('la légèreté ne se récite pas et une même réponse ne tourne pas en boucle',async()=>{
+ const {avoidLoops}=await import('./worker.mjs');
+ assert.equal(avoidLoops('Je me sens d’humeur légère. Essaie Les Marmousets.'),'Essaie Les Marmousets.');
+ const prior='Ouvre la page Podcast, puis appuie sur lecture.';
+ assert.equal(avoidLoops(prior,{lastReply:prior,question:'Et le Salon ?'}),'J’ai peut-être mal compris. Tu peux me le dire autrement ?');
+ assert.equal(avoidLoops(prior,{lastReply:prior,question:'Tu peux répéter ?'}),prior);
+});
