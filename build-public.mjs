@@ -148,7 +148,7 @@ const publicFiles = [
   'admin-document-pdf.mjs', 'admin-document-pdf-worker.mjs', 'admin-document-pdf-LICENSE.txt',
   'site-nav.css',
   'site-nav.js',
-  'site-return.css', 'site-return.js',
+  'site-return.css', 'site-return.js', 'site-dropdown.css', 'site-dropdown.js',
   'site-editor-content.js', 'site-context-editor.js',
   'site-visits.js',
   'site-analytics.js',

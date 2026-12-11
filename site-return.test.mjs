@@ -55,3 +55,10 @@ test('Voyage prebuilt navigation is below the content and has no false previous 
  assert.ok(html.indexOf('id="tda-return"')<html.indexOf('id="journal-des-chemins"'));
  assert.doesNotMatch(html,/Page précédente/);
 });
+test('the sitewide dropdown model is injected once, including pre-wired pages',()=>{
+ const raw='<html><head><link rel="stylesheet" href="/site-return.css?v=old"><script type="module" src="/site-return.js?v=old"></script></head><body><select></select></body></html>';
+ const html=withReturnNavigation(raw,'lecture.html');
+ assert.match(html,/site-dropdown\.js\?v=nuage1/);
+ assert.equal((html.match(/site-dropdown\.js/g)||[]).length,1);
+ assert.equal(withReturnNavigation(html,'lecture.html'),html);
+});
