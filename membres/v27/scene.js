@@ -1,4 +1,5 @@
 import {mountArcade} from './salon-arcade.js';
+import {mountTourneDisque} from './salon-tourne-disque.js';
 import {mountSalonCalepin} from './salon-calepin.js';
 import {mountWoodTray} from './plateau-bois.js';
 import {createDetailCamera} from './detail-camera.js';
@@ -19,7 +20,7 @@ import { unzipSync, strFromU8 } from 'three/examples/jsm/libs/fflate.module.js';
 
 const $=id=>document.getElementById(id);
 const view=$('stage'), canvas=$('scene'), clamp=T.MathUtils.clamp, mix=T.MathUtils.lerp, tau=Math.PI*2;
-let arrivalFinale=null,invitationScene=null,introDirector=null,notebook=null,arcade=null;
+let arrivalFinale=null,invitationScene=null,introDirector=null,notebook=null,arcade=null,tourneDisque=null;
 window.salonArrival?.progress('decor','Ouverture de la maison et de son parc…');
 const response=await fetch('/assets/depart-duo/scene.bin');
 if(!response.ok)throw Error('Le salon ne répond pas.');
@@ -151,7 +152,7 @@ const soloAhmed=new URLSearchParams(location.search).get('ahmed')==='solo';
 const originalAhmed=soloAhmed&&new URLSearchParams(location.search).get('portrait')==='original';
 const actors={};let role=cinemaArrival||soloAhmed?'m':'f',where='salon',chosen=null,sitting=null,goal=null,renderedAt=0;
 const authorRoom=new URLSearchParams(location.search).has('resident');
-let visiting=false,visitsMarianne=false;
+let visiting=false,visitsMarianne=false,skyGuest=false;
 const encounter={active:false,loaded:false,loading:null,friends:null,route:null,clock:0,chatView:false};
 const exchange=reunionDialogue();
 function makeActor(id,withDefaultParts=true){
@@ -582,6 +583,8 @@ function lookAtHome(){centeredOnPlayer=false;
 }
 
 const walkBlocks=[[-.49,1.62,-2.58,-2.16],[-3.08,-2.18,-1.17,1.64],[-2.79,-2.35,-1.56,-1.10],[-1.84,-1.14,.83,1.93],[-1.00,.02,-.34,.66],[.96,1.74,-.71,1.04],[2.54,3.15,-.43,.79]];
+// The wall-side record-player stand occupies only the ordinary Salon.
+if(!cinemaArrival&&!soloAhmed)walkBlocks.push([2.65,3.03,-1.94,-1.46]);
 for(let x of [.42,2.30])for(let z of [-.12,.51])walkBlocks.push([x-.20,x+.20,z-.2,z+.2]);walkBlocks.push([1.13,1.61,-1.47,-1.08],[1.20,1.64,1.41,1.88],[2.15,3.8,-1.39,-.67]);
 function canWalk(x,z){
  if(where==='salon'){
@@ -604,7 +607,7 @@ keyButtons.forEach(b=>b.onclick=()=>{
  if(old!==role)window.dispatchEvent(new CustomEvent('salon-role-change',{detail:role==='f'?'femme':'homme'}));
 });
 function setLocation(out){notebook?.close(false);if(notebook)notebook.trigger.hidden=out;centeredOnPlayer=false;travel.reset();detail.reset();$('cameraPad').hidden=out;
- where=out?'jardin':'salon';arcade?.close();arcade?.sync();if(woodTray)woodTray.trigger.hidden=out;shelfView=false;$('shelves').hidden=out;$('shelfLabel').textContent='Bibliothèque';$('shelves').setAttribute('aria-pressed','false');$('shelfActions').hidden=true;refreshFlight();
+ where=out?'jardin':'salon';arcade?.close();arcade?.sync();tourneDisque?.sync();if(woodTray)woodTray.trigger.hidden=out;shelfView=false;$('shelves').hidden=out;$('shelfLabel').textContent='Bibliothèque';$('shelves').setAttribute('aria-pressed','false');$('shelfActions').hidden=true;refreshFlight();
  indoor.matrix.copy(out?roomToGarden:identity);outdoor.matrix.copy(out?identity:gardenToRoom);
  indoor.updateMatrixWorld(true);outdoor.updateMatrixWorld(true);
  for(const o of envelope)o.visible=out;for(const o of roomParts)o.visible=true;
@@ -626,7 +629,7 @@ function equip(which){
 }
 function returnHome(){
  if(encounter.active){leaveReunion();return;}
- if(where!=='jardin')return;cancelReveal();resetAir();for(const a of [...Object.values(actors),visitor])unwear(a);
+ if(where!=='jardin'||skyGuest)return;cancelReveal();resetAir();for(const a of [...Object.values(actors),visitor])unwear(a);
  chosen=null;setLocation(false);actorHome();resetView();canvas.focus({preventScroll:true})
 }
 function resetView(){centeredOnPlayer=false;travel.reset();detail.reset();
@@ -890,7 +893,7 @@ function tap(e){
  if(where!=='salon'&&air.mode!=='off')return;
  if(!twice){
    if(where==='salon'){
-     if(woodTray||notebook||arcade){const hit=detail.pick(x,y,[indoor,...currentPair().map(a=>a.root)]);if(arcade?.has(hit?.object)){arcade.open(canvas);return;}if(woodTray?.has(hit?.object)){woodTray.open(hit.object.userData.woodPiece||hit.object.parent?.userData.woodPiece,canvas);return;}if(notebook?.matches(hit)){notebook.display(canvas);return;}}
+     if(woodTray||notebook||arcade||tourneDisque){const hit=detail.pick(x,y,[indoor,...currentPair().map(a=>a.root)]);if(tourneDisque?.has(hit?.object)){tourneDisque.open(canvas);return;}if(arcade?.has(hit?.object)){arcade.open(canvas);return;}if(woodTray?.has(hit?.object)){woodTray.open(hit.object.userData.woodPiece||hit.object.parent?.userData.woodPiece,canvas);return;}if(notebook?.matches(hit)){notebook.display(canvas);return;}}
      const volume=ray.intersectObjects(bookHits,false)[0];
      if(volume&&(shelfView||detail.active||travel.active||player().root.position.distanceTo(volume.point)<1.85)){
        singleTapTimer=setTimeout(()=>openBooks(volume.object.userData.book),410);return;
@@ -957,7 +960,7 @@ let shadowTime=-1;function frame(t){
   const anchor=where==='jardin'?player().root.position:{x:-1,z:-1};sun.position.set(anchor.x-3.6,7,anchor.z+4.8);sun.target.position.set(anchor.x,0,anchor.z);
   if(t-shadowTime>145||shadowTime<0){renderer.shadowMap.needsUpdate=true;shadowTime=t;}
   adjustResolution(t-last);const dt=Math.min(.065,Math.max(0,(t-last)/1000));last=t;
-  if(!arrivalFinale?.active&&!invitationScene?.active){if(!help.open&&!catalog.open&&!notebook?.active()&&!arcade?.active()){move(dt);flutter(dt);if(encounter.active)tickReunion(dt)}member.speechFrame();updateCam(dt);}
+  if(!arrivalFinale?.active&&!invitationScene?.active){if(!help.open&&!catalog.open&&!notebook?.active()&&!arcade?.active()&&!tourneDisque?.active()){move(dt);flutter(dt);if(encounter.active)tickReunion(dt)}member.speechFrame();tourneDisque?.tick(dt);updateCam(dt);}
   drawScene(scene,cam,focusShot);frameHandle=requestAnimationFrame(frame);
  }catch(error){contextLost=true;window.failure(error?.message||String(error),'RENDER_ERROR');}
 }
@@ -1122,6 +1125,8 @@ function placeBooks(){
 }
 placeBooks();
 if(!cinemaArrival&&!soloAhmed){
+ tourneDisque=mountTourneDisque({T,indoor,clearInput:()=>{cancelTap();keys.clear();releaseStick();held.clear();touch=null;goal=null;},
+  inside:()=>where==='salon'&&!arrivalFinale?.active&&!invitationScene?.active});
  arcade=mountArcade({T,indoor,clearInput:()=>{cancelTap();keys.clear();releaseStick();held.clear();touch=null;goal=null;},
   inside:()=>where==='salon'&&!arrivalFinale?.active&&!invitationScene?.active});
  notebook=mountSalonCalepin({T,indoor,cam,canvas,
@@ -1253,8 +1258,8 @@ function skyMode(){return air.mode==='flying'||air.mode==='landing'}
 function refreshFlight(){
  const active=air.mode!=='off',on=where==='jardin',flying=air.mode==='flying',landing=air.mode==='landing';
  flightButton.hidden=!on;flightButton.setAttribute('aria-pressed',String(active));$('angelLabel').textContent=landing?'Atterrissage':flying?'Atterrir':active?'Replier':'Mode ange';
- if(encounter.active&&active)$('angelLabel').textContent=landing?'Atterrissage':'Mode ange ✓';
- flightButton.disabled=landing||air.mode==='folding';flightControls.hidden=!on||!active||landing;
+ if((encounter.active||skyGuest)&&active)$('angelLabel').textContent=landing?'Atterrissage':'Mode ange ✓';
+ flightButton.disabled=skyGuest||landing||air.mode==='folding';flightControls.hidden=!on||!active||landing;
  $('beat').textContent=flying?'Battre des ailes':'Décoller';$('descent').hidden=$('tricks').hidden=!flying;
  $('tricks').disabled=!flying||!!air.figure;$('altitude').hidden=!skyMode();if(!flying||air.figure)$('trickList').hidden=true;
  $('lookHome').hidden=on&&active;const face=$('flightFace');face.hidden=!on||!active||landing;
@@ -1329,7 +1334,7 @@ function airStep(p,x,z,height){
  p.x=x;p.z=z;return true;
 }
 function startLanding(){
- if(air.mode!=='flying')return;
+ if(air.mode!=='flying'||skyGuest)return;
  const p=player().root.position;const z=Math.min(p.z,5.30),safeZ=Math.abs(z+7.6)<2.6?-4.7:z;
  const begin=canWalk(p.x,p.z)&&!groundLimit(p.x,p.z)&&Math.abs(p.x-pathX(p.z))<1.2&&Math.abs(p.z+7.6)>2.7;
  const target=new T.Vector3(begin?p.x:pathX(safeZ),0,begin?p.z:safeZ);
@@ -1422,8 +1427,9 @@ function advanceAir(dt){
   air.v=mix(air.v,wanted,1-Math.exp(-dt*(climb?5:3.8)));
   const floor=groundLimit(p.x,p.z),under=underRoof(p.x,p.z),arch=Math.abs(p.z+7.6)<.44;
   const lowRoof=under?1.14:.38,highRoof=under?3.78:3.40;const below=(under||arch)&&air.alt<highRoof;
-  air.alt=clamp(air.alt+air.v*dt,Math.max(0,floor?floor+.20:0,(under||arch)&&!below?highRoof:0),below?lowRoof:maxHeight);
-  if(descend&&air.alt<.42){startLanding();return}
+  const lower=Math.max(skyGuest?4:0,floor?floor+.20:0,(under||arch)&&!below?highRoof:0);
+  air.alt=clamp(air.alt+air.v*dt,lower,below?Math.max(lowRoof,lower):maxHeight);
+  if(!skyGuest&&descend&&air.alt<.42){startLanding();return}
   if(mag>.04&&!air.moving){
    const behind=air.heading-Math.PI,offset=Math.atan2(Math.sin(orbit.angle-behind),Math.cos(orbit.angle-behind));
    air.course=air.front||Math.abs(offset)>Math.PI*.54?behind:orbit.angle;
@@ -1523,13 +1529,32 @@ const member=createMemberBridge({
  orbit.angle=a.root.rotation.y+(view==='Profil'?1.35:view==='Dos'?Math.PI:0);
  orbit.pitch=.065;orbit.radius=view==='Visage'?1.02:2.8;
  if(view==='Visage')orbit.focus.copy(headCenter(a));else orbit.focus.set(p.x,p.y+(a.sit>.5?.70:.95)*a.root.scale.y,p.z);updateCam(1);},
- meet(marianne=false){if(encounter.active)leaveReunion();if(where!=='salon')returnHome();visiting=true;visitsMarianne=marianne;presence();releaseSeatRoute();if(sitting)getUp();
+ meet(marianne=false,{sky=false}={}){
+ if(encounter.active)leaveReunion();
+ skyGuest=false;
+ if(where!=='salon')returnHome();
+ visiting=true;visitsMarianne=marianne;presence();releaseSeatRoute();if(sitting)getUp();
+ if(sky){
+  // Stay within the existing garden air corridor. No simulated seat or telephone.
+  setLocation(true);skyGuest=true;talkOpen=true;chosen=null;companionSeat=null;conversation=null;
+  const z=3.65,x=pathX(z),a=player(),b=partner();
+  a.root.position.set(x,0,z);b.root.position.set(x+.78,0,z+1.15);
+  a.root.rotation.y=b.root.rotation.y=Math.PI;
+  for(const u of [a,b]){u.sit=u.speed=u.phase=0;u.stamp='';animateBody(u,0,null);}
+  toggleAngel();beat();
+  // Start already lifted and hold a safe altitude throughout this meeting.
+  Object.assign(air,{alt:5.2,v:0,launch:0,spread:1,pulse:0,power:.54});
+  airPose(a,0,air.alt,0,0,.54,0);airPose(b,0,air.alt,0,-.24,.52,0);
+  $('altitude').textContent='5 m';$('return').hidden=true;
+  $('notice').textContent='Rencontre en mode ange. Pour revenir au salon, quitte la rencontre.';
+  refreshFlight();hint();updateCam(1);return true;
+ }
  const pairs=[['chair','sofa2'],['east1','west1'],['west2','east2'],['end1','end2'],['sofa1','chair'],['sofa3','chair']];
  const pair=pairs[Math.floor(Math.random()*pairs.length)],seat=seats.find(s=>s.id===pair[0]),friend=partner();
  friend.root.position.set(...feetAt(seat,friend));friend.root.rotation.y=seat.yaw;
  friend.sit=1;friend.speed=0;friend.stamp='';animateBody(friend,0,seat);
  companionSeat=seat;$('actors').hidden=true;walkToSeat(seats.find(s=>s.id===pair[1]));talkOpen=true;},
- clearMeeting(){if(visiting&&where==='jardin')returnHome();unwear(visitor);visiting=false;visitsMarianne=false;visitor.root.visible=false;if(encounter.active)leaveReunion();$('actors').hidden=where!=='salon';companionSeat=null;conversation=null;talkOpen=false;if(where==='salon'){if(sitting)getUp();releaseSeatRoute();goal=null;actorHome();resetView();}},
+ clearMeeting(){skyGuest=false;if(visiting&&where==='jardin')returnHome();unwear(visitor);visiting=false;visitsMarianne=false;visitor.root.visible=false;if(encounter.active)leaveReunion();$('actors').hidden=where!=='salon';companionSeat=null;conversation=null;talkOpen=false;if(where==='salon'){if(sitting)getUp();releaseSeatRoute();goal=null;actorHome();resetView();}},
  camera(mode,speaker,inset=0){conversation=mode==='manual'?null:{mode,speaker,inset};if(conversation){travel.reset();detail.reset();}},
  snapshot(){
    const a=player(),head=headCenter(a);

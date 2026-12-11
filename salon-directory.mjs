@@ -1,5 +1,10 @@
 // An age band describes the character at a meeting in the book. Never age a
 // deceased or childhood character up to the date on the visitor's device.
+// Explicit deaths in the narrative, not dates, injuries or first-person portrait notes.
+// 1: the father's death announced by Alix (18), funeral attended by Mourad (287).
+// 229: death announced by Hélène Roussel (178), funeral recalled by Élodie (113).
+// 381: the character's own directory entry names her death and its effect on Nora.
+const skyMeetings=new Set([1,229,381]);
 const knownBands = new Map([
   [5,[25,110,112,118,126,220,240,251,289,300,308]],
   [0,[4,23,32,79,85,86,117,153,182,190,214,229,301,305,357]],
@@ -46,6 +51,6 @@ export function salonDirectory(profiles) {
     if(n===229){Object.assign(face,{hair:1,hairTone:2,iris:4,beard:0});skinLevel=22;}
     const clerical=clericalDress(role);
     if(n===3)face.hair=7;
-    return {id,name:p.name,role,skinLevel,...(p.dialogue?.accueilSalon?{welcome:p.dialogue.accueilSalon}:{}),gender:clerical?'homme':genderOf(bio,role,n),age,face,...(clerical?{clerical}:{}),glasses:/mes lunettes/i.test(story)||n===368};
+    return {id,name:p.name,role,skinLevel,...(skyMeetings.has(n)?{meeting:'sky'}:{}),...(p.dialogue?.accueilSalon?{welcome:p.dialogue.accueilSalon}:{}),gender:clerical?'homme':genderOf(bio,role,n),age,face,...(clerical?{clerical}:{}),glasses:/mes lunettes/i.test(story)||n===368};
   });
 }

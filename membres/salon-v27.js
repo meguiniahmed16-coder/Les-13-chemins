@@ -2,8 +2,8 @@ import {generateAppearance} from './starting-appearance.js?v=incarnations33';
 import {referenceStudio,normaliseStudio} from './studio-look.js?v=incarnations33';
 import {reactionFor} from './conversation-reactions.js';
 import {createDrawer} from './studio-drawer.js?v=studio-rail1';
-import {createSalonChat} from './salon-chat.js?v=eleven70&rev=liens-personnages&ui=appelportrait2&plateau=2&infoIA=1';
-import {createSalonNavigation} from './salon-maison-ui.js?v=call61&rev=ahmedphone1&ui=appelportrait2&plateau=2&vitrine=calepin1';
+import {createSalonChat,requiresSkyMeeting} from './salon-chat.js?v=eleven70&rev=liens-personnages&ui=appelportrait2&plateau=2&infoIA=1&ange=1';
+import {createSalonNavigation} from './salon-maison-ui.js?v=call61&rev=ahmedphone1&ui=appelportrait2&plateau=2&vitrine=calepin1&ange=1';
 import {guestAppearance} from './salon-encounter.js?v=call58&rev=tenuesinvite1';
 import {loadStudio} from './studio-model.js?v=incarnations33';
 import {createSalonInspection} from './salon-inspection.js?v=incarnations33';
@@ -73,13 +73,18 @@ class SalonV27 extends HTMLElement{
       <div class="hud"><div class="v27-actions"><button class="options-toggle" type="button" aria-expanded="false" aria-controls="studio-drawer">Personnaliser</button></div><div class="bar"></div></div>
     </div><aside class="studio-drawer" id="studio-drawer" hidden></aside><button class="maison-studio-peek" type="button" hidden>◉ Voir le personnage entier</button></div>`;
     this.#chat=createSalonChat(root,{
+      skySupported:true,
       invite:async person=>{
         let {studio,gender}=guestAppearance(person);
         const ownerLook=this.hasAttribute('salon-auteur')&&String(person.id)==='258'&&(this.#drafts.femme?.look||this.#options.salonLooks?.femme);
         try{const saved=sessionStorage.getItem(this.#visitorKey(person));if(saved)studio=normaliseStudio(JSON.parse(saved),true,undefined,gender);else if(ownerLook)studio=ownerLook;}catch{}
         if(!await this.#dress('guest',studio,gender))return false;
         this.#guest={person,gender,studio,performer:createPerformer(person.id)};
-        this.#drawer.toggle(false);this.#scene.meet(String(person.id)==='258');this.#cameraKey='';
+        this.#drawer.toggle(false);
+        const sky=requiresSkyMeeting(person);
+        const meeting=this.#scene.meet(String(person.id)==='258',{sky});
+        if(sky&&meeting!==true)return false;
+        this.#cameraKey='';
         const visitor=this.#guest;
         resource('conversation-face').then(channels=>this.#scene?.enableDialogue(channels,()=>this.#speechFrame(),()=>this.#guest===visitor)).catch(()=>{});
         return true;
@@ -266,7 +271,7 @@ class SalonV27 extends HTMLElement{
       };
       frame.addEventListener('load',settle,{signal});
     });
-    frame.style.visibility='hidden';frame.src='/membres/v27/salon.html?v=call58&plateau=2&fit=brasinvites1'+(this.hasAttribute('ahmed-numerique')?'&ahmed=solo&rev=ahmeddirect3'+(this.hasAttribute('ahmed-original')?'&portrait=original':''):(this.hasAttribute('salon-auteur')?'&resident=marianne':''))+(this.hasAttribute('visite-invite')?'&visite=1':'');
+    frame.style.visibility='hidden';frame.src='/membres/v27/salon.html?v=call58&plateau=2&fit=brasinvites1&ange=1'+(this.hasAttribute('ahmed-numerique')?'&ahmed=solo&rev=ahmeddirect3'+(this.hasAttribute('ahmed-original')?'&portrait=original':''):(this.hasAttribute('salon-auteur')?'&resident=marianne':''))+(this.hasAttribute('visite-invite')?'&visite=1':'');
     this.shadowRoot.querySelector('.scene-viewport').prepend(frame);
   }
   async #software(){

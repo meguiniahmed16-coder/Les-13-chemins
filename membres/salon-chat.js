@@ -6,16 +6,18 @@ import {characterReply,limit} from '../atlas-chat-client.js';
 import {searchName,guestAppearance} from './salon-encounter.js?v=call58&rev=tenuesinvite1';
 
 const opening='Asseyons-nous et discutons.';
+const skyOpening='Retrouvons-nous dans les airs et discutons.';
+export const requiresSkyMeeting=person=>person?.meeting==='sky';
 let directory;
 function loadDirectory(){
-  return directory??=fetch(new URL('../salon-personnages.json?v=salon37',import.meta.url)).then(async response=>{
+  return directory??=fetch(new URL('../salon-personnages.json?v=mode-ange-1',import.meta.url)).then(async response=>{
     if(!response.ok)throw Error();
     const people=await response.json();
     if(!Array.isArray(people)||!people.length)throw Error();
     return people;
   }).catch(error=>{directory=null;throw error;});
 }
-export function createSalonChat(root,{invite,leave,change,rate,gender,customize}){
+export function createSalonChat(root,{invite,leave,change,rate,gender,customize,skySupported=false}){
   const $=s=>root.querySelector(s),scene=$('.scene-viewport'),hud=$('.hud');
   hud.insertAdjacentHTML('beforeend','<button class="invite-toggle" type="button" aria-expanded="false" aria-controls="guest-picker">Inviter un personnage</button>');
   scene.insertAdjacentHTML('beforeend',`
@@ -78,7 +80,7 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
   const toolbar=$('.bar'),barSlot=$('.camera-slot'),voiceSwitch=$('.voice-toggle');
   const phoneToggle=$('.conversation-voice-toggle'),phonePanel=$('.voice-conversation'),phoneStatus=$('.voice-conversation-status');
   const phoneStart=$('.voice-conversation-start'),phonePause=$('.voice-conversation-pause');
-  let voiceSession=null,phoneBusy=false,phoneReady=false,phoneLoad=0,savingVoiceSettings=false;
+  let voiceSession=null,phoneBusy=false,phoneReady=false,phoneLoad=0,savingVoiceSettings=false,skyReady=false;
   // The account owner keeps the private OpenAI call. Fifteen-minute visitors
   // use browser speech recognition plus the already rate-limited public
   // character dialogue: no private provider credential is given to visitors.
@@ -183,7 +185,7 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
   const threads=new Map(),log=$('.thread-history'),threadToggle=$('.thread-toggle'),styleButton=$('.guest-style');
   let avatarVoiceDone=null;
   voiceSession=createVoiceConversation({
-    character:()=>person?{id:person.id,history:threads.get(person.id)||[],gender:gender('guest')}:null,
+    character:()=>person&&!requiresSkyMeeting(person)?{id:person.id,history:threads.get(person.id)||[],gender:gender('guest')}:null,
     onQuestion(question){showLine('player',question);appendLine('Toi',question);bubble(other,'…');status.textContent='';},
     onAnswer(question,answer){
       if(!person)return;
@@ -209,6 +211,7 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
   });
   async function loadPhone(show=false){
     const ticket=++phoneLoad,current=person;
+    if(requiresSkyMeeting(current)){closePhone();phoneReady=false;phoneToggle.hidden=true;buttons();return;}
     if(publicCall){
       phoneReady=Boolean(current);
       phoneToggle.hidden=!current;
@@ -257,7 +260,7 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
     phonePanel.dataset.state='idle';
   }
   function listenPublic(){
-    if(!publicCallActive||!person||phonePanel.hidden||publicMic||request||playback.busy)return;
+    if(!publicCallActive||!person||requiresSkyMeeting(person)||phonePanel.hidden||publicMic||request||playback.busy)return;
     const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!Speech){
       stopPublicCall();
@@ -297,7 +300,7 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
     }
   }
   function startPublicCall(){
-    if(!person)return;
+    if(!person||requiresSkyMeeting(person))return;
     publicCallActive=true;publicCallGeneration++;
     // Unlock ElevenLabs audio on the user's tap; never invoke Android speech.
     if(playback.supportsVoice&&!voiceEnabled()){
@@ -306,6 +309,7 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
     listenPublic();
   }
   phoneToggle.onclick=()=>{
+    if(requiresSkyMeeting(person))return;
     if(publicCall){
       if(!phonePanel.hidden){closePhone();return;}
       showPublicPhone();
@@ -326,6 +330,7 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
   };
   $('.voice-conversation-close').onclick=closePhone;
   phoneStart.onclick=()=>{
+    if(requiresSkyMeeting(person))return;
     if(publicCall){startPublicCall();return;}
     if(phoneReady&&!request)void voiceSession.start('');
   };
@@ -395,7 +400,11 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
     const rows=matches.map(p=>{
       const b=document.createElement('button');b.type='button';b.dataset.id=p.id;
       const name=document.createElement('strong'),role=document.createElement('small');
-      name.textContent=p.name;role.textContent=p.role;b.append(name,role);return b;
+      const sky=requiresSkyMeeting(p);
+      name.textContent=p.name;role.textContent=p.role+(sky?' · Rencontre en mode ange':'');
+      b.disabled=sky&&!skySupported;
+      if(b.disabled)role.textContent+=' · Disponible dans le Salon 3D';
+      b.append(name,role);return b;
     });
     list.replaceChildren(...rows);
     list.scrollTop=0;
@@ -412,7 +421,7 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
   function cancelRequest(){request?.abort();request=null;dictee.cancel();}
   function finish(clear=false){
     closePhone();phoneToggle.hidden=publicCall;phoneReady=false;
-    onChoice=null;
+    onChoice=null;skyReady=false;
     version++;if(clear)playback.dispose();else playback.clear();cancelRequest();rail.hidden=true;if(toolbar.parentNode===barSlot)hud.prepend(toolbar);loading=false;random.disabled=false;list.inert=false;
     closePicker();reader.hidden=true;announcement.textContent='';person=null;input.value='';dictatedDraft=false;status.textContent=micStatus.textContent=voiceStatus.textContent='';failedQuestion='';retry.hidden=true;
     own.hidden=other.hidden=footer.hidden=true;toggle.hidden=false;root.host.dispatchEvent(new CustomEvent('salon-companion-change',{detail:{name:''}}));leave();
@@ -423,12 +432,13 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
     node.querySelector('span').scrollTop=0;change();
   }
   function buttons(){
-    send.disabled=phoneBusy||Boolean(request)||micState!=='idle'||!input.value.trim();
-    mic.disabled=phoneBusy;input.disabled=phoneBusy;voiceSwitch.disabled=phoneBusy;retry.disabled=phoneBusy;
+    const skyPending=requiresSkyMeeting(person)&&!skyReady;
+    send.disabled=skyPending||phoneBusy||Boolean(request)||micState!=='idle'||!input.value.trim();
+    mic.disabled=skyPending||phoneBusy;input.disabled=skyPending||phoneBusy;voiceSwitch.disabled=phoneBusy;retry.disabled=phoneBusy;
     phoneStart.disabled=!person||!phoneReady||Boolean(request)||phoneBusy;
   }
   async function say(question,fromDraft=false,welcome,spoken=fromDraft&&dictatedDraft){
-    if(!person||phoneBusy||request||!question||(fromDraft&&micState!=='idle'))return;
+    if(!person||requiresSkyMeeting(person)&&!skyReady||phoneBusy||request||!question||(fromDraft&&micState!=='idle'))return;
     if(dictee.state!=='idle')dictee.cancel();
     const current=person,thread=threads.get(current.id),abort=new AbortController();
     request=abort;const timer=setTimeout(()=>abort.abort(),60000);
@@ -450,6 +460,9 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
   }
   async function choose(p){
     if(loading||!p)return;
+    const sky=requiresSkyMeeting(p);
+    if(sky&&!skySupported)return;
+    skyReady=false;
     closePhone();cancelRequest();playback.clear();phoneToggle.hidden=publicCall;phoneReady=false;
     const ticket=++version;
     // Unlock the ElevenLabs player inside the user's tap; an async
@@ -459,25 +472,27 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
     }
     loading=true;random.disabled=true;list.inert=true;
     closePicker();toggle.hidden=true;footer.hidden=false;expand(true);log.replaceChildren();styleButton.hidden=true;
-    $('.thread-name').textContent='Avec '+p.name;const arrival=$('.arrival-status');arrival.textContent=p.name+' rejoint le salon…';
-    setMode('reverse');person=p;other.querySelector('strong').textContent=p.name;root.host.dispatchEvent(new CustomEvent('salon-companion-change',{detail:{name:p.name}}));
-    barSlot.prepend(toolbar);rail.hidden=!showSpeech;input.disabled=mic.disabled=false;
+    $('.thread-name').textContent='Avec '+p.name;const arrival=$('.arrival-status');arrival.textContent=sky?'Ouverture de la rencontre en mode ange…':p.name+' rejoint le salon…';
+    setMode(sky?'manual':'reverse');person=p;other.querySelector('strong').textContent=p.name;root.host.dispatchEvent(new CustomEvent('salon-companion-change',{detail:{name:p.name,sky}}));
+    barSlot.prepend(toolbar);rail.hidden=!showSpeech;input.disabled=mic.disabled=send.disabled=sky;
     input.setAttribute('aria-label','Ton message à '+p.name);
     const thread=threads.get(p.id)||[];threads.set(p.id,thread);
-    if(publicCall){phoneReady=true;phoneToggle.hidden=false;}
+    if(sky){phoneReady=false;phoneToggle.hidden=true;}
+    else if(publicCall){phoneReady=true;phoneToggle.hidden=false;}
     else void loadPhone();
     if(thread.length){for(const line of thread){appendLine('Toi',line.question);appendLine(p.name,line.answer);}turn('guest');const last=thread.at(-1);bubble(own,last.question);bubble(other,last.answer);buttons();}
     try{
       if(!await invite(p))throw Error();if(ticket!==version)return;
+      if(sky){skyReady=true;buttons();}
       // An invitation is a real user gesture. Enable ElevenLabs voices before
       // the first question, then wait for the 3D avatar to load before speaking.
       if(playback.supportsVoice&&!voiceEnabled()){
         voiceSwitch.setAttribute('aria-pressed','true');playback.voice(true);
       }
-      if(!thread.length)void say(opening,false,p.welcome);
-      arrival.textContent='';styleButton.hidden=!customize;change();
-      const selected=onChoice;onChoice=null;selected?.();
-    }catch{if(ticket===version){arrival.textContent='Son portrait 3D est indisponible. Tu peux continuer à lui écrire.';onChoice=null;}}
+      if(!thread.length)void say(sky?skyOpening:opening,false,sky?undefined:p.welcome);
+      arrival.textContent=sky?'Vous vous retrouvez dans les airs.':'';styleButton.hidden=sky||!customize;change();
+      const selected=onChoice;onChoice=null;if(!sky)selected?.();
+    }catch{if(ticket===version){if(sky){finish();void openPicker(p.id).then(()=>{pickerState.textContent='Le mode ange n’a pas pu s’ouvrir. Tu peux réessayer.';});}else arrival.textContent='Son portrait 3D est indisponible. Tu peux continuer à lui écrire.';onChoice=null;}}
     finally{if(ticket===version){loading=false;random.disabled=false;list.inert=false;}}
   }
   function dismiss(){onChoice=null;if(loading)finish();else closePicker();}
@@ -485,7 +500,7 @@ export function createSalonChat(root,{invite,leave,change,rate,gender,customize}
   picker.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();dismiss();}});
   search.oninput=showChoices;
   list.onclick=e=>{const id=e.target.closest('button')?.dataset.id;if(id)void choose(people.find(p=>p.id===id));};
-  random.onclick=()=>{const others=people.filter(p=>p.id!==person?.id);const pool=others.length?others:people;void choose(pool[Math.floor(Math.random()*pool.length)]);};
+  random.onclick=()=>{const available=people.filter(p=>skySupported||!requiresSkyMeeting(p));const others=available.filter(p=>p.id!==person?.id);const pool=others.length?others:available;void choose(pool[Math.floor(Math.random()*pool.length)]);};
   $('.guest-leave').onclick=()=>{finish();toggle.focus({preventScroll:true});};
   input.oninput=e=>{if(!input.value.trim())dictatedDraft=false;else if(e.inputType==='insertFromDictation')dictatedDraft=true;buttons();};
   $('.guest-compose').onsubmit=e=>{e.preventDefault();void say(input.value.trim(),true);};

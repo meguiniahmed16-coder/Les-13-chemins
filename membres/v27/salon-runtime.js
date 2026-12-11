@@ -73,7 +73,7 @@ export async function bootSalon({win=window,doc=document,load=path=>import(path)
   doc.title=SALON_NAME;doc.body.classList.add('cinema-arrival');
   if(new URLSearchParams(win.location.search).get('finale')==='1')doc.body.classList.add('intro-finale');
  }
- try{await load(new URL(solo?'./scene-bundle.js?v=call58&rev=ahmeddirect3':arrival?'./scene-bundle.js?v=call58&rev=portraits-185ca9d0-c92c099e-cou-ahmed-profil':'./scene-bundle.js?v=call58&rev=calepin1',import.meta.url).href);}
+ try{await load(new URL(solo?'./scene-bundle.js?v=call58&rev=ahmeddirect3':arrival?'./scene-bundle.js?v=call58&rev=portraits-185ca9d0-c92c099e-cou-ahmed-profil':'./scene-bundle.js?v=call58&rev=calepin1&ange=1&turn=1',import.meta.url).href);}
  catch(error){runtime.fail(error,'SCENE_MODULE');return false;}
  // The editor is optional to rendering. Its own failure must never replace a
  // successfully rendered garden with the full-screen 3D error panel.

@@ -35,7 +35,7 @@ const run = promisify(execFile);
 for (const args of [
   ['--test','scripts/check-public-modules.test.mjs','editor-access.test.mjs','double-admin-src/document-stats.test.mjs','bois/commerce.test.mjs','bois/vente-associee.test.mjs','membres/guest-visit.test.mjs'],
   ['--test','membres/member.test.mjs','membres/espace-publication.test.mjs','membres/carnet.test.mjs','membres/companion-gift.test.mjs','membres/journey.test.mjs','membres/salon.test.mjs','membres/salon-dictee.test.mjs','membres/salon-voice.test.mjs','membres/studio-icon-nav.test.mjs'],
-  ['--test','membres/salon-conversation.test.mjs','membres/salon-conversation-audio.test.mjs','membres/voice-conversation.test.mjs','membres/voice-proxy.test.mjs'],
+  ['--test','membres/salon-sky-meeting.test.mjs','membres/salon-conversation.test.mjs','membres/salon-conversation-audio.test.mjs','membres/voice-conversation.test.mjs','membres/voice-proxy.test.mjs'],
   ['--test','membres/salon-rail.test.mjs'],
   ['--test','membres/salon-unified-hud.test.mjs','membres/v27/plateau-bois.test.mjs','scripts/salon-lectures.test.mjs'],
   ['--test','membres/salon-ergonomie.test.mjs'],
@@ -49,7 +49,7 @@ for (const args of [
   ['--test', 'netlify/coin-psg/data.test.mjs'],
   ['build-a410-3d.mjs'],
   ['build-yoyo-hands.mjs'],
-  ['--test','membres/intro-opening.test.mjs','membres/intro-seat-contact.test.mjs','membres/intro-flow.test.mjs','membres/intro-startup.test.mjs','membres/intro-arrival.test.mjs','membres/studio-assets.test.mjs','membres/studio-inspection.test.mjs','membres/studio-inspection-geometry.test.mjs','membres/salon-inspection.test.mjs','membres/v27/salon-runtime.test.mjs','membres/v27/intro-finale.test.mjs','membres/intro-bubbles.test.mjs','membres/intro-elevenlabs.test.mjs','membres/intro-dojo-director.test.mjs','membres/intro-dojo-wardrobe.test.mjs','membres/intro-dojo-ui.test.mjs','membres/arrival-personalization.test.mjs','membres/v27/cinema-ahmed.test.mjs','membres/intro-television.test.mjs','membres/intro-dojo-camera.test.mjs','membres/intro-film.test.mjs','membres/intro-sound.test.mjs','membres/intro-invitation-data.test.mjs','membres/v27/intro-invitation-scene.test.mjs'],
+  ['--test','membres/intro-opening.test.mjs','membres/intro-seat-contact.test.mjs','membres/intro-flow.test.mjs','membres/intro-startup.test.mjs','membres/intro-arrival.test.mjs','membres/studio-assets.test.mjs','membres/studio-inspection.test.mjs','membres/studio-inspection-geometry.test.mjs','membres/salon-inspection.test.mjs','membres/v27/salon-runtime.test.mjs','membres/v27/salon-tourne-disque.test.mjs','membres/v27/intro-finale.test.mjs','membres/intro-bubbles.test.mjs','membres/intro-elevenlabs.test.mjs','membres/intro-dojo-director.test.mjs','membres/intro-dojo-wardrobe.test.mjs','membres/intro-dojo-ui.test.mjs','membres/arrival-personalization.test.mjs','membres/v27/cinema-ahmed.test.mjs','membres/intro-television.test.mjs','membres/intro-dojo-camera.test.mjs','membres/intro-film.test.mjs','membres/intro-sound.test.mjs','membres/intro-invitation-data.test.mjs','membres/v27/intro-invitation-scene.test.mjs'],
   ['--test','membres/intro-public.test.mjs','membres/atelier-face-fit.test.mjs','membres/atelier-armature-v3.test.mjs','membres/atelier-refonte-v4.test.mjs','membres/atelier-163-corrections.test.mjs'],
   ['scripts/build-intro-cinema.mjs'],
   ['--test', 'yoyo.test.mjs'],

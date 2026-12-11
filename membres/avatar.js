@@ -8,7 +8,7 @@ import {loadStudio} from './studio-model.js?v=incarnations33';
 import {createDrawer} from './studio-drawer.js?v=incarnations33';
 import {cameraProjection,newCamera,SalonMotion} from './salon-navigation.js?v=salon47';
 import {salonMarkup,bindSalon} from './salon-controls.js?v=gestes50';
-import {createSalonChat} from './salon-chat.js?v=incarnations33';
+import {createSalonChat} from './salon-chat.js?v=incarnations33&ange=1';
 import {conversationSeats,frameConversation,guestAppearance,actorHead,headSide} from './salon-encounter.js?v=incarnations33';
 
 const portraitBones=new SalonMotion(undefined,newCamera()).bones();

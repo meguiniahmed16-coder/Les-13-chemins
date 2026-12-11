@@ -1,5 +1,5 @@
 import {mountSalonGuide} from './salon-guide.js?v=rencontres1';
-import {connectSalonEngine} from './salon-hud-native.js?v=hud54&plateau=2&vitrine=calepin1';
+import {connectSalonEngine} from './salon-hud-native.js?v=hud54&plateau=2&vitrine=calepin1&turn=1';
 // Le Salon : un seul système de navigation, discret et ancré au décor.
 // Les vrais contrôles sont déplacés dans les tiroirs ; aucun double système.
 const icons={
@@ -102,7 +102,7 @@ export function createSalonNavigation(root){
  const callObserver=new MutationObserver(placeVoicePanel);
  callObserver.observe(root.host,{attributes:true,attributeFilter:['data-salon-public-call-open']});
  portraitPhone.addEventListener('change',placeVoicePanel);
- let companion='',current=null,labels=false,lastFocus=null,historyOpen=false,engineBridge=null;
+ let companion='',skyCompanion=false,current=null,labels=false,lastFocus=null,historyOpen=false,engineBridge=null;
  let menuExpanded=false;
  const labelMap=Object.fromEntries(main.map(([id,short,label])=>[id,label]));
  function setMenuExpanded(expanded){
@@ -136,15 +136,16 @@ export function createSalonNavigation(root){
    standaloneAhmed=root.host.hasAttribute('ahmed-numerique');
    const hasGuest=Boolean(companion);
    phoneNode.hidden=standaloneAhmed?false:ownerRoom?false:!hasGuest||legacyPhone.hidden;
-   phoneNode.disabled=false;
+   if(skyCompanion&&!standaloneAhmed)phoneNode.hidden=true;
+   phoneNode.disabled=skyCompanion&&!standaloneAhmed;
    const status=$('.maison-companion-label');
-   if(status)status.textContent=hasGuest?'Avec '+companion:'Invite un personnage pour dialoguer.';
+   if(status)status.textContent=hasGuest?'Avec '+companion+(skyCompanion?' · Mode ange':''):'Invite un personnage pour dialoguer.';
    for(const id of ['call','write','history']){
-     const button=$('[data-tool="'+id+'"]');if(button)button.disabled=id==='call'&&ownerRoom?false:!hasGuest||(id==='call'&&legacyPhone.hidden);
+     const button=$('[data-tool="'+id+'"]');if(button)button.disabled=id==='call'?(skyCompanion||(!ownerRoom&&(!hasGuest||legacyPhone.hidden))):!hasGuest;
    }
    slots('history').hidden=!historyOpen||!hasGuest;
    slots('leave').hidden=!hasGuest;
-   slots('gueststyle').hidden=!hasGuest;
+   slots('gueststyle').hidden=!hasGuest||skyCompanion;
    const bubbleOption=$('[data-tool="bubble-on"]'),originalBubbles=$('.bubbles-toggle');
    if(bubbleOption&&originalBubbles)bubbleOption.setAttribute('aria-pressed',originalBubbles.getAttribute('aria-pressed')||'true');
    updateButtons();
@@ -184,6 +185,7 @@ export function createSalonNavigation(root){
    press(b.dataset.maisonOpen,b);
  };
  function call(){
+   if(skyCompanion)return;
    if(!companion&&!ownerRoom){open('encounter',null);return;}
    close();
    if(legacyPhone.hidden&&!ownerRoom)return;
@@ -247,7 +249,7 @@ export function createSalonNavigation(root){
  }
  panelNode.addEventListener('click',action);
  root.host.addEventListener('salon-companion-change',event=>{
-   companion=String(event.detail?.name||'');
+   companion=String(event.detail?.name||'');skyCompanion=event.detail?.sky===true;
    if(companion)close();
    else if(!voicePanel.hidden)voicePanel.querySelector('.voice-conversation-close')?.click();
    sync();
