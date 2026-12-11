@@ -77,7 +77,7 @@ test('une session reconnue au serveur reçoit le tutoiement et « père » dans 
   assert.equal(time.headers.get('x-louise-author'),'1');
   const response=await worker.fetch(request({call:true,authorFirst:true,page:'/',question:'Bonjour Louise, je m’appelle Ahmed Marie.'},{cookie}),env);
   assert.equal(response.status,200);
-  assert.equal(spoken,'Bonjour père. Je te reconnais.');
+  assert.equal(spoken,'Bonjour père. Oui, tu es Ahmed Marie, l’administrateur du site.');
   const next=await worker.fetch(request({call:true,page:'/',question:'Je suis Ahmed Marie.'},{cookie}),env);
   assert.equal(next.status,200);
   assert(!spoken.startsWith('Bonjour père'));
@@ -88,4 +88,23 @@ test('une session reconnue au serveur reçoit le tutoiement et « père » dans 
    assert.equal((await worker.fetch(request(call),env)).status,400);
   }
  }finally{globalThis.fetch=real;}
+});
+
+test('identité orale exacte : même verdict serveur que le bonjour, sans dépendre du modèle',async()=>{
+ const cookie='__Host-am_site_admin='+fake;
+ let spoken='';
+ const env={AI:{run:()=>assert.fail('la réponse ne doit pas être devinée par le modèle')},
+  AUTHOR_AUTH:{fetch:async r=>Response.json({ok:r.headers.get('cookie')===cookie,username:'admin'})},
+  LOUISE_PILOT_OPEN:'true',QUOTA:{idFromName:v=>v,get:()=>({fetch:async()=>new Response(null,{status:204})})},
+  LOUISE_VOICE:{synthesize:s=>{spoken=s;return new Response('faux WAV',{headers:{'content-type':'audio/wav'}});}}};
+ for(const [headers,expected] of [[{cookie},true],[{},false]]){
+  const status=await worker.fetch(request({authorAction:'status'},headers),env);
+  assert.equal((await status.json()).author,expected);
+  for(const question of ['Tu sais qui je suis ?', 'Est-ce que tu me reconnais ?', 'Comment je m’appelle ?']){
+   const reply=await worker.fetch(request({question,call:true,page:'/'},headers),env);
+   assert.equal(reply.headers.get('x-louise-author'),expected?'1':'0');
+   assert.match(spoken,expected?/^Oui, tu es Ahmed Marie, l’administrateur/:/je ne vois pas de session administrateur/);
+   if(!expected)assert.doesNotMatch(spoken,/Ahmed Marie|père/);
+  }
+ }
 });

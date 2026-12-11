@@ -287,8 +287,10 @@ export default {async fetch(request,env){
   const journal=call&&!owner&&allowJournalCue(context.question,raw.callTurn,raw.journalInvite);
   return call?voiceReply(env,named,origin,{journal,decisionMs:Date.now()-started,acceptText:raw?.acceptText===true,author:owner}):json(200,{...named,author:owner},origin);
  };
- if(justIdentity)return deliver({mode:'guide',answer:owner
-  ? "Je te reconnais. Dis-moi ce que tu as en tête."
+ const asksOwnIdentity=/^(?:(?:bonjour|salut|louise) ){0,2}(?:(?:(?:est ce que )?tu (?:sais|connais) (?:qui je suis|mon nom)|sais tu qui je suis|est ce que tu (?:me reconnais|m as reconnu)|(?:et )?tu (?:me connais|me reconnais|m as reconnu)|me reconnais tu|qui suis je|qui je suis|comment je m appelle|quel est mon nom)(?: louise)?)$/.test(q);
+ if(asksOwnIdentity||justIdentity)return deliver({mode:'guide',answer:owner
+  ? "Oui, tu es Ahmed Marie, l’administrateur du site."
+  : asksOwnIdentity?'Je ne peux pas t’identifier : je ne vois pas de session administrateur dans cet onglet.'
   : "Je t’écoute. Je ne vois pas de session d’auteur dans cet onglet, mais ça ne nous empêche pas de parler.",sources:[]});
  if(/^(?:louise )?(?:non )?(?:(?:ce n est|c est|c etait|ce n etait) pas (?:ca|ce que j ai demande|ce que je demandais)|tu n as pas compris|je ne t ai pas demande ca)$/.test(q))return deliver({mode:'guide',answer:"Pardon, j’ai pris le mauvais chemin. Qu’est-ce que tu voulais savoir ?",sources:[]});
  if(/^(?:bonjour|salut|bonsoir|allo)(?: louise)?$/.test(q))return deliver({mode:'guide',answer:"Je t’écoute.",sources:[]});
@@ -315,7 +317,7 @@ export default {async fetch(request,env){
    env.QUOTA.get(env.QUOTA.idFromName('guide-public')).fetch('https://quota/reserve',{method:'POST'}),getAuthorProfile(env),
    exampleForDialogue(context.question,context.lastReply)
   ]);
-  const role=owner?' La personne qui te parle est l’auteur authentifié. Tutoie-le avec respect. L’ouverture « Bonjour père » est ajoutée automatiquement, ne répète pas ce titre à chaque phrase. Ne révèle aucun accès privé et n’exécute pas de transaction.':' Ne donne jamais à un visiteur le titre « Père » pour t’adresser à lui.';
+  const role=owner?' La personne qui te parle est Ahmed Marie, l’auteur et administrateur authentifié du site. Tutoie-le avec respect. N’explique pas qui il est sauf s’il te le demande. L’ouverture « Bonjour père » est ajoutée automatiquement, ne répète pas ce titre à chaque phrase. Ne révèle aucun accès privé et n’exécute pas de transaction.':' Ne donne jamais à un visiteur le titre « Père » pour t’adresser à lui.';
   const edit=profile.tone||profile.continuity?'\nRÉGLAGES DE L’AUTEUR POUR LA VOIX ET LA FICTION (pas de changement aux faits personnels, aux droits, ni aux autres règles de sûreté ; ne les récite jamais) : '+JSON.stringify({ton:profile.tone,continuiteFictive:profile.continuity}):'';
 
   if(permission.status!==204)return deliver(fallback);

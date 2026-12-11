@@ -1,5 +1,5 @@
 import {createCall} from './call-client.mjs';
-import {confirmedGreetingOwner,ownerGreetingClip} from './owner-greeting.mjs';
+import {ownerGreetingClip} from './owner-greeting.mjs';
 import {createDictee} from '../../membres/salon-dictee.js';
 import {playWavStream} from './wav-stream.mjs';
 import {louiseAuthorPanel,louiseRecognizeAuthor} from '../../assets/louise-guide/author-panel.mjs';
@@ -191,31 +191,19 @@ function mount({launch,make,portrait,path,currentScene}) {
    dial.show();position();hang.focus({preventScroll:true});
    const generation=++openCount;first=true;name.textContent='Louise';panel.hidden=true;panel.open=false;
    const check=new AbortController();probe=check;
-   // The server confirms permissions independently of voice availability.
-   // This check never requests a Cartesia generation.
-   void louiseRecognizeAuthor(AbortSignal.any([check.signal,AbortSignal.timeout(6000)]))
-     .then(confirmed=>{
-      if(confirmed&&dial.open&&generation===openCount&&!check.signal.aborted){
-        panel.hidden=false;position();
-      }
-     });
    const normalGreeting=()=>{
      const next=greeting.next();
      return next==='intro'?'/assets/louise-guide/bonjour-louise-v3.mp3?v=1':
        next==='bonjour'?'/assets/louise-guide/bonjour-bref.mp3':null;
    };
-   // This URL is set on that anchor by site-nav.js only after its own successful
-   // same-origin author check. It influences a public recording, never permissions.
-   const navVerified=document.querySelector('.site-account[data-author-account][href="/membre.html#parcours"]');
-   if(navVerified){
-     void call.start(ownerGreetingClip);
-   }else{
-     const checkSignal=AbortSignal.any([check.signal,AbortSignal.timeout(2400)]);
-     void confirmedGreetingOwner(fetch,checkSignal).then(isOwner=>{
-       if(!dial.open||generation!==openCount||check.signal.aborted)return;
-       void call.start(isOwner?ownerGreetingClip:normalGreeting);
+   // Both the greeting and the controls depend on Louise's own server check,
+   // the same verifier used to personalize answers. It incurs no synthesis.
+   void louiseRecognizeAuthor(AbortSignal.any([check.signal,AbortSignal.timeout(6000)]))
+     .then(confirmed=>{
+      if(!dial.open||generation!==openCount||check.signal.aborted)return;
+      if(confirmed){panel.hidden=false;position();}
+      void call.start(confirmed?ownerGreetingClip:normalGreeting);
      });
-   }
  });
  mute.addEventListener('click',()=>{
   if(!form.hidden&&state.textContent==='Écris ou dicte ta question.'){
