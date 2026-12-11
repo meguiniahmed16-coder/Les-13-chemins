@@ -1,4 +1,5 @@
 import {createCall} from './call-client.mjs';
+import {createGreeting, createCallContext} from './continuation.mjs';
 function mount({launch,make,portrait,path,currentScene}) {
  const dial=make('dialog',{class:'louise-guide-dialog louise-telephone',id:'louise-guide-dialog','aria-labelledby':'louise-guide-title'});
  const head=make('div',{class:'louise-telephone-info'});
@@ -55,7 +56,9 @@ function mount({launch,make,portrait,path,currentScene}) {
    place();
  }
  const player = new Audio();
+ const greeting = createGreeting(() => window.localStorage);
  const call=createCall({
+   context: createCallContext(() => window.sessionStorage),
    getRecognition:()=>window.SpeechRecognition||window.webkitSpeechRecognition,
    status(label){state.textContent=label;dial.dataset.phase=label;mute.disabled=!['Louise écoute','Louise réfléchit','Micro coupé'].includes(label);position();},
    setMuted(value){const label=value?'Réactiver le micro':'Couper le micro';mute.setAttribute('aria-pressed',String(value));mute.setAttribute('aria-label',label);mute.title=label;icon(mute,value?mic+'M3 3l18 18':mic);},
@@ -104,7 +107,11 @@ function mount({launch,make,portrait,path,currentScene}) {
    const available=fetch('/api/louise-guide',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'omit',
      body:JSON.stringify({call:true,availability:true}),signal:AbortSignal.any([check.signal,AbortSignal.timeout(6000)])})
      .then(r=>r.status===204).catch(()=>false);
-   void call.start('/assets/louise-guide/bonjour-louise-v3.mp3?v=1',available);
+   void call.start(() => {
+     const next = greeting.next();
+     return next === 'intro' ? '/assets/louise-guide/bonjour-louise-v3.mp3?v=1' :
+       next === 'bonjour' ? '/assets/louise-guide/bonjour-bref.mp3' : null;
+   },available);
  });
  mute.addEventListener('click',()=>call.toggleMute());
  hang.addEventListener('click',()=>finish(true));

@@ -1,4 +1,4 @@
-export function createCall({getRecognition, play, respond, status, setMuted}) {
+export function createCall({getRecognition, play, respond, status, setMuted, context}) {
   let session = null;
   let input = null;
   let listening = false;
@@ -39,10 +39,13 @@ export function createCall({getRecognition, play, respond, status, setMuted}) {
       try {
         const sound = await respond(transcript, s.history, s.signal);
         if (!handled(s)) return;
-        s.history = [...s.history, {role:'user',content:transcript.slice(0,320)}].slice(-2);
         status('Louise parle');
         await play(sound,s.signal);
-        if (handled(s)) { phase='ready'; status(muted?'Micro coupé':'Louise écoute'); listen(s); }
+        if (handled(s)) {
+          s.history = [...s.history, {role:'user',content:transcript.slice(0,320)}].slice(-2);
+          context?.write(s.history);
+          phase='ready'; status(muted?'Micro coupé':'Louise écoute'); listen(s);
+        }
       } catch (e) {
         if (handled(s)) stop(e?.code === 'limit' ? 'Essai vocal terminé : plafond atteint' : 'Appel momentanément indisponible');
       }
@@ -54,10 +57,14 @@ export function createCall({getRecognition, play, respond, status, setMuted}) {
       if (session) return;
       ended = false;
       const s = new AbortController();
-      s.turns=0; s.history=[]; session=s; phase='busy';
+      s.turns=0; s.history=context?.read() ?? []; session=s; phase='busy';
       try {
-        status('Louise parle');
-        await play(greeting,s.signal);
+        status('Connexion…');
+        const clip = typeof greeting==='function' ? greeting() : greeting;
+        if (clip) {
+          status('Louise parle');
+          try { await play(clip,s.signal); } catch { if (!handled(s)) return; }
+        }
         if (!await available) { if(handled(s)) stop('Appel indisponible'); return; }
         if (handled(s)) { phase='ready'; listen(s); }
       } catch { if (handled(s)) stop('Impossible de lancer l’appel'); }
