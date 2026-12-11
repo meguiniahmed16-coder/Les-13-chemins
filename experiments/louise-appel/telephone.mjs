@@ -1,4 +1,5 @@
 import {createCall} from './call-client.mjs';
+import {confirmedGreetingOwner,ownerGreetingClip} from './owner-greeting.mjs';
 import {createDictee} from '../../membres/salon-dictee.js';
 import {playWavStream} from './wav-stream.mjs';
 import {louiseAuthorPanel} from '../../assets/louise-guide/author-panel.mjs';
@@ -154,7 +155,7 @@ function mount({launch,make,portrait,path,currentScene}) {
        player.removeEventListener('ended',end);player.removeEventListener('error',fail);signal.removeEventListener('abort',cancel);
        player.pause();player.removeAttribute('src');player.load();if(src&&typeof data!=='string')URL.revokeObjectURL(src);
      };
-     const end=()=>{heard();clean();resolve();},fail=()=>{clean();reject(Error('audio indisponible'));};
+     const end=()=>{if(data===ownerGreetingClip)first=false;heard();clean();resolve();},fail=()=>{clean();reject(Error('audio indisponible'));};
      const cancel=()=>{clean();reject(new DOMException('Appel interrompu','AbortError'));};
      if(signal.aborted){cancel();return;}
      src=typeof data==='string'?data:URL.createObjectURL(blob);
@@ -199,11 +200,23 @@ function mount({launch,make,portrait,path,currentScene}) {
       }
       return r.status===204;
      }).catch(()=>false);
-   void call.start(() => {
-     const next = greeting.next();
-     return next === 'intro' ? '/assets/louise-guide/bonjour-louise-v3.mp3?v=1' :
-       next === 'bonjour' ? '/assets/louise-guide/bonjour-bref.mp3' : null;
-   });
+   const normalGreeting=()=>{
+     const next=greeting.next();
+     return next==='intro'?'/assets/louise-guide/bonjour-louise-v3.mp3?v=1':
+       next==='bonjour'?'/assets/louise-guide/bonjour-bref.mp3':null;
+   };
+   // This URL is set on that anchor by site-nav.js only after its own successful
+   // same-origin author check. It influences a public recording, never permissions.
+   const navVerified=document.querySelector('.site-account[data-author-account][href="/membre.html#parcours"]');
+   if(navVerified){
+     void call.start(ownerGreetingClip);
+   }else{
+     const checkSignal=AbortSignal.any([check.signal,AbortSignal.timeout(2400)]);
+     void confirmedGreetingOwner(fetch,checkSignal).then(isOwner=>{
+       if(!dial.open||generation!==openCount||check.signal.aborted)return;
+       void call.start(isOwner?ownerGreetingClip:normalGreeting);
+     });
+   }
  });
  mute.addEventListener('click',()=>{
   if(!form.hidden&&state.textContent==='Écris ou dicte ta question.'){
