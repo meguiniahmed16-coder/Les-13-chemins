@@ -112,9 +112,9 @@ function mount({launch,make,portrait,path,currentScene}) {
      mute.classList.toggle('louise-mic-retry',canRetry);position();
    },
    setMuted(value){const label=value?'Réactiver le micro':'Couper le micro';mute.setAttribute('aria-pressed',String(value));mute.setAttribute('aria-label',label);mute.title=label;icon(mute,value?mic+'M3 3l18 18':mic);},
-   async respond(question,history,signal,{keyboard=false}={}){
+   async respond(question,history,signal,{keyboard=false,turn=1}={}){
      const payload={call:true,acceptText:true,question,history,page:path};
-     if(journal.shouldOffer())payload.journalInvite=true;
+     if(turn>=3&&journal.shouldOffer()){payload.journalInvite=true;payload.callTurn=turn;}
      if(first)payload.authorFirst=true;
      if(lastReply)payload.lastReply=lastReply;
      const scene=currentScene();if(scene)payload.scene=scene;

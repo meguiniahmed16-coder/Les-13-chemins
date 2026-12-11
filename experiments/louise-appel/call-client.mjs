@@ -63,7 +63,7 @@ export function createCall({getRecognition, play, respond, status, setMuted, con
       phase='busy'; status('Louise réfléchit');
       s.turns++;
       try {
-        const sound = await respond(transcript, s.history, s.signal,{keyboard});
+        const sound = await respond(transcript, s.history, s.signal,{keyboard,turn:s.turns});
         if (!handled(s)) return;
         status('Louise parle');
         await play(sound,s.signal);

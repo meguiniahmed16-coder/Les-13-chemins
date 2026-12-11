@@ -102,3 +102,20 @@ test('une invitation au journal n’envoie pas au service vocal une troisième p
  assert(response.offered);
  assert.equal(spokenAnswer(response.spoken),response.spoken);
 });
+
+test('pas d’invitation au premier tour, même avec un ancien téléphone ; ensuite seulement à propos',async()=>{
+ const {allowJournalCue,removeUnaskedJournal}=await import('./pilot-route.mjs');
+ assert.equal(allowJournalCue('Comment rester au courant ?',undefined,true),false);
+ assert.equal(allowJournalCue('Comment rester au courant ?',1,true),false);
+ assert.equal(allowJournalCue('Comment jouer aux Marmousets ?',3,true),false);
+ assert.equal(allowJournalCue('Je ne veux pas recevoir des nouvelles.',3,true),false);
+ assert.equal(allowJournalCue('Comment suivre le projet ?',3,true),true);
+ assert.equal(removeUnaskedJournal('Abonne-toi à la newsletter ! Ouvre Le Voyage.','Où jouer ?'),'Ouvre Le Voyage.');
+ assert.equal(removeUnaskedJournal('Tu peux t’abonner au Journal des chemins.','Où est la newsletter ?'),'Tu peux t’abonner au Journal des chemins.');
+ const {default:worker}=await import('../../louise-guide/worker.mjs');
+ let spoken='';
+ const env={LOUISE_PILOT_OPEN:'true',QUOTA:{idFromName:v=>v,get:()=>({fetch:async()=>new Response(null,{status:204})})},LOUISE_VOICE:{synthesize:s=>{spoken=s;return new Response('faux WAV',{headers:{'content-type':'audio/wav'}});}}};
+ const req=()=>new Request('https://tectonique-des-ames.com/api/louise-guide',{method:'POST',headers:{origin:'https://tectonique-des-ames.com','content-type':'application/json'},body:JSON.stringify({call:true,question:'Bonjour Louise',journalInvite:true,callTurn:1,page:'/'})});
+ assert.equal((await worker.fetch(req(),env)).status,200);
+ assert.equal(spoken,'Je t’écoute.');
+});
