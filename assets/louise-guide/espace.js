@@ -59,12 +59,11 @@ export function mountLouiseSpace(host,{role='member',screen='parcours',siteButto
    launch.append(photo,'Demander à Louise');
  }
  const dialog=create('dialog',{id:'louise-espace-dialog',class:'louise-espace-dialog','aria-labelledby':'louise-espace-title'});
- const title=create('h2',{id:'louise-espace-title'},'Louise');
+ const title=create('h2',{id:'louise-espace-title'},'Louise · Aide de l’espace');
  const close=create('button',{type:'button','aria-label':'Fermer l’aide'},'×');
  const headings=create('header');headings.append(title,close);
  const center=create('div',{class:'louise-espace-main'});
- const introText=role==='author'?'Besoin de retrouver un outil ? Je peux t’indiquer où cliquer.':'Je peux te guider dans ton parcours et ton espace de publication.';
- const intro=create('p',{},introText);
+ const intro=create('p',{},role==='author'?'Besoin de retrouver un outil ? Je peux t’indiquer où cliquer.':'Je peux te guider dans ton parcours et ton espace de publication.');
  const panel=role==='author'?louiseAuthorPanel():null;
  const chips=create('div',{class:'louise-espace-chips','aria-label':'Questions suggérées'});
  const reply=create('div',{class:'louise-espace-reply','aria-live':'polite'});
@@ -89,9 +88,9 @@ export function mountLouiseSpace(host,{role='member',screen='parcours',siteButto
  form.append(input,send);center.append(intro,chips,more,reply,form,privacy);
  if(panel)center.append(panel);dialog.append(headings,center);root.append(launch,dialog);host.append(root);
  launch.onclick=()=>{if(!dialog.open){input.value='';reply.replaceChildren();more.open=false;dialog.showModal();close.focus();
-  if(panel){panel.hidden=true;panel.open=false;intro.textContent=introText;
+  if(panel){panel.hidden=true;panel.open=false;
     void louiseRecognizeAuthor().then(ok=>{if(!dialog.open||!root.isConnected||!ok)return;
-      intro.textContent='Bonjour père. Je t’écoute.';panel.hidden=false;
+      intro.textContent='Je t’écoute, père.';panel.hidden=false;
     });
   }
  }};
