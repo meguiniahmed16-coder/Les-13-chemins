@@ -222,6 +222,21 @@ function cleanAnswer(value){
  }
  return answer.replace(/^\p{Ll}/u,c=>c.toLocaleUpperCase()).trim().slice(0,1600);
 }
+const journalSubject=/\b(?:newsletter|journal des chemins|lettre d information|se desabonner|m abonner|s abonner)\b/;
+const laterInterest=/\b(?:rester au courant|recevoir (?:des|les) nouvelles|garder le fil|suivre (?:la suite|le projet|les prochains)|prochains? (?:articles?|billets?|episodes?)|prochaines (?:nouvelles|publications)|quoi de neuf|etre tenu au courant)\b/;
+const journalPitch=/\b(?:abonnez vous|abonne toi|(?:t|s|vous) abonner|inscri\w* (?:toi|vous))\b/;
+export function journalForTurn(raw,context){
+ const q=normal(context.question);
+ return raw.journalInvite===true&&raw.authorFirst!==true&&
+  typeof raw.lastReply==='string'&&raw.lastReply.trim()!==''&&context.history.length>=2&&
+  laterInterest.test(q)&&!journalSubject.test(q)&&!/\b(?:pas|sans|jamais|arrete)\b/.test(q);
+}
+function removePrematureJournal(answer,question){
+ if(journalSubject.test(normal(question)))return answer;
+ return (String(answer??'').match(/[^.!?…]+[.!?…]*|[.!?…]+/gu)??[])
+  .filter(line=>{const t=normal(line);return !journalPitch.test(t)&&!(journalSubject.test(t)&&laterInterest.test(t));})
+  .join('').trim();
+}
 export class GuideQuota {
  constructor(state){this.store=state.storage;}
  async fetch(request){
@@ -279,10 +294,10 @@ export default {async fetch(request,env){
  const q=normal(context.question);
  const owner=call&&await verifiedAuthor(request);
  const deliver=result=>{
-  const answer=tuneAddress(avoidLoops(result.answer,context),{author:owner,first:raw.authorFirst===true||Boolean(selfclaim)});
+  const answer=tuneAddress(avoidLoops(removePrematureJournal(result.answer,context.question),context),{author:owner,first:raw.authorFirst===true||Boolean(selfclaim)});
   const named={...result,answer:authorDisplayName(answer),
    sources:result.sources.map(source=>({...source,label:authorDisplayName(source.label)}))};
-  const journal=!owner&&raw?.journalInvite===true&&!/\b(?:newsletter|desabonn|inscription|journal des chemins)\w*/.test(normal(raw.question));
+  const journal=call&&!owner&&journalForTurn(raw,context);
   return call?voiceReply(env,named,origin,{journal,decisionMs:Date.now()-started,acceptText:raw?.acceptText===true}):json(200,named,origin);
  };
  if(justIdentity)return deliver({mode:'guide',answer:owner
