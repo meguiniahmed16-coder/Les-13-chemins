@@ -9,7 +9,7 @@ import {buildIncarnations} from './scripts/build-incarnations.mjs';
 import {buildMakehuman} from './scripts/build-makehuman.mjs';
 import {buildAccueilDuo} from './scripts/build-duo-accueil.mjs';
 import {buildIntroOriginalAssets} from './scripts/build-intro-original-assets.mjs';
-import { copyFile, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -329,6 +329,8 @@ const arrivalData = stops.map((stop, i) => {
   return {...base, plateaux:[{...base,plateau:1},...extra]};
 });
 await mkdir(output);
+// Independent illustrated feature, intentionally excluded from shared navigation.
+await cp(join(root, 'comment-aller-sur-mars'), join(output, 'comment-aller-sur-mars'), { recursive: true });
 await buildDeparture(root,output);
 await buildSalonAssets(root,output);
 await buildIncarnations(root,output);
