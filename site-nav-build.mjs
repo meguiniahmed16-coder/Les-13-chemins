@@ -1,13 +1,12 @@
 import {pageURL} from './site-origin-build.mjs';
 import {activeSection} from './site-nav.js';
 const pages = new Set(['auteur.html','mentions-legales.html','confidentialite.html','conditions-de-vente.html','retractation.html','l-odeur-du-bois.html','soutien.html','dialogues.html','admin-blog.html','index.html','carte.html','jeu.html','ahmed-marie.html','contact.html','presentation.html','parcours-editeurs.html','admin.html','editeurs.html','lecture.html','mode_emploi.html','mode_emploi_treize_chemins.html','journal/index.html']);
-const ownControls=/^(?:index|admin(?:-[^.]+)?|editeurs|membre(?:-[^.]+)?|salon-invite|jeu-.+|arcade-.+|prison-.+)\.html$|^(?:membres|jeux|sarajevo-v31)\//;
 export function navigation(filename, memberMenu = '') {
   const links = [['jeu.html','Le voyage','voyage'],['ahmed-marie.html#blog','Blog','blog'],['soutien.html','Soutenir','support'],['l-odeur-du-bois.html','L’odeur du bois','atelier']];
   if(!memberMenu&&!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename))links.push(['films/','Les films','films'],['auteur.html','L’auteur','auteur']);
   // Keep the Carnet’s established desktop header and the regular desktop layout elsewhere.
   const carnet = !memberMenu&&(filename==='ahmed-marie.html'||filename.startsWith('blog/'));
-  const responsive = !memberMenu&&!carnet&&!ownControls.test(filename);
+  const responsive = !memberMenu&&!carnet;
   const current = activeSection('/'+filename);
   const brand='<a class="site-brand" href="'+pageURL('index.html')+'"'+(filename==='index.html'?' aria-current="page"':'')+'><span aria-hidden="true">✦</span> La tectonique des âmes</a>';
   const destinations=links.map(([path,label,section])=>'<a href="'+pageURL(path)+'" class="site-'+section+'-link" data-nav-section="'+section+'"'+(section===current?' aria-current="page"':'')+'>'+label+'</a>').join('');
@@ -26,7 +25,7 @@ export function navigation(filename, memberMenu = '') {
   }
   return '<nav class="site-nav'+(carnet?' site-carnet-nav':responsive?' site-responsive-nav':'')+(memberMenu?' site-member-nav':'')+'" aria-label="Navigation principale"><div class="site-nav-inner">'+brand+controls+'</div></nav>';
 }
-export const siteNavAssets=(prefix='/')=>'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261210-menu-public"><script type="module" src="'+prefix+'site-nav.js?v=20261210-menu-public"></script></head>';
+export const siteNavAssets=(prefix='/')=>'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261212-menu-compact"><script type="module" src="'+prefix+'site-nav.js?v=20261212-menu-compact"></script></head>';
 export function injectSharedNavigation(html, filename) {
   if (!filename.endsWith('.html') || /<meta\b[^>]*http-equiv\s*=\s*['"]refresh['"]/i.test(html)) return html;
   if(filename==='blog/ou-demarre-le-voyage/index.html')html=html.replace(/<nav aria-label="Navigation principale">/,'<nav class="site-nav" aria-label="Navigation principale">');
@@ -49,7 +48,7 @@ export function injectSharedNavigation(html, filename) {
     && !/name=["']site-editor-page["']/.test(html)
     && /<(?:h[1-6]|p|figcaption|blockquote)\b/i.test(html)) {
     const path=filename==='films/index.html'?'/videos/':'/'+filename.replace(/(?:^|\/)index\.html$/,match=>match.startsWith('/')?'/':'');
-    const navSheet=/href=["'][^"']*site-nav\.css/.test(html)?'':'<link rel="stylesheet" href="/site-nav.css?v=20261210-menu-public">';
+    const navSheet=/href=["'][^"']*site-nav\.css/.test(html)?'':'<link rel="stylesheet" href="/site-nav.css?v=20261212-menu-compact">';
     html=html.replace(/<\/head>/i,navSheet+'<meta name="site-editor-page" content="'+path+'"><script type="module" src="/site-context-editor.js?v=20261211-page-bas"></script></head>');
   }
   if (!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename) && !/src=["'](?:\.\/|\/)?site-visits\.js/.test(html)) {

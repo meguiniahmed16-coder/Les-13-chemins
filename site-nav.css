@@ -87,7 +87,7 @@ nav.site-carnet-nav:not(.site-member-nav) .site-brand{margin:0;padding:0;text-al
 .site-carnet-menu[open]>summary>.site-carnet-open,.site-carnet-menu:not([open])>summary>.site-carnet-close{display:none}
 
 /* Sur grand écran, les mêmes liens restent visibles sans ouvrir de menu. */
-@media(min-width:641px){
+/* The menu's data attributes reflect the same input/width query in site-nav.js. */
  nav.site-carnet-nav:has(.site-carnet-menu[data-wide]) .site-nav-inner{align-items:flex-start;flex-direction:column;gap:.22rem;padding-block:6px}
  .site-carnet-menu[data-wide]{width:100%}
  .site-carnet-menu[data-wide]>summary{display:none}
@@ -96,15 +96,12 @@ nav.site-carnet-nav:not(.site-member-nav) .site-brand{margin:0;padding:0;text-al
  nav.site-carnet-nav .site-carnet-menu[data-wide] .site-links>a{width:auto;min-height:40px;padding:.3rem .6rem;color:#fff4df}
  nav.site-carnet-nav .site-carnet-menu[data-wide] .site-links>a:is(:hover,:focus-visible,[aria-current=page]){background:#405c4f;color:#fff4df}
  nav.site-carnet-nav .site-carnet-menu[data-wide] .site-links>a.site-account{margin:0 0 0 auto;border:0;border-radius:.26rem}
-}
 /* Sur mobile, une seule série de liens se replie dans le menu.
    Sans script, la navigation ordinaire reste lisible et utilisable. */
 nav.site-responsive-nav .site-carnet-menu{display:none}
-@media(max-width:640px){
  :root:has(.site-responsive-nav[data-menu-enhanced]){--site-nav-offset:66px}
  nav.site-responsive-nav[data-menu-enhanced] .site-nav-inner{display:flex;justify-content:space-between;align-items:center;gap:.45rem;min-height:44px;padding:4px clamp(8px,2.4vw,16px)}
  nav.site-responsive-nav[data-menu-enhanced]:not(.site-member-nav) .site-brand{margin:0;padding:0;text-align:left;justify-self:auto;font-size:clamp(16px,4.6vw,22px);line-height:1.13}
  nav.site-responsive-nav[data-menu-enhanced] .site-carnet-menu{display:block}
-}
 /* Le fond des anciennes tuiles ne doit jamais traverser le panneau. */
 nav.site-nav:is(.site-carnet-nav,.site-responsive-nav) .site-carnet-panel .site-links>a:not([aria-current]):not(:hover):not(:focus-visible){background:transparent}

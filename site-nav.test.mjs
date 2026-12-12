@@ -206,16 +206,18 @@ test('the Carnet uses a closed single-row menu with all destinations',()=>{
   assert.match(page,/<a class="site-account"/);
   assert.equal(injectSharedNavigation(page,name),page);
  }
- assert.doesNotMatch(injectSharedNavigation(source,'index.html'),/site-carnet-menu/);
+ assert.match(injectSharedNavigation(source,'index.html'),/site-responsive-nav/);
  assert.equal(activeSection('/blog/billets/lenteur-chemin-de-compostelle/'),'blog');
 });
 
 
-test('mobile menu is shared by public pages while home and own controls remain exempt',()=>{
+test('mobile menu applies to all shared headers, including the homepage',()=>{
  const source='<html><head></head><body><nav class="site-nav"></nav><main><h1>Un titre</h1></main><footer><a href="/jeu">Retour</a></footer></body></html>';
  const css=readFileSync(new URL('./site-nav.css',import.meta.url),'utf8');
- assert.match(css,/@media\(max-width:640px\)\{[\s\S]*?\[data-menu-enhanced\] \.site-carnet-menu\{display:block\}/);
- for(const file of ['presentation.html','carte.html','jeu.html','lecture.html','le-livre.html','extrait-chemin-de-compostelle.html','extrait-sarajevo.html','soutien.html','auteur.html','l-odeur-du-bois.html','films/index.html','films/a-film/index.html','journal/index.html','dialogues.html','atelier-fabrication.html']){
+ assert.match(css,/\[data-menu-enhanced\] \.site-carnet-menu\{display:block\}/);
+ const js=readFileSync(new URL('./site-nav.js',import.meta.url),'utf8');
+ assert.match(js,/\(max-width: 800px\), \(pointer: coarse\)/);
+ for(const file of ['index.html','presentation.html','carte.html','jeu.html','lecture.html','le-livre.html','extrait-chemin-de-compostelle.html','extrait-sarajevo.html','soutien.html','auteur.html','l-odeur-du-bois.html','films/index.html','films/a-film/index.html','journal/index.html','dialogues.html','atelier-fabrication.html']){
   const page=injectSharedNavigation(source,file);
   assert.match(page,/<nav class="site-nav site-responsive-nav"/);
   assert.match(page,/<details class="site-carnet-menu"><summary>[\s\S]*?Fermer<\/span>/);
@@ -225,8 +227,15 @@ test('mobile menu is shared by public pages while home and own controls remain e
   assert.match(page,/<footer><a href="\/jeu">Retour<\/a><\/footer>/);
   assert.equal(injectSharedNavigation(page,file),page);
  }
- for(const file of ['index.html','membre.html','admin-blog.html','admin.html','arcade-a410.html','membres/v27/salon.html','jeux/demenagement/index.html'])
-  assert.doesNotMatch(injectSharedNavigation(source,file),/site-carnet-menu|site-responsive-nav/);
+ for(const file of ['membre.html','admin-blog.html']) {
+  const menuSource=readFileSync(new URL('./'+file,import.meta.url),'utf8');
+  const built=injectSharedNavigation(menuSource,file);
+  assert.match(built,/<nav class="site-nav site-member-nav"/);
+  assert.match(built,/<summary aria-label="Menu de navigation"/);
+  assert.doesNotMatch(built,/site-carnet-menu|site-responsive-nav/);
+ }
+ const standalone='<html><head></head><body><main>Jeu sans en-tête</main></body></html>';
+ assert.doesNotMatch(injectSharedNavigation(standalone,'jeux/demenagement/index.html'),/site-carnet-menu|site-responsive-nav/);
  assert.equal(activeSection('/boutique/santal-rose'),'atelier');
 });
 

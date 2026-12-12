@@ -37,7 +37,7 @@ test('Each product page shows a separate link without altering product metadata'
   assert.match(html,/vendue séparément/);
   assert.match(html,/<nav class="site-nav site-responsive-nav"/);
   assert.match(html,/data-nav-section="atelier" aria-current="page"/);
-  assert.match(html,/src="\/site-nav\.js\?v=20261210-menu-public"/);
+  assert.match(html,/src="\/site-nav\.js\?v=20261212-menu-compact"/);
   assert.match(html,/<footer><a href="\/l-odeur-du-bois\.html">Toutes les créations<\/a>/);
   assert.match(html,/property="product:price:amount" content="32\.00"/);
   assert.doesNotMatch(render(...args,[cloneWithStock(pouch,0)]),/class="bois-pochette"/);

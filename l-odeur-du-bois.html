@@ -32,6 +32,10 @@
     .commande-salon .atelier-parcours{display:none}
     @media(max-width:740px){.atelier-parcours{grid-template-columns:minmax(0,1fr);gap:10px}}
     .bois-vitrine{margin-bottom:1.75rem}
+    .atelier .piece-copy h2 > a{display:block;position:relative;padding:.22em 1.05em .26em 0;border-bottom:1px solid var(--rule);text-decoration:none;color:inherit;line-height:1.02;overflow-wrap:anywhere}
+    .atelier .piece-copy h2 > a::after{content:"";position:absolute;inset-inline-end:.12em;top:.55em;width:.43em;height:.19em;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 11'%3E%3Cpath d='M1 5.5h21M17.5 1l4.5 4.5-4.5 4.5' fill='none' stroke='%23876a37' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+    .atelier .piece-copy h2 > a:hover{color:#6e522e;border-color:#96723f}
+
     .bois-vitrine .prix small{font:400 .85rem system-ui}
     .atelier-intro{max-width:70ch;margin:1.15rem auto 1.65rem;line-height:1.65}
     details.bois-choice>summary{box-sizing:border-box;min-height:44px;padding:.65rem .75rem;border:1px solid var(--rule);border-radius:5px;background:#fffdf7;cursor:pointer}
