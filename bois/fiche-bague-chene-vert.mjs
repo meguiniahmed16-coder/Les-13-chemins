@@ -39,7 +39,7 @@ export function render(piece, freshShare = false, pieces = [], discount) {
 ${Object.entries(social).map(([k,v])=>meta('property',k,v)).join('\n')}
 ${Object.entries(twitter).map(([k,v])=>meta('name',k,v)).join('\n')}
 <script type="application/ld+json">${JSON.stringify(product).replaceAll('<','\\u003c')}</script>
-<link rel="stylesheet" href="/atelier.css?v=20261206-duo"><link rel="stylesheet" href="/assets/noel/noel.css?v=site3"><script defer src="/assets/noel/noel-site.js?v=site3"></script><style>.atelier-heading h1{font-size:clamp(2.5rem,6vw,5.75rem)}.fiche-texte{max-width:48ch}.fiche-texte p{overflow-wrap:anywhere}.piece-photo.original{aspect-ratio:auto;height:auto}.piece-copy{padding-top:0}.prix-propose{font:600 1.8rem Georgia,serif;margin:0 0 1rem}.atelier-heading a{white-space:nowrap}footer a{margin-right:1rem}</style>${meta('name','site-editor-page',config.path)}
+<link rel="stylesheet" href="/atelier.css?v=20261212-liens-dores"><link rel="stylesheet" href="/assets/noel/noel.css?v=site3"><script defer src="/assets/noel/noel-site.js?v=site3"></script><style>.atelier-heading h1{font-size:clamp(2.5rem,6vw,5.75rem)}.fiche-texte{max-width:48ch}.fiche-texte p{overflow-wrap:anywhere}.piece-photo.original{aspect-ratio:auto;height:auto}.piece-copy{padding-top:0}.prix-propose{font:600 1.8rem Georgia,serif;margin:0 0 1rem}.atelier-heading a{white-space:nowrap}footer a{margin-right:1rem}</style>${meta('name','site-editor-page',config.path)}
 ${meta('name','site-editor-piece',id)}
 <script type="module" src="/site-context-editor.js?v=20261208-edit"></script><link rel="stylesheet" href="/site-return.css?v=1"><script type="module" src="/site-return.js?v=1"></script>
 ${louiseGuideAssets()}

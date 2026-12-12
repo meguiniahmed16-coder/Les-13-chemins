@@ -38,7 +38,7 @@ export function renderCards(pieces,{snapshot=false,focus=false}={}) {
       ${description}${p.material?`<dl class="details"><div><dt>Matière</dt><dd>${esc(p.material)}</dd></div></dl>`:''}
       <p class="prix" id="commander-${p.id}">${price}${snapshot?' <small>· dernier prix affiché</small>':''}</p>
       ${stockText?`<p class="piece-stock">${stockText}</p>`:''}
-      ${href?`<p><a class="contact-piece" href="${esc(href)}">Voir la fiche de la pièce</a></p>`:''}</div>
+      ${href?`<p><a class="contact-piece" aria-label="Voir la fiche : ${esc(p.title)}" href="${esc(href)}">Voir la fiche de la pièce</a></p>`:''}</div>
     </article>`;
   }).join('\n');
 }

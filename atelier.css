@@ -81,3 +81,19 @@ figcaption { margin-top: 7px; font-size: .875rem; color: var(--muted); }
 .bois-duo-copy .action{min-height:44px;text-align:center;margin:0;font-weight:700;font-size:.95rem;line-height:1.2}
 .bois-duo-solo{font-size:.82rem}
 @media(max-width:390px){.bois-duo{grid-template-columns:1fr;gap:.6rem}}
+
+/* Liens éditoriaux des fiches de l’atelier, sans toucher aux commandes de paiement. */
+.atelier a.bois-lien,.atelier .atelier-heading>a,.atelier footer>a{display:inline-flex;align-items:center;gap:.48rem;min-height:44px;max-width:100%;padding:.28rem .52rem;border-bottom:1px solid #bca77d;color:#294539;text-decoration:none;font:600 .94rem/1.35 'DM Sans',system-ui,sans-serif}
+.atelier a.bois-lien:is(:hover,:focus-visible),.atelier .atelier-heading>a:is(:hover,:focus-visible),.atelier footer>a:is(:hover,:focus-visible){background:#f4ead4;color:#233c34}
+.atelier a.bois-lien::before,.atelier .atelier-heading>a::before,.atelier footer>a::before{content:"";flex:0 0 24px;width:24px;height:24px;border:1px solid #c5ae80;border-radius:50%;background:#f5ebd6 var(--bois-lien-icone,var(--bois-atelier-icone)) center/15px no-repeat}
+.atelier a.bois-lien:not(.bois-lien--inline)::after,.atelier .atelier-heading>a::after,.atelier footer>a::after{content:"";width:13px;height:13px;margin-left:.15rem;flex:none;background:var(--bois-fleche) center/contain no-repeat}
+.atelier .bois-vendeur{margin:0 0 .85rem}
+.atelier .bois-vendeur>.bc-delai{margin:0}
+.atelier a.bois-lien--inline{min-height:32px;padding:.1rem .24rem;font:inherit;vertical-align:middle}
+.atelier a.bois-lien--inline::before{flex-basis:18px;width:18px;height:18px;background-size:12px}
+.atelier footer:has(>a){display:flex;flex-wrap:wrap;gap:.35rem .7rem}
+.atelier{--bois-atelier-icone:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20d=%22M3%207h18v13H3z%20M8%207V5h8v2M3%2012h18%20M10%2012v2h4v-2%22%20fill=%22none%22%20stroke=%22%23876a37%22%20stroke-width=%221.55%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E");--bois-fleche:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20d=%22M4%2012h15m-5-5%205%205-5%205%22%20fill=%22none%22%20stroke=%22%23876a37%22%20stroke-width=%221.55%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E")}
+.atelier .bois-lien--livre{--bois-lien-icone:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20d=%22M3%205q5-2%209%202%204-4%209-2v13q-5-2-9%202-4-4-9-2z%20M12%207v13%22%20fill=%22none%22%20stroke=%22%23876a37%22%20stroke-width=%221.55%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E")}
+.atelier .bois-lien--info,.atelier footer>a[href*="conditions-de-vente"]{--bois-lien-icone:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20d=%22M9%203h7l4%204v14H5V3z%20M15%203v5h5%20M8%2012h8%20M8%2016h8%22%20fill=%22none%22%20stroke=%22%23876a37%22%20stroke-width=%221.55%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E")}
+.atelier .bois-lien--courrier{--bois-lien-icone:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20d=%22M3%206h18v12H3z%20M3%207l9%206%209-6%22%20fill=%22none%22%20stroke=%22%23876a37%22%20stroke-width=%221.55%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E")}
+.atelier footer>a[href="/"]{--bois-lien-icone:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20d=%22m3%2011%209-8%209%208%20M5%2010v10h5v-6h4v6h5V10%22%20fill=%22none%22%20stroke=%22%23876a37%22%20stroke-width=%221.55%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E")}
