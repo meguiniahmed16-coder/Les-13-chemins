@@ -331,6 +331,7 @@ const arrivalData = stops.map((stop, i) => {
 await mkdir(output);
 // Independent illustrated feature, intentionally excluded from shared navigation.
 await cp(join(root, 'comment-aller-sur-mars'), join(output, 'comment-aller-sur-mars'), { recursive: true });
+await cp(join(root, 'textes-en-regard'), join(output, 'textes-en-regard'), { recursive: true });
 await buildDeparture(root,output);
 await buildSalonAssets(root,output);
 await buildIncarnations(root,output);
@@ -429,6 +430,13 @@ await writeFile(join(root,'.netlify/functions/mars-wiki-admin.mjs'), `export {de
 export const config={path:'/api/admin/mars-wiki',rateLimit:{windowLimit:30,windowSize:60,aggregateBy:['ip','domain']}};
 `);
 
+
+await writeFile(join(root,'.netlify/functions/foi-corrections.mjs'), `export {default} from '../../foi-corrections-api.mjs';
+export const config={path:'/api/foi-corrections',rateLimit:{windowLimit:30,windowSize:60,aggregateBy:['ip','domain']}};
+`);
+await writeFile(join(root,'.netlify/functions/foi-corrections-admin.mjs'), `export {default} from '../../foi-corrections-api.mjs';
+export const config={path:'/api/admin/foi-corrections',rateLimit:{windowLimit:30,windowSize:60,aggregateBy:['ip','domain']}};
+`);
 
 await copyFile(join(root, 'double-admin-api.mjs'), join(root, '.netlify/functions/double-admin.mjs'));
 await copyFile(join(root, 'ga4-report.mjs'), join(root, '.netlify/functions/ga4-report.mjs'));
