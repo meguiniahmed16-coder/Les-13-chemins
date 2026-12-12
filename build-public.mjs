@@ -44,7 +44,7 @@ for (const args of [
   ['--test','membres/salon-call58.test.mjs'],
   ['--test','membres/salon-entry60.test.mjs'],
   ['--test','membres/incarnations-dialog.test.mjs','membres/v27/reference-groom.test.mjs'],
-  ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','public-editorial.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','journal-edition-api.test.mjs','continuity-admin-api.test.mjs','podcast-api.test.mjs','menu-admin-api.test.mjs','content-admin-api.test.mjs','editorial-placements.test.mjs','films-manager.test.mjs','film-returns.test.mjs'],
+  ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','public-editorial.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','journal-edition-api.test.mjs','continuity-admin-api.test.mjs','podcast-api.test.mjs','menu-admin-api.test.mjs','content-admin-api.test.mjs','editorial-placements.test.mjs','films-manager.test.mjs','film-returns.test.mjs','mars-wiki-api.test.mjs'],
   ['build-double-admin.mjs'],
   ['--test', 'site-analytics.test.mjs', 'engagement.test.mjs', 'editorial-style.test.mjs', 'site-nav.test.mjs', 'site-return.test.mjs', 'site-custom-menus.test.mjs', 'site-origin.test.mjs', 'soutien.test.mjs'],
   ['--test', 'netlify/coin-psg/data.test.mjs'],
@@ -422,6 +422,13 @@ if(danseChecks.stderr.trim())console.error(danseChecks.stderr.trim());
 // Server code is packaged separately; private documents are never build inputs.
 await mkdir(join(root, '.netlify/functions'), { recursive: true });
 await copyFile(join(root, 'editor-api.mjs'), join(root, '.netlify/functions/editor.mjs'));
+await writeFile(join(root,'.netlify/functions/mars-wiki.mjs'), `export {default} from '../../mars-wiki-api.mjs';
+export const config={path:'/api/mars-wiki',rateLimit:{windowLimit:18,windowSize:60,aggregateBy:['ip','domain']}};
+`);
+await writeFile(join(root,'.netlify/functions/mars-wiki-admin.mjs'), `export {default} from '../../mars-wiki-api.mjs';
+export const config={path:'/api/admin/mars-wiki',rateLimit:{windowLimit:30,windowSize:60,aggregateBy:['ip','domain']}};
+`);
+
 
 await copyFile(join(root, 'double-admin-api.mjs'), join(root, '.netlify/functions/double-admin.mjs'));
 await copyFile(join(root, 'ga4-report.mjs'), join(root, '.netlify/functions/ga4-report.mjs'));
