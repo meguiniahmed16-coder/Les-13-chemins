@@ -42,6 +42,7 @@ function loadPublic(){
 function main(){
  let draftId=crypto.randomUUID();
  const form=byId('wiki-form'), feedback=byId('wiki-result');
+ form.querySelector('button').disabled=false;
  form.addEventListener('submit',async e=>{
   e.preventDefault();
   const button=form.querySelector('button');
