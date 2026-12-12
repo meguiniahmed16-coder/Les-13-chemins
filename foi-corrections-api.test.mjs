@@ -40,3 +40,10 @@ test('concurrent proposals do not overwrite each other',async()=>{
  assert.deepEqual(batch.map(x=>x.status),[202,202]);
  assert.equal((await (await call(publicURL+'?fiche=prochain')).json()).entries.length,2);
 });
+test('the 100 new fiches can receive corrections without disturbing previous ones',async()=>{
+ const call=fixture(), fiche='personnel-paroles-numeriques-2';
+ assert.equal((await call(publicURL+'?fiche='+fiche)).status,200);
+ assert.equal((await call(publicURL,{...item,fiche})).status,202);
+ assert.deepEqual((await (await call(publicURL+'?fiche=prochain')).json()).entries,[]);
+ assert.equal((await (await call(publicURL+'?fiche='+fiche)).json()).entries[0].verified,false);
+});
