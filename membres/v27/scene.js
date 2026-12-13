@@ -8,6 +8,7 @@ import {createTravelCamera} from './travel-camera.js';
 import {composeDialogue,createFocusPass} from './conversation-camera.js';
 import {livePose} from './live-body.js';
 import * as T from 'three';
+import {loadAhmedCinematicTrial} from './ahmed-cinematic-trial.js';
 import {seats as roomSeats,roomFree,roomPath} from '../salon-plan.js';
 import {reunionDialogue} from './rencontre-lionel.js';
 import {createMemberBridge} from './scene-members.js';
@@ -150,6 +151,8 @@ const seats=roomSeats.map(s=>({
 const cinemaArrival=new URLSearchParams(location.search).get('arrival')==='cinema';
 const soloAhmed=new URLSearchParams(location.search).get('ahmed')==='solo';
 const originalAhmed=soloAhmed&&new URLSearchParams(location.search).get('portrait')==='original';
+const cinematicTrialRequested=soloAhmed&&new URLSearchParams(location.search).get('avatar')==='cinema1'&&!originalAhmed;
+let cinematicTrial=null;
 const actors={};let role=cinemaArrival||soloAhmed?'m':'f',where='salon',chosen=null,sitting=null,goal=null,renderedAt=0;
 const authorRoom=new URLSearchParams(location.search).has('resident');
 let visiting=false,visitsMarianne=false,skyGuest=false;
@@ -667,7 +670,9 @@ const help=$('help');$('helpButton').onclick=()=>help.showModal();$('closeHelp')
 function updateCam(dt){
  focusShot=null;
  if(notebook?.active()){notebook.aim(performance.now());return;}
- if(soloAhmed){const a=actors.m,p=a.root.position,yaw=a.root.rotation.y,dist=view.clientWidth<view.clientHeight?2.35:2.05;cam.clearViewOffset();cam.fov=44;cam.position.set(p.x+Math.sin(yaw)*dist,p.y+1.53,p.z+Math.cos(yaw)*dist);cam.lookAt(p.x,p.y+1.18,p.z);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);return;}
+ if(soloAhmed){const a=actors.m,p=a.root.position,yaw=a.root.rotation.y,portrait=view.clientWidth<view.clientHeight;
+  const dist=cinematicTrial?(portrait?1.98:1.75):(portrait?2.35:2.05),target=cinematicTrial?1.35:1.18;
+  cam.clearViewOffset();cam.fov=44;cam.position.set(p.x+Math.sin(yaw)*dist,p.y+1.53,p.z+Math.cos(yaw)*dist);cam.lookAt(p.x,p.y+target,p.z);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);return;}
 
  if(arrivalFinale?.active||invitationScene?.active)return;
  if(introDirector?.active){
@@ -959,7 +964,7 @@ let shadowTime=-1;function frame(t){
   const anchor=where==='jardin'?player().root.position:{x:-1,z:-1};sun.position.set(anchor.x-3.6,7,anchor.z+4.8);sun.target.position.set(anchor.x,0,anchor.z);
   if(t-shadowTime>145||shadowTime<0){renderer.shadowMap.needsUpdate=true;shadowTime=t;}
   adjustResolution(t-last);const dt=Math.min(.065,Math.max(0,(t-last)/1000));last=t;
-  if(!arrivalFinale?.active&&!invitationScene?.active){if(!help.open&&!catalog.open&&!notebook?.active()&&!arcade?.active()&&!tourneDisque?.active()){move(dt);flutter(dt);if(encounter.active)tickReunion(dt)}member.speechFrame();tourneDisque?.tick(dt);updateCam(dt);}
+  if(!arrivalFinale?.active&&!invitationScene?.active){if(!help.open&&!catalog.open&&!notebook?.active()&&!arcade?.active()&&!tourneDisque?.active()){move(dt);flutter(dt);if(encounter.active)tickReunion(dt)}member.speechFrame(dt);tourneDisque?.tick(dt);updateCam(dt);}
   drawScene(scene,cam,focusShot);frameHandle=requestAnimationFrame(frame);
  }catch(error){contextLost=true;window.failure(error?.message||String(error),'RENDER_ERROR');}
 }
@@ -1944,6 +1949,17 @@ window.salonV27=member;
 Promise.all(ready).then(async()=>{
  window.salonArrival?.progress('characters','Préparation d’Ahmed Marie et de Marianne…');
  await member.initialize();
+ if(cinematicTrialRequested){
+  try{
+   cinematicTrial=await loadAhmedCinematicTrial();
+   actors.m.root.add(cinematicTrial.model);
+   actors.m.body.visible=false;
+   let read=null,valid=()=>true;
+   member.enableAhmedTrialDialogue=(sample,alive)=>{read=sample;valid=alive;};
+   member.speechFrame=dt=>cinematicTrial.update(valid()?read?.()?.member:null,dt);
+   document.body.dataset.ahmedAvatar='cinema';
+  }catch{document.body.dataset.ahmedAvatar='reference';}
+ }
  if(invitationScene)await invitationScene.prepare();
  updateSize();updateCam(0);renderer.render(scene,cam);
  document.body.classList.add('ready');$('loading').hidden=true;

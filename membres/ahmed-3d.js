@@ -31,11 +31,12 @@ function syncAhmedPhone(){
  phone.hidden=!voiceReady;phone.setAttribute('aria-pressed',String(active));phone.setAttribute('aria-expanded',String(active));phone.title=active?'Raccrocher':'Appeler Ahmed numérique';phone.setAttribute('aria-label',phone.title);
 }
 async function createRoom(originalAhmed){
- await import('./salon-v27.js?v=eleven70&rev=ahmedguide3d2');
+ await import('./salon-v27.js?v=eleven70&rev=ahmedguide3d2&avatar=cinema1');
  if($('ahmed-3d').hidden)return null;
  const view=document.createElement('chemins-salon');
  view.setAttribute('scene','salon');view.setAttribute('ahmed-numerique','');
  if(originalAhmed)view.setAttribute('ahmed-original','');
+ else if(new URLSearchParams(location.search).get('avatar')!=='ancien')view.setAttribute('ahmed-cinema-trial','');
  view.className='ahmed-avatar-v27';view.style.cssText='position:absolute;inset:0;visibility:hidden;--room-height:100%';
  view.addEventListener('salon-ahmed-call',()=>{if(active)stop();else void begin();});
  view.addEventListener('salon-ahmed-voice-status',e=>{if(active&&e.detail.message)note(e.detail.message);});
@@ -60,7 +61,7 @@ function showRoom(view){
  $('ahmed-room-fallback').hidden=true;hideRoomLoading();syncAhmedPhone();
 }
 async function upgradeOwnerPortrait(){
- if(!ownerSpeech||!actor||upgrading||active||actor.hasAttribute('ahmed-original'))return;
+ if(!ownerSpeech||!actor||upgrading||active||actor.hasAttribute('ahmed-original')||actor.hasAttribute('ahmed-cinema-ready'))return;
  upgrading=true;
  try{const view=await createRoom(true);if(view){if(active)view.remove();else showRoom(view);}}catch{/* Keep the available public 3D view if the private portrait fails. */}finally{upgrading=false;}
 }

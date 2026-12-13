@@ -176,7 +176,7 @@ class SalonV27 extends HTMLElement{
       const active=line?.who===who;
       const pose=style.sample(now,dt,active?'speak':line?.who?'listen':'idle',line?.line,reduced);
       const reaction=reactionFor(line?.reaction,who);
-      return {gesture:pose,reaction,recordingTime:active?line.recordingTime:reaction?.recordingTime,blink:pose.blink,jaw:active?line.jaw:0,spread:active?line.spread:0,round:active?line.round:0};
+      return {gesture:pose,speaking:active,reaction,recordingTime:active?line.recordingTime:reaction?.recordingTime,blink:pose.blink,jaw:active?line.jaw:0,spread:active?line.spread:0,round:active?line.round:0};
     };
     return {member:face(this.#ownStyle,'player'),guest:this.#guest?face(this.#guest.performer,'guest'):{jaw:0,round:0,spread:0,blink:0}};
   }
@@ -271,7 +271,7 @@ class SalonV27 extends HTMLElement{
       };
       frame.addEventListener('load',settle,{signal});
     });
-    frame.style.visibility='hidden';frame.src='/membres/v27/salon.html?v=call58&plateau=2&fit=brasinvites1&ange=1&podcasts=1'+(this.hasAttribute('ahmed-numerique')?'&ahmed=solo&rev=ahmeddirect3'+(this.hasAttribute('ahmed-original')?'&portrait=original':''):(this.hasAttribute('salon-auteur')?'&resident=marianne':''))+(this.hasAttribute('visite-invite')?'&visite=1':'');
+    frame.style.visibility='hidden';frame.src='/membres/v27/salon.html?v=call58&plateau=2&fit=brasinvites1&ange=1&podcasts=1'+(this.hasAttribute('ahmed-numerique')?'&ahmed=solo&rev=ahmeddirect3'+(this.hasAttribute('ahmed-original')?'&portrait=original':this.hasAttribute('ahmed-cinema-trial')?'&avatar=cinema1':''):(this.hasAttribute('salon-auteur')?'&resident=marianne':''))+(this.hasAttribute('visite-invite')?'&visite=1':'');
     this.shadowRoot.querySelector('.scene-viewport').prepend(frame);
   }
   async #software(){
@@ -299,7 +299,9 @@ class SalonV27 extends HTMLElement{
         if(this.hasAttribute('ahmed-numerique')){
           this.#gender='homme';
           if(options.originalAhmed){if(!scene.originalLook('m'))throw Error('Le véritable Ahmed Marie n’a pas été chargé.');}
-          resource('conversation-face').then(channels=>scene.enableDialogue(channels,()=>this.#speechFrame(),()=>this.isConnected)).catch(()=>{});
+          this.toggleAttribute('ahmed-cinema-ready',Boolean(scene.enableAhmedTrialDialogue));
+          if(scene.enableAhmedTrialDialogue)scene.enableAhmedTrialDialogue(()=>this.#speechFrame(),()=>this.isConnected);
+          else resource('conversation-face').then(channels=>scene.enableDialogue(channels,()=>this.#speechFrame(),()=>this.isConnected)).catch(()=>{});
           return;
         }
         await this.#select(options.gender);
