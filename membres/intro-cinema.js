@@ -2,6 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {dialogueEnregistre} from './duo-repliques.js';
 import {loadAccueilActor} from './duo-accueil.js';
+import {makeOpeningDouble} from './intro-new-duo.js';
 import {prepareAccueilOutfit} from './intro-wardrobe.js';
 import {INTRO_FILM,filmPosition,createFilmPlayback} from './intro-film.js';
 import {planSpeechBubble} from './intro-bubbles.js';
@@ -17,6 +18,7 @@ import {isGuestCinema,completeGuestCinema,createPublicCinemaRequest} from './int
 const $=id=>document.getElementById(id);
 const salonEntryMode=new URLSearchParams(location.search).get('salon')==='1';
 const publicGuestMode=isGuestCinema(location.search);
+const newOpeningCast=salonEntryMode&&new URLSearchParams(location.search).get('retour')!=='ahmed';
 const originalIntroKey='croisee-salon-introduction-originale-v34';
 if(salonEntryMode)document.documentElement.classList.add('salon-entry-mode');
 function finishSalonEntry(shortGuide=false){
@@ -623,6 +625,22 @@ async function loadPeople(){
  if(!assetAhmed)assetAhmed=await loadCastMember('m','ahmed');
  if(!assetMarianne){showBootStage('Assemblage du personnage de Marianne…');assetMarianne=await loadCastMember('f','people');}
  people=[assetAhmed,assetMarianne];downloadCache.clear();
+ if(newOpeningCast){
+  showBootStage('Le nouveau duo se prépare…');
+  try{
+   // Load both before switching either; a missing file cannot leave a mixed cast.
+   const pair=[];
+   for(const actor of people)pair.push(await makeOpeningDouble(actor));
+   for(const [i,actor] of people.entries()){
+    actor.openingDouble=pair[i];actor.root.add(pair[i].outer);pair[i].show(true);actor.pose(0);
+   }
+  }catch(e){
+   for(const actor of people){
+    actor.openingDouble?.show(false);actor.openingDouble?.outer.removeFromParent();delete actor.openingDouble;
+   }
+   remember('Nouveaux modèles de la cinématique',e.message||e);
+  }
+ }
 }
 
 let seatsReady=false;
@@ -1405,6 +1423,7 @@ function frame(){
  const line=lines[step],elapsed=shotElapsed(now);
  if(stage==='white')furnitureAt(line,elapsed);
  const wardrobe=isStagedDojo(line)?stageDojoPeople(line,elapsed):null;
+ for(const p of people)p.openingDouble?.show(stage==='white'||(stage==='dojo'&&!wardrobe?.lookIndex));
  if(!shotPaused)updateActing(now);else for(const p of people)p.speak?.(0,0,0);
  updateFilm(line,elapsed);cameraShot(line,elapsed,dt);dojoDemo.update(line,elapsed,{wardrobe});anchorBubble(line,elapsed);
  introSound.update({sceneId:line.id,elapsedMs:elapsed,timeMs:soundOffsets[step]+Math.min(elapsed,line.ms),playing:started&&!shotPaused&&!pending&&!document.hidden&&!$('report-dialog').open,actors:people.map(person=>({id:person.id,gait:person.gait})),wardrobe});

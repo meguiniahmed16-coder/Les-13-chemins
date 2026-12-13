@@ -70,7 +70,7 @@ export async function loadAccueilActor(id,onProgress=()=>{},signal, sculpt) {
    const bone=rig[i];bone.matrixAutoUpdate=false;
    bone.matrix.fromArray(matrices,i*16).multiply(inverse[i]);bone.matrixWorldNeedsUpdate=true;
   }
-  actor.variant?.pose(matrices);root.updateMatrixWorld(true);
+  actor.variant?.pose(matrices);root.updateMatrixWorld(true);actor.openingDouble?.pose(matrices);
  }
  const followGaze=createGazeMotion(id);
  const drape=fitKimono(body.getObjectByName('corps-0'),body.getObjectByName('kimono-14'),rig,id === 'm');
@@ -93,6 +93,7 @@ export async function loadAccueilActor(id,onProgress=()=>{},signal, sculpt) {
   }
  };
  actor.speak=(open=0,wide=0,blink=0,mouth=null)=>{
+  actor.openingDouble?.speak(open);
   const gaze=actor.gaze||0, warmth=actor.warmth||0, eyePitch=actor.gazePitch||0;
   const lids=blink+(1-blink)*Math.max(0,eyePitch)*.18;
   // Sclera and iris share one optical centre. Translating the iris alone
