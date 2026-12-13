@@ -1154,7 +1154,8 @@ function discoveryFrame(visitor,guide,t,htan){
  const axis=g.clone().sub(v);axis.y=0;axis.normalize();
  const side=new T.Vector3(axis.z,0,-axis.x);if(side.z>0)side.negate();
  const u=T.MathUtils.smoothstep(t,.04,.42),orbit=T.MathUtils.smoothstep(t,.28,.93);
- const near=Math.max(.40,.105/htan),far=Math.max(1.10,.50/htan);
+ const supported=visitor.openingDouble?.outer.visible;
+ const near=supported?Math.max(.94,.22/htan):Math.max(.40,.105/htan),far=Math.max(1.10,.50/htan);
  const radius=T.MathUtils.lerp(near,far,u),az=orbit*2.66;
  const eye=v.clone().addScaledVector(axis,Math.cos(az)*radius).addScaledVector(side,Math.sin(az)*radius+.045);
  eye.y=v.y+.045-.05*orbit;
@@ -1165,7 +1166,7 @@ function discoveryFrame(visitor,guide,t,htan){
  const view=front.clone().lerp(back,.55*reveal).normalize();
  const aim=eye.clone().addScaledVector(view,Math.max(.4,radius));
  aim.y-=T.MathUtils.lerp(.015,.10,reveal);
- return {aim,eye,roll:(1-T.MathUtils.smoothstep(t,0,.24))*Math.PI*.5};
+ return {aim,eye,roll:supported?0:(1-T.MathUtils.smoothstep(t,0,.24))*Math.PI*.5};
 }
 function guideApproachFrame(visitor,guide,t,htan){
  const v=actorHead(visitor),g=actorHead(guide),axis=v.clone().sub(g);axis.y=0;axis.normalize();

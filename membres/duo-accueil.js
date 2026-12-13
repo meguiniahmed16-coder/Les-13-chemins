@@ -65,12 +65,12 @@ export async function loadAccueilActor(id,onProgress=()=>{},signal, sculpt) {
  faceMarker.position.copy(body.worldToLocal(eyes.getCenter(new T.Vector3())));rig[1].add(faceMarker);
  const solver=new SalonMotion(undefined,{angle:0},undefined,()=>.42);solver.femaleHands=id==='f';
  const actor={id,root,body,parts:[],sit:0,previewHead:faceMarker,surface,variant:null};
- function apply(matrices){
+ function apply(matrices,gesture){
   for(let i=0;i<rig.length;i++){
    const bone=rig[i];bone.matrixAutoUpdate=false;
    bone.matrix.fromArray(matrices,i*16).multiply(inverse[i]);bone.matrixWorldNeedsUpdate=true;
   }
-  actor.variant?.pose(matrices);root.updateMatrixWorld(true);actor.openingDouble?.pose(matrices);
+  actor.variant?.pose(matrices);root.updateMatrixWorld(true);actor.openingDouble?.pose(matrices,gesture);
  }
  const followGaze=createGazeMotion(id);
  const drape=fitKimono(body.getObjectByName('corps-0'),body.getObjectByName('kimono-14'),rig,id === 'm');
@@ -80,9 +80,9 @@ export async function loadAccueilActor(id,onProgress=()=>{},signal, sculpt) {
   const attention=g.attention;
   if(attention)actor.attention=followGaze(attention.yaw,attention.pitch,attention.dt,sit);
   const exp={gesture:g.poseGesture,look:g.headYaw||0,attention:attention?actor.attention:null},scale=root.scale.y,t=g.time||0;
-  if(g.gait?.footwork)apply(solver.sampleFootworkPose(g.gait.footwork,t,exp,scale));
-  else if(g.gait?.strength>.001&&sit<.01){solver.expression=exp;solver.travelPose(g.gait.phase,g.gait.strength,0);apply(solver.bones());}
-  else apply(solver.sampleSalonPose(sit>0?actor.introSeat:null,sit,t,exp,scale));
+  if(g.gait?.footwork)apply(solver.sampleFootworkPose(g.gait.footwork,t,exp,scale),g);
+  else if(g.gait?.strength>.001&&sit<.01){solver.expression=exp;solver.travelPose(g.gait.phase,g.gait.strength,0);apply(solver.bones(),g);}
+  else apply(solver.sampleSalonPose(sit>0?actor.introSeat:null,sit,t,exp,scale),g);
   drape(attention?.dt||0,sit);
   actor.gaze=attention?actor.attention.eyeYaw:T.MathUtils.clamp((g.headYaw||0)*.7,-.34,.34);
   const nod=g.poseGesture?.nod||0;

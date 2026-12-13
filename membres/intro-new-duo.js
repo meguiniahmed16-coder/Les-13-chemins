@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
-const urls={m:'/assets/membres/intro-ahmed-duo-v2.glb',f:'/assets/membres/intro-marianne-duo-v2.glb'};
+const urls={m:'/assets/membres/intro-ahmed-duo-v3.glb',f:'/assets/membres/intro-marianne-duo-v3.glb'};
 const hipsRef=new T.Vector3(0,.858,-.021), ankleRef=new T.Vector3();
 const axis=new T.Vector3(1,0,0);
 export async function makeOpeningDouble(actor){
@@ -15,9 +15,12 @@ export async function makeOpeningDouble(actor){
  };
  const pelvis=bone('hips'), head=bone('head'), jaw=bone('jaw');
  const links=[
-  ['hips',0],['spine',0],['chest',14],['neck',14],['head',1],
-  ['upperarmR',2],['forearmR',3],['handR',4],['upperarmL',5],['forearmL',6],['handL',7]
+  ['hips',0],['spine',0],['chest',14],['neck',14]
  ].map(([name,i])=>({b:bone(name),i}));
+ const arms=['R','L'].map(side=>({
+  upper:bone('upperarm'+side),lower:bone('forearm'+side),hand:bone('hand'+side),
+  sign:side==='R'?-1:1,gesture:side==='R'?'left':'right'
+ }));
  const legs=['R','L'].map((side,i)=>({
   thigh:bone('thigh'+side),shin:bone('shin'+side),foot:bone('foot'+side),
   first:8+i*3,side:side==='R'?-1:1
@@ -33,7 +36,13 @@ export async function makeOpeningDouble(actor){
  const transforms=Array.from({length:15},()=>new T.Matrix4());
  const qRoot=new T.Quaternion(),parentQ=new T.Quaternion(),resultQ=new T.Quaternion(),swing=new T.Quaternion(),delta=new T.Quaternion();
  const A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3(),D=new T.Vector3(),pole=new T.Vector3(),firstDir=new T.Vector3(),secondDir=new T.Vector3();
- const hipTarget=new T.Vector3();
+ const hipTarget=new T.Vector3(),armPole=new T.Vector3(),safeHead=new T.Quaternion(),headEuler=new T.Euler(0,0,0,'YXZ');
+ for(const limb of arms){
+  limb.restUpper=pos(limb.upper,new T.Vector3());
+  limb.restOffset=pos(limb.hand,new T.Vector3()).sub(limb.restUpper);
+  limb.a=limb.lower.position.length();limb.b=limb.hand.position.length();
+  limb.first=limb.lower.position.clone().normalize();limb.second=limb.hand.position.clone().normalize();
+ }
  for(const l of legs){
   l.restFoot=pos(l.foot,new T.Vector3());
   l.a=l.shin.position.length();l.b=l.foot.position.length();
@@ -48,7 +57,34 @@ export async function makeOpeningDouble(actor){
   b.quaternion.copy(parentQ.invert().multiply(qRoot).multiply(q));
   b.updateWorldMatrix(false,true);
  }
- function pose(matrices){
+ function solveArms(sit,g){
+  const gesture=g.poseGesture||{},gait=g.gait;
+  for(const limb of arms){
+   const {sign}=limb,lift=T.MathUtils.clamp(Number(gesture[limb.gesture])||0,0,1);
+   const walk=(gait?.strength||0)*Math.sin((gait?.phase||0)*2*Math.PI)*sign;
+   pos(limb.upper,A);
+   // Direct the wrists in this model's own proportions, not the old rig's
+   // orientations. Each hand stays on its own side, clear of the coat.
+   B.copy(limb.restOffset);
+   B.x=T.MathUtils.lerp(B.x,sign*.104,sit);
+   B.y=T.MathUtils.lerp(B.y,-.226,sit)+lift*(.060-.020*sit);
+   B.z=T.MathUtils.lerp(B.z,.142,sit)+lift*.126+walk*.030;
+   B.x+=sign*.025*lift;
+   D.copy(B).normalize();const length=T.MathUtils.clamp(B.length(),Math.abs(limb.a-limb.b)+.0001,limb.a+limb.b-.0001);
+   const along=(limb.a*limb.a-limb.b*limb.b+length*length)/(2*length);
+   // At rest use the direction already present in the model; move toward a
+   // stable outward elbow only during gestures and when sitting.
+   armPole.copy(limb.first).lerp(pole.set(sign*.47,-.10,-.87),T.MathUtils.clamp(.12+.68*lift+.72*sit,0,1));
+   armPole.addScaledVector(D,-armPole.dot(D)).normalize();
+   C.copy(D).multiplyScalar(along).addScaledVector(armPole,Math.sqrt(Math.max(0,limb.a*limb.a-along*along)));
+   B.copy(D).multiplyScalar(length);
+   firstDir.copy(C).normalize();secondDir.subVectors(B,C).normalize();
+   orient(limb.upper,swing.setFromUnitVectors(limb.first,firstDir));
+   orient(limb.lower,swing.setFromUnitVectors(limb.second,secondDir));
+   orient(limb.hand,resultQ.copy(swing).slerp(rotations[14],.13));
+  }
+ }
+ function pose(matrices,g={}){
   if(!outer.visible)return;
   actor.root.updateWorldMatrix(true,false);outer.updateWorldMatrix(true,true);
   invWorld.copy(outer.matrixWorld).invert();outer.getWorldQuaternion(qRoot);
@@ -61,12 +97,19 @@ export async function makeOpeningDouble(actor){
   pelvis.position.set(restHip.x+hipTarget.x/k,hipTarget.y/k+offset*(1-sit)+.012*sit,restHip.z+(hipTarget.z-hipsRef.z)/k);
   pelvis.updateWorldMatrix(false,true);
   for(const {b,i} of links)orient(b,rotations[i]);
+  headEuler.setFromQuaternion(rotations[1],'YXZ');
+  headEuler.x=T.MathUtils.clamp(headEuler.x,-.20,.20);
+  headEuler.y=T.MathUtils.clamp(headEuler.y,-.55,.55);
+  headEuler.z=T.MathUtils.clamp(headEuler.z,-.09,.09);
+  orient(head,safeHead.setFromEuler(headEuler));
+  solveArms(sit,g);
   for(const l of legs){
    pos(l.thigh,A);
    ankleRef.set(l.side*.157455,.078552,-.018594).applyMatrix4(transforms[l.first+2]);
    B.copy(l.restFoot).addScaledVector(ankleRef,1/k);
    B.x-=l.side*.157455/k*(1-.38*sit);
    B.y-=.078552/k;
+   B.x=l.side*Math.max(l.side*B.x,.030);
    B.z+=.018594/k;
    D.subVectors(B,A);const distance=Math.max(.001,D.length());D.divideScalar(distance);
    const length=T.MathUtils.clamp(distance,Math.abs(l.a-l.b)+.0001,l.a+l.b-.0001);
@@ -84,7 +127,7 @@ export async function makeOpeningDouble(actor){
   outer.visible=wanted;actor.body.visible=!wanted;actor.previewHead=wanted?marker:originalMarker;
  }
  function speak(open){
-  if(outer.visible)jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,.19*T.MathUtils.clamp(open,0,1)));
+  if(outer.visible)jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,.065*T.MathUtils.clamp(open,0,1)));
  }
  return {outer,pose,show,speak};
 }
