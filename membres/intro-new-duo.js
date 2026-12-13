@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
-const urls={m:'/assets/membres/intro-ahmed-duo-v1.glb',f:'/assets/membres/intro-marianne-duo-v1.glb'};
+const urls={m:'/assets/membres/intro-ahmed-duo-v2.glb',f:'/assets/membres/intro-marianne-duo-v2.glb'};
 const hipsRef=new T.Vector3(0,.858,-.021), ankleRef=new T.Vector3();
 const axis=new T.Vector3(1,0,0);
 export async function makeOpeningDouble(actor){
