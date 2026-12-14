@@ -43,7 +43,9 @@ const promotionMode=new URLSearchParams(location.search).get('mode')==='promotio
 if(promotionMode)document.body.classList.add('promotion');
 const arrivalPlayer=mountIntroArrival({host:canvasHost,frame:$('garden-frame'),bubble,publicGuest:publicGuestMode,onProblem:message=>remember('Arrivée',message),voiceMouth:id=>cinematicVoices.mouth(id),onDialogue:(id,text)=>{if(id&&text)speakCinematicCue(id,text);else stopCinematicVoice();},onComplete:()=>{stopCinematicVoice();introSound.stop();finishSalonEntry();}});
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));
+// Netteté : rendu à la vraie résolution de l'écran (jusqu'à 2×) pour que les
+// gros plans restent nets sur téléphone ; si l'appareil peine, on redescend.
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
@@ -1361,6 +1363,13 @@ $('skip').onclick=()=>{if(!authorized||(stage==='garden'&&!publicGuestMode))retu
 
 // Lecture, pause et sauts de plan. La pause passe par le même mécanisme que
 // les autres interruptions : voix, musique et animation s'arrêtent ensemble.
+let slowFrames=0,lastFrameAt=0;
+function watchFrameRate(){
+ const now=performance.now(),gap=now-lastFrameAt,soft=Math.min(globalThis.devicePixelRatio||1,1.35);lastFrameAt=now;
+ if(globalThis.document?.hidden||gap>250||!renderer.getPixelRatio)return;
+ slowFrames=gap>42?slowFrames+1:Math.max(0,slowFrames-2);
+ if(slowFrames>90&&renderer.getPixelRatio()>soft){renderer.setPixelRatio(soft);slowFrames=0;}
+}
 function syncTransport(){
  const box=$('intro-transport');if(!box)return;
  const hidden=!started||stage==='garden';if(box.hidden!==hidden)box.hidden=hidden;
@@ -1422,7 +1431,7 @@ window.addEventListener('keydown',e=>keys.add(e.key.toLowerCase()));
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 
 function frame(){
- syncTransport();
+ syncTransport();watchFrameRate();
  requestAnimationFrame(frame);const dt=Math.min(.06,clock.getDelta());
  if(stage==='garden'){
   arrivalPlayer.tick();

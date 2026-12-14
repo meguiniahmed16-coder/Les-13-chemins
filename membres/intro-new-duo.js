@@ -2,12 +2,12 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
-const urls={m:'/assets/membres/intro-ahmed-duo-v6.glb',f:'/assets/membres/intro-marianne-duo-v6.glb'};
+const urls={m:'/assets/membres/intro-ahmed-duo-v7.glb',f:'/assets/membres/intro-marianne-duo-v7.glb'};
 const hipsRef=new T.Vector3(0,.858,-.021), ankleRef=new T.Vector3();
 // Essayage : les vêtements font partie du modèle, on change donc leur teinte sur
 // le personnage lui-même (haut, bas), dans l'ordre de DOJO_LOOKS. Le tissage,
 // les plis et les coutures de la texture d'origine sont conservés.
-const outfitMasks={m:'/assets/membres/intro-ahmed-duo-v6-tenues.png',f:'/assets/membres/intro-marianne-duo-v6-tenues.png'};
+const outfitMasks={m:'/assets/membres/intro-ahmed-duo-v7-tenues.png',f:'/assets/membres/intro-marianne-duo-v7-tenues.png'};
 const OUTFITS={
  m:[null,['#3a3d43','#2b2f35'],['#dfcda8','#41566f'],['#f1ede4','#41566f']],
  f:[null,['#723e4a','#303844'],['#7c9b8e','#2d3f59'],['#f1e8d6','#41566f']]
@@ -80,7 +80,10 @@ export async function makeOpeningDouble(actor){
  const marker=new T.Object3D();
  marker.position.set(0,actor.id==='m'?.085:.064,.038);head.add(marker);
  const originalMarker=actor.previewHead;
- mesh.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+ mesh.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
+  // Textures nettes quand la surface est vue de biais (gros plans de trois quarts).
+  for(const key of ['map','normalMap','roughnessMap','metalnessMap'])if(o.material?.[key])o.material[key].anisotropy=8;}});
+ jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,-.026));
  function orient(b,q){
   b.parent.getWorldQuaternion(parentQ);
   b.quaternion.copy(parentQ.invert().multiply(qRoot).multiply(q));
@@ -102,10 +105,13 @@ export async function makeOpeningDouble(actor){
    // Debout : main près de la cuisse, coude à peine fléchi.
    restDir.set(sign*Math.sin(restAngle),-Math.cos(restAngle),.06).normalize().multiplyScalar(reach*.965);
    B.copy(restDir);
-   // Assis : mains posées sur le haut des cuisses, mesuré sur ce modèle.
-   B.x=T.MathUtils.lerp(B.x,sign*.006,sit);
-   B.y=T.MathUtils.lerp(B.y,-shoulderDrop+.055,sit);
-   B.z=T.MathUtils.lerp(B.z,.175,sit)+walk*.034;
+   // Assis : les mains reposent sur le dessus des cuisses, vers l'intérieur,
+   // coudes pliés et détendus ; un léger mouvement de respiration, différent
+   // pour chaque main, évite l'effet de statue.
+   const breath=performance.now()/1000,lead=sign>0?1:0;
+   B.x=T.MathUtils.lerp(B.x,sign*(.078+.012*lead)-A.x,sit);
+   B.y=T.MathUtils.lerp(B.y,-shoulderDrop+.088+.004*Math.sin(breath*1.25+sign),sit);
+   B.z=T.MathUtils.lerp(B.z,.245+.04*lead+.005*Math.sin(breath*.7+sign*2),sit)+walk*.034;
    if(lift>0){
     // Cibles en centimètres pour une silhouette d'environ 1,70 m ; ramenées à l'échelle du modèle.
     const cm=1/(100*k);
@@ -175,14 +181,14 @@ export async function makeOpeningDouble(actor){
   outer.visible=wanted;actor.body.visible=!wanted;actor.previewHead=wanted?marker:originalMarker;
  }
  function speak(open){
-  if(outer.visible)jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,.084*T.MathUtils.clamp(open,0,1)));
+  if(outer.visible)jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,.084*T.MathUtils.clamp(open,0,1)-.026));
  }
  let skin=null;mesh.traverse(o=>{if(!skin&&o.isSkinnedMesh&&o.material?.map)skin=o;});
  const originalMap=skin?.material.map||null,outfitTextures=new Map();let outfitTask=null,currentOutfit=0;
  function prepareOutfits(){
   if(outfitTask||!originalMap)return outfitTask||Promise.resolve(false);
   outfitTask=(async()=>{
-   const image=originalMap.image,w=image.width,h=image.height;
+   const image=originalMap.image,w=Math.min(2048,image.width),h=Math.min(2048,image.height);
    const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
    const ctx=canvas.getContext('2d',{willReadFrequently:true});
    ctx.drawImage(image,0,0,w,h);const base=ctx.getImageData(0,0,w,h).data;
