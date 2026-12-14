@@ -2,8 +2,32 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
-const urls={m:'/assets/membres/intro-ahmed-duo-v4.glb',f:'/assets/membres/intro-marianne-duo-v4.glb'};
+const urls={m:'/assets/membres/intro-ahmed-duo-v5.glb',f:'/assets/membres/intro-marianne-duo-v5.glb'};
 const hipsRef=new T.Vector3(0,.858,-.021), ankleRef=new T.Vector3();
+// Essayage : les vêtements font partie du modèle, on change donc leur teinte sur
+// le personnage lui-même (haut, bas), dans l'ordre de DOJO_LOOKS. Le tissage,
+// les plis et les coutures de la texture d'origine sont conservés.
+const outfitMasks={m:'/assets/membres/intro-ahmed-duo-v5-tenues.png',f:'/assets/membres/intro-marianne-duo-v5-tenues.png'};
+const OUTFITS={
+ m:[null,['#3a3d43','#2b2f35'],['#dfcda8','#41566f'],['#f1ede4','#41566f']],
+ f:[null,['#723e4a','#303844'],['#7c9b8e','#2d3f59'],['#f1e8d6','#41566f']]
+};
+function rgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));}
+function recolorPixels(base,mask,colors){
+ const out=new Uint8ClampedArray(base);
+ for(let c=0;c<2;c++){
+  const target=colors[c];if(!target)continue;const [tr,tg,tb]=rgb(target);
+  let sum=0,weight=0;
+  for(let i=0;i<base.length;i+=4){const w=mask[i+c];if(w){const l=.299*base[i]+.587*base[i+1]+.114*base[i+2];sum+=l*w;weight+=w;}}
+  const mean=Math.max(1,sum/Math.max(1,weight));
+  for(let i=0;i<base.length;i+=4){
+   const w=mask[i+c]/255;if(!w)continue;
+   const l=.299*base[i]+.587*base[i+1]+.114*base[i+2],rel=Math.min(1.9,Math.max(.35,l/mean));
+   out[i]=out[i]*(1-w)+tr*rel*w;out[i+1]=out[i+1]*(1-w)+tg*rel*w;out[i+2]=out[i+2]*(1-w)+tb*rel*w;
+  }
+ }
+ return out;
+}
 const axis=new T.Vector3(1,0,0);
 export async function makeOpeningDouble(actor){
  const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(urls[actor.id]);
@@ -31,6 +55,7 @@ export async function makeOpeningDouble(actor){
  const invWorld=new T.Matrix4().copy(outer.matrixWorld).invert();
  const pos=(b,out)=>out.setFromMatrixPosition(b.matrixWorld).applyMatrix4(invWorld);
  const restHip=pos(pelvis,new T.Vector3());
+ const shoulderDrop=pos(bone('upperarmL'),new T.Vector3()).y-restHip.y;
  const jawRest=jaw.quaternion.clone();
  const rotations=Array.from({length:15},()=>new T.Quaternion());
  const transforms=Array.from({length:15},()=>new T.Matrix4());
@@ -57,31 +82,49 @@ export async function makeOpeningDouble(actor){
   b.quaternion.copy(parentQ.invert().multiply(qRoot).multiply(q));
   b.updateWorldMatrix(false,true);
  }
+ // Bras : au repos ils tombent le long du corps (le modèle source est en pose A,
+ // bras écartés) ; pendant la parole, chaque main suit la cible du geste
+ // (hauteur, avance, écart, paume) calculée par conversationGesture.
+ const restDir=new T.Vector3(),gestureTarget=new T.Vector3(),twist=new T.Quaternion(),poleRest=new T.Vector3(),poleGesture=new T.Vector3(),poleSit=new T.Vector3();
  function solveArms(sit,g){
   const gesture=g.poseGesture||{},gait=g.gait;
   for(const limb of arms){
-   const {sign}=limb,lift=T.MathUtils.clamp(Number(gesture[limb.gesture])||0,0,1);
+   const {sign}=limb;
+   const raw=T.MathUtils.clamp((Number(gesture[limb.gesture])||0)/.5,0,1),lift=raw*raw*(3-2*raw);
+   const target=gesture[limb.gesture+'Target']||gesture;
    const walk=(gait?.strength||0)*Math.sin((gait?.phase||0)*2*Math.PI)*sign;
    pos(limb.upper,A);
-   // Direct the wrists in this model's own proportions, not the old rig's
-   // orientations. Each hand stays on its own side, clear of the coat.
-   B.copy(limb.restOffset);
-   B.x=T.MathUtils.lerp(B.x,sign*.104,sit);
-   B.y=T.MathUtils.lerp(B.y,-.226,sit)+lift*(.060-.020*sit);
-   B.z=T.MathUtils.lerp(B.z,.142,sit)+lift*.126+walk*.030;
-   B.x+=sign*.025*lift;
+   const reach=limb.a+limb.b;
+   // Debout : main près de la cuisse, coude à peine fléchi.
+   restDir.set(sign*.13,-.985,.075).normalize().multiplyScalar(reach*.965);
+   B.copy(restDir);
+   // Assis : mains posées sur le haut des cuisses, mesuré sur ce modèle.
+   B.x=T.MathUtils.lerp(B.x,sign*.006,sit);
+   B.y=T.MathUtils.lerp(B.y,-shoulderDrop+.055,sit);
+   B.z=T.MathUtils.lerp(B.z,.175,sit)+walk*.034;
+   if(lift>0){
+    // Cibles en centimètres pour une silhouette d'environ 1,70 m ; ramenées à l'échelle du modèle.
+    const cm=1/(100*k);
+    const h=T.MathUtils.clamp(Number(target.height)||-30,-45,-5)*cm,f=T.MathUtils.clamp(Number(target.forward)||17,4,40)*cm,r=T.MathUtils.clamp(Number(target.reach)||20,8,40)*cm;
+    gestureTarget.set(sign*Math.max(r,.075)-A.x,h,f+.045*sit);
+    if(Math.sign(A.x+gestureTarget.x)!==sign)gestureTarget.x=sign*.075-A.x;
+    B.lerp(gestureTarget,lift);
+   }
    D.copy(B).normalize();const length=T.MathUtils.clamp(B.length(),Math.abs(limb.a-limb.b)+.0001,limb.a+limb.b-.0001);
    const along=(limb.a*limb.a-limb.b*limb.b+length*length)/(2*length);
-   // At rest use the direction already present in the model; move toward a
-   // stable outward elbow only during gestures and when sitting.
-   armPole.copy(limb.first).lerp(pole.set(sign*.47,-.10,-.87),T.MathUtils.clamp(.12+.68*lift+.72*sit,0,1));
+   // Coude : vers l'arrière au repos, vers l'extérieur et le bas pendant un geste.
+   poleRest.set(sign*.28,0,-1);poleGesture.set(sign*.62,-.55,-.55);poleSit.set(sign*.47,-.10,-.87);
+   armPole.copy(poleRest).lerp(poleSit,sit).lerp(poleGesture,lift*.85).normalize();
    armPole.addScaledVector(D,-armPole.dot(D)).normalize();
    C.copy(D).multiplyScalar(along).addScaledVector(armPole,Math.sqrt(Math.max(0,limb.a*limb.a-along*along)));
    B.copy(D).multiplyScalar(length);
    firstDir.copy(C).normalize();secondDir.subVectors(B,C).normalize();
    orient(limb.upper,swing.setFromUnitVectors(limb.first,firstDir));
    orient(limb.lower,swing.setFromUnitVectors(limb.second,secondDir));
-   orient(limb.hand,resultQ.copy(swing).slerp(rotations[14],.13));
+   // Paume : rotation autour de l'avant-bras, vers le haut pour une question ou une offre.
+   const palm=T.MathUtils.clamp(Number(target.palm)||0,-1,1)*lift;
+   twist.setFromAxisAngle(secondDir,-sign*(.35*(1-sit)-.25*sit+palm*1.05));
+   orient(limb.hand,resultQ.copy(twist).multiply(swing).slerp(rotations[14],.1));
   }
  }
  function pose(matrices,g={}){
@@ -129,5 +172,34 @@ export async function makeOpeningDouble(actor){
  function speak(open){
   if(outer.visible)jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,.084*T.MathUtils.clamp(open,0,1)));
  }
- return {outer,pose,show,speak};
+ let skin=null;mesh.traverse(o=>{if(!skin&&o.isSkinnedMesh&&o.material?.map)skin=o;});
+ const originalMap=skin?.material.map||null,outfitTextures=new Map();let outfitTask=null,currentOutfit=0;
+ function prepareOutfits(){
+  if(outfitTask||!originalMap)return outfitTask||Promise.resolve(false);
+  outfitTask=(async()=>{
+   const image=originalMap.image,w=image.width,h=image.height;
+   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});
+   ctx.drawImage(image,0,0,w,h);const base=ctx.getImageData(0,0,w,h).data;
+   const blob=await (await fetch(outfitMasks[actor.id])).blob(),maskImage=await createImageBitmap(blob);
+   ctx.clearRect(0,0,w,h);ctx.drawImage(maskImage,0,0,w,h);const mask=ctx.getImageData(0,0,w,h).data;maskImage.close?.();
+   for(let index=1;index<OUTFITS[actor.id].length;index++){
+    await new Promise(r=>setTimeout(r,0));
+    const view=document.createElement('canvas');view.width=w;view.height=h;
+    view.getContext('2d').putImageData(new ImageData(recolorPixels(base,mask,OUTFITS[actor.id][index]),w,h),0,0);
+    const texture=originalMap.clone();texture.source=new T.Source(view);texture.needsUpdate=true;
+    outfitTextures.set(index,texture);
+   }
+   return true;
+  })().catch(error=>{outfitTask=null;throw error;});
+  return outfitTask;
+ }
+ function dress(index=0){
+  if(!skin)return;
+  const wanted=outfitTextures.has(index)?index:0;
+  if(index&&!outfitTextures.has(index))void prepareOutfits().catch(()=>{});
+  if(wanted===currentOutfit)return;
+  skin.material.map=wanted?outfitTextures.get(wanted):originalMap;skin.material.needsUpdate=true;currentOutfit=wanted;
+ }
+ return {outer,pose,show,speak,dress,prepareOutfits};
 }

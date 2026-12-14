@@ -651,6 +651,7 @@ async function prepareDojoPerformance(){
  dojoWardrobe??=createDojoWardrobe(people,{scene,
   capture:actor=>({activate(){actor.variant?.hide();actor.variant=null;actor.surface.forEach(o=>o.visible=true);}}),
   prepareAppearance:prepareAccueilOutfit,center:dojo.userData.introFloorBounds.getCenter(new T.Vector3()),floorY:dojo.userData.introFloorBounds.max.y});
+ for(const p of people)void p.openingDouble?.prepareOutfits?.().catch(e=>remember('Tenues du duo',e.message||e));
  await dojoWardrobe.prepare();
 }
 async function preloadNext(){try{await prepareSeats();prepareFilm();}catch(e){remember('Préchargement assises',e.message);}try{await prepareDojoPerformance();}catch(e){remember('Préchargement dojo',e.message);}}
@@ -1358,6 +1359,27 @@ function automatic(on,hold=false){
 $('enter').onclick=()=>{if(!authorized||!ready||stage==='garden')return;cinematicVoiceEnabled=true;prepareCinematicVoices();introSound.start();alias=$('pseudo').value.trim().slice(0,40)||alias;$('welcome').hidden=true;started=true;lastLayout='';setPending(false);autoplay=true;void showScene(0)};
 $('skip').onclick=()=>{if(!authorized||(stage==='garden'&&!publicGuestMode))return;alias=$('pseudo').value.trim().slice(0,40)||alias;started=true;if(salonEntryMode){stopCinematicVoice();introSound.stop();finishSalonEntry(true);}else startGarden(true);};
 
+// Lecture, pause et sauts de plan. La pause passe par le même mécanisme que
+// les autres interruptions : voix, musique et animation s'arrêtent ensemble.
+function syncTransport(){
+ const box=$('intro-transport');if(!box)return;
+ const hidden=!started||stage==='garden';if(box.hidden!==hidden)box.hidden=hidden;
+ const paused=pauseReasons.has('lecture'),play=$('intro-play'),state=paused?'paused':'playing';
+ if(play.dataset&&play.dataset.state!==state){play.dataset.state=state;const label=paused?'Reprendre la lecture':'Mettre en pause';play.setAttribute?.('aria-label',label);play.title=label;}
+}
+function jumpToShot(index){
+ if(!started||pending||stage==='garden')return;
+ if(index>=lines.length){stopCinematicVoice();startGarden();return;}
+ stopCinematicVoice();void showScene(Math.max(0,index)).then(syncTransport);
+}
+$('intro-play').onclick=()=>{
+ if(!started||stage==='garden')return;
+ if(pauseReasons.has('lecture'))releaseIntroduction('lecture');else holdIntroduction('lecture');
+ syncTransport();
+};
+$('intro-prev').onclick=()=>jumpToShot(shotElapsed()>2500?step:step-1);
+$('intro-next').onclick=()=>jumpToShot(step+1);
+
 function holdIntroduction(reason){
  if(pauseReasons.has(reason))return;
  if(!pauseReasons.size)resumeAfterPause=autoplay;
@@ -1400,6 +1422,7 @@ window.addEventListener('keydown',e=>keys.add(e.key.toLowerCase()));
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 
 function frame(){
+ syncTransport();
  requestAnimationFrame(frame);const dt=Math.min(.06,clock.getDelta());
  if(stage==='garden'){
   arrivalPlayer.tick();
@@ -1424,7 +1447,7 @@ function frame(){
  const line=lines[step],elapsed=shotElapsed(now);
  if(stage==='white')furnitureAt(line,elapsed);
  const wardrobe=isStagedDojo(line)?stageDojoPeople(line,elapsed):null;
- for(const p of people)p.openingDouble?.show(stage==='white'||(stage==='dojo'&&!wardrobe?.lookIndex));
+ for(const p of people){p.openingDouble?.show(stage==='white'||stage==='dojo');p.openingDouble?.dress?.(stage==='dojo'?wardrobe?.lookIndex||0:0);if(p.openingDouble?.outer.visible)p.variant?.hide();}
  if(!shotPaused)updateActing(now);else for(const p of people)p.speak?.(0,0,0);
  updateFilm(line,elapsed);cameraShot(line,elapsed,dt);dojoDemo.update(line,elapsed,{wardrobe});anchorBubble(line,elapsed);
  introSound.update({sceneId:line.id,elapsedMs:elapsed,timeMs:soundOffsets[step]+Math.min(elapsed,line.ms),playing:started&&!shotPaused&&!pending&&!document.hidden&&!$('report-dialog').open,actors:people.map(person=>({id:person.id,gait:person.gait})),wardrobe});

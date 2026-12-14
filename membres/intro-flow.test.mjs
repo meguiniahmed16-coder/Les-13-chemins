@@ -103,13 +103,14 @@ function harness({dojoLoaded=true}={}){
  };
 }
 
-test('one scene bubble has a persistent display option while report and skip stay available',()=>{
+test('one scene bubble has a persistent display option while report, playback controls and skip stay available',()=>{
  const footer=html.match(/<footer>([\s\S]*?)<\/footer>/)?.[1];assert.ok(footer);
  const stage=html.match(/<main id="stage">([\s\S]*?)<\/main>/)?.[1];assert.ok(stage);
  assert.equal([...html.matchAll(/id="bubble"/g)].length,1);
  assert.match(stage,/<div id="bubble" hidden aria-live="polite" aria-atomic="true"><\/div>/);
  const ids=[...footer.matchAll(/<button\b[^>]*id="([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual(ids,['report-open','intro-bubbles-toggle','skip']);
+ assert.deepEqual(ids,['report-open','intro-bubbles-toggle','intro-prev','intro-play','intro-next','skip']);
+ assert.match(footer,/id="intro-transport" role="group" aria-label="Lecture de la cinématique" hidden/);
  assert.match(footer,/id="intro-bubbles-toggle" aria-pressed="true"/);
  assert.match(html,/#stage\.bubbles-off #bubble\{display:none!important\}/);
  assert.match(html,/#bubble:after\{content:''/);
@@ -322,4 +323,17 @@ test('Le nom d’auteur de la cinématique est exactement Ahmed Marie, sans band
  assert.doesNotMatch(html,/film-universe-title/);
  assert.doesNotMatch(source,/ctx\.fillText\(title,w\/2/);
  const invitation=readFileSync(new URL('./intro-invitation.js',import.meta.url),'utf8');assert.match(invitation,/Ahmed Marie/);assert.doesNotMatch(invitation,/Ahmed Meguini|Ahmed Mari\b/);
+});
+
+test('playback controls pause, resume and jump between shots without a second continuation timer',async()=>{
+ const h=harness();await h.enter();h.time.tick(1250);h.state.frame();
+ assert.equal(h.dom.$('intro-transport').hidden,false);
+ h.dom.$('intro-play').click();
+ assert.equal(h.state.pauseReasons.has('lecture'),true);assert.equal(h.state.autoplay,false);assert.equal(h.state.shotPaused,true);assert.equal(h.time.count(),0);
+ h.dom.$('intro-next').click();await flush();
+ assert.equal(h.state.step,1);assert.equal(h.state.shotPaused,true);assert.equal(h.time.count(),0);
+ h.time.tick(3000);h.dom.$('intro-prev').click();await flush();
+ assert.equal(h.state.step,0);assert.equal(h.time.count(),0);
+ h.dom.$('intro-play').click();
+ assert.equal(h.state.pauseReasons.size,0);assert.equal(h.state.autoplay,true);assert.equal(h.state.shotPaused,false);assert.equal(h.time.count(),1);
 });
