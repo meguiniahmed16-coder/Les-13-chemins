@@ -5,15 +5,17 @@ import vm from 'node:vm';
 const ctx=vm.createContext({});
 for(const name of ['chemins-en-cours-data.js','chemins-en-cours-core.js'])vm.runInContext(fs.readFileSync(new URL(name,import.meta.url),'utf8'),ctx);
 const data=ctx.TreizeUpcomingData,core=ctx.TreizeUpcomingCore;
-test('The two paths preserve six scenes and only their two published games launch',()=>{
+test('The two paths preserve six scenes; the border game launches as a module',()=>{
  assert.deepEqual(Array.from(data.scenes,s=>s.chapter),[7,8,10,11,7,13]);
  assert.deepEqual(Array.from(data.paths,p=>p.scenes.length),[3,3]);
  const build=fs.readFileSync(new URL('build-public.mjs',import.meta.url),'utf8');
  for(const s of data.scenes){
   const published=['stoppub','demenagement'].includes(s.id);
   if(s.id==='traitre')assert.equal(s.chapterTitle,'Naissance d’un traître');
-  assert.equal(core.canLaunch(s),false);assert.equal(s.game.status,published?'ready':'preparation');
-  assert.equal(core.isAvailable(s),published);
+  const module=s.id==='frontiere';
+  assert.equal(core.canLaunch(s),module);assert.equal(s.game.status,published||module?'ready':'preparation');
+  assert.equal(core.isAvailable(s),published||module);
+  if(module){assert.ok(fs.existsSync(new URL(s.game.module,import.meta.url)));assert.ok(build.includes("'"+s.game.module.slice(2)+"'"));}
   assert.ok(s.paragraphs.join(' ').length>1000);
   assert.ok(fs.existsSync(new URL(s.art.src,import.meta.url)));assert.ok(build.includes("'"+s.art.src+"'"));
   const html=fs.readFileSync(new URL(s.game.url,import.meta.url),'utf8');

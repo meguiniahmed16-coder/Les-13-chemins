@@ -197,9 +197,9 @@ globalThis.TreizeUpcomingData = {
         ]
       },
       "game": {
-        "status": "preparation",
+        "status": "ready",
         "url": "jeu-frontiere.html",
-        "module": null,
+        "module": "./games/frontiere/index.js",
         "goal": "Suivre les deux compagnons sans perdre le groupe de vue.",
         "rules": [
           "Avancer ou attendre en observant les deux compagnons. La caméra suit automatiquement.",

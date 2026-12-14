@@ -167,6 +167,7 @@ const publicFiles = [
   'chemins-en-cours.css',
   'chemins-atlas.js',
   'futurs-jeux.js',
+  'games/frontiere/index.js',
   'assets/board/scene-cards-chemins-iv-v.webp','assets/board/marianne-demenagement-coiffure.glb',
   'assets/board/le-traitre.webp', 'assets/perf/board/le-traitre.webp', 'assets/perf/board/scene-cards-chemins-iv-v.webp',
   'jeu-stoppub.html',
