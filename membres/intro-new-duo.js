@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
-const urls={m:'/assets/membres/intro-ahmed-duo-v3.glb',f:'/assets/membres/intro-marianne-duo-v3.glb'};
+const urls={m:'/assets/membres/intro-ahmed-duo-v4.glb',f:'/assets/membres/intro-marianne-duo-v4.glb'};
 const hipsRef=new T.Vector3(0,.858,-.021), ankleRef=new T.Vector3();
 const axis=new T.Vector3(1,0,0);
 export async function makeOpeningDouble(actor){
@@ -127,7 +127,7 @@ export async function makeOpeningDouble(actor){
   outer.visible=wanted;actor.body.visible=!wanted;actor.previewHead=wanted?marker:originalMarker;
  }
  function speak(open){
-  if(outer.visible)jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,.065*T.MathUtils.clamp(open,0,1)));
+  if(outer.visible)jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,.084*T.MathUtils.clamp(open,0,1)));
  }
  return {outer,pose,show,speak};
 }
