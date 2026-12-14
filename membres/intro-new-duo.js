@@ -2,12 +2,12 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
-const urls={m:'/assets/membres/intro-ahmed-duo-v5.glb',f:'/assets/membres/intro-marianne-duo-v5.glb'};
+const urls={m:'/assets/membres/intro-ahmed-duo-v6.glb',f:'/assets/membres/intro-marianne-duo-v6.glb'};
 const hipsRef=new T.Vector3(0,.858,-.021), ankleRef=new T.Vector3();
 // Essayage : les vêtements font partie du modèle, on change donc leur teinte sur
 // le personnage lui-même (haut, bas), dans l'ordre de DOJO_LOOKS. Le tissage,
 // les plis et les coutures de la texture d'origine sont conservés.
-const outfitMasks={m:'/assets/membres/intro-ahmed-duo-v5-tenues.png',f:'/assets/membres/intro-marianne-duo-v5-tenues.png'};
+const outfitMasks={m:'/assets/membres/intro-ahmed-duo-v6-tenues.png',f:'/assets/membres/intro-marianne-duo-v6-tenues.png'};
 const OUTFITS={
  m:[null,['#3a3d43','#2b2f35'],['#dfcda8','#41566f'],['#f1ede4','#41566f']],
  f:[null,['#723e4a','#303844'],['#7c9b8e','#2d3f59'],['#f1e8d6','#41566f']]
@@ -56,6 +56,10 @@ export async function makeOpeningDouble(actor){
  const pos=(b,out)=>out.setFromMatrixPosition(b.matrixWorld).applyMatrix4(invWorld);
  const restHip=pos(pelvis,new T.Vector3());
  const shoulderDrop=pos(bone('upperarmL'),new T.Vector3()).y-restHip.y;
+ // Mesures enregistrées dans le modèle : angle de repos qui frôle le vêtement
+ // sans le traverser, et avancée du torse (manteau compris) devant l'épaule.
+ const measured=mesh.getObjectByName('personnage')?.userData||{};
+ const restAngle=T.MathUtils.degToRad(Number(measured.brasRepos)||15),torsoFront=Number(measured.torseAvant)||.07;
  const jawRest=jaw.quaternion.clone();
  const rotations=Array.from({length:15},()=>new T.Quaternion());
  const transforms=Array.from({length:15},()=>new T.Matrix4());
@@ -96,7 +100,7 @@ export async function makeOpeningDouble(actor){
    pos(limb.upper,A);
    const reach=limb.a+limb.b;
    // Debout : main près de la cuisse, coude à peine fléchi.
-   restDir.set(sign*.13,-.985,.075).normalize().multiplyScalar(reach*.965);
+   restDir.set(sign*Math.sin(restAngle),-Math.cos(restAngle),.06).normalize().multiplyScalar(reach*.965);
    B.copy(restDir);
    // Assis : mains posées sur le haut des cuisses, mesuré sur ce modèle.
    B.x=T.MathUtils.lerp(B.x,sign*.006,sit);
@@ -106,7 +110,8 @@ export async function makeOpeningDouble(actor){
     // Cibles en centimètres pour une silhouette d'environ 1,70 m ; ramenées à l'échelle du modèle.
     const cm=1/(100*k);
     const h=T.MathUtils.clamp(Number(target.height)||-30,-45,-5)*cm,f=T.MathUtils.clamp(Number(target.forward)||17,4,40)*cm,r=T.MathUtils.clamp(Number(target.reach)||20,8,40)*cm;
-    gestureTarget.set(sign*Math.max(r,.075)-A.x,h,f+.045*sit);
+    // Les mains passent toujours devant le torse, manteau compris.
+    gestureTarget.set(sign*Math.max(r,.075)-A.x,h,Math.max(f,torsoFront+.035)+.045*sit);
     if(Math.sign(A.x+gestureTarget.x)!==sign)gestureTarget.x=sign*.075-A.x;
     B.lerp(gestureTarget,lift);
    }
