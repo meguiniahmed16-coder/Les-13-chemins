@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {dialogueEnregistre} from './duo-repliques.js';
 import {loadAccueilActor} from './duo-accueil.js';
 import {makeOpeningDouble} from './intro-new-duo.js';
+import {plantedPathWalk} from './intro-foot-contact.js';
 import {prepareAccueilOutfit} from './intro-wardrobe.js';
 import {INTRO_FILM,filmPosition,createFilmPlayback} from './intro-film.js';
 import {planSpeechBubble} from './intro-bubbles.js';
@@ -752,6 +753,12 @@ function updateInvitation(now){
   const cycleDistance=.65*1.10*person.root.scale.y;
   const cycles=walk*from.distanceTo(standing.pos)/cycleDistance;
   person.gait=strength>.002?{phase:cycles%1,cycles,strength}:null;
+  const distance=Math.hypot(standing.pos.x-from.x,standing.pos.z-from.z);
+  if(newOpeningCast&&t>=2050&&t<=4600&&distance>.08){
+   const sample=u=>({x:T.MathUtils.lerp(from.x,standing.pos.x,u),z:T.MathUtils.lerp(from.z,standing.pos.z,u),yaw:walkYaw});
+   const footwork=plantedPathWalk(sample,walk,distance,person.root.scale.y);
+   person.gait={phase:footwork.phase%1,cycles,strength,footwork};
+  }
   person.sit=sit;
   if(!person.wardrobe)person.pose(sit);
   if(t<7650)complete=false;
@@ -1016,7 +1023,7 @@ function faceRect(person,view,w,h){
  return {l:Math.min(...xs)-14,r:Math.max(...xs)+14,t:Math.min(...ys)-14,b:Math.max(...ys)+14};
 }
 function isStagedDojo(line){return line?.scene==='dojo'&&line.demo===true;}
-function dojoPoseAt(line,elapsed){return dojoBlocking(line,elapsed,{center:dojo.userData.introFloorBounds.getCenter(new T.Vector3()),floorY:dojo.userData.introFloorBounds.max.y});}
+function dojoPoseAt(line,elapsed){return dojoBlocking(line,elapsed,{center:dojo.userData.introFloorBounds.getCenter(new T.Vector3()),floorY:dojo.userData.introFloorBounds.max.y,plantedWalk:newOpeningCast});}
 function stageDojoPeople(line,elapsed){
  const state=dojoPoseAt(line,elapsed);
  for(const person of people){const pose=state[person.id];person.root.position.copy(pose.position);person.root.rotation.y=pose.yaw;person.sit=0;person.gait=pose.gait;person.dojoPerformance=pose;}
