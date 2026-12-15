@@ -93,7 +93,7 @@ export async function loadAccueilActor(id,onProgress=()=>{},signal, sculpt) {
   }
  };
  actor.speak=(open=0,wide=0,blink=0,mouth=null)=>{
-  actor.openingDouble?.speak(open);
+  actor.openingDouble?.speak(open,wide,blink,mouth);
   const gaze=actor.gaze||0, warmth=actor.warmth||0, eyePitch=actor.gazePitch||0;
   const lids=blink+(1-blink)*Math.max(0,eyePitch)*.18;
   // Sclera and iris share one optical centre. Translating the iris alone
