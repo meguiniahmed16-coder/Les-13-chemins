@@ -5,6 +5,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DOJO_DURATIONS,dojoBlocking,dojoDirectedCamera} from './intro-dojo-director.js';
 import {plantedPathWalk,retargetContactPoint} from './intro-foot-contact.js';
+import {faceWeights,speechTargets,finishV7Surface} from './intro-v7-finish.js';
 import {SalonMotion} from './salon-v27-motion.js';
 
 const floor=new T.Box3(new T.Vector3(-4.489,-.061,-3.333),new T.Vector3(4.193,-.003,3.917));
@@ -286,4 +287,54 @@ test('directed straight invitation path holds both footprints at its end',()=>{
   assert.equal(first.feet[i].planted,true);assert.equal(last.feet[i].planted,true);
   for(let j=0;j<3;j++)assert.ok(Math.abs(first.feet[i].point[j]-last.feet[i].point[j])<1e-8);
  }
+});
+
+
+test('V7 face zones use the actual GLB vertex coordinates, not arbitrary screen overlays',()=>{
+ for(const [id,file] of [['m','ahmed'],['f','marianne']]){
+  const glb=readFileSync(new URL('../assets/membres/intro-'+file+'-duo-v7.glb',import.meta.url));
+  const size=glb.readUInt32LE(12),doc=JSON.parse(glb.toString('utf8',20,20+size));
+  const primitive=doc.meshes[0].primitives[0],accessor=doc.accessors[primitive.attributes.POSITION],view=doc.bufferViews[accessor.bufferView];
+  assert.equal(accessor.componentType,5126);
+  assert.equal(primitive.targets,undefined);
+  const base=28+size+(view.byteOffset||0)+(accessor.byteOffset||0),stride=view.byteStride||12;
+  let left=0,right=0,mouth=0,body=0;
+  for(let i=0;i<accessor.count;i++){
+   const off=base+i*stride,x=glb.readFloatLE(off),y=glb.readFloatLE(off+4),z=glb.readFloatLE(off+8),w=faceWeights(id,x,y,z);
+   if(y<.75){assert.equal(w.eye,0);assert.equal(w.mouth,0);body++;}
+   if(w.eye>.45){if(x<0)left++;else right++;}
+   if(w.mouth>.45)mouth++;
+   assert.ok(w.eye>=0&&w.eye<=1&&w.mouth>=0&&w.mouth<=1);
+  }
+  assert.ok(left>50&&right>50&&mouth>100&&body>1000);
+ }
+});
+test('V7 speech shapes distinguish round vowels, spread vowels, closed lips and blinks',()=>{
+ const rounded=speechTargets(.5,.2,0,{jaw:.3,round:.9,spread:.1,seal:0});
+ const spread=speechTargets(.5,.8,0,{jaw:.22,round:0,spread:.8});
+ const closed=speechTargets(.8,.8,1,{jaw:.8,round:.7,spread:.8,seal:1});
+ assert.ok(rounded.round>.8&&rounded.spread<.2);
+ assert.ok(spread.spread>.7&&spread.round===0);
+ assert.equal(closed.jaw,0);assert.equal(closed.round,0);assert.equal(closed.spread,0);assert.equal(closed.blink,1);
+ assert.ok(speechTargets(.4,0,0,{jaw:.4,contact:1}).jaw<.25);
+});
+test('V7 morphs and texture finishing install on the mapped mesh and leave body vertices unchanged',()=>{
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute([.0186,.888,.049, .004,.850,.056, .1,.55,.06],3));
+ const material=new T.MeshStandardMaterial({map:new T.Texture(),normalMap:new T.Texture()});
+ const skin=new T.SkinnedMesh(geometry,material);
+ const fake={...T,TextureLoader:class{load(url,onLoad){onLoad(new T.Texture());}}};
+ const finish=finishV7Surface(fake,skin,'m','/mask.png');
+ assert.ok(finish);assert.equal(geometry.morphAttributes.position.length,4);assert.equal(geometry.morphTargetsRelative,true);
+ for(const morph of geometry.morphAttributes.position)assert.deepEqual(Array.from(morph.array.slice(6)),[0,0,0]);
+ finish.apply(speechTargets(.4,.1,.6,{jaw:.4,round:.8,seal:0}));
+ assert.ok(skin.morphTargetInfluences[skin.morphTargetDictionary.cinemaRound]>.7);
+ assert.ok(skin.morphTargetInfluences[skin.morphTargetDictionary.cinemaBlink]>.5);
+ const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <map_fragment>\n#include <roughnessmap_fragment>'};
+ material.onBeforeCompile(shader);
+ assert.ok(shader.uniforms.cinemaClothReady.value===1);
+ assert.match(shader.vertexShader,/attribute float cinemaEye/);
+ assert.match(shader.fragmentShader,/max\(cm\.r\*mask\.r,cm\.g\*mask\.g\)/);
+ assert.match(shader.fragmentShader,/vCinemaEye/);
+ assert.equal(material.metalness,0);
 });
