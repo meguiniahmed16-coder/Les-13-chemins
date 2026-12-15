@@ -141,12 +141,12 @@ test('the eyes acquire a new fixation before the neck and shoulders at different
 });
 test('the invitation uses the original travelling stride while the actor advances to the chair',()=>{
  const src=source.slice(source.indexOf('function angleMix('),source.indexOf('function advanceMovement('));
- const run=new Function('T','shotElapsed','turnDelta','invitationMotion','newOpeningCast',src+';return updateInvitation;');
+ const run=new Function('T','shotElapsed','turnDelta','invitationMotion',src+';return updateInvitation;');
  for(const id of ['m','f']){
   const from=new Vector3(-1,0,-1),standing={pos:new Vector3(-.75,0,-.31),yaw:.4};
   const person={id,root:new Group(),sit:0,wardrobe:{}};
   const state={items:[{person,from,yaw:1.2,standing,to:{...standing,sit:1},walkYaw:.35}]};
-  const move=run({MathUtils},now=>now,(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),state,false);
+  const move=run({MathUtils},now=>now,(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),state);
   const delay=id==='m'?0:1250;
   move(2550+delay);const start=person.root.position.clone(),cycles=person.gait.cycles;
   move(3500+delay);
@@ -166,4 +166,14 @@ test('the invitation uses the original travelling stride while the actor advance
   assert.ok(person.sit<1);
 
  }
+});
+
+
+test('directed foot contacts are restricted to the explicit V7 test link',()=>{
+ assert.match(source,/const testAppuis=newOpeningCast&&new URLSearchParams\(location.search\).get\('appuis'\)==='essai'/);
+ assert.match(source,/actor\.testAppuis=testAppuis/);
+ assert.match(source,/if\(person\.testAppuis&&t>=2050&&t<=4600&&distance>\.08\)/);
+ assert.match(source,/plantedWalk:people\.every\(p=>p\.testAppuis\)&&people\.length===2/);
+ const duo=readFileSync(new URL('./intro-new-duo.js',import.meta.url),'utf8');
+ assert.match(duo,/const directed=actor\.testAppuis&&sit<\.01/);
 });
