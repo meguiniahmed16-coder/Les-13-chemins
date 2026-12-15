@@ -7,7 +7,7 @@ import {plantedPathWalk} from './intro-foot-contact.js';
 import {prepareAccueilOutfit} from './intro-wardrobe.js';
 import {INTRO_FILM,filmPosition,createFilmPlayback} from './intro-film.js';
 import {planSpeechBubble} from './intro-bubbles.js';
-import {dojoBlocking,dojoDirectedCamera,DOJO_DURATIONS} from './intro-dojo-director.js';
+import {dojoBlocking,dojoDirectedCamera,DOJO_DURATIONS,plantedTurn} from './intro-dojo-director.js';
 import {createDojoWardrobe} from './intro-dojo-wardrobe.js';
 import {mountDojoDemo,dojoDemoReservedRect} from './intro-dojo-ui.js';
 import {mountIntroArrival,arrivalFrame,PROMOTION} from './intro-arrival.js';
@@ -760,6 +760,12 @@ function updateInvitation(now){
    const sample=u=>({x:T.MathUtils.lerp(from.x,standing.pos.x,u),z:T.MathUtils.lerp(from.z,standing.pos.z,u),yaw:walkYaw});
    const footwork=plantedPathWalk(sample,walk,distance,person.root.scale.y);
    person.gait={phase:footwork.phase%1,cycles,strength,footwork};
+  }else if(person.testAppuis&&((t>=1200&&t<2050)||(t>4600&&t<=5350))){
+   const first=t<2050,startYaw=first?yaw:walkYaw,endYaw=first?walkYaw:standing.yaw;
+   const difference=turnDelta(startYaw,endYaw),progress=first?(t-1200)/850:(t-4600)/750;
+   const pivot=plantedTurn(startYaw,difference,progress,Math.max(1,Math.ceil(Math.abs(difference)/1.15)));
+   person.root.rotation.y=pivot.yaw;
+   person.gait={phase:pivot.footwork.phase%1,strength:0,footwork:pivot.footwork};
   }
   person.sit=sit;
   if(!person.wardrobe)person.pose(sit);
