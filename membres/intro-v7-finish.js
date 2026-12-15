@@ -1,3 +1,5 @@
+import {refinedMouthShape} from './intro-v7-mouth.js';
+import {v7EyeOffset,v7EyeShader} from './intro-v7-eyes.js';
 // Experimental finishing layer for the exact V7 GLBs. Their eyes and lips are
 // part of one textured surface, not separately rigged objects. The measured
 // face zones below come from the V7 mesh and its UV atlas, in GLB local metres.
@@ -31,7 +33,7 @@ export function speechTargets(open,wide,blink,mouth,review=false){
  const spread=clamp(finite(mouth?.spread??wide))*(1-seal)*(1-.55*round);
  return {jaw,round,spread,seal,contact,blink:clamp(finite(blink))};
 }
-export function finishV7Surface(T,skin,id,maskURL,review=false){
+export function finishV7Surface(T,skin,id,maskURL,review=false,faceCut=false){
  const geometry=skin.geometry,p=geometry.getAttribute('position');
  if(!p||!skin.material?.map)return null;
  // The V7 base surface has no morph targets. Do not overwrite any future
@@ -57,6 +59,13 @@ export function finishV7Surface(T,skin,id,maskURL,review=false){
     shapes[4][j+2]=-.00065*w.mouth*lip;
    }
   }
+  if(review&&faceCut&&w.mouth>0){
+   const lip=refinedMouthShape(id,w);
+   shapes[0].set(lip.round,j);
+   shapes[1].set(lip.spread,j);
+   shapes[2].set(lip.contact,j);
+   shapes[4].set(lip.seal,j);
+  }
   if(w.eye>0)shapes[3][j+1]=-.76*w.ey*w.eye;
  }
  geometry.setAttribute('cinemaEye',new T.BufferAttribute(eyeWeights,1));
@@ -68,6 +77,7 @@ export function finishV7Surface(T,skin,id,maskURL,review=false){
  material.metalness=0;material.metalnessMap=null;
  material.roughness=.86;material.roughnessMap=null;
  if(material.normalMap)material.normalScale.multiplyScalar(.57);
+ const eyeMove=faceCut?{value:new T.Vector2()}:null;
  const clothMask={value:null},clothReady={value:0},texel={value:new T.Vector2(1/2048,1/2048)};
  function refreshMap(){
   const image=material.map?.image;
@@ -120,10 +130,11 @@ float cinemaLuma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}`)
  diffuseColor.rgb=mix(diffuseColor.rgb,softened,eye*${review?'.92':'.83'});
 #endif`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.49,vCinemaEye*.58);');
+  if(faceCut)v7EyeShader(shader,eyeMove);
  };
- material.customProgramCacheKey=()=>review?'cinema-v7-finish-3':'cinema-v7-finish-2';
+ material.customProgramCacheKey=()=>faceCut?'cinema-v7-face-4':review?'cinema-v7-finish-3':'cinema-v7-finish-2';
  material.needsUpdate=true;
- return {refreshMap,apply(values){
+ return {refreshMap,gaze(yaw,pitch,blink){if(eyeMove)eyeMove.value.set(...v7EyeOffset(yaw,pitch,blink));},apply(values){
   const set=(name,value)=>{const index=skin.morphTargetDictionary?.[name];if(index!==undefined)skin.morphTargetInfluences[index]=clamp(value);};
   set(names[0],values.round);set(names[1],values.spread);
   set(names[2],review?values.contact:Math.max(values.contact,values.seal*.38));

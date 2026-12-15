@@ -374,3 +374,19 @@ test('revision 3 gait keeps a planted foot and settles on the same marks',()=>{
   assert.ok(pose.feet.every(f=>f.point.every(Number.isFinite)));
  }
 });
+
+test('revision 4 directs both V7 pupils without moving eyelids or vertex positions',async()=>{
+ const {v7EyeOffset,v7EyeShader}=await import('./intro-v7-eyes.js');
+ const gaze=v7EyeOffset(1,.7,.0);
+ assert.ok(gaze[0]>.002 && gaze[0]<.003 && gaze[1]<0);
+ assert.equal(gaze[0],-v7EyeOffset(-1,.7,0)[0]);
+ assert.ok(v7EyeOffset(1,1,1).every(n=>n===0));
+ const move={value:new T.Vector2(...gaze)};
+ const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\nvarying float vCinemaEye;\n#include <map_fragment>'};
+ v7EyeShader(shader,move);
+ assert.equal(shader.uniforms.cinemaEyeMove,move);
+ assert.match(shader.vertexShader,/vCinemaEyeRest=position.xy/);
+ assert.match(shader.fragmentShader,/float ed=ex.x\*ey.y-ex.y\*ey.x/);
+ assert.match(shader.fragmentShader,/smoothstep\(\.29,\.83,vCinemaEye\)/);
+ assert.match(shader.fragmentShader,/#undef vMapUv/);
+});

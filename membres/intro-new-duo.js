@@ -1,3 +1,4 @@
+import {refinedSpeechPose} from './intro-v7-mouth.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -62,7 +63,7 @@ export async function makeOpeningDouble(actor){
  // sans le traverser, et avancée du torse (manteau compris) devant l'épaule.
  const measured=mesh.getObjectByName('personnage')?.userData||{};
  const restAngle=T.MathUtils.degToRad(Number(measured.brasRepos)||15),torsoFront=Number(measured.torseAvant)||.07;
- const radiusArm=Number(measured.rayonBras)||.056,experimental=!!actor.testAppuis,review=experimental&&!!actor.reviewCut;
+ const radiusArm=Number(measured.rayonBras)||.056,experimental=!!actor.testAppuis,review=experimental&&!!actor.reviewCut,faceCut=review&&!!actor.faceCut;
  const jawRest=jaw.quaternion.clone();
  const rotations=Array.from({length:15},()=>new T.Quaternion());
  const transforms=Array.from({length:15},()=>new T.Matrix4());
@@ -255,15 +256,17 @@ export async function makeOpeningDouble(actor){
  function speak(open,wide=0,blink=0,mouth=null){
   if(!outer.visible)return;
   if(experimental&&finish){
-   const values=speechTargets(open,wide,blink,mouth,review);
-   jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,(review?.183:.198)*values.jaw-.026-(review?.004:.010)*values.seal));
+   const values=faceCut?refinedSpeechPose(open,wide,blink,mouth,actor.id):speechTargets(open,wide,blink,mouth,review);
+   const jawAngle=faceCut?values.jawAngle:(review?.183:.198)*values.jaw-.026-(review?.004:.010)*values.seal;
+   jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,jawAngle));
    finish.apply(values);
+   if(faceCut)finish.gaze(actor.attention?.eyeYaw,actor.attention?.eyePitch,values.blink);
   }else jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,.125*T.MathUtils.clamp(open,0,1)-.026));
  }
  let skin=null;mesh.traverse(o=>{if(!skin&&o.isSkinnedMesh&&o.material?.map)skin=o;});
  const originalMap=skin?.material.map||null,outfitTextures=new Map();let outfitTask=null,currentOutfit=0;
  let finish=null;
- if(experimental&&skin)finish=finishV7Surface(T,skin,actor.id,outfitMasks[actor.id],review);
+ if(experimental&&skin)finish=finishV7Surface(T,skin,actor.id,outfitMasks[actor.id],review,faceCut);
  function prepareOutfits(){
   if(outfitTask||!originalMap)return outfitTask||Promise.resolve(false);
   outfitTask=(async()=>{

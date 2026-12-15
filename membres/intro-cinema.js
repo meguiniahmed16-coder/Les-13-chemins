@@ -22,7 +22,9 @@ const publicGuestMode=isGuestCinema(location.search);
 const newOpeningCast=salonEntryMode&&new URLSearchParams(location.search).get('retour')!=='ahmed';
 // Opt-in only: normal visitor/member introductions keep their previous motion.
 const testAppuis=newOpeningCast&&new URLSearchParams(location.search).get('appuis')==='essai';
-const reviewCut=testAppuis&&new URLSearchParams(location.search).get('rev')==='3';
+const experimentRevision=new URLSearchParams(location.search).get('rev');
+const reviewCut=testAppuis&&['3','4'].includes(experimentRevision);
+const faceCut=reviewCut&&experimentRevision==='4';
 const originalIntroKey='croisee-salon-introduction-originale-v34';
 if(salonEntryMode)document.documentElement.classList.add('salon-entry-mode');
 function finishSalonEntry(shortGuide=false){
@@ -636,7 +638,7 @@ async function loadPeople(){
   try{
    // Load both before switching either; a missing file cannot leave a mixed cast.
    const pair=[];
-   for(const actor of people){actor.testAppuis=testAppuis;actor.reviewCut=reviewCut;pair.push(await makeOpeningDouble(actor));}
+   for(const actor of people){actor.testAppuis=testAppuis;actor.reviewCut=reviewCut;actor.faceCut=faceCut;pair.push(await makeOpeningDouble(actor));}
    for(const [i,actor] of people.entries()){
     actor.testAppuis=testAppuis;actor.openingDouble=pair[i];actor.root.add(pair[i].outer);pair[i].show(true);actor.pose(0);
    }
