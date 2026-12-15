@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {plantedPathWalk} from './intro-foot-contact.js';
 
 // All time is supplied by the introduction's paused/resumed shot clock. Nothing
 // here starts a timer, moves a real actor, or writes a saved appearance.
@@ -74,7 +75,7 @@ function poseGesture({left=.04,right=.04,nod=0,tilt=0,reach=24,height=-20,forwar
 }
 
 /** Absolute, reproducible actor blocking, also used by future-face prediction. */
-export function dojoBlocking(line,elapsed,{center=new T.Vector3(),floorY=0}={}){
+export function dojoBlocking(line,elapsed,{center=new T.Vector3(),floorY=0,plantedWalk=false}={}){
  const {t,time,duration}=seconds(line,elapsed);
  const origin=id=>new T.Vector3(center.x+(id==='m'?-.8:.8),floorY+(id==='m'?.0236:.003),center.z+.35);
  const m={position:origin('m'),yaw:openYaw.m,gait:{phase:0,strength:0},headYaw:0,gesture:'listen',poseGesture:poseGesture()};
@@ -101,6 +102,22 @@ export function dojoBlocking(line,elapsed,{center=new T.Vector3(),floorY=0}={}){
   if(t<start)f.yaw=turn(openYaw.f,pathHeading(0),t/start);
   else if(t>end)f.yaw=turn(pathHeading(1),openYaw.f,(t-end)/(1-end));
   else f.yaw=pathHeading(travel);
+  // Only the V7 opening cast opts into directed walking. The legacy
+  // promotional film keeps its original blocking and gait.
+  if(plantedWalk){
+   f.position.y=floorY+.003;
+   if(t<start){
+    const pivot=plantedTurn(openYaw.f,delta(openYaw.f,pathHeading(0)),t/start,3);
+    f.yaw=pivot.yaw;f.gait.footwork=pivot.footwork;
+   }else if(t>end){
+    const pivot=plantedTurn(pathHeading(1),delta(pathHeading(1),openYaw.f),(t-end)/(1-end),3);
+    f.yaw=pivot.yaw;f.gait.footwork=pivot.footwork;
+   }else{
+    const sample=u=>{const p=walkPath.getPointAt(u);return {x:p.x,z:p.z,yaw:pathHeading(u)};};
+    f.gait.footwork=plantedPathWalk(sample,travel,walkLength,1.04);
+    f.gait.phase=f.gait.footwork.phase%1;
+   }
+  }
   m.yaw=turn(openYaw.m,yawBetween(m.position,f.position)-.14,.8*segment(t,.05,.25)*(1-segment(t,.82,1)));
   m.gesture='invite';m.poseGesture=poseGesture({right:.42*pulse(t,.02,.34),height:-11,forward:29});
   f.poseGesture=poseGesture({nod:.06*pulse(t,.91,.08)});
@@ -152,7 +169,7 @@ export function dojoBlocking(line,elapsed,{center=new T.Vector3(),floorY=0}={}){
   const limit=actor.gait.strength>.05?.34:.58;
   // A partner crossing behind the turning body must not snap the head from
   // one neck limit to the other; retain the relaxed exchange during the steps.
-  const lookYaw=actor.gait.footwork?(actor===m?openYaw.m:openYaw.f):actor.yaw;
+  const lookYaw=actor.gait.footwork&&actor.gait.footwork.kind!=='walk'?(actor===m?openYaw.m:openYaw.f):actor.yaw;
   actor.headYaw=clamp(delta(lookYaw,yawBetween(actor.position,other.position)),-limit,limit);
  }
  return {m,f,phase,cue:line.id,time};

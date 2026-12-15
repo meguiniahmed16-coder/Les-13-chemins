@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import {retargetContactPoint} from './intro-foot-contact.js';
 
 const urls={m:'/assets/membres/intro-ahmed-duo-v7.glb',f:'/assets/membres/intro-marianne-duo-v7.glb'};
 const hipsRef=new T.Vector3(0,.858,-.021), ankleRef=new T.Vector3();
@@ -73,7 +74,7 @@ export async function makeOpeningDouble(actor){
   limb.first=limb.lower.position.clone().normalize();limb.second=limb.hand.position.clone().normalize();
  }
  for(const l of legs){
-  l.restFoot=pos(l.foot,new T.Vector3());
+  l.restFoot=pos(l.foot,new T.Vector3());l.contactTarget=new T.Vector3();
   l.a=l.shin.position.length();l.b=l.foot.position.length();
   l.firstDir=l.shin.position.clone().normalize();l.secondDir=l.foot.position.clone().normalize();
  }
@@ -169,14 +170,33 @@ export async function makeOpeningDouble(actor){
   headEuler.y=T.MathUtils.clamp(headEuler.y,-.55,.55);
   headEuler.z=T.MathUtils.clamp(headEuler.z,-.09,.09);
   orient(head,safeHead.setFromEuler(headEuler));
+  const directed=actor.testAppuis&&sit<.01&&g.gait?.footwork?.feet?.length===2;
+  // The old rig has different ankle coordinates. Apply the measured V7
+  // correction in the planted foot's orientation, not in the turning pelvis.
+  // Lower the pelvis when necessary so the measured V7 legs can reach.
+  if(directed){
+   let drop=0;
+   for(const l of legs){
+    const foot=g.gait.footwork.feet.find(f=>f.side===l.side);
+    l.contactTarget.fromArray(retargetContactPoint(foot.point,foot.yaw,l.side,l.restFoot.toArray(),k));
+    pos(l.thigh,A);
+    const reach=l.a+l.b-.0002,dx=A.x-l.contactTarget.x,dz=A.z-l.contactTarget.z;
+    const available=Math.sqrt(Math.max(0,reach*reach-dx*dx-dz*dz));
+    drop=Math.max(drop,A.y-l.contactTarget.y-available);
+   }
+   if(drop>0){pelvis.position.y-=Math.min(drop,.09/k);pelvis.updateWorldMatrix(false,true);}
+  }
   for(const l of legs){
    pos(l.thigh,A);
-   ankleRef.set(l.side*.157455,.078552,-.018594).applyMatrix4(transforms[l.first+2]);
-   B.copy(l.restFoot).addScaledVector(ankleRef,1/k);
-   B.x-=l.side*.157455/k*(1-.38*sit);
-   B.y-=.078552/k;
-   B.x=l.side*Math.max(l.side*B.x,.030);
-   B.z+=.018594/k;
+   if(directed){B.copy(l.contactTarget);}
+   else{
+    ankleRef.set(l.side*.157455,.078552,-.018594).applyMatrix4(transforms[l.first+2]);
+    B.copy(l.restFoot).addScaledVector(ankleRef,1/k);
+    B.x-=l.side*.157455/k*(1-.38*sit);
+    B.y-=.078552/k;
+    B.x=l.side*Math.max(l.side*B.x,.030);
+    B.z+=.018594/k;
+   }
    D.subVectors(B,A);const distance=Math.max(.001,D.length());D.divideScalar(distance);
    const length=T.MathUtils.clamp(distance,Math.abs(l.a-l.b)+.0001,l.a+l.b-.0001);
    const along=(l.a*l.a-l.b*l.b+length*length)/(2*length);

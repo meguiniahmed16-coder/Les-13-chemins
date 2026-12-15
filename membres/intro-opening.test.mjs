@@ -167,3 +167,13 @@ test('the invitation uses the original travelling stride while the actor advance
 
  }
 });
+
+
+test('directed foot contacts are restricted to the explicit V7 test link',()=>{
+ assert.match(source,/const testAppuis=newOpeningCast&&new URLSearchParams\(location.search\).get\('appuis'\)==='essai'/);
+ assert.match(source,/actor\.testAppuis=testAppuis/);
+ assert.match(source,/if\(person\.testAppuis&&t>=2050&&t<=4600&&distance>\.08\)/);
+ assert.match(source,/plantedWalk:people\.every\(p=>p\.testAppuis\)&&people\.length===2/);
+ const duo=readFileSync(new URL('./intro-new-duo.js',import.meta.url),'utf8');
+ assert.match(duo,/const directed=actor\.testAppuis&&sit<\.01/);
+});
