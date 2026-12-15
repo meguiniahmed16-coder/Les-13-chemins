@@ -18,7 +18,7 @@ function fixture(width,height,line){
   const root=new T.Group(),sit=line.seated?1:0;
   root.position.set(line.scene==='dojo'?(i?.6522:-.9478):line.seated?(i?.74:-.74):(i?1.28:-1.28),i?0:.0206,line.scene==='dojo'?.6423:line.seated?.42:-1.08);
   const head=root.position.clone().add(new T.Vector3(0,sit?(i?1.10:1.15):(i?1.56:1.65),0));
-  return {id,root,sit,previewHead:head};
+  return {id,root,sit,previewHead:head,testAppuis:true};
  });
  const writes=[],classes=new Set(),style=new Proxy({setProperty(k,v){this[k]=v}}, {set(o,k,v){writes.push([k,v]);o[k]=v;return true}});
  const bubble={hidden:false,offsetHeight:height<350?112:Math.max(100,36+Math.ceil(line.text.length*9/Math.min(width-54,356))*27),get offsetWidth(){return Number.parseFloat(style.width)||330},style,classList:{remove(...v){v.forEach(x=>classes.delete(x))},add(...v){v.forEach(x=>classes.add(x))},toggle(v,on){if(on)classes.add(v);else classes.delete(v)}}};
@@ -26,7 +26,7 @@ function fixture(width,height,line){
  const floor=new T.Box3(new T.Vector3(-4.489,-.061,-3.333),new T.Vector3(4.193,-.003,3.917));
  const limits=new T.Box3(new T.Vector3(floor.min.x+.8,.347,floor.min.z+.45),new T.Vector3(floor.max.x-.8,2.447,floor.max.z-.45));
  const dojo={userData:{introFloorBounds:floor,introCameraBounds:limits}};
- const api=new Function('T','people','bubble','canvasHost','camera','dojo','planSpeechBubble','dojoBlocking','dojoDirectedCamera','dojoDemoReservedRect','newOpeningCast',`
+ const api=new Function('T','people','bubble','canvasHost','camera','dojo','planSpeechBubble','dojoBlocking','dojoDirectedCamera','dojoDemoReservedRect',`
  let bubbleLayout=null,currentSpeaker=${JSON.stringify(line.speaker)},secondCue=false,invitationMotion=null;
  const dojoWardrobe={previewActor:null};
  let angle=Math.PI,targetAngle=Math.PI,radius=3.7,cutCamera=true;
@@ -41,7 +41,7 @@ function fixture(width,height,line){
   speaker(id){currentSpeaker=id;bubbleLayout=null},
   orbit(v){targetAngle=v},
  };
- `)(T,people,bubble,canvasHost,camera,dojo,planSpeechBubble,dojoBlocking,dojoDirectedCamera,dojoDemoReservedRect,true);
+ `)(T,people,bubble,canvasHost,camera,dojo,planSpeechBubble,dojoBlocking,dojoDirectedCamera,dojoDemoReservedRect);
  return {api,bubble,writes,people,camera,canvasHost,classes,dojo};
 }
 
