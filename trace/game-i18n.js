@@ -44,6 +44,16 @@
  if(!topLevel||!(/^(?:\/jeu(?:\.html)?\/?|\/(?:jeu|arcade)-[^/]+(?:\.html)?\/?|\/prison-3d-prototype(?:\.html)?\/?|\/jeux\/demenagement(?:\/index\.html|\/)?|\/sarajevo-v31(?:\/index\.html|\/)?)$/.test(location.pathname))) {
    // The parent carries the FR/EN/ES control; children do not gain a switcher.
  } else document.addEventListener('DOMContentLoaded',()=>{
+   // The guest invitation opens a standalone game, not an iframe. Carry the
+   // player's deliberate choice without changing their site-wide preference.
+   if(/^\/jeu(?:\.html)?\/?$/.test(location.pathname)){
+     for(const link of document.querySelectorAll('.voyage-first-encounter a[href]')){
+       const dest=new URL(link.href,location.href);
+       if(dest.origin!==location.origin||!/^\/arcade-marmousets(?:\.html)?\/?$/.test(dest.pathname)||dest.searchParams.has('playlang'))continue;
+       dest.searchParams.set('playlang',lang);
+       link.setAttribute('href',dest.pathname+dest.search+dest.hash);
+     }
+   }
    if(!document.querySelector('.tda-language-rail')){
      const rail=document.createElement('nav');rail.className='tda-language-rail tda-game-language-fallback notranslate';rail.setAttribute('translate','no');
      for(const language of langs){
