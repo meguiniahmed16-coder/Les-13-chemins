@@ -31,7 +31,7 @@ function syncAhmedPhone(){
  phone.hidden=!voiceReady;phone.setAttribute('aria-pressed',String(active));phone.setAttribute('aria-expanded',String(active));phone.title=active?'Raccrocher':'Appeler Ahmed numérique';phone.setAttribute('aria-label',phone.title);
 }
 async function createRoom(originalAhmed){
- await import('./salon-v27.js?v=eleven70&rev=ahmedguide3d2&avatar=solo-v7-1');
+ await import('./salon-v27.js?v=eleven70&rev=ahmedguide3d2&avatar=solo-v7-1&decor=crucifix1');
  if($('ahmed-3d').hidden)return null;
  const view=document.createElement('chemins-salon');
  view.setAttribute('scene','salon');view.setAttribute('ahmed-numerique','');

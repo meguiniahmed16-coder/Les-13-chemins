@@ -184,3 +184,12 @@ test('Ahmed Numérique charge le double du Salon V7 sans Marianne et garde le pr
  assert.match(solo,/createGazeMotion/);
  assert.match(solo,/pose\.jaw/);
 });
+
+test('Le crucifix du décor est chargé uniquement dans Ahmed Numérique et crédité',()=>{
+ const scene=src('membres/v27/scene.js'),page=src('ahmed-marie.html'),build=src('build-public.mjs');
+ assert.match(scene,/if\(soloAhmed\)hangAhmedCrucifix\(\)\.catch/);
+ assert.match(scene,/ahmedCrucifix='ready'/);
+ assert.match(page,/kilnstudio\.tools\/gallery\/cathedral-square\/crucifix\//);
+ assert.match(page,/creativecommons\.org\/publicdomain\/zero\/1\.0/);
+ assert.match(build,/assets\/membres\/ahmed-crucifix-kiln\.glb/);
+});

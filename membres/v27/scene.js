@@ -8,6 +8,7 @@ import {createTravelCamera} from './travel-camera.js';
 import {composeDialogue,createFocusPass} from './conversation-camera.js';
 import {livePose} from './live-body.js';
 import * as T from 'three';
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {loadAhmedConversationAvatar} from './ahmed-cinematic-trial.js';
 import {seats as roomSeats,roomFree,roomPath} from '../salon-plan.js';
 import {reunionDialogue} from './rencontre-lionel.js';
@@ -151,6 +152,29 @@ const seats=roomSeats.map(s=>({
 const cinemaArrival=new URLSearchParams(location.search).get('arrival')==='cinema';
 const soloAhmed=new URLSearchParams(location.search).get('ahmed')==='solo';
 const originalAhmed=soloAhmed&&new URLSearchParams(location.search).get('portrait')==='original';
+// This ornament belongs only to the standalone Ahmed conversation.
+async function hangAhmedCrucifix(){
+ const res=await fetch('/assets/membres/ahmed-crucifix-kiln.glb',{signal:AbortSignal.timeout(6000)});
+ if(!res.ok)return;
+ const {scene:model}=await new GLTFLoader().parseAsync(await res.arrayBuffer(),'');
+ const mount=new T.Group();
+ mount.name='Ahmed numérique — Crucifix mural';
+ mount.rotation.y=-Math.PI/2; // The source is sculpted facing +X.
+ mount.add(model);
+ const bounds=new T.Box3().setFromObject(mount,true),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
+ const scale=.47/size.y, x=.10,y=1.86;
+ scene.updateMatrixWorld(true);
+ const contact=new T.Raycaster(new T.Vector3(x,y,-1.82),new T.Vector3(0,0,-1),0,1.3).intersectObjects(roomParts,false).find(hit=>hit.object.userData.wall&&hit.face.normal.z>.7);
+ if(!contact)return;
+ mount.scale.setScalar(scale);
+ mount.position.set(x-center.x*scale,y-center.y*scale,contact.point.z+.010-bounds.min.z*scale);
+ mount.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.ignorePick=true;}});
+ indoor.add(mount);
+ document.body.dataset.ahmedCrucifix='ready';
+ renderer.shadowMap.needsUpdate=true;
+}
+if(soloAhmed)hangAhmedCrucifix().catch(()=>{});
+
 const cinematicTrialRequested=soloAhmed&&new URLSearchParams(location.search).get('avatar')==='cinema1'&&!originalAhmed;
 let cinematicTrial=null;
 const actors={};let role=cinemaArrival||soloAhmed?'m':'f',where='salon',chosen=null,sitting=null,goal=null,renderedAt=0;
