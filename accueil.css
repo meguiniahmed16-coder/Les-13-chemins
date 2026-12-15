@@ -36,3 +36,12 @@
 .home-cinema video{display:block;width:100%;max-height:420px;aspect-ratio:16/9;object-fit:contain;
  border:1px solid #b2bba6;border-radius:12px;background:#183a2f}
 @media(max-width:740px){.home-cinema{grid-template-columns:minmax(0,1fr)}.home-salon-direct a{flex:1 1 140px;font-size:12px}}
+
+/* Deux entrées distinctes : le livre ouvert, puis la rencontre qui fait œuvre. */
+.hero-book-first .home-button{gap:9px}
+.home-discovery-icon{display:block;width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.hero-book-first .home-discovery-icon{color:#75582a}
+.hero-book-first .secondary .home-discovery-icon,.home-social .home-discovery-icon{color:#e5c794}
+.home-social .home-discovery-footer{margin:22px auto 0;padding-inline:8px}
+.home-social .home-discovery-footer a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font:600 14px/1.5 system-ui,sans-serif;color:inherit;text-decoration:none}
+.home-social .home-discovery-footer a:hover span,.home-social .home-discovery-footer a:focus-visible span{text-decoration:underline;text-underline-offset:.25em}
