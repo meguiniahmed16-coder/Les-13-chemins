@@ -14,9 +14,14 @@ const guide=(lang)=>({
 }[lang]);
 export function decorate(html,row,lang){
  const routes={fr:row.fr,...row.alts};
+ // Chrome must not overwrite an edition the reader picked on this site.
+ if(lang!=='fr'){
+   html=html.replace(/<html\b([^>]*)>/i,(tag,attrs)=>'<html'+attrs.replace(/\s+translate\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,'')+' translate="no">');
+   html=html.replace(/<\/head>/i,'<meta name="google" content="notranslate">\n</head>');
+ }
  // Add query only to the FR option to make an explicit French choice work
  // even on the first visit with an English or Spanish browser.
- const bar='<span class="tda-language-rail" role="group" aria-label="'+barLabel[lang]+'">'+languages.map(l=>'<a href="'+routes[l]+(l==='fr'?'?lang=fr':'')+'" lang="'+l+'" hreflang="'+l+'" data-language="'+l+'" aria-label="'+labels[l]+'"'+(l===lang?' aria-current="page"':'')+'>'+l.toUpperCase()+'</a>').join('')+'</span>';
+ const bar='<span class="tda-language-rail notranslate" translate="no" role="group" aria-label="'+barLabel[lang]+'">'+languages.map(l=>'<a href="'+routes[l]+(l==='fr'?'?lang=fr':'')+'" lang="'+l+'" hreflang="'+l+'" data-language="'+l+'" aria-label="'+labels[l]+'"'+(l===lang?' aria-current="page"':'')+'>'+l.toUpperCase()+'</a>').join('')+'</span>';
  html=html.replace(/<link\b(?=[^>]*\brel=["']alternate["'])(?=[^>]*\bhreflang=)[^>]*>/gi,'');
  const alt=languages.concat('x-default').map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+abs(routes[l]||routes.fr)+'">').join('\n');
  html=html.replace(/<\/head>/i,alt+'\n<link rel="stylesheet" href="/translations.css"><script async src="/translations-choice.js"></script>\n</head>');
