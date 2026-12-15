@@ -67,6 +67,18 @@ to = "/salon-3d/"
 status = 301
 force = true
 
+# Stable public presentation of the complete work.
+[[redirects]]
+from = "/le-projet.html"
+to = "/le-projet"
+status = 301
+force = true
+
+[[redirects]]
+from = "/le-projet"
+to = "/le-projet.html"
+status = 200
+
 # Convenience URL for the existing Carnet; article and category URLs are unchanged.
 [[redirects]]
 from = "/blog"

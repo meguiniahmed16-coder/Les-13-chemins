@@ -99,6 +99,7 @@ for (const args of [
 }
 // Liste fermée : aucun autre document du dépôt n'est copié sur le site.
 const publicFiles = [
+  'le-projet.html', 'assets/projet.css',
   'podcast/index.html', 'podcast/rss.xml', 'assets/podcast/podcast.css', 'assets/podcast/player.js', 'assets/podcast/les-voix-du-chemin.jpg', 'assets/podcast/les-marmousets-partage.jpg', 'assets/podcast/les-marmousets.m4a',
   'le-livre.html', 'auteur.html', 'extrait-chemin-de-compostelle.html', 'extrait-sarajevo.html', 'assets/livre.css', 'assets/lectures/lecture.css', 'assets/lectures/lecture.js', 'assets/lectures/san-salvador-louise-v1.mp3', 'assets/lectures/rue-vaneau-louise-v1.mp3', 'assets/lectures/rencontre-marianne-v1.mp3', 'assets/lectures/marmousets-marianne-v1.mp3', 'assets/lectures/barcelone-marianne-v1.mp3', 'assets/lectures/le-ciel-marianne-v1.mp3', 'assets/lectures/amitie-marianne-v1.mp3', 'assets/lectures/alchimiste-marianne-v1.mp3', 'assets/lectures/papillons-marianne-v1.mp3', 'assets/lectures/traitre-marianne-v1.mp3', 'assets/lectures/lycee-marianne-v1.mp3', 'assets/lectures/camarades-marianne-v1.mp3', 'assets/lectures/prison-marianne-v1.mp3', 'assets/lectures/cyrano-marianne-v1.mp3', 'assets/lectures/stoppub-marianne-v1.mp3', 'assets/lectures/frontiere-marianne-v1.mp3',
   'assets/lectures/louise.js', 'assets/lectures/louise-portrait-1080-v1.webp', 'assets/lectures/louise-gestes-1080-v1.webp',
