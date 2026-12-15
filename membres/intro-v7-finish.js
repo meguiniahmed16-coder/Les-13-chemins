@@ -36,10 +36,12 @@ export function finishV7Surface(T,skin,id,maskURL){
   eyeWeights[i]=w.eye;
   // Small, feathered local changes, duplicated UV-border vertices receive
   // the same displacement. The original jaw weighting continues to work.
-  shapes[0][j]=-.21*w.dx*w.mouth;shapes[0][j+2]=.0024*w.mouth;
-  shapes[1][j]=.18*w.dx*w.mouth;shapes[1][j+1]=.0011*w.mouth*Math.min(1,Math.abs(w.dx)/.012);
-  shapes[2][j+1]=.0018*w.mouth*smooth(-w.dy/.004);shapes[2][j+2]=-.0007*w.mouth;
-  shapes[3][j+1]=-.76*w.ey*w.eye;
+  if(w.mouth>0){
+   shapes[0][j]=-.21*w.dx*w.mouth;shapes[0][j+2]=.0024*w.mouth;
+   shapes[1][j]=.18*w.dx*w.mouth;shapes[1][j+1]=.0011*w.mouth*Math.min(1,Math.abs(w.dx)/.012);
+   shapes[2][j+1]=.0018*w.mouth*smooth(-w.dy/.004);shapes[2][j+2]=-.0007*w.mouth;
+  }
+  if(w.eye>0)shapes[3][j+1]=-.76*w.ey*w.eye;
  }
  geometry.setAttribute('cinemaEye',new T.BufferAttribute(eyeWeights,1));
  geometry.morphAttributes.position=shapes.map((a,i)=>{const attr=new T.BufferAttribute(a,3);attr.name=names[i];return attr;});
