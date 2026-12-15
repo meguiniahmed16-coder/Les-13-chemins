@@ -150,7 +150,12 @@ export async function makeOpeningDouble(actor){
    if(experimental&&seatedEase>.001){
     // Outward pole in the plane orthogonal to the wrist vector. Select
     // just enough outward rotation to clear the coat; never stretch bones.
-    const desired=radiusArm*.45*seatedEase;
+    // Measured V7 torso half-widths at seated-elbow height (metres
+    // in the original GLB). Use the actual coat/sleeve radius and
+    // shoulder offset rather than a fixed outward angle.
+    pos(pelvis,hipPoint);
+    const torsoHalf=actor.id==='m'?.097:.122;
+    const desired=Math.max(.026,torsoHalf+radiusArm*.80-sign*(A.x-hipPoint.x))*seatedEase;
     outside.set(sign,0,0).addScaledVector(D,-sign*D.x);
     if(sign*C.x<desired&&outside.lengthSq()>1e-8){
      outside.normalize();
