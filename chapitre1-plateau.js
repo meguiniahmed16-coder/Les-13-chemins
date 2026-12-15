@@ -505,6 +505,25 @@
  const closes={'marmousets:close':1,'a410:close':2,'catalogne:close':3,'bosnie:close':4};
  const dialogIds={1:'marmousetsDialog',2:'arcadeDialog',3:'catalogneDialog',4:'bosnieDialog'};
  const closeIds={1:'marmousetsClose',2:'arcadeClose',3:'catalogneClose',4:'bosnieClose'};
+ const tdaGames={1:['marmousetsFrame','marmousets'],2:['arcadeFrame','a410'],3:['catalogneFrame','catalogne'],4:['bosnieFrame','bosnie']};
+ const tdaFinishedEvents={'marmousets:outro-ended':1,'a410:escaped':2,'catalogne:ending':3,'bosnie:outro-ended':4};
+ let tdaTraceTimer=0;
+ function offerTrace(n,event){
+  const [frameId,game]=tdaGames[n],frame=$(frameId);
+  if(!frame||event.source!==frame.contentWindow||!$(dialogIds[n])?.open||typeof event.data.id!=='string'||frame.tdaTraceAccepted!==event.data.id)return false;
+  frame.tdaTraceAccepted=null;
+  pendingAuto=0;marmousetsOutroId=null;bosnieOutroId=null;clearTimeout(autoTransitionTimer);autoTransitionTimer=0;
+  clearTimeout(tdaTraceTimer);
+  // Let the game render its ending after accepting the final action.
+  tdaTraceTimer=setTimeout(()=>{
+   tdaTraceTimer=0;
+   const resume=()=>{if(state.selected===n&&sceneFinished(n)&&$(dialogIds[n])?.open)scheduleAutoTransition(n);};
+   if(state.selected!==n||!$(dialogIds[n])?.open)return;
+   if(window.TDATrace?.finish({game,resume})!==true)resume();
+  },n===2?1100:350);
+  return true;
+ }
+
  function sceneFinished(n){return n===4?flow.chapter2PartDone(state,1):flow.partDone(state,n);}
  function afterClose(n){
   if(pendingAuto!==n||state.selected!==n||!sceneFinished(n))return;
@@ -525,6 +544,12 @@
  window.addEventListener('message',event=>{
   if(event.origin!==location.origin||!event.data)return;
   const type=event.data.type,finished=finishes[type],closed=closes[type];
+  const tdaEnded=tdaFinishedEvents[type];
+  if(tdaEnded&&offerTrace(tdaEnded,event))return;
+  // The fifth transaction opens a final conversation in the 3D game.
+  // Wait for the accepted session's actual ending, not the transaction.
+  if(type==='catalogne:sale')return;
+
   if(type==='marmousets:won'||type==='marmousets:outro-ended'){
    if(event.source!==$('marmousetsFrame')?.contentWindow||!$('marmousetsDialog')?.open)return;
    if(type==='marmousets:outro-ended'){
@@ -557,7 +582,7 @@
  for(const [n,id]of [[1,'marmousetsClose'],[2,'arcadeClose'],[3,'catalogneClose'],[4,'bosnieClose']])
   $(id)?.addEventListener('click',()=>afterClose(n));
  window.TreizeSceneNavigation={
-  cancelAutomatic(){pendingAuto=0;marmousetsOutroId=null;bosnieOutroId=null;clearTimeout(autoTransitionTimer);autoTransitionTimer=0;},
+  cancelAutomatic(){clearTimeout(tdaTraceTimer);tdaTraceTimer=0;pendingAuto=0;marmousetsOutroId=null;bosnieOutroId=null;clearTimeout(autoTransitionTimer);autoTransitionTimer=0;},
   continue(){if(!boardRolling)rollTravel(state.selected);}
  };
  window.addEventListener('focus',updateProgressBar);

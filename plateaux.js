@@ -29,6 +29,12 @@
   else focusEntry();
  }
  function closeYoyo(){clearTimeout(prisonExitTimer);prisonExitTimer=0;dismiss(yoyo);focusEntry();if(yoyoWon&&state.completed.includes(5))rollTravel(5);}
+ function offerYoyoTrace(){
+  if(!yoyo.dialog.open||!yoyoWon)return;
+  const resume=()=>{if(yoyo.dialog.open&&yoyoWon&&state.completed.includes(5))closeYoyo();};
+  if(window.TDATrace?.finish({game:'yoyo',resume})!==true)resume();
+ }
+ 
  $('danseClose').onclick=closeDance;$('yoyoClose').onclick=closeYoyo;
  for(const [which,close] of [[dance,closeDance],[yoyo,closeYoyo]]){which.dialog.addEventListener('cancel',e=>{e.preventDefault();close();});which.frame.addEventListener('load',()=>context(which));}
  answer=function(index){if(state.selected!==5)return oldAnswer(index);refresh();if(state.dansePending){open(dance);return;}if(progress().finished.includes(1)||state.quizPassed?.[5])return;const correct=index===LEVELS[4].correct;if(correct){state.quizPassed??={};state.quizPassed[5]=true;state.points+=100;}else{state.tries[5]=(state.tries[5]||0)+1;state.points=Math.max(0,state.points-10);}score.begin(state,correct,crypto.randomUUID());save();render();focusGameEntry();};
@@ -94,13 +100,13 @@
  addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;const m=e.data;
   if(e.source===dance.frame.contentWindow&&dance.dialog.open){if(m.type==='danse:ready'){context(dance);return;}if(m.type==='danse:close'){closeDance();return;}refresh();if(m.type==='danse:pass'){const r=score.record(state,m.id,m.gap);if(r){save();render();dance.frame.contentWindow.postMessage({type:'danse:credited',id:m.id,...r},location.origin);}}
    if(m.type==='danse:won'){const r=score.finish(state,m.id);if(r){flow.done(state,5,1);save();render();dance.frame.contentWindow.postMessage({type:'danse:finished',id:m.id,...r,retryQuestion:false},location.origin);danceWonSession=m.id;}}
-   if(m.type==='danse:ovation-ended'&&m.id===danceWonSession){danceWonSession=null;if(!progress().read.includes(2))travelTimer=setTimeout(travel,3000);}
+   if(m.type==='danse:ovation-ended'&&m.id===danceWonSession){danceWonSession=null;const resume=()=>{if(!progress().read.includes(2))travelTimer=setTimeout(travel,3000);};if(window.TDATrace?.finish({game:'danse',resume})!==true)resume();}
    if(m.type==='danse:replay'&&!state.dansePending&&score.valid(state).length===5){clearTimeout(travelTimer);danceWonSession=null;score.begin(state,!!state.quizPassed?.[5],crypto.randomUUID());save();context(dance);}}
   if(e.source===yoyo.frame.contentWindow&&yoyo.dialog.open){if(m.type==='yoyo:ready'){context(yoyo);return;}if(m.type==='yoyo:close'){closeYoyo();return;}refresh();if(m.type==='yoyo:won'&&m.points===30){const r=flow.finishYoyo(state,m.id);if(r){
    yoyoWon=true;yoyoOutroSession=m.outro===true?m.id:null;save();render();yoyo.frame.contentWindow.postMessage({type:'yoyo:finished',id:m.id,...r},location.origin);
    clearTimeout(prisonExitTimer);
-   if(!yoyoOutroSession)prisonExitTimer=setTimeout(()=>{if(yoyoWon&&state.completed.includes(5)&&yoyo.dialog.open)closeYoyo();},2000);
-  }}if(m.type==='yoyo:outro-ended'&&yoyoOutroSession&&m.id===yoyoOutroSession){yoyoOutroSession=null;if(yoyoWon&&state.completed.includes(5))closeYoyo();}
+   if(!yoyoOutroSession)prisonExitTimer=setTimeout(offerYoyoTrace,400);
+  }}if(m.type==='yoyo:outro-ended'&&yoyoOutroSession&&m.id===yoyoOutroSession){yoyoOutroSession=null;offerYoyoTrace();}
   if(m.type==='yoyo:replay'&&state.yoyoFinished&&!state.yoyoPending){clearTimeout(prisonExitTimer);yoyoOutroSession=null;flow.beginYoyo(state,crypto.randomUUID());yoyoWon=false;save();context(yoyo);}}
  });
  // Navigation sous les deux derniers mini-jeux du chemin II.

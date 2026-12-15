@@ -233,7 +233,7 @@ function renderPanel(){
 function start(){voices.stop();voices.unlock().catch(()=>{});policeBubble=null;policeTurn=0;lastPoliceShout=-9;const saved=run.sold;run=createRun(saved);run.phase='running';phase='running';pendingSale=false;particles=[];release();renderPanel();musicStart();hint('Explore le parc : gauche et droite pour avancer, ▲ ▼ pour changer d’allée.',3);$('scene').scrollIntoView({block:'nearest',behavior:'instant'});}
 function pause(){if(phase==='running'){phase='paused';run.phase='paused';release();musicStop();voices.stop();renderPanel();}else if(phase==='paused'){phase='running';run.phase='running';last=0;renderPanel();musicStart();}}
 function performJump(){if(jump(run)){note(67,.1,.025,'square');note(79,.08,.02,'square',.06);}}
-function won(){voices.stop();policeBubble=null;phase='won';run.phase='won';release();musicStop();[72,76,79,84,79,84].forEach((n,i)=>note(n,.16,.035,'square',i*.13));renderPanel();hint('Mission accomplie : cinq clients, dix points.',10);announce('Mission accomplie. Cinq clients servis, dix points gagnés.');}
+function won(){voices.stop();policeBubble=null;phase='won';run.phase='won';release();musicStop();[72,76,79,84,79,84].forEach((n,i)=>note(n,.16,.035,'square',i*.13));renderPanel();hint('Mission accomplie : cinq clients, dix points.',10);announce('Mission accomplie. Cinq clients servis, dix points gagnés.');if(!embedded)window.TDATrace?.finish({game:'catalogne'});}
 function performSale(){if(pendingSale)return;const result=sell(run);
  if(!result.client){if(phase==='running')hint('Approche-toi d’un client et tourne-toi vers lui.',2);return;}
  if(result.reason==='sold'){hint('Ce client est déjà servi. Retrouve les autres.',2);note(57,.06,.015,'triangle');return;}

@@ -55,7 +55,7 @@ async function boot(){
   scene.update(run,0); // Draw the complete cast while the canvas is still covered.
   modelsVisible=true;$('screen').dataset.models='ready';$('screen').setAttribute('aria-busy','false');$('castLoading').hidden=true;
   render();if(embedded)parent.postMessage({type:'danse:ready'},location.origin);
-  function frame(now){requestAnimationFrame(frame);const dt=last?Math.min(.12,(now-last)/1000):0;last=now;if(!document.hidden)advance(run,dt);consume();if(finaleFinished(run)&&!ovationSent){ovationSent=true;send('ovation-ended');}music.tick(run.clock,!document.hidden&&['playing','practice','countdown','break','won'].includes(run.phase),finaleTime(run));if(now-drawAt>32){scene.update(run,dt);render();drawAt=now;}$('feedback').classList.toggle('show',now<feedbackUntil);}requestAnimationFrame(frame);
+  function frame(now){requestAnimationFrame(frame);const dt=last?Math.min(.12,(now-last)/1000):0;last=now;if(!document.hidden)advance(run,dt);consume();if(finaleFinished(run)&&!ovationSent){ovationSent=true;send('ovation-ended');if(!embedded)window.TDATrace?.finish({game:'danse'});}music.tick(run.clock,!document.hidden&&['playing','practice','countdown','break','won'].includes(run.phase),finaleTime(run));if(now-drawAt>32){scene.update(run,dt);render();drawAt=now;}$('feedback').classList.toggle('show',now<feedbackUntil);}requestAnimationFrame(frame);
  }catch(err){
   $('screen').dataset.models='error';$('screen').setAttribute('aria-busy','false');
   $('castLoading').hidden=true;$('intro').hidden=true;

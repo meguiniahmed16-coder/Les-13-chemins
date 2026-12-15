@@ -665,6 +665,7 @@ function drain(){
   if(e.type==='won'){
    send('manifestation:won');
    beginPromenade(null,true);
+   if(!embedded)window.TDATrace?.finish({game:'manifestation'});
   }
  }
 }

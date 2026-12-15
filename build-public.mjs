@@ -488,3 +488,7 @@ await copyFile(join(root,'membres/guest-visit.mjs'),join(root,'.netlify/function
 // Extend the public site without copying authenticated or transactional applications.
 const {publishTranslations}=await import('./locales/translations-build.mjs');
 await publishTranslations(root,output);
+
+// Publish the reviewed in-game language and end-of-scene presentation.
+const {publishTraceUi}=await import('./trace/trace-build.mjs');
+await publishTraceUi(root,output);

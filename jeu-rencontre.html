@@ -318,7 +318,7 @@ function watchStall(id){
   $('musicStatus').textContent='Vidéo figée : reprends ce même plan.';
  },12000);
 }
-function notifyBoard(){if(window.parent===window)return;try{window.parent.postMessage({type:'rencontre:state',step:state.step,complete:state.step>=STEPS.length&&!state.ended,ended:state.ended},location.origin);}catch(e){}}
+function notifyBoard(justFinished=false){if(window.parent===window){if(justFinished)window.TDATrace?.finish({game:'rencontre'});return;}try{window.parent.postMessage({type:'rencontre:state',step:state.step,complete:state.step>=STEPS.length&&!state.ended,justFinished,ended:state.ended},location.origin);}catch(e){}}
 function button(label,css,cb){const b=document.createElement('button');b.type='button';b.className=css;b.textContent=label;b.onclick=cb;return b;}
 function draw(){
  $('progress').replaceChildren(...STEPS.map((_,i)=>{const d=document.createElement('span');d.className=i<state.step?'done':i===state.step?'current':'';return d;}));
@@ -489,12 +489,13 @@ function nextMovie(){
  if(movieIndex<pending.length){playCurrent();return;}
  $('player').pause();$('cinema').close();
  const finished=mode;
+ const tdaWasBeforeEnd=state.step<STEPS.length;
  if(finished==='sequence'||finished==='pause'){
   state.watched=[...new Set(state.watched.concat(pending))];
   if(finished==='sequence')state.step=Math.min(STEPS.length,state.step+1);
   state.ended=false;save();
  }
- pending=null;draw();notifyBoard();
+ pending=null;draw();notifyBoard(finished==='sequence'&&tdaWasBeforeEnd&&state.step>=STEPS.length&&!state.ended);
  if(state.step>=STEPS.length)stopSoundtrack();
  if(finished==='pause'&&state.step<STEPS.length){
   $('choices').append(button('Terminer ici','outline',()=>{state.ended=true;state.step=STEPS.length;save();stopSoundtrack();draw();notifyBoard();}));

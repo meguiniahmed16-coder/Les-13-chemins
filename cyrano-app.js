@@ -272,6 +272,7 @@ function advanceLetter(){
  if(!completed[letterIndex])return;
  if(letterIndex===2){
   $('writing').hidden=true;$('finished').hidden=false;$('finished').scrollIntoView({block:'start',behavior:'smooth'});
+  window.TDATrace?.finish({game:'cyrano'});
   return;
  }
  letterIndex++;renderMission();$('writing').scrollIntoView({block:'start'});

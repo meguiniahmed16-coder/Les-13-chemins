@@ -31,6 +31,7 @@
  const cyranoFrame=$('cyranoFrame');
  let cyranoLoading=false;
  let rencontreLoading=false;
+ let tdaManifestationId=null,tdaCyranoId=null;
  const rencontreDialog=document.createElement('dialog');
  rencontreDialog.id='rencontreDialog';rencontreDialog.setAttribute('aria-label','Chemin III — Chapitre 6 — Tu veux bien t’occuper de moi ?');
  rencontreDialog.innerHTML='<div class="arcade-dialog-bar"><strong>CHEMIN III · CHAPITRE 6 · TU VEUX BIEN T’OCCUPER DE MOI ?</strong><button type="button" id="rencontreClose">Retour au plateau ×</button></div><iframe id="rencontreFrame" title="Tu veux bien t’occuper de moi ? — parcours interactif" allow="autoplay; fullscreen" allowfullscreen></iframe>';
@@ -55,6 +56,7 @@
   if(e.data.complete){state.rdvRencontreFinished=true;state.rdvRencontreSkipped=false;}
   else if(e.data.ended&&!state.rdvRencontreFinished){state.rdvRencontreSkipped=true;}
   save();render();
+  if(e.data.complete&&e.data.justFinished===true)window.TDATrace?.finish({game:'rencontre'});
  });
  $('rencontreClose').onclick=closeRencontreDialog;
  rencontreDialog.addEventListener('cancel',e=>{e.preventDefault();closeRencontreDialog();});
@@ -260,6 +262,7 @@
   if(m.type==='manifestation:won'){
    if(awarded().length!==3)return;
    state.rdvManifestationFinished=true;state.rdvManifestationSkipped=false;save();render();
+   if(tdaManifestationId!==m.id){tdaManifestationId=m.id;window.TDATrace?.finish({game:'manifestation'});}
   }
  });
 
@@ -305,6 +308,7 @@
   if(m.id!==state.rdvCyranoPending?.id)return;
   if(m.type==='cyrano:close'){closeCyrano();return;}
   if(m.type==='cyrano:next'){nextCyrano();return;}
+  if(m.type==='cyrano:ending'&&tdaCyranoId===m.id){tdaCyranoId=null;window.TDATrace?.finish({game:'cyrano-bd'});return;}
   if(m.type==='cyrano:progress'){
    const step=Number(m.step),passed=cyranoAwarded();
    if(!Number.isInteger(step)||step<1||step>3)return;
@@ -320,6 +324,7 @@
    if(cyranoAwarded().length!==3)return;
    state.rdvCyranoFinished=true;state.rdvCyranoSkipped=false;
    save();render();
+   tdaCyranoId=m.id;
   }
  });
  // Même règle que les lecteurs des autres jeux : la dernière phrase doit être

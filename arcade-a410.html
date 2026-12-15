@@ -330,6 +330,7 @@ function finish(){
  const result=resultFor(correct,run.outcome);
  if(result.bonus&&!bonusAwarded){score+=result.bonus;bonusAwarded=true;}
  if(phase==='escaped')sendToPlateau('a410:escaped');
+ if(phase==='escaped'&&!embedded)setTimeout(()=>{if(phase==='escaped')window.TDATrace?.finish({game:'a410'});},1100);
  $('shout').hidden=phase!=='caught';panel();updateHud();melody(phase==='escaped');
  if(matchMedia('(max-width:760px)').matches)document.querySelector('.machine').scrollIntoView({behavior:reduced?'instant':'smooth',block:'start'});
  announce(phase==='caught'?'Rattrapé. Tu peux relancer la course.':correct?'A410 atteinte. Dix points de bonus. Total : '+score+' points.':'A410 atteinte. Tu peux répondre une nouvelle fois à la question.');

@@ -557,6 +557,7 @@ function caught(){
 function presentWin(){
  showOverlay('Mission accomplie !','Les cinq clients sont servis. Dix points au maximum, sans doublon.','',false);
  showToast('✓ Cinq clients !');renderHUD();
+ if(embedded)publish('catalogne:ending');else window.TDATrace?.finish({game:'catalogne'});
 }
 function won(){
  resetSecretControls();

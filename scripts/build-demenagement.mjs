@@ -26,7 +26,7 @@ export function linkDemenagementReading(content) {
   const firstBook='Prendre le premier livre</button></div></div>';
   html=replaceOnce(html,firstBook,'Prendre le premier livre</button><a id="read-next" href="/jeu.html?scene=frontiere&amp;vue=text" target="_top" aria-label="Lire la suite : La frontière" hidden>Lire la suite</a></div></div>');
   const endBanner='s("#banner").hidden=F!=="won"&&F!=="lost",';
-  html=replaceOnce(html,endBanner,endBanner+'s("#read-next").hidden=F!=="won",');
+  html=replaceOnce(html,endBanner,endBanner+'s("#read-next").hidden=F!=="won",F==="won"?(s("#banner").dataset.tdaTraceWon||(s("#banner").dataset.tdaTraceWon="1",queueMicrotask(()=>window.TDATrace?.finish({game:"demenagement"})))):delete s("#banner").dataset.tdaTraceWon,');
   // The end panel is only visible after a win or a loss. Keep the replay SVG and accessible
   // name installed by gameIcon; textContent here used to remove the icon on every update.
   return replaceOnce(html,'s("#start").textContent=F==="won"||F==="lost"?"Rejouer":"Prendre le premier livre",','');

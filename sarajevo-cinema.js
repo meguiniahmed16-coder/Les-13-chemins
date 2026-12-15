@@ -61,7 +61,7 @@
   resume();
  }
  const game={reset:passed=>root.SarajevoGame.reset(passed),setPaused:value=>root.SarajevoGame?.setPaused(value)};
- const flow=root.createSarajevoFlow({embedded,game,film:showFilm,send:message=>{if(embedded)root.parent.postMessage(message,location.origin);}});
+ const flow=root.createSarajevoFlow({embedded,game,film:showFilm,send:message=>{if(embedded)root.parent.postMessage(message,location.origin);else if(message.type==='bosnie:outro-ended')window.TDATrace?.finish({game:'bosnie'});}});
  root.SarajevoCinema=flow;
  root.addEventListener('message',e=>{if(!embedded||e.origin!==location.origin||e.source!==root.parent)return;const m=e.data;if(m?.type==='bosnie:init'&&m.level===4)flow.init(m);});
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden&&video){video.pause();play.textContent='Lecture';}});

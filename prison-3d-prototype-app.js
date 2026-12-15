@@ -56,7 +56,7 @@ let lastRustle=-10;
 const controls=createPrisonControls({surface:screen,joystick,knob:$('joystick-knob'),
  actionButton,hideButton,onActionDown:startAction,onActionUp:stopAction,onPause:togglePause});
 const session=createPrisonSession({hasOutro:true,onReplay:()=>begin()});
-const outro=createPrisonOutro({document,onEnd:()=>{showWonCard();session.outroEnded();}});
+const outro=createPrisonOutro({document,onEnd:()=>{showWonCard();session.outroEnded();if(window.parent===window)window.TDATrace?.finish({game:'yoyo'});}});
 document.body.dataset.embedded=String(session.embedded);
 let arms=null,assetsReady=false,firstFrame=false,contextLost=false;
 let mode='ready',paused=false,reach=0,actionElapsed=0,actionAttempted=false;

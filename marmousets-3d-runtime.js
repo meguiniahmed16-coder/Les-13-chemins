@@ -4702,7 +4702,7 @@ function rc(s = 130, e = 0.06, t = 0.025) {
 }
 var mmOutro = window.MarmousetsOutro({ document, onEnd() {
   Je("finished").hidden = false;
-  mmSession.outroEnded();
+  mmSession.outroEnded(); if(window.parent===window)window.TDATrace?.finish({game:'marmousets'});
 } });
 var mmSession = window.MarmousetsSession({ window, hasOutro:true, onInit() {
   mmOutro.reset();

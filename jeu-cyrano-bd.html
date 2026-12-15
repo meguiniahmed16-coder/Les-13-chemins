@@ -303,7 +303,7 @@ function validate(){const text=letters[letterIndex],ww=words(text),set=new Set(w
  if(issues.length){div.textContent='Cette lettre a encore besoin de quelques mots :\n'+issues.join('\n');return;}
  accepted[letterIndex]=true;parentEvent('cyrano:progress',{step:letterIndex+1});if(letterIndex===2)parentEvent('cyrano:won');div.textContent='✓ Lettre validée. Tu peux la conserver ou passer à la suivante.';$('nextLetter').hidden=false;
 }
-function advanceLetter(){if(!accepted[letterIndex])return; if(letterIndex===2){$('writingView').hidden=true;$('ending').hidden=false;window.scrollTo({top:0});return;}
+function advanceLetter(){if(!accepted[letterIndex])return; if(letterIndex===2){$('writingView').hidden=true;$('ending').hidden=false;window.scrollTo({top:0});if(window.parent!==window&&location.protocol!=='file:')parentEvent('cyrano:ending');else window.TDATrace?.finish({game:'cyrano-bd'});return;}
  letterIndex++;proposalIndex=0;history=[];renderLetter();}
 function resetLetters(){letters=['','',''];accepted=[false,false,false];letterIndex=0;proposalIndex=0;history=[];$('ending').hidden=true;$('writingView').hidden=false;renderLetter();}
 function attach(){
