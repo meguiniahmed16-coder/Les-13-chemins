@@ -26,7 +26,7 @@ function fixture(width,height,line){
  const floor=new T.Box3(new T.Vector3(-4.489,-.061,-3.333),new T.Vector3(4.193,-.003,3.917));
  const limits=new T.Box3(new T.Vector3(floor.min.x+.8,.347,floor.min.z+.45),new T.Vector3(floor.max.x-.8,2.447,floor.max.z-.45));
  const dojo={userData:{introFloorBounds:floor,introCameraBounds:limits}};
- const api=new Function('T','people','bubble','canvasHost','camera','dojo','planSpeechBubble','dojoBlocking','dojoDirectedCamera','dojoDemoReservedRect',`
+ const api=new Function('T','people','bubble','canvasHost','camera','dojo','planSpeechBubble','dojoBlocking','dojoDirectedCamera','dojoDemoReservedRect','newOpeningCast',`
  let bubbleLayout=null,currentSpeaker=${JSON.stringify(line.speaker)},secondCue=false,invitationMotion=null;
  const dojoWardrobe={previewActor:null};
  let angle=Math.PI,targetAngle=Math.PI,radius=3.7,cutCamera=true;
@@ -41,7 +41,7 @@ function fixture(width,height,line){
   speaker(id){currentSpeaker=id;bubbleLayout=null},
   orbit(v){targetAngle=v},
  };
- `)(T,people,bubble,canvasHost,camera,dojo,planSpeechBubble,dojoBlocking,dojoDirectedCamera,dojoDemoReservedRect);
+ `)(T,people,bubble,canvasHost,camera,dojo,planSpeechBubble,dojoBlocking,dojoDirectedCamera,dojoDemoReservedRect,true);
  return {api,bubble,writes,people,camera,canvasHost,classes,dojo};
 }
 
