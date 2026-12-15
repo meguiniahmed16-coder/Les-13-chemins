@@ -1,3 +1,4 @@
+import {approach} from './intro-v7-soft.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {dialogueEnregistre} from './duo-repliques.js';
@@ -23,8 +24,8 @@ const newOpeningCast=salonEntryMode&&new URLSearchParams(location.search).get('r
 // Opt-in only: normal visitor/member introductions keep their previous motion.
 const testAppuis=newOpeningCast&&new URLSearchParams(location.search).get('appuis')==='essai';
 const experimentRevision=new URLSearchParams(location.search).get('rev');
-const reviewCut=testAppuis&&['3','4'].includes(experimentRevision);
-const faceCut=reviewCut&&experimentRevision==='4';
+const reviewCut=testAppuis&&['3','4','5'].includes(experimentRevision);
+const faceCut=reviewCut&&['4','5'].includes(experimentRevision);
 const originalIntroKey='croisee-salon-introduction-originale-v34';
 if(salonEntryMode)document.documentElement.classList.add('salon-entry-mode');
 function finishSalonEntry(shortGuide=false){
@@ -638,7 +639,7 @@ async function loadPeople(){
   try{
    // Load both before switching either; a missing file cannot leave a mixed cast.
    const pair=[];
-   for(const actor of people){actor.testAppuis=testAppuis;actor.reviewCut=reviewCut;actor.faceCut=faceCut;pair.push(await makeOpeningDouble(actor));}
+   for(const actor of people){actor.testAppuis=testAppuis;actor.reviewCut=reviewCut;actor.faceCut=faceCut;actor.fluidCut=faceCut&&experimentRevision==='5';pair.push(await makeOpeningDouble(actor));}
    for(const [i,actor] of people.entries()){
     actor.testAppuis=testAppuis;actor.openingDouble=pair[i];actor.root.add(pair[i].outer);pair[i].show(true);actor.pose(0);
    }
@@ -762,7 +763,12 @@ function updateInvitation(now){
   const cycles=walk*from.distanceTo(standing.pos)/cycleDistance;
   person.gait=strength>.002?{phase:cycles%1,cycles,strength}:null;
   const distance=Math.hypot(standing.pos.x-from.x,standing.pos.z-from.z);
-  if(person.testAppuis&&t>=2050&&t<=4600&&distance>.08){
+  if(person.fluidCut&&t>=1200&&t<=5350&&distance>.08){
+   const stride=approach(t,yaw,walkYaw,standing.yaw,distance,person.root.scale.y);
+   person.root.position.lerpVectors(from,standing.pos,stride.progress);
+   person.root.rotation.y=stride.yaw;person.gait=stride;
+   person.travelLook=T.MathUtils.clamp(turnDelta(stride.yaw,nextHeading),-.54,.54);
+  }else if(person.testAppuis&&t>=2050&&t<=4600&&distance>.08){
    const sample=u=>({x:T.MathUtils.lerp(from.x,standing.pos.x,u),z:T.MathUtils.lerp(from.z,standing.pos.z,u),yaw:walkYaw});
    const footwork=plantedPathWalk(sample,walk,distance,person.root.scale.y,person.reviewCut);
    person.gait={phase:footwork.phase%1,cycles,strength,footwork};
@@ -1057,7 +1063,8 @@ function previewPeople(elapsed,line=lines[step]){
   const item=invitationMotion?.items.find(item=>item.person===person);
   if(item){
    const t=elapsed-(person.id==='m'?0:1250),walk=T.MathUtils.smoothstep(t,2050,4600),sit=T.MathUtils.smoothstep(t,5350,7650);
-   root.position.lerpVectors(item.from,item.standing.pos,walk);
+   const travel=person.fluidCut?approach(t,item.yaw,item.walkYaw,item.standing.yaw,item.from.distanceTo(item.standing.pos),person.root.scale.y).progress:walk;
+   root.position.lerpVectors(item.from,item.standing.pos,travel);
    head.add(root.position.clone().sub(person.root.position));
    head.y-=(sit-person.sit)*.55;
   }

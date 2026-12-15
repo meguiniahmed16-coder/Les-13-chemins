@@ -1,3 +1,4 @@
+import {softenNeck} from './intro-v7-soft.js';
 import {refinedSpeechPose} from './intro-v7-mouth.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -64,7 +65,10 @@ export async function makeOpeningDouble(actor){
  const measured=mesh.getObjectByName('personnage')?.userData||{};
  const restAngle=T.MathUtils.degToRad(Number(measured.brasRepos)||15),torsoFront=Number(measured.torseAvant)||.07;
  const radiusArm=Number(measured.rayonBras)||.056,experimental=!!actor.testAppuis,review=experimental&&!!actor.reviewCut,faceCut=review&&!!actor.faceCut;
- const clearHands=faceCut&&new URLSearchParams(globalThis.location?.search||'').get('mains')==='2';
+ const fluid=faceCut&&!!actor.fluidCut;
+ const clearHands=fluid||(faceCut&&new URLSearchParams(globalThis.location?.search||'').get('mains')==='2');
+ const upAxis=new T.Vector3(0,1,0),frontAxis=new T.Vector3(0,0,1);
+ const bodyTurn=new T.Quaternion(),handAim=new T.Quaternion(),palmTurn=new T.Quaternion();
  const jawRest=jaw.quaternion.clone();
  const rotations=Array.from({length:15},()=>new T.Quaternion());
  const transforms=Array.from({length:15},()=>new T.Matrix4());
@@ -72,6 +76,7 @@ export async function makeOpeningDouble(actor){
  const A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3(),D=new T.Vector3(),pole=new T.Vector3(),firstDir=new T.Vector3(),secondDir=new T.Vector3();
  const hipTarget=new T.Vector3(),armPole=new T.Vector3(),safeHead=new T.Quaternion(),headEuler=new T.Euler(0,0,0,'YXZ');
  for(const limb of arms){
+  limb.handAxis=new T.Vector3(.25*limb.sign,-.96,actor.id==='f'?.15:.09).normalize();
   limb.restUpper=pos(limb.upper,new T.Vector3());
   limb.restOffset=pos(limb.hand,new T.Vector3()).sub(limb.restUpper);
   limb.a=limb.lower.position.length();limb.b=limb.hand.position.length();
@@ -100,10 +105,20 @@ export async function makeOpeningDouble(actor){
  const hipPoint=new T.Vector3(),kneePoint=new T.Vector3(),lapPoint=new T.Vector3(),restDir=new T.Vector3(),gestureTarget=new T.Vector3(),twist=new T.Quaternion(),poleRest=new T.Vector3(),poleGesture=new T.Vector3(),poleSit=new T.Vector3(),outside=new T.Vector3(),candidate=new T.Vector3();
  function solveArms(sit,g){
   const gesture=g.poseGesture||{},gait=g.gait;
+  const flow=fluid?gait?.flow:null,clock=g.time||0;
   for(const limb of arms){
    const {sign}=limb;
-   const raw=T.MathUtils.clamp((Number(gesture[limb.gesture])||0)/.5,0,1),lift=raw*raw*(3-2*raw);
-   const target=gesture[limb.gesture+'Target']||gesture;
+   const raw=T.MathUtils.clamp((Number(gesture[limb.gesture])||0)/.5,0,1);
+   let lift=raw*raw*(3-2*raw),target=gesture[limb.gesture+'Target']||gesture;
+   if(fluid){
+    // Ease out an interrupted cue instead of snapping to the default pose.
+    const dt=clock-limb.lastClock;
+    if(!Number.isFinite(dt)||dt<0||dt>.28)limb.effort=raw;
+    else limb.effort=T.MathUtils.damp(limb.effort,raw,raw>limb.effort?15:11,dt);
+    limb.lastClock=clock;lift=limb.effort<.001?0:limb.effort;
+    if(raw>0)limb.cue=target;
+    else if(lift&&limb.cue)target=limb.cue;
+   }
    const walk=(gait?.strength||0)*Math.sin((gait?.phase||0)*2*Math.PI)*sign;
    const seatedEase=experimental?T.MathUtils.smoothstep(sit,.03,.92):sit;
    const swingAmplitude=experimental?.053:.034;
@@ -112,7 +127,23 @@ export async function makeOpeningDouble(actor){
    // Debout : main près de la cuisse, coude à peine fléchi.
    restDir.set(sign*Math.sin(restAngle),-Math.cos(restAngle),.06).normalize().multiplyScalar(reach*.965);
    B.copy(restDir);
-   const breath=performance.now()/1000,lead=sign>0?1:0;
+   // Shoulder leads, wrist follows. An arc preserves elbow flexion at both
+   // ends of the swing. Rest and turns have their own smaller movements.
+   const phase=flow?.phase??(gait?.phase||0)*2*Math.PI;
+   const amp=fluid?(flow?.drive??gait?.strength??0):0;
+   const stride=amp*(flow?.firstSide??-1)*sign;
+   const swingArc=stride*Math.cos(phase-.22);
+   const trail=stride*Math.cos(phase-.52);
+   if(fluid){
+    const sway=.013*Math.sin(1.31*clock+sign*.57);
+    const turn=(flow?.turn||0)*sign;
+    const spread=restAngle-.052+.014*amp+.013*Math.sin(1.52*clock+sign);
+    const arc=.077+.29*swingArc+.064*turn+sway;
+    const elbow=.37+.16*amp+.16*swingArc+.055*Math.sin(1.33*clock+sign*1.6)+.06*Math.abs(turn);
+    const radius=Math.sqrt(limb.a**2+limb.b**2+2*limb.a*limb.b*Math.cos(elbow));
+    B.set(sign*Math.sin(spread),-Math.cos(arc)*Math.cos(spread),Math.sin(arc)*Math.cos(spread)).multiplyScalar(radius);
+   }
+   const breath=fluid?clock:performance.now()/1000,lead=sign>0?1:0;
    // Assis : la main se pose sur le dessus de la cuisse (mesurée sur la jambe
    // déjà placée), plus ou moins près du genou ; de temps en temps elle glisse
    // vers le genou puis revient, chaque main à son rythme.
@@ -123,8 +154,16 @@ export async function makeOpeningDouble(actor){
     const along=review?.50+.05*lead+.12*drift:.42+.1*lead+.25*drift;lapPoint.lerpVectors(hipPoint,kneePoint,along);
     // la cuisse est plus épaisse près de la hanche
     lapPoint.y+=.046+.045*(1-along)+.003*Math.sin(breath*1.25+sign);lapPoint.x+=sign*(review?.038:experimental?.028:.008);
+    if(fluid){
+     lapPoint.x-=sign*.017;
+     lapPoint.y-=actor.id==='f'?.013:.012;
+     lapPoint.y+=.016*Math.sin(Math.PI*seatedEase);
+     // Hands clear the knees while the chest leans over them.
+     const pass=Math.sin(Math.PI*seatedEase);
+     B.x+=sign*.034*pass;B.z+=.072*pass;B.y+=.038*pass;
+    }
     lapPoint.sub(A);B.lerp(lapPoint,seatedEase);B.z+=walk*swingAmplitude*(1-sit);
-   }else B.z+=walk*swingAmplitude;
+   }else if(!fluid)B.z+=walk*swingAmplitude;
    if(lift>0){
     // Cibles en centimètres pour une silhouette d'environ 1,70 m ; ramenées à l'échelle du modèle.
     const cm=1/(100*k);
@@ -139,6 +178,10 @@ export async function makeOpeningDouble(actor){
     const seatedY=sy+.05+.05*T.MathUtils.clamp((h/cm+45)/40,0,1);
     const seatedZ=experimental?Math.min(sz+.016,torsoFront+.12):Math.min(sz,torsoFront+.12)-.01;
     gestureTarget.set(T.MathUtils.lerp(gestureTarget.x,seatedX,sit),T.MathUtils.lerp(gestureTarget.y,seatedY,sit),T.MathUtils.lerp(gestureTarget.z,seatedZ,sit));
+    if(fluid){
+     gestureTarget.z+=.018*Math.sin(Math.PI*lift);
+     gestureTarget.x+=sign*.010*Math.sin(Math.PI*lift);
+    }
     B.lerp(gestureTarget,lift);
    }
    if(clearHands && sit>0){
@@ -148,10 +191,21 @@ export async function makeOpeningDouble(actor){
     B.y+=blend*Math.max(0,floor-B.y);
     B.x+=sign*blend*Math.max(0,sign*lapPoint.x+.009-sign*B.x);
    }
+   if(fluid){
+    // Leave elbow flexion in reserve and ease through the reach limit.
+    // Avoid locking straight just before either hand starts a gesture.
+    const cap=reach*(.991-.019*seatedEase),band=reach*.04;
+    const distance=B.length(),excess=distance-(cap-band);
+    if(excess>0)B.setLength(cap-band*Math.exp(-excess/band));
+   }
    D.copy(B).normalize();const length=T.MathUtils.clamp(B.length(),Math.abs(limb.a-limb.b)+.0001,limb.a+limb.b-.0001);
    const along=(limb.a*limb.a-limb.b*limb.b+length*length)/(2*length);
    // Coude : vers l'arrière au repos, vers l'extérieur et le bas pendant un geste.
    poleRest.set(sign*.28,0,-1);poleGesture.set(sign*.62,-.55,-.55);poleSit.set(sign*(experimental?1:.47),-.10,experimental?-.32:-.87);
+   if(fluid){
+    poleRest.set(sign*(.19+.07*amp),-.08,-1);
+    poleSit.set(sign*.93,-.42,-.49);
+   }
    armPole.copy(poleRest).lerp(poleSit,seatedEase).lerp(poleGesture,lift*.85*(1-(experimental?.87:.7)*sit)).normalize();
    armPole.addScaledVector(D,-armPole.dot(D)).normalize();
    const elbowRadius=Math.sqrt(Math.max(0,limb.a*limb.a-along*along));
@@ -196,7 +250,7 @@ export async function makeOpeningDouble(actor){
    const palm=T.MathUtils.clamp(Number(target.palm)||0,-1,1)*lift;
    twist.setFromAxisAngle(secondDir,-sign*(.35*(1-sit)-.25*sit+palm*1.05));
    resultQ.copy(twist).multiply(swing).slerp(rotations[14],.1);
-   if(clearHands && sit>0){
+   if(clearHands && !fluid && sit>0){
     // Limit downward finger pitch independently of elbow direction.
     const blend=T.MathUtils.smoothstep(sit,.40,.88);
     firstDir.copy(limb.second).applyQuaternion(resultQ);
@@ -204,6 +258,18 @@ export async function makeOpeningDouble(actor){
     swing.setFromUnitVectors(firstDir,D);
     twist.identity().slerp(swing,blend);
     resultQ.premultiply(twist);
+   }
+   if(fluid){
+    // Separate finger direction from forearm rotation, gradually lay the
+    // palm over the thigh and allow supination during a speaking gesture.
+    const relax=.057*Math.sin(1.37*clock+sign)+.14*(trail-swingArc);
+    firstDir.copy(secondDir).applyAxisAngle(axis,.105+relax);
+    D.set(-sign*.31,(actor.id==='f'?-.40-.21*T.MathUtils.smoothstep(sit,.90,1):-.16)+.36*lift,1).normalize();
+    firstDir.lerp(D,seatedEase*(1-.45*lift)).normalize();
+    handAim.setFromUnitVectors(limb.handAxis,firstDir);
+    const roll=sign*(.12+seatedEase*1.06-palm*.93-.32*lift);
+    palmTurn.setFromAxisAngle(firstDir,roll);
+    resultQ.copy(palmTurn).multiply(handAim);
    }
    orient(limb.hand,resultQ);
   }
@@ -220,7 +286,28 @@ export async function makeOpeningDouble(actor){
   // authored chair height when seated. All limbs retain their source lengths.
   pelvis.position.set(restHip.x+hipTarget.x/k,hipTarget.y/k+offset*(1-sit)+.012*sit,restHip.z+(hipTarget.z-hipsRef.z)/k);
   pelvis.updateWorldMatrix(false,true);
+  if(fluid){
+   const flow=g.gait?.flow,clock=g.time||0;
+   const swing=flow?.rotation??0,weight=flow?.balance??0,turn=flow?.turn??0;
+   const breath=Math.sin(clock*1.47+(actor.id==='f'?.45:0));
+   // Opposing pelvic and shoulder rotation around the supporting leg.
+   rotations[0].premultiply(bodyTurn.setFromAxisAngle(upAxis,.073*swing-.045*turn));
+   rotations[0].premultiply(bodyTurn.setFromAxisAngle(frontAxis,.029*weight));
+   rotations[14].premultiply(bodyTurn.setFromAxisAngle(upAxis,-.103*swing+.106*turn+.009*breath));
+   rotations[14].premultiply(bodyTurn.setFromAxisAngle(frontAxis,-.036*weight+.007*Math.cos(clock*1.27)));
+   rotations[14].multiply(bodyTurn.setFromAxisAngle(axis,.025*(flow?.drive||0)+.009*breath));
+  }
   for(const {b,i} of links)orient(b,rotations[i]);
+  if(fluid){
+   // Lower the shoulder line as the weight settles into the seat.
+   for(const limb of arms){
+    const shoulder=limb.upper.parent;
+    if(!limb.shoulderRest)limb.shoulderRest=shoulder.quaternion.clone();
+    const release=T.MathUtils.smoothstep(sit,.68,1)*(actor.id==='f'?.193:.040);
+    shoulder.quaternion.copy(limb.shoulderRest).multiply(bodyTurn.setFromAxisAngle(frontAxis,-limb.sign*release));
+    shoulder.updateWorldMatrix(false,true);
+   }
+  }
   headEuler.setFromQuaternion(rotations[1],'YXZ');
   headEuler.x=T.MathUtils.clamp(headEuler.x,-.20,.20);
   headEuler.y=T.MathUtils.clamp(headEuler.y,-.55,.55);
@@ -285,6 +372,7 @@ export async function makeOpeningDouble(actor){
  const originalMap=skin?.material.map||null,outfitTextures=new Map();let outfitTask=null,currentOutfit=0;
  let finish=null;
  if(experimental&&skin)finish=finishV7Surface(T,skin,actor.id,outfitMasks[actor.id],review,faceCut);
+ if(fluid)softenNeck(mesh,actor.id);
  function prepareOutfits(){
   if(outfitTask||!originalMap)return outfitTask||Promise.resolve(false);
   outfitTask=(async()=>{
