@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DOJO_DURATIONS,dojoBlocking,dojoDirectedCamera} from './intro-dojo-director.js';
+import {plantedPathWalk,retargetContactPoint} from './intro-foot-contact.js';
 import {SalonMotion} from './salon-v27-motion.js';
 
 const floor=new T.Box3(new T.Vector3(-4.489,-.061,-3.333),new T.Vector3(4.193,-.003,3.917));
@@ -251,5 +252,38 @@ test('both standing actors keep their knees nearly straight through the whole id
     assert.ok(Math.abs(ankle.y-.0785)<.001,'The standing foot keeps its support height');
    }
   }
+ }
+});
+
+
+test('V7 directed walk and pivots hold planted contacts in world space',()=>{
+ const line={id:'dojo-deplacement',ms:11000},scale=1.04,k=1.60,up=new T.Vector3(0,1,0),last=new Map();
+ let checked=0,maxLift=0;
+ for(let at=0;at<=line.ms;at+=5){
+  const {f}=dojoBlocking(line,at,{center,floorY:floor.max.y,plantedWalk:true});
+  const contacts=f.gait.footwork;
+  assert.ok(contacts.feet.some(foot=>foot.planted),'At least one supporting foot');
+  for(const foot of contacts.feet){
+   const world=new T.Vector3(...foot.point).multiplyScalar(.01*scale).applyAxisAngle(up,f.yaw).add(f.position);
+   const rest=[foot.side*.075,.055,-.008];
+   const target=new T.Vector3(...retargetContactPoint(foot.point,foot.yaw,foot.side,rest,k)).multiplyScalar(k*scale).applyAxisAngle(up,f.yaw).add(f.position);
+   const prev=last.get(foot.side);
+   if(foot.planted&&prev){assert.ok(world.distanceTo(prev.world)<1e-6,'No slide in the authored foot target');assert.ok(target.distanceTo(prev.target)<1e-6,'No slide in the V7 target after retargeting');checked++;}
+   if(foot.planted)last.set(foot.side,{world,target});else last.delete(foot.side);
+   maxLift=Math.max(maxLift,foot.point[1]-7.85);
+  }
+ }
+ assert.ok(checked>2000);assert.ok(maxLift>4);
+ const a=dojoBlocking(line,0,{center,floorY:floor.max.y,plantedWalk:true}).f,b=dojoBlocking(line,line.ms,{center,floorY:floor.max.y,plantedWalk:true}).f;
+ assert.ok(a.position.distanceTo(b.position)<1e-9);assert.ok(Math.abs(Math.atan2(Math.sin(a.yaw-b.yaw),Math.cos(a.yaw-b.yaw)))<1e-9);
+ assert.deepEqual(dojoBlocking(line,4235,{center,floorY:floor.max.y,plantedWalk:true}).f.gait,dojoBlocking(line,4235,{center,floorY:floor.max.y,plantedWalk:true}).f.gait);
+});
+
+test('directed straight invitation path holds both footprints at its end',()=>{
+ const sample=u=>({x:u*.95,z:0,yaw:Math.PI/2});
+ const first=plantedPathWalk(sample,0,.95,1.075),last=plantedPathWalk(sample,1,.95,1.075);
+ for(let i=0;i<2;i++){
+  assert.equal(first.feet[i].planted,true);assert.equal(last.feet[i].planted,true);
+  for(let j=0;j<3;j++)assert.ok(Math.abs(first.feet[i].point[j]-last.feet[i].point[j])<1e-8);
  }
 });
