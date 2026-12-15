@@ -16,20 +16,29 @@ export function faceWeights(id,x,y,z){
  const mr=Math.hypot(dx/a.mouthRX,dy/a.mouthRY);
  return {eye:front*(1-smooth((er-.35)/.65)),mouth:front*(1-smooth((mr-.38)/.62)),dx,dy,ey:y-a.eyeY};
 }
-export function speechTargets(open,wide,blink,mouth){
+export function speechTargets(open,wide,blink,mouth,review=false){
  const seal=clamp(finite(mouth?.seal)),contact=clamp(finite(mouth?.contact));
+ if(review){
+  // The track has already blended these shapes against seal/contact. Only
+  // finish the last fraction of a full closure here, without suppressing a
+  // vowel twice around a consonant.
+  const closing=1-smooth((seal-.68)/.32);
+  return {jaw:clamp(finite(mouth?.jaw??open))*closing,round:clamp(finite(mouth?.round))*closing,
+   spread:clamp(finite(mouth?.spread??wide))*closing,seal,contact:contact*(1-seal),blink:clamp(finite(blink))};
+ }
  const jaw=clamp(finite(mouth?.jaw??open))*(1-seal)*(1-.45*contact);
  const round=clamp(finite(mouth?.round))*(1-seal);
  const spread=clamp(finite(mouth?.spread??wide))*(1-seal)*(1-.55*round);
  return {jaw,round,spread,seal,contact,blink:clamp(finite(blink))};
 }
-export function finishV7Surface(T,skin,id,maskURL){
+export function finishV7Surface(T,skin,id,maskURL,review=false){
  const geometry=skin.geometry,p=geometry.getAttribute('position');
  if(!p||!skin.material?.map)return null;
  // The V7 base surface has no morph targets. Do not overwrite any future
  // native facial rig: it should be preferred over these localized approximations.
  if(geometry.morphAttributes.position?.length)return null;
  const names=['cinemaRound','cinemaSpread','cinemaContact','cinemaBlink'];
+ if(review)names.push('cinemaSeal');
  const shapes=names.map(()=>new Float32Array(p.count*3)),eyeWeights=new Float32Array(p.count);
  for(let i=0;i<p.count;i++){
   const w=faceWeights(id,p.getX(i),p.getY(i),p.getZ(i)),j=i*3;
@@ -40,6 +49,13 @@ export function finishV7Surface(T,skin,id,maskURL){
    shapes[0][j]=-.21*w.dx*w.mouth;shapes[0][j+2]=.0024*w.mouth;
    shapes[1][j]=.18*w.dx*w.mouth;shapes[1][j+1]=.0011*w.mouth*Math.min(1,Math.abs(w.dx)/.012);
    shapes[2][j+1]=.0018*w.mouth*smooth(-w.dy/.004);shapes[2][j+2]=-.0007*w.mouth;
+   if(review){
+    const lip=smooth(1-Math.abs(w.dy)/.008)*(.63+.37*smooth(1-Math.abs(w.dx)/.019));
+    // Both lips meet in the centre; cap displacement to preserve the smile
+    // corners, skin and teeth on the textured mesh.
+    shapes[4][j+1]=-Math.sign(w.dy)*Math.min(.0033,Math.abs(w.dy)*.72)*w.mouth*lip;
+    shapes[4][j+2]=-.00065*w.mouth*lip;
+   }
   }
   if(w.eye>0)shapes[3][j+1]=-.76*w.ey*w.eye;
  }
@@ -85,32 +101,33 @@ float cinemaLuma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}`)
    vec3 sum=vec3(0.0);float wsum=0.0;
    for(int i=0;i<4;i++){
     vec2 d=i==0?vec2(1.0,0.0):i==1?vec2(-1.0,0.0):i==2?vec2(0.0,1.0):vec2(0.0,-1.0);
-    vec2 uv=vMapUv+d*cinemaTexel*1.35;
+    vec2 uv=vMapUv+d*cinemaTexel*${review?'1.85':'1.35'};
     vec2 mask=texture2D(cinemaCloth,uv).rg;
     float w=smoothstep(.62,.95,max(cm.r*mask.r,cm.g*mask.g));
     sum+=texture2D(map,uv).rgb*w;wsum+=w;
    }
    vec3 mean=sum/max(wsum,.001);
    float dark=smoothstep(.009,.065,cinemaLuma(mean)-cinemaLuma(base));
-   diffuseColor.rgb+=max(mean-base,vec3(0.0))*(.36*dark*cloth*smoothstep(1.0,2.7,wsum));
+   diffuseColor.rgb+=max(mean-base,vec3(0.0))*(${review?'.51':'.36'}*dark*cloth*smoothstep(1.0,2.7,wsum));
   }
  }
  // The iris/sclera are painted on the face. Soften their harsh black/white
  // contrast and cool pure whites without painting over the skin.
  float eye=clamp(vCinemaEye,0.0,1.0);
  float l=cinemaLuma(diffuseColor.rgb);
- vec3 softened=diffuseColor.rgb*mix(vec3(1.0),vec3(.82,.79,.75),smoothstep(.42,.85,l));
+ vec3 softened=diffuseColor.rgb*mix(vec3(1.0),vec3(${review?'.74,.73,.71':'.82,.79,.75'}),smoothstep(.42,.85,l));
  softened+=vec3(.012,.010,.008)*(1.0-smoothstep(.025,.12,l));
- diffuseColor.rgb=mix(diffuseColor.rgb,softened,eye*.83);
+ diffuseColor.rgb=mix(diffuseColor.rgb,softened,eye*${review?'.92':'.83'});
 #endif`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.49,vCinemaEye*.58);');
  };
- material.customProgramCacheKey=()=> 'cinema-v7-finish-2';
+ material.customProgramCacheKey=()=>review?'cinema-v7-finish-3':'cinema-v7-finish-2';
  material.needsUpdate=true;
  return {refreshMap,apply(values){
   const set=(name,value)=>{const index=skin.morphTargetDictionary?.[name];if(index!==undefined)skin.morphTargetInfluences[index]=clamp(value);};
   set(names[0],values.round);set(names[1],values.spread);
-  set(names[2],Math.max(values.contact,values.seal*.38));
-  set(names[3],.09+.87*values.blink);
+  set(names[2],review?values.contact:Math.max(values.contact,values.seal*.38));
+  set(names[3],review?.13+.83*values.blink:.09+.87*values.blink);
+  if(review)set(names[4],values.seal);
  }};
 }

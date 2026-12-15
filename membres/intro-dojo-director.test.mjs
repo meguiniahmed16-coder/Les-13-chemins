@@ -338,3 +338,39 @@ test('V7 morphs and texture finishing install on the mapped mesh and leave body 
  assert.match(shader.fragmentShader,/vCinemaEye/);
  assert.equal(material.metalness,0);
 });
+
+test('revision 3 keeps measured speech shapes and closes both lips only during a seal',()=>{
+ const mouth={jaw:.4,round:.42,spread:.24,seal:.4,contact:.2};
+ const before=speechTargets(0,0,0,mouth);
+ const after=speechTargets(0,0,0,mouth,true);
+ assert.ok(after.jaw>before.jaw && after.round>before.round);
+ assert.equal(speechTargets(0,0,0,{...mouth,seal:1},true).jaw,0);
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute([0,.8515,.056,0,.8485,.056,.1,.55,.06],3));
+ const skin=new T.SkinnedMesh(geometry,new T.MeshStandardMaterial({map:new T.Texture()}));
+ const fake={...T,TextureLoader:class{load(url,onLoad){onLoad(new T.Texture());}}};
+ const finish=finishV7Surface(fake,skin,'m','/mask.png',true);
+ const morph=geometry.morphAttributes.position[skin.morphTargetDictionary.cinemaSeal];
+ assert.ok(morph.getY(0)<0&&morph.getY(1)>0);
+ assert.equal(morph.getY(2),0);
+ finish.apply(speechTargets(0,0,0,{...mouth,seal:1},true));
+ assert.equal(skin.morphTargetInfluences[skin.morphTargetDictionary.cinemaSeal],1);
+});
+
+test('revision 3 gait keeps a planted foot and settles on the same marks',()=>{
+ const sample=u=>({x:u*.95,z:0,yaw:Math.PI*.5});
+ const sampleAt=p=>plantedPathWalk(sample,p,.95,1.075,true);
+ const initial=sampleAt(0),last=sampleAt(1);
+ const baseline=plantedPathWalk(sample,1,.95,1.075);
+ for(const [i,foot] of last.feet.entries()){
+  assert.deepEqual(foot.point,baseline.feet[i].point);
+  assert.equal(foot.yaw,baseline.feet[i].yaw);
+  assert.ok(Math.abs(foot.roll)<1e-10);
+ }
+ assert.equal(initial.activity,0);
+ for(let i=0;i<200;i++){
+  const pose=sampleAt(i/200);
+  assert.ok(pose.feet.some(f=>f.planted));
+  assert.ok(pose.feet.every(f=>f.point.every(Number.isFinite)));
+ }
+});

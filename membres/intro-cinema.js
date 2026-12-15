@@ -22,6 +22,7 @@ const publicGuestMode=isGuestCinema(location.search);
 const newOpeningCast=salonEntryMode&&new URLSearchParams(location.search).get('retour')!=='ahmed';
 // Opt-in only: normal visitor/member introductions keep their previous motion.
 const testAppuis=newOpeningCast&&new URLSearchParams(location.search).get('appuis')==='essai';
+const reviewCut=testAppuis&&new URLSearchParams(location.search).get('rev')==='3';
 const originalIntroKey='croisee-salon-introduction-originale-v34';
 if(salonEntryMode)document.documentElement.classList.add('salon-entry-mode');
 function finishSalonEntry(shortGuide=false){
@@ -635,7 +636,7 @@ async function loadPeople(){
   try{
    // Load both before switching either; a missing file cannot leave a mixed cast.
    const pair=[];
-   for(const actor of people){actor.testAppuis=testAppuis;pair.push(await makeOpeningDouble(actor));}
+   for(const actor of people){actor.testAppuis=testAppuis;actor.reviewCut=reviewCut;pair.push(await makeOpeningDouble(actor));}
    for(const [i,actor] of people.entries()){
     actor.testAppuis=testAppuis;actor.openingDouble=pair[i];actor.root.add(pair[i].outer);pair[i].show(true);actor.pose(0);
    }
@@ -744,7 +745,10 @@ function updateInvitation(now){
   const t=elapsed-delay;
   // The words appear first. Then the turn, the steps, the second turn, and the sit.
   const turn=T.MathUtils.smoothstep(t,1350,2050),walk=T.MathUtils.smoothstep(t,2050,4600);
-  const face=T.MathUtils.smoothstep(t,4600,5350),sit=T.MathUtils.smoothstep(t,5350,7650);
+  const face=T.MathUtils.smoothstep(t,4600,5350);
+  const u=T.MathUtils.clamp((t-5350)/2300,0,1);
+  // A soft take-up and settling at the chair, without changing its final pose.
+  const sit=person.reviewCut?u*u*u*(10+u*(-15+6*u)):T.MathUtils.smoothstep(t,5350,7650);
   person.root.position.lerpVectors(from,standing.pos,walk);
   person.root.rotation.y=angleMix(angleMix(yaw,walkYaw,turn),standing.yaw,face);
   person.root.rotation.y=angleMix(person.root.rotation.y,to.yaw,sit);
@@ -758,7 +762,7 @@ function updateInvitation(now){
   const distance=Math.hypot(standing.pos.x-from.x,standing.pos.z-from.z);
   if(person.testAppuis&&t>=2050&&t<=4600&&distance>.08){
    const sample=u=>({x:T.MathUtils.lerp(from.x,standing.pos.x,u),z:T.MathUtils.lerp(from.z,standing.pos.z,u),yaw:walkYaw});
-   const footwork=plantedPathWalk(sample,walk,distance,person.root.scale.y);
+   const footwork=plantedPathWalk(sample,walk,distance,person.root.scale.y,person.reviewCut);
    person.gait={phase:footwork.phase%1,cycles,strength,footwork};
   }else if(person.testAppuis&&((t>=1200&&t<2050)||(t>4600&&t<=5350))){
    const first=t<2050,startYaw=first?yaw:walkYaw,endYaw=first?walkYaw:standing.yaw;
@@ -1031,7 +1035,7 @@ function faceRect(person,view,w,h){
  return {l:Math.min(...xs)-14,r:Math.max(...xs)+14,t:Math.min(...ys)-14,b:Math.max(...ys)+14};
 }
 function isStagedDojo(line){return line?.scene==='dojo'&&line.demo===true;}
-function dojoPoseAt(line,elapsed){return dojoBlocking(line,elapsed,{center:dojo.userData.introFloorBounds.getCenter(new T.Vector3()),floorY:dojo.userData.introFloorBounds.max.y,plantedWalk:people.every(p=>p.testAppuis)&&people.length===2});}
+function dojoPoseAt(line,elapsed){return dojoBlocking(line,elapsed,{center:dojo.userData.introFloorBounds.getCenter(new T.Vector3()),floorY:dojo.userData.introFloorBounds.max.y,plantedWalk:people.every(p=>p.testAppuis)&&people.length===2,reviewWalk:people.every(p=>p.reviewCut)&&people.length===2});}
 function stageDojoPeople(line,elapsed){
  const state=dojoPoseAt(line,elapsed);
  for(const person of people){const pose=state[person.id];person.root.position.copy(pose.position);person.root.rotation.y=pose.yaw;person.sit=0;person.gait=pose.gait;person.dojoPerformance=pose;}
@@ -1228,6 +1232,7 @@ function cameraFrame(line,elapsed,aspect,actors=people,azimuth=angle){
  const shotAim=new T.Vector3(),shotEye=new T.Vector3();
  const t=T.MathUtils.clamp(elapsed/line.ms,0,1),push=t*t*(3-2*t);
  aspect=Math.max(.25,aspect);const vfov=46,htan=Math.tan(T.MathUtils.degToRad(vfov*.5))*aspect;
+ const reviewPortrait=aspect<.75&&line.id==='bruit'&&actors.length===2&&actors.every(p=>p.reviewCut&&p.openingDouble?.outer.visible);
  let roll=0;
  if(line.shot==='discovery'){
   const v=discoveryFrame(actors[1],actors[0],t,htan);shotAim.copy(v.aim);shotEye.copy(v.eye);roll=v.roll;
@@ -1257,9 +1262,9 @@ function cameraFrame(line,elapsed,aspect,actors=people,azimuth=angle){
   const towards=new T.Vector3().subVectors(new T.Vector3(0,center.y,0),center);towards.y=0;towards.normalize();
   const d=line.shot==='montage'?Math.max(.12,Math.max(.95,(size.x*.58)/htan)*(.87-.80*T.MathUtils.smoothstep(elapsed,0,950))):Math.max(.95,(size.x*.58)/htan)*(1-.13*push);
   shotAim.copy(target);shotEye.copy(target).addScaledVector(towards,d);shotEye.y+=.03;shotEye.x+=.045*(1-push);
- }else if(line.shot==='close'||line.shot==='medium'||line.shot==='reverse'){
+ }else if(line.shot==='close'||line.shot==='medium'||line.shot==='reverse'||reviewPortrait){
   const person=actors.find(p=>p.id===line.speaker)||actors[0],other=actors.find(p=>p!==person);
-  const v=exchangeFrame(person,other,line.shot!=='medium',push,htan,line.move);
+  const v=exchangeFrame(person,other,line.shot!=='medium'&&!reviewPortrait,push,htan,line.move);
   shotAim.copy(v.aim);shotEye.copy(v.eye);
  }else{
   const a=actorHead(actors[0]),b=actorHead(actors[1]),center=a.clone().add(b).multiplyScalar(.5);

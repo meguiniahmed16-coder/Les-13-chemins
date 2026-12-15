@@ -62,7 +62,7 @@ export async function makeOpeningDouble(actor){
  // sans le traverser, et avancée du torse (manteau compris) devant l'épaule.
  const measured=mesh.getObjectByName('personnage')?.userData||{};
  const restAngle=T.MathUtils.degToRad(Number(measured.brasRepos)||15),torsoFront=Number(measured.torseAvant)||.07;
- const radiusArm=Number(measured.rayonBras)||.056,experimental=!!actor.testAppuis;
+ const radiusArm=Number(measured.rayonBras)||.056,experimental=!!actor.testAppuis,review=experimental&&!!actor.reviewCut;
  const jawRest=jaw.quaternion.clone();
  const rotations=Array.from({length:15},()=>new T.Quaternion());
  const transforms=Array.from({length:15},()=>new T.Matrix4());
@@ -118,9 +118,9 @@ export async function makeOpeningDouble(actor){
    if(sit>0){
     const leg=sign===legs[0].side?legs[0]:legs[1];
     pos(leg.thigh,hipPoint);pos(leg.shin,kneePoint);
-    const along=.42+.1*lead+.25*drift;lapPoint.lerpVectors(hipPoint,kneePoint,along);
+    const along=review?.50+.05*lead+.12*drift:.42+.1*lead+.25*drift;lapPoint.lerpVectors(hipPoint,kneePoint,along);
     // la cuisse est plus épaisse près de la hanche
-    lapPoint.y+=.046+.045*(1-along)+.003*Math.sin(breath*1.25+sign);lapPoint.x+=sign*(experimental?.028:.008);
+    lapPoint.y+=.046+.045*(1-along)+.003*Math.sin(breath*1.25+sign);lapPoint.x+=sign*(review?.038:experimental?.028:.008);
     lapPoint.sub(A);B.lerp(lapPoint,seatedEase);B.z+=walk*swingAmplitude*(1-sit);
    }else B.z+=walk*swingAmplitude;
    if(lift>0){
@@ -155,12 +155,24 @@ export async function makeOpeningDouble(actor){
     // shoulder offset rather than a fixed outward angle.
     pos(pelvis,hipPoint);
     const torsoHalf=actor.id==='m'?.097:.122;
-    const desired=Math.max(.026,torsoHalf+radiusArm*.80-sign*(A.x-hipPoint.x))*seatedEase;
+    const desired=Math.max(review?.038:.026,torsoHalf+radiusArm*(review?1.03:.80)-sign*(A.x-hipPoint.x))*seatedEase;
     outside.set(sign,0,0).addScaledVector(D,-sign*D.x);
     if(sign*C.x<desired&&outside.lengthSq()>1e-8){
      outside.normalize();
      const initial=armPole.clone();
-     for(let i=1;i<=8;i++){
+     if(review){
+      // Continuous elbow correction: the old eight discrete pole steps could
+      // snap sideways at a threshold when the shoulder or wrist moved.
+      let lo=0,hi=1;
+      for(let i=0;i<9;i++){
+       const t=(lo+hi)*.5;
+       candidate.copy(initial).lerp(outside,t).normalize();
+       C.copy(D).multiplyScalar(along).addScaledVector(candidate,elbowRadius);
+       if(sign*C.x>=desired)hi=t;else lo=t;
+      }
+      candidate.copy(initial).lerp(outside,hi).normalize();
+      C.copy(D).multiplyScalar(along).addScaledVector(candidate,elbowRadius);
+     }else for(let i=1;i<=8;i++){
       candidate.copy(initial).lerp(outside,i/8).normalize();
       C.copy(D).multiplyScalar(along).addScaledVector(candidate,elbowRadius);
       if(sign*C.x>=desired)break;
@@ -243,15 +255,15 @@ export async function makeOpeningDouble(actor){
  function speak(open,wide=0,blink=0,mouth=null){
   if(!outer.visible)return;
   if(experimental&&finish){
-   const values=speechTargets(open,wide,blink,mouth);
-   jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,.198*values.jaw-.026-.010*values.seal));
+   const values=speechTargets(open,wide,blink,mouth,review);
+   jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,(review?.183:.198)*values.jaw-.026-(review?.004:.010)*values.seal));
    finish.apply(values);
   }else jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,.125*T.MathUtils.clamp(open,0,1)-.026));
  }
  let skin=null;mesh.traverse(o=>{if(!skin&&o.isSkinnedMesh&&o.material?.map)skin=o;});
  const originalMap=skin?.material.map||null,outfitTextures=new Map();let outfitTask=null,currentOutfit=0;
  let finish=null;
- if(experimental&&skin)finish=finishV7Surface(T,skin,actor.id,outfitMasks[actor.id]);
+ if(experimental&&skin)finish=finishV7Surface(T,skin,actor.id,outfitMasks[actor.id],review);
  function prepareOutfits(){
   if(outfitTask||!originalMap)return outfitTask||Promise.resolve(false);
   outfitTask=(async()=>{

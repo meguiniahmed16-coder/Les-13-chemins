@@ -75,7 +75,7 @@ function poseGesture({left=.04,right=.04,nod=0,tilt=0,reach=24,height=-20,forwar
 }
 
 /** Absolute, reproducible actor blocking, also used by future-face prediction. */
-export function dojoBlocking(line,elapsed,{center=new T.Vector3(),floorY=0,plantedWalk=false}={}){
+export function dojoBlocking(line,elapsed,{center=new T.Vector3(),floorY=0,plantedWalk=false,reviewWalk=false}={}){
  const {t,time,duration}=seconds(line,elapsed);
  const origin=id=>new T.Vector3(center.x+(id==='m'?-.8:.8),floorY+(id==='m'?.0236:.003),center.z+.35);
  const m={position:origin('m'),yaw:openYaw.m,gait:{phase:0,strength:0},headYaw:0,gesture:'listen',poseGesture:poseGesture()};
@@ -114,7 +114,7 @@ export function dojoBlocking(line,elapsed,{center=new T.Vector3(),floorY=0,plant
     f.yaw=pivot.yaw;f.gait.footwork=pivot.footwork;
    }else{
     const sample=u=>{const p=walkPath.getPointAt(u);return {x:p.x,z:p.z,yaw:pathHeading(u)};};
-    f.gait.footwork=plantedPathWalk(sample,travel,walkLength,1.04);
+    f.gait.footwork=plantedPathWalk(sample,travel,walkLength,1.04,reviewWalk);
     f.gait.phase=f.gait.footwork.phase%1;
    }
   }
