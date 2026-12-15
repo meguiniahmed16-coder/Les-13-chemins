@@ -635,7 +635,7 @@ async function loadPeople(){
   try{
    // Load both before switching either; a missing file cannot leave a mixed cast.
    const pair=[];
-   for(const actor of people)pair.push(await makeOpeningDouble(actor));
+   for(const actor of people){actor.testAppuis=testAppuis;pair.push(await makeOpeningDouble(actor));}
    for(const [i,actor] of people.entries()){
     actor.testAppuis=testAppuis;actor.openingDouble=pair[i];actor.root.add(pair[i].outer);pair[i].show(true);actor.pose(0);
    }
