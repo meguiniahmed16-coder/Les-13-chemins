@@ -2,8 +2,8 @@
 .site-nav .tda-language-brand{grid-area:1/1;justify-self:start;display:flex;align-items:center;gap:7px 12px;min-width:0;flex-wrap:wrap}
 .site-nav .tda-language-brand>.site-brand{min-width:0;max-width:100%;margin:0!important;padding:0!important;text-align:left!important}
 .tda-language-rail{display:inline-flex!important;align-items:center;flex:none;gap:2px;margin:0;padding:2px;border:1px solid #a48a56;border-radius:20px;background:#1f3931;font:650 11px/1 system-ui,sans-serif}
-.tda-language-rail a,.tda-language-rail a:visited{display:inline-grid;place-items:center;min-width:26px;min-height:27px;padding:0 3px;color:#fff4df!important;text-decoration:none!important;background:transparent;border:0;border-radius:15px;box-shadow:none}
-.tda-language-rail a[aria-current=page]{background:#e2c788;color:#203a32!important}
+.tda-language-rail a,.tda-language-rail a:visited,.tda-language-rail > span[aria-current]{display:inline-grid;place-items:center;min-width:26px;min-height:27px;padding:0 3px;color:#fff4df!important;text-decoration:none!important;background:transparent;border:0;border-radius:15px;box-shadow:none}
+.tda-language-rail [aria-current=page]{background:#e2c788;color:#203a32!important}
 .tda-language-rail a:hover:not([aria-current]){background:#46584a}
 .tda-language-rail a:focus-visible{outline:2px solid #f6db9c;outline-offset:2px}
 .tda-language-top{display:flex;justify-content:center;padding:8px}
@@ -15,6 +15,11 @@
  .site-nav .tda-language-brand{gap:4px 7px}
  .site-nav .tda-language-brand>.site-brand{font-size:clamp(14px,4vw,19px)!important}
 }
-@media(max-width:390px){.site-nav .tda-language-brand>.site-brand{font-size:14px!important}.tda-language-rail a,.tda-language-rail a:visited{min-width:21px;padding-inline:1px}}
+@media(max-width:390px){.site-nav .tda-language-brand>.site-brand{font-size:14px!important}.tda-language-rail a,.tda-language-rail a:visited,.tda-language-rail > span[aria-current]{min-width:21px;padding-inline:1px}}
 @media print{.tda-language-rail,.tda-edition-guide{display:none!important}}
 .tda-edition-guide summary small{font-weight:500;font-size:.83em;color:#516252}
+
+/* Standalone screens keep their layout; language controls do not occupy game space. */
+.tda-language-top.tda-language-fallback{position:fixed;inset:auto;top:max(5px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:90;padding:0}
+.tda-language-embedded .tda-language-rail,.tda-language-embedded .tda-language-top{display:none!important}
+:fullscreen .tda-language-top.tda-language-fallback{display:none!important}

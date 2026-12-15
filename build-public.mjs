@@ -474,7 +474,7 @@ await copyFile(join(root,'creation-images.mjs'),join(root,'.netlify/creation-ima
 await copyFile(join(root,'louise-telephone-release.mjs'),join(root,'.netlify/louise-telephone-release.mjs'));
 for (const name of ['fiche-chapelet.mjs','fiche-bague-chene-vert.mjs','fiche-bagues-50.mjs']) {
   const source=await readFile(join(root,'bois',name),'utf8');
-  await writeFile(join(root,'.netlify/functions',name),source.replace("'../site-nav-build.mjs'","'../../site-nav-build.mjs'"));
+  await writeFile(join(root,'.netlify/functions',name),source.replace("'../site-nav-build.mjs'","'../../site-nav-build.mjs'").replaceAll("'../locales/","'../../locales/"));
 }
 
 await copyFile(join(root,'membres/proxy.mjs'),join(root,'.netlify/functions/membres.mjs'));

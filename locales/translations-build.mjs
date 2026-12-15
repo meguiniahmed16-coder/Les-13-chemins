@@ -1,4 +1,4 @@
-import {readFile, writeFile, copyFile, mkdir} from 'node:fs/promises';
+import {readFile, writeFile, copyFile, mkdir, readdir} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
 const origin='https://tectonique-des-ames.com';
@@ -12,6 +12,48 @@ const guide=(lang)=>({
   en:['Guide to the multilingual site','You can now read the site in French, English or Spanish. For now, the games, Louise and the shop checkout are in French. Their translations are planned for later.','Play in French','Shop in French','Louise is available on the French homepage. Videos and readings keep their original voices.'],
   es:['Guía del sitio multilingüe','Ya puedes leer el sitio en francés, inglés o español. Por ahora, los juegos, Louise y las compras de la tienda siguen en francés. Está previsto adaptarlos más adelante.','Jugar en francés','Tienda en francés','Louise está disponible en la página de inicio en francés. Los vídeos y las lecturas conservan sus voces originales.']
 }[lang]);
+const styles='<link rel="stylesheet" href="/translations.css?v=rail2">';
+const choice='<script async src="/translations-choice.js?v=rail2"></script>';
+const brand=/<a\b(?=[^>]*\bclass=["'][^"']*\bsite-brand\b)[^>]*>[\s\S]*?<\/a>/i;
+function wrapRail(html,bar,standalone=''){
+ if(brand.test(html))return html.replace(brand,m=>'<div class="tda-language-brand">'+m+bar+'</div>');
+ return html.replace(/<body\b[^>]*>/i,m=>m+'<div class="tda-language-top'+standalone+'">'+bar+'</div>');
+}
+function rail(routes,lang,fallback=false){
+ return '<span class="tda-language-rail notranslate" translate="no" role="group" aria-label="'+
+   (fallback?'Langue du site · page disponible uniquement en français':barLabel[lang])+'">'+languages.map(l=>{
+   if(fallback && l==='fr')return '<span aria-current="page" aria-label="Français">'+l.toUpperCase()+'</span>';
+   const hint=fallback?' · Ouvrir cette édition du site (cette page reste en français)':'';
+   return '<a href="'+routes[l]+(l==='fr'?'?lang=fr':'')+'" lang="'+l+'" hreflang="'+l+'" data-language="'+l+'" aria-label="'+labels[l]+hint+'"'+
+     (fallback?' title="'+labels[l]+hint+'"':'')+(l===lang?' aria-current="page"':'')+'>'+l.toUpperCase()+'</a>';
+ }).join('')+'</span>';
+}
+export function decorateFrenchOnly(html,filename){
+ // Redirect and verification documents are not rendered pages. Leave them byte-for-byte unchanged.
+ if(!/<body\b[^>]*>/i.test(html)||!/<\/head>/i.test(html)||
+   /<meta\b[^>]*http-equiv\s*=\s*["']?refresh\b/i.test(html)||
+   /class=["'][^"']*\btda-language-rail\b/i.test(html))return html;
+ const section=/^(?:(?:jeux?|games?|chemins?|passages?)\/|(?:jeu|arcade)-)/i.test(filename)?'jeu'
+   :/^(?:boutique|atelier)\//i.test(filename)?'l-odeur-du-bois.html'
+   :/^blog\//i.test(filename)?'ahmed-marie.html#blog'
+   :/^films\//i.test(filename)?'films/':'';
+ const routes={en:'/en/'+section,es:'/es/'+section};
+ const floating=/^(?:membres\/|jeu-|arcade-)/i.test(filename)?' tda-language-fallback':'';
+ return wrapRail(html.replace(/<\/head>/i,styles+choice+'\n</head>'),rail(routes,'fr',true),floating);
+}
+async function decorateRemaining(dir,relative=''){
+ for(const entry of await readdir(dir,{withFileTypes:true})){
+   const path=join(dir,entry.name), filename=relative+entry.name;
+   if(entry.isDirectory()){
+     if(!relative&&['en','es','.well-known'].includes(entry.name))continue;
+     await decorateRemaining(path,filename+'/');
+   }else if(entry.isFile()&&/\.html?$/i.test(entry.name)){
+     const html=await readFile(path,'utf8');
+     const next=decorateFrenchOnly(html,filename);
+     if(next!==html)await writeFile(path,next);
+   }
+ }
+}
 export function decorate(html,row,lang){
  const routes={fr:row.fr,...row.alts};
  // Chrome must not overwrite an edition the reader picked on this site.
@@ -21,13 +63,11 @@ export function decorate(html,row,lang){
  }
  // Add query only to the FR option to make an explicit French choice work
  // even on the first visit with an English or Spanish browser.
- const bar='<span class="tda-language-rail notranslate" translate="no" role="group" aria-label="'+barLabel[lang]+'">'+languages.map(l=>'<a href="'+routes[l]+(l==='fr'?'?lang=fr':'')+'" lang="'+l+'" hreflang="'+l+'" data-language="'+l+'" aria-label="'+labels[l]+'"'+(l===lang?' aria-current="page"':'')+'>'+l.toUpperCase()+'</a>').join('')+'</span>';
+ const bar=rail(routes,lang);
  html=html.replace(/<link\b(?=[^>]*\brel=["']alternate["'])(?=[^>]*\bhreflang=)[^>]*>/gi,'');
  const alt=languages.concat('x-default').map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+abs(routes[l]||routes.fr)+'">').join('\n');
- html=html.replace(/<\/head>/i,alt+'\n<link rel="stylesheet" href="/translations.css"><script async src="/translations-choice.js"></script>\n</head>');
- const brand=/<a\b(?=[^>]*\bclass=["'][^"']*\bsite-brand\b)[^>]*>[\s\S]*?<\/a>/i;
- if(brand.test(html))html=html.replace(brand,m=>'<div class="tda-language-brand">'+m+bar+'</div>');
- else html=html.replace(/<body\b[^>]*>/i,m=>m+'<div class="tda-language-top">'+bar+'</div>');
+ html=html.replace(/<\/head>/i,alt+'\n'+styles+choice+'\n</head>');
+ html=wrapRail(html,bar);
  if(row.fr==='/'){
   const [title,intro,play,shop,end]=guide(lang);
   const short={fr:'Jeux, Louise et achats en français',en:'Games, Louise and checkout in French',es:'Juegos, Louise y compras en francés'}[lang];
@@ -36,6 +76,10 @@ export function decorate(html,row,lang){
   html=html.replace(/<main\b[^>]*>/i,m=>m+g);
  }
  return html;
+}
+export function decorateShopPage(html,path,rows){
+ const row=rows.find(candidate=>candidate.fr===path);
+ return row?decorate(html,row,'fr'):decorateFrenchOnly(html,path.slice(1)+'/index.html');
 }
 export async function publishTranslations(root,output){
  const source=join(root,'locales');
@@ -52,13 +96,14 @@ export async function publishTranslations(root,output){
      await mkdir(dirname(target),{recursive:true});
      await writeFile(target,decorate(files[l][f],row,l));
    }
-   const candidates=[fileFor(row.fr),row.source+'.html',row.source+'/index.html'].filter(s=>!s.startsWith('/')&& !s.startsWith('.'));
+   const candidates=[fileFor(row.fr),row.source,row.source+'.html',row.source+'/index.html'].filter(s=>!s.startsWith('/')&& !s.startsWith('.'));
    for(const f of new Set(candidates)){
     const target=join(output,f);
     const html=await readFile(target,'utf8').catch(err=>{if(err.code==='ENOENT'||err.code==='EISDIR'||err.code==='ENOTDIR') return '';throw err;});
-    if(html)await writeFile(target,decorate(html,row,'fr'));
+    if(html && /<body\b/i.test(html) && !/<meta\b[^>]*http-equiv\s*=\s*['"]?refresh\b/i.test(html)) await writeFile(target,decorate(html,row,'fr'));
    }
  }
+ await decorateRemaining(output);
  for(const f of ['translations.css','translations-choice.js','translations-nav.js'])await copyFile(join(source,f),join(output,f));
  const sitemap=join(output,'sitemap.xml');
  let xml=await readFile(sitemap,'utf8');
@@ -66,3 +111,4 @@ export async function publishTranslations(root,output){
  xml=xml.replace('</urlset>',lines.join('\n')+'\n</urlset>');
  await writeFile(sitemap,xml);
 }
+

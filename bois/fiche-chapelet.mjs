@@ -1,3 +1,5 @@
+import {decorateShopPage} from '../locales/translations-build.mjs';
+import languageRoutes from '../locales/routes.json' with {type:'json'};
 import {navigation,siteNavAssets} from '../site-nav-build.mjs';
 import {louiseGuideAssets} from '../louise-telephone-release.mjs';
 import {creationImages} from '../creation-images.mjs';
@@ -32,7 +34,7 @@ export function render(piece, pieces = [], discount) {
   const social = {'og:locale':'fr_FR','og:type':'product','og:site_name':'L’odeur du bois · La tectonique des âmes','og:url':url,'og:title':title,'og:description':summary,'og:image':image,'og:image:secure_url':image,'og:image:alt':alt,'product:price:amount':price,'product:price:currency':'EUR','product:availability':stock?'in stock':'out of stock'};
   if (useCard) Object.assign(social,{'og:image:type':'image/jpeg','og:image:width':'1200','og:image:height':'630'});
   const twitter = {'twitter:card':'summary_large_image','twitter:title':title,'twitter:description':summary,'twitter:image':image,'twitter:image:alt':alt};
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  return decorateShopPage(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escape(title)}</title>${meta('name','description',summary)}<link rel="canonical" href="${url}">
 ${Object.entries(social).map(([k,v])=>meta('property',k,v)).join('\n')}
 ${Object.entries(twitter).map(([k,v])=>meta('name',k,v)).join('\n')}
@@ -46,7 +48,7 @@ ${siteNavAssets()}
 <article class="piece"><div class="gallery"><figure><a href="${escape(photo)}" aria-label="Agrandir la photographie"><img class="piece-photo original" src="${escape(responsive?.src||photo)}"${responsive?` srcset="${escape(responsive.srcset)}" sizes="(max-width: 700px) 94vw, 560px"`:""} alt="${escape(photograph.caption)}" fetchpriority="high" decoding="async"></a></figure></div>
 <div class="piece-copy"><p class="kind">${escape(piece.category)} · Ahmed Marie</p><p class="prix-propose">${escape(euros)}</p><div class="fiche-texte">${description}</div><div class="commande">
 ${stock ? `<a class="action" href="${shop}#commander-${id}">Commander le chapelet · ${escape(euros)}</a>` : `<p>${reserved ? 'Ce chapelet est actuellement réservé.' : 'Ce chapelet est épuisé.'}</p>`}
-</div>${renderPairOffer(pairOffer(piece,pieces,discount)) || renderPouchOffer(pouchOffer(piece,pieces))}</div></article><footer><a href="${shop}">Toutes les créations</a><a href="/conditions-de-vente.html">Conditions de vente</a><a href="/">La tectonique des âmes</a></footer></main></body></html>`;
+</div>${renderPairOffer(pairOffer(piece,pieces,discount)) || renderPouchOffer(pouchOffer(piece,pieces))}</div></article><footer><a href="${shop}">Toutes les créations</a><a href="/conditions-de-vente.html">Conditions de vente</a><a href="/">La tectonique des âmes</a></footer></main></body></html>`,config.path,languageRoutes);
 }
 
 export default async function handler(request) {
