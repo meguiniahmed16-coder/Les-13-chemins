@@ -1915,7 +1915,7 @@
   "— Par là.": "- That way.",
   "— Par où on continue ?": "- Where do we go?",
   "— Pour le paquet avec les anciens brouillons, oui, on passe par le yo-yo. Mais après, pour les lettres, il y a plus simple.": "“For the packet with the old drafts, yes, we use the yo-yo. But when it comes to the letters, there’s an easier way.”",
-  "— Si, si. J’ai gardé tous les brouillons.": "“You will. I kept all the drafts.”",
+  "— Si, si. J’ai gardé tous les brouillons.": "“Yes, you can. I kept all the drafts.”",
   "— Tous les brouillons ?": "“All the drafts?”",
   "— T’es pas au courant ?": "- Don't you know?",
   "— Un trou. Dans le mur.": "“A hole. In the wall.”",
@@ -2025,5 +2025,18 @@
   "📍 Strasbourg · La cellule des arrivants": "Strasbourg · The arrivals' cell",
   "📖 Lire Les Marmousets et commencer →": "Read Marmousets and start →",
   "📣 Crier « Camarades ! »": "\"Camarades!\"",
-  "🕺 Le danseur": "The dancer"
+  "🕺 Le danseur": "The dancer",
+  "— Quoi ?": "“What?”",
+  "¡Gilipollas!": "Asshole!",
+  "¡Vuelve aquí!": "Come back here!",
+  "CLIENT — C’est combien ?": "CUSTOMER — How much?",
+  "VENDEUR — 20.": "SELLER — 20.",
+  "CLIENT — C’est du bon ?": "CUSTOMER — Is it any good?",
+  "VENDEUR — C’est de la frappe.": "SELLER — It’s top stuff.",
+  "CLIENT — C’est trop cher.": "CUSTOMER — That’s too much.",
+  "VENDEUR — C’est le prix.": "SELLER — That’s the price.",
+  "CLIENT — Dépêche-toi, il y a des flics !": "CUSTOMER — Hurry, there are cops!",
+  "VENDEUR — T’inquiète.": "SELLER — Don’t worry.",
+  "CLIENT — Il t’en reste ?": "CUSTOMER — Got any left?",
+  "VENDEUR — Oui, tiens.": "SELLER — Yeah. Here."
 }

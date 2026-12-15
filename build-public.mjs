@@ -492,3 +492,7 @@ await publishTranslations(root,output);
 // Publish the reviewed in-game language and end-of-scene presentation.
 const {publishTraceUi}=await import('./trace/trace-build.mjs');
 await publishTraceUi(root,output);
+
+// Keep the public project explanation in sync across its three canonical editions.
+const {publishProjectGames}=await import('./project-games-build.mjs');
+await publishProjectGames(output);
