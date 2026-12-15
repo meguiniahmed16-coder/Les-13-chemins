@@ -118,7 +118,7 @@ test('Ahmed Numérique réutilise le téléphone existant après création dynam
  assert.match(ahmed,/querySelector\('\.maison-phone'\)/);
  assert.match(ahmed,/if\(active\)stop\(\);else void begin\(\)/);
  assert.match(ahmed,/syncAhmedPhone\(\)/);
- assert.match(src('ahmed-marie.html'),/ahmed-3d\.js\?v=eleven70&amp;rev=guide3d3/);
+ assert.match(src('ahmed-marie.html'),/ahmed-3d\.js\?v=eleven70&amp;rev=guide3d3&amp;avatar=solo-v7-1/);
  assert.match(ahmed,/salon-conversation-audio\.js\?v=rencontres1&rev=ahmedstream5/);
 });
 
@@ -174,4 +174,13 @@ test('Le guide reste accessible après le premier parcours sans élargir le droi
  assert.match(script,/voiceReady=Boolean\(info.ready\)/);
  assert.match(script,/phone.hidden=!voiceReady/);
  assert.match(script,/if\(guidePhone&&guideInfo&&voiceReady\)/);
+});
+
+test('Ahmed Numérique charge le double du Salon V7 sans Marianne et garde le précédent en secours',()=>{
+ const scene=src('membres/v27/scene.js'),solo=src('membres/v27/ahmed-cinematic-trial.js');
+ assert.match(scene,/loadAhmedConversationAvatar\(actors\.m\)/);
+ assert.match(solo,/makeOpeningDouble\(modelState,\{signal/);
+ assert.match(solo,/return loadAhmedCinematicTrial\(\)/);
+ assert.match(solo,/createGazeMotion/);
+ assert.match(solo,/pose\.jaw/);
 });

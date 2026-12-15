@@ -8,7 +8,7 @@ import {createTravelCamera} from './travel-camera.js';
 import {composeDialogue,createFocusPass} from './conversation-camera.js';
 import {livePose} from './live-body.js';
 import * as T from 'three';
-import {loadAhmedCinematicTrial} from './ahmed-cinematic-trial.js';
+import {loadAhmedConversationAvatar} from './ahmed-cinematic-trial.js';
 import {seats as roomSeats,roomFree,roomPath} from '../salon-plan.js';
 import {reunionDialogue} from './rencontre-lionel.js';
 import {createMemberBridge} from './scene-members.js';
@@ -1951,13 +1951,14 @@ Promise.all(ready).then(async()=>{
  await member.initialize();
  if(cinematicTrialRequested){
   try{
-   cinematicTrial=await loadAhmedCinematicTrial();
+   cinematicTrial=await loadAhmedConversationAvatar(actors.m);
    actors.m.root.add(cinematicTrial.model);
    actors.m.body.visible=false;
    let read=null,valid=()=>true;
    member.enableAhmedTrialDialogue=(sample,alive)=>{read=sample;valid=alive;};
    member.speechFrame=dt=>cinematicTrial.update(valid()?read?.()?.member:null,dt);
-   document.body.dataset.ahmedAvatar='cinema';
+   cinematicTrial.update(null,0);
+   document.body.dataset.ahmedAvatar=cinematicTrial.version||'cinema';
   }catch{document.body.dataset.ahmedAvatar='reference';}
  }
  if(invitationScene)await invitationScene.prepare();

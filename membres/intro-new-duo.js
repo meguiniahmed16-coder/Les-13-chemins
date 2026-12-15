@@ -33,8 +33,17 @@ function recolorPixels(base,mask,colors){
  return out;
 }
 const axis=new T.Vector3(1,0,0);
-export async function makeOpeningDouble(actor){
- const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(urls[actor.id]);
+export async function makeOpeningDouble(actor,{signal}={}){
+ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+ let gltf;
+ if(signal){
+  const response=await fetch(urls[actor.id],{signal});
+  if(!response.ok)throw Error('Modèle du salon indisponible.');
+  const bytes=await response.arrayBuffer();
+  signal.throwIfAborted();
+  gltf=await loader.parseAsync(bytes,'');
+  signal.throwIfAborted();
+ }else gltf=await loader.loadAsync(urls[actor.id]);
  const mesh=gltf.scene,outer=new T.Group();
  const bone=name=>{
   const b=mesh.getObjectByName(name);
