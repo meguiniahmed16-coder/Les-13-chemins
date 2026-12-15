@@ -50,21 +50,7 @@ body{margin:0;color:var(--projet-ink);background:radial-gradient(ellipse at 75% 
 @media(max-width:850px){.projet-layout{grid-template-columns:minmax(0,1fr)}.projet-index{position:static;max-height:none;overflow:visible}.projet-index ol{display:grid;grid-template-columns:1fr 1fr}.projet-index li{border-bottom:1px solid #cdbb9280}.projet-index li+li{border-top:0}.projet-index li:nth-child(odd){padding-right:10px}.projet-index li:nth-child(even){padding-left:10px;border-left:1px solid #cdbb9280}}
 @media(max-width:560px){.projet{width:calc(100% - 22px);margin-top:18px}.projet-cover{grid-template-columns:1fr;border-width:4px}.projet-cover h1{font-size:clamp(40px,11vw,60px)}.projet-cover figure{min-height:170px;aspect-ratio:2.2/1}.projet-index ol{display:block}.projet-index li:nth-child(n){border-left:0;padding:0}.projet-article{padding:19px 15px}.projet-section h2{font-size:clamp(30px,8vw,40px)}.projet-section{scroll-margin-top:90px}.projet-photos{gap:7px}.projet-cover figcaption{padding:9px 14px}.projet-cover-copy{padding:26px 19px}}
 @media print{body{background:white}.projet{width:100%;margin:0}.projet-cover{display:block;background:white;color:#243e37;border:0;outline:0}.projet-cover figure,.projet-index,.projet-fil,.projet-top,.site-nav,.projet .contact-feature{display:none!important}.projet-layout{display:block}.projet-article{border:0}.projet-cover .projet-kicker,.projet-author{color:#75582a}.projet-section{break-inside:avoid-page}}
-
-/* The interactive guide keeps the page's paper, ink and thin brass rules. */
-.projet-game-quick,.projet-game-links a{color:var(--projet-ink);text-decoration:none;font-weight:600;min-height:44px;border:1px solid var(--projet-line);border-radius:8px;display:inline-flex;align-items:center;gap:10px;padding:8px 14px;background:#fffbf0}
-.projet-game-quick{margin:14px 0 0;max-width:100%;text-wrap:balance}
-.projet-game-quick svg,.projet-game-card h4 svg,.projet-game-arrow{color:#84662f;flex:none}
-.projet-game-arrow{margin-inline-start:auto}
-.projet-game-quick:hover,.projet-game-links a:hover{background:#f2e5c7;border-color:#947644}
-.projet-game-guide{scroll-margin-top:108px;border:1px solid var(--projet-line);border-radius:12px;background:#f7efdc;padding:clamp(16px,3vw,26px);margin:26px 0}
-.projet-game-guide h3{margin:0 0 12px;font:600 clamp(28px,4vw,36px)/1.1 "Cormorant Garamond",Georgia,serif}
-.projet-game-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.projet-game-card{padding:14px;background:#fffbf0;border:1px solid #d5c6a4;border-radius:8px}
-.projet-game-card h4{display:flex;align-items:center;gap:8px;line-height:1.35;margin:0 0 9px}
-.projet-game-card p{margin:0;font-size:.94rem}
-.projet-game-play-title{font-size:1.08rem;line-height:1.35;margin:20px 0 6px}
-.projet-game-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.projet-game-links a{padding:7px 10px;font-size:.9rem}
-@media(max-width:680px){.projet-game-cards{grid-template-columns:1fr}}
-@media(max-width:420px){.projet-game-links{grid-template-columns:1fr}.projet-game-guide{scroll-margin-top:85px}}
+#pauses-et-langues{scroll-margin-top:110px}
+.projet-section .projet-langue{color:inherit;text-decoration:underline;text-decoration-color:#9c7d43;text-decoration-thickness:1px;text-underline-offset:.2em}
+.projet-section .projet-langue:hover{color:#75582a}
+@media(max-width:560px){#pauses-et-langues{scroll-margin-top:90px}}
