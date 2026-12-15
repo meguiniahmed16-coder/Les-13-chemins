@@ -484,3 +484,7 @@ await copyFile(join(root,'membres/original-assets-proxy.mjs'),join(root,'.netlif
 await copyFile(join(root,'membres/admin-unified-proxy.mjs'),join(root,'.netlify/functions/admin-unified.mjs'));
 await copyFile(join(root,'netlify/louise-proxy.mjs'),join(root,'.netlify/functions/louise-proxy.mjs'));
 await copyFile(join(root,'membres/guest-visit.mjs'),join(root,'.netlify/functions/visite-salon.mjs'));
+
+// Extend the public site without copying authenticated or transactional applications.
+const {publishTranslations}=await import('./locales/translations-build.mjs');
+await publishTranslations(root,output);

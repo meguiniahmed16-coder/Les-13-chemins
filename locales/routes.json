@@ -1,0 +1,452 @@
+[
+  {
+    "fr": "/",
+    "source": "",
+    "alts": {
+      "en": "/en/",
+      "es": "/es/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/ahmed-marie.html",
+    "source": "ahmed-marie.html",
+    "alts": {
+      "en": "/en/ahmed-marie.html",
+      "es": "/es/ahmed-marie.html"
+    },
+    "index": true
+  },
+  {
+    "fr": "/atelier-fabrication.html",
+    "source": "atelier-fabrication.html",
+    "alts": {
+      "en": "/en/atelier-fabrication.html",
+      "es": "/es/atelier-fabrication.html"
+    },
+    "index": true
+  },
+  {
+    "fr": "/auteur.html",
+    "source": "auteur.html",
+    "alts": {
+      "en": "/en/auteur.html",
+      "es": "/es/auteur.html"
+    },
+    "index": true
+  },
+  {
+    "fr": "/blog/billets/creer-son-double-numerique-ia-ecriture/",
+    "source": "blog/billets/creer-son-double-numerique-ia-ecriture",
+    "alts": {
+      "en": "/en/blog/billets/creer-son-double-numerique-ia-ecriture/",
+      "es": "/es/blog/billets/creer-son-double-numerique-ia-ecriture/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/blog/billets/le-salon-en-3d/",
+    "source": "blog/billets/le-salon-en-3d",
+    "alts": {
+      "en": "/en/blog/billets/le-salon-en-3d/",
+      "es": "/es/blog/billets/le-salon-en-3d/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/blog/billets/lenteur-chemin-de-compostelle/",
+    "source": "blog/billets/lenteur-chemin-de-compostelle",
+    "alts": {
+      "en": "/en/blog/billets/lenteur-chemin-de-compostelle/",
+      "es": "/es/blog/billets/lenteur-chemin-de-compostelle/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/blog/billets/pourquoi-recit-de-vie-fiction-interactive/",
+    "source": "blog/billets/pourquoi-recit-de-vie-fiction-interactive",
+    "alts": {
+      "en": "/en/blog/billets/pourquoi-recit-de-vie-fiction-interactive/",
+      "es": "/es/blog/billets/pourquoi-recit-de-vie-fiction-interactive/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/blog/billets/premier-double/",
+    "source": "blog/billets/premier-double",
+    "alts": {
+      "en": "/en/blog/billets/premier-double/",
+      "es": "/es/blog/billets/premier-double/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/blog/billets/sarajevo-jeu-narratif/",
+    "source": "blog/billets/sarajevo-jeu-narratif",
+    "alts": {
+      "en": "/en/blog/billets/sarajevo-jeu-narratif/",
+      "es": "/es/blog/billets/sarajevo-jeu-narratif/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/blog/ou-demarre-le-voyage/",
+    "source": "blog/ou-demarre-le-voyage",
+    "alts": {
+      "en": "/en/blog/ou-demarre-le-voyage/",
+      "es": "/es/blog/ou-demarre-le-voyage/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/blog/podcast/les-marmousets/",
+    "source": "blog/podcast/les-marmousets",
+    "alts": {
+      "en": "/en/blog/podcast/les-marmousets/",
+      "es": "/es/blog/podcast/les-marmousets/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/blog/preparer-chemin-de-compostelle/",
+    "source": "blog/preparer-chemin-de-compostelle",
+    "alts": {
+      "en": "/en/blog/preparer-chemin-de-compostelle/",
+      "es": "/es/blog/preparer-chemin-de-compostelle/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/blog/salon-3d/",
+    "source": "blog/salon-3d",
+    "alts": {
+      "en": "/en/blog/salon-3d/",
+      "es": "/es/blog/salon-3d/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/boutique/bague-chene-vert",
+    "source": "boutique/bague-chene-vert",
+    "alts": {
+      "en": "/en/boutique/bague-chene-vert/",
+      "es": "/es/boutique/bague-chene-vert/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/boutique/bague-chene-vert-laiton",
+    "source": "boutique/bague-chene-vert-laiton",
+    "alts": {
+      "en": "/en/boutique/bague-chene-vert-laiton/",
+      "es": "/es/boutique/bague-chene-vert-laiton/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/boutique/bague-noyer-noir",
+    "source": "boutique/bague-noyer-noir",
+    "alts": {
+      "en": "/en/boutique/bague-noyer-noir/",
+      "es": "/es/boutique/bague-noyer-noir/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/boutique/chapelet-aux-roses-rouges",
+    "source": "boutique/chapelet-aux-roses-rouges",
+    "alts": {
+      "en": "/en/boutique/chapelet-aux-roses-rouges/",
+      "es": "/es/boutique/chapelet-aux-roses-rouges/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/boutique/santal-rose",
+    "source": "boutique/santal-rose",
+    "alts": {
+      "en": "/en/boutique/santal-rose/",
+      "es": "/es/boutique/santal-rose/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/carte.html",
+    "source": "carte.html",
+    "alts": {
+      "en": "/en/carte.html",
+      "es": "/es/carte.html"
+    },
+    "index": true
+  },
+  {
+    "fr": "/comment-aller-sur-mars/",
+    "source": "comment-aller-sur-mars",
+    "alts": {
+      "en": "/en/comment-aller-sur-mars/",
+      "es": "/es/comment-aller-sur-mars/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/dialogues.html",
+    "source": "dialogues.html",
+    "alts": {
+      "en": "/en/dialogues.html",
+      "es": "/es/dialogues.html"
+    },
+    "index": true
+  },
+  {
+    "fr": "/extrait-chemin-de-compostelle.html",
+    "source": "extrait-chemin-de-compostelle.html",
+    "alts": {
+      "en": "/en/extrait-chemin-de-compostelle.html",
+      "es": "/es/extrait-chemin-de-compostelle.html"
+    },
+    "index": true
+  },
+  {
+    "fr": "/extrait-sarajevo.html",
+    "source": "extrait-sarajevo.html",
+    "alts": {
+      "en": "/en/extrait-sarajevo.html",
+      "es": "/es/extrait-sarajevo.html"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/",
+    "source": "films",
+    "alts": {
+      "en": "/en/films/",
+      "es": "/es/films/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/bagues-couture-et-manuscrit/",
+    "source": "films/bagues-couture-et-manuscrit",
+    "alts": {
+      "en": "/en/films/bagues-couture-et-manuscrit/",
+      "es": "/es/films/bagues-couture-et-manuscrit/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/bagues-en-bois/",
+    "source": "films/bagues-en-bois",
+    "alts": {
+      "en": "/en/films/bagues-en-bois/",
+      "es": "/es/films/bagues-en-bois/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/du-bois-au-fil/",
+    "source": "films/du-bois-au-fil",
+    "alts": {
+      "en": "/en/films/du-bois-au-fil/",
+      "es": "/es/films/du-bois-au-fil/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/du-film-au-jeu-puis-au-recit/",
+    "source": "films/du-film-au-jeu-puis-au-recit",
+    "alts": {
+      "en": "/en/films/du-film-au-jeu-puis-au-recit/",
+      "es": "/es/films/du-film-au-jeu-puis-au-recit/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/je-suis-fatigue/",
+    "source": "films/je-suis-fatigue",
+    "alts": {
+      "en": "/en/films/je-suis-fatigue/",
+      "es": "/es/films/je-suis-fatigue/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/la-mansarde/",
+    "source": "films/la-mansarde",
+    "alts": {
+      "en": "/en/films/la-mansarde/",
+      "es": "/es/films/la-mansarde/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/la-tectonique-des-ames/",
+    "source": "films/la-tectonique-des-ames",
+    "alts": {
+      "en": "/en/films/la-tectonique-des-ames/",
+      "es": "/es/films/la-tectonique-des-ames/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/le-demenagement/",
+    "source": "films/le-demenagement",
+    "alts": {
+      "en": "/en/films/le-demenagement/",
+      "es": "/es/films/le-demenagement/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/made-in-trottoir/",
+    "source": "films/made-in-trottoir",
+    "alts": {
+      "en": "/en/films/made-in-trottoir/",
+      "es": "/es/films/made-in-trottoir/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/portrait-d-atelier/",
+    "source": "films/portrait-d-atelier",
+    "alts": {
+      "en": "/en/films/portrait-d-atelier/",
+      "es": "/es/films/portrait-d-atelier/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/procrastination-a-l-atelier/",
+    "source": "films/procrastination-a-l-atelier",
+    "alts": {
+      "en": "/en/films/procrastination-a-l-atelier/",
+      "es": "/es/films/procrastination-a-l-atelier/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/sarajevo/",
+    "source": "films/sarajevo",
+    "alts": {
+      "en": "/en/films/sarajevo/",
+      "es": "/es/films/sarajevo/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/the-guy-with-a-trolley/",
+    "source": "films/the-guy-with-a-trolley",
+    "alts": {
+      "en": "/en/films/the-guy-with-a-trolley/",
+      "es": "/es/films/the-guy-with-a-trolley/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/visages-du-chemin/",
+    "source": "films/visages-du-chemin",
+    "alts": {
+      "en": "/en/films/visages-du-chemin/",
+      "es": "/es/films/visages-du-chemin/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/jeu",
+    "source": "jeu",
+    "alts": {
+      "en": "/en/jeu/",
+      "es": "/es/jeu/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/journal/index.html",
+    "source": "journal/index.html",
+    "alts": {
+      "en": "/en/journal/index.html",
+      "es": "/es/journal/index.html"
+    },
+    "index": true
+  },
+  {
+    "fr": "/l-odeur-du-bois.html",
+    "source": "l-odeur-du-bois.html",
+    "alts": {
+      "en": "/en/l-odeur-du-bois.html",
+      "es": "/es/l-odeur-du-bois.html"
+    },
+    "index": true
+  },
+  {
+    "fr": "/le-livre.html",
+    "source": "le-livre.html",
+    "alts": {
+      "en": "/en/le-livre.html",
+      "es": "/es/le-livre.html"
+    },
+    "index": true
+  },
+  {
+    "fr": "/le-projet",
+    "source": "le-projet",
+    "alts": {
+      "en": "/en/le-projet/",
+      "es": "/es/le-projet/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/lecture.html",
+    "source": "lecture.html",
+    "alts": {
+      "en": "/en/lecture.html",
+      "es": "/es/lecture.html"
+    },
+    "index": true
+  },
+  {
+    "fr": "/podcast/",
+    "source": "podcast",
+    "alts": {
+      "en": "/en/podcast/",
+      "es": "/es/podcast/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/presentation.html",
+    "source": "presentation.html",
+    "alts": {
+      "en": "/en/presentation.html",
+      "es": "/es/presentation.html"
+    },
+    "index": true
+  },
+  {
+    "fr": "/salon-3d/",
+    "source": "salon-3d",
+    "alts": {
+      "en": "/en/salon-3d/",
+      "es": "/es/salon-3d/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/soutien.html",
+    "source": "soutien.html",
+    "alts": {
+      "en": "/en/soutien.html",
+      "es": "/es/soutien.html"
+    },
+    "index": true
+  },
+  {
+    "fr": "/textes-en-regard/",
+    "source": "textes-en-regard",
+    "alts": {
+      "en": "/en/textes-en-regard/",
+      "es": "/es/textes-en-regard/"
+    },
+    "index": true
+  }
+]
