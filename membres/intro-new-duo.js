@@ -2,6 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {retargetContactPoint} from './intro-foot-contact.js';
+import {finishV7Surface,speechTargets} from './intro-v7-finish.js';
 
 const urls={m:'/assets/membres/intro-ahmed-duo-v7.glb',f:'/assets/membres/intro-marianne-duo-v7.glb'};
 const hipsRef=new T.Vector3(0,.858,-.021), ankleRef=new T.Vector3();
@@ -61,6 +62,7 @@ export async function makeOpeningDouble(actor){
  // sans le traverser, et avancée du torse (manteau compris) devant l'épaule.
  const measured=mesh.getObjectByName('personnage')?.userData||{};
  const restAngle=T.MathUtils.degToRad(Number(measured.brasRepos)||15),torsoFront=Number(measured.torseAvant)||.07;
+ const radiusArm=Number(measured.rayonBras)||.056,experimental=!!actor.testAppuis;
  const jawRest=jaw.quaternion.clone();
  const rotations=Array.from({length:15},()=>new T.Quaternion());
  const transforms=Array.from({length:15},()=>new T.Matrix4());
@@ -93,7 +95,7 @@ export async function makeOpeningDouble(actor){
  // Bras : au repos ils tombent le long du corps (le modèle source est en pose A,
  // bras écartés) ; pendant la parole, chaque main suit la cible du geste
  // (hauteur, avance, écart, paume) calculée par conversationGesture.
- const hipPoint=new T.Vector3(),kneePoint=new T.Vector3(),lapPoint=new T.Vector3(),restDir=new T.Vector3(),gestureTarget=new T.Vector3(),twist=new T.Quaternion(),poleRest=new T.Vector3(),poleGesture=new T.Vector3(),poleSit=new T.Vector3();
+ const hipPoint=new T.Vector3(),kneePoint=new T.Vector3(),lapPoint=new T.Vector3(),restDir=new T.Vector3(),gestureTarget=new T.Vector3(),twist=new T.Quaternion(),poleRest=new T.Vector3(),poleGesture=new T.Vector3(),poleSit=new T.Vector3(),outside=new T.Vector3(),candidate=new T.Vector3();
  function solveArms(sit,g){
   const gesture=g.poseGesture||{},gait=g.gait;
   for(const limb of arms){
@@ -101,6 +103,8 @@ export async function makeOpeningDouble(actor){
    const raw=T.MathUtils.clamp((Number(gesture[limb.gesture])||0)/.5,0,1),lift=raw*raw*(3-2*raw);
    const target=gesture[limb.gesture+'Target']||gesture;
    const walk=(gait?.strength||0)*Math.sin((gait?.phase||0)*2*Math.PI)*sign;
+   const seatedEase=experimental?T.MathUtils.smoothstep(sit,.03,.92):sit;
+   const swingAmplitude=experimental?.053:.034;
    pos(limb.upper,A);
    const reach=limb.a+limb.b;
    // Debout : main près de la cuisse, coude à peine fléchi.
@@ -116,9 +120,9 @@ export async function makeOpeningDouble(actor){
     pos(leg.thigh,hipPoint);pos(leg.shin,kneePoint);
     const along=.42+.1*lead+.25*drift;lapPoint.lerpVectors(hipPoint,kneePoint,along);
     // la cuisse est plus épaisse près de la hanche
-    lapPoint.y+=.046+.045*(1-along)+.003*Math.sin(breath*1.25+sign);lapPoint.x+=sign*.008;
-    lapPoint.sub(A);B.lerp(lapPoint,sit);B.z+=walk*.034*(1-sit);
-   }else B.z+=walk*.034;
+    lapPoint.y+=.046+.045*(1-along)+.003*Math.sin(breath*1.25+sign);lapPoint.x+=sign*(experimental?.028:.008);
+    lapPoint.sub(A);B.lerp(lapPoint,seatedEase);B.z+=walk*swingAmplitude*(1-sit);
+   }else B.z+=walk*swingAmplitude;
    if(lift>0){
     // Cibles en centimètres pour une silhouette d'environ 1,70 m ; ramenées à l'échelle du modèle.
     const cm=1/(100*k);
@@ -129,19 +133,35 @@ export async function makeOpeningDouble(actor){
     // Assis, on ne tend pas les bras : l'avant-bras se soulève depuis la cuisse,
     // coude posé près du corps, la main monte d'une dizaine de centimètres.
     const sx=B.x,sy=B.y,sz=B.z;
-    const seatedX=sx+sign*Math.min(.03,Math.max(0,gestureTarget.x*sign-sx*sign))*.6;
+    const seatedX=sx+sign*(experimental?.014:0)+sign*Math.min(.03,Math.max(0,gestureTarget.x*sign-sx*sign))*.6;
     const seatedY=sy+.05+.05*T.MathUtils.clamp((h/cm+45)/40,0,1);
-    const seatedZ=Math.min(sz,torsoFront+.12)-.01;
+    const seatedZ=experimental?Math.min(sz+.016,torsoFront+.12):Math.min(sz,torsoFront+.12)-.01;
     gestureTarget.set(T.MathUtils.lerp(gestureTarget.x,seatedX,sit),T.MathUtils.lerp(gestureTarget.y,seatedY,sit),T.MathUtils.lerp(gestureTarget.z,seatedZ,sit));
     B.lerp(gestureTarget,lift);
    }
    D.copy(B).normalize();const length=T.MathUtils.clamp(B.length(),Math.abs(limb.a-limb.b)+.0001,limb.a+limb.b-.0001);
    const along=(limb.a*limb.a-limb.b*limb.b+length*length)/(2*length);
    // Coude : vers l'arrière au repos, vers l'extérieur et le bas pendant un geste.
-   poleRest.set(sign*.28,0,-1);poleGesture.set(sign*.62,-.55,-.55);poleSit.set(sign*.47,-.10,-.87);
-   armPole.copy(poleRest).lerp(poleSit,sit).lerp(poleGesture,lift*.85*(1-.7*sit)).normalize();
+   poleRest.set(sign*.28,0,-1);poleGesture.set(sign*.62,-.55,-.55);poleSit.set(sign*(experimental?1:.47),-.10,experimental?-.32:-.87);
+   armPole.copy(poleRest).lerp(poleSit,seatedEase).lerp(poleGesture,lift*.85*(1-(experimental?.87:.7)*sit)).normalize();
    armPole.addScaledVector(D,-armPole.dot(D)).normalize();
-   C.copy(D).multiplyScalar(along).addScaledVector(armPole,Math.sqrt(Math.max(0,limb.a*limb.a-along*along)));
+   const elbowRadius=Math.sqrt(Math.max(0,limb.a*limb.a-along*along));
+   C.copy(D).multiplyScalar(along).addScaledVector(armPole,elbowRadius);
+   if(experimental&&seatedEase>.001){
+    // Outward pole in the plane orthogonal to the wrist vector. Select
+    // just enough outward rotation to clear the coat; never stretch bones.
+    const desired=radiusArm*.45*seatedEase;
+    outside.set(sign,0,0).addScaledVector(D,-sign*D.x);
+    if(sign*C.x<desired&&outside.lengthSq()>1e-8){
+     outside.normalize();
+     const initial=armPole.clone();
+     for(let i=1;i<=8;i++){
+      candidate.copy(initial).lerp(outside,i/8).normalize();
+      C.copy(D).multiplyScalar(along).addScaledVector(candidate,elbowRadius);
+      if(sign*C.x>=desired)break;
+     }
+    }
+   }
    B.copy(D).multiplyScalar(length);
    firstDir.copy(C).normalize();secondDir.subVectors(B,C).normalize();
    orient(limb.upper,swing.setFromUnitVectors(limb.first,firstDir));
@@ -200,7 +220,9 @@ export async function makeOpeningDouble(actor){
    D.subVectors(B,A);const distance=Math.max(.001,D.length());D.divideScalar(distance);
    const length=T.MathUtils.clamp(distance,Math.abs(l.a-l.b)+.0001,l.a+l.b-.0001);
    const along=(l.a*l.a-l.b*l.b+length*length)/(2*length);
-   pole.set(l.side*.09,0,1);pole.addScaledVector(D,-pole.dot(D)).normalize();
+   pole.set(l.side*.09,0,1);
+   if(experimental&&directed){const foot=g.gait.footwork.feet.find(f=>f.side===l.side);pole.applyAxisAngle(new T.Vector3(0,1,0),T.MathUtils.clamp(foot.yaw,-.85,.85)*.45);}
+   pole.addScaledVector(D,-pole.dot(D)).normalize();
    C.copy(A).addScaledVector(D,along).addScaledVector(pole,Math.sqrt(Math.max(0,l.a*l.a-along*along)));
    B.copy(A).addScaledVector(D,length);
    firstDir.subVectors(C,A).normalize();secondDir.subVectors(B,C).normalize();
@@ -213,11 +235,18 @@ export async function makeOpeningDouble(actor){
  function show(wanted){
   outer.visible=wanted;actor.body.visible=!wanted;actor.previewHead=wanted?marker:originalMarker;
  }
- function speak(open){
-  if(outer.visible)jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,.125*T.MathUtils.clamp(open,0,1)-.026));
+ function speak(open,wide=0,blink=0,mouth=null){
+  if(!outer.visible)return;
+  if(experimental&&finish){
+   const values=speechTargets(open,wide,blink,mouth);
+   jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,.198*values.jaw-.026-.010*values.seal));
+   finish.apply(values);
+  }else jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,.125*T.MathUtils.clamp(open,0,1)-.026));
  }
  let skin=null;mesh.traverse(o=>{if(!skin&&o.isSkinnedMesh&&o.material?.map)skin=o;});
  const originalMap=skin?.material.map||null,outfitTextures=new Map();let outfitTask=null,currentOutfit=0;
+ let finish=null;
+ if(experimental&&skin)finish=finishV7Surface(T,skin,actor.id,outfitMasks[actor.id]);
  function prepareOutfits(){
   if(outfitTask||!originalMap)return outfitTask||Promise.resolve(false);
   outfitTask=(async()=>{
@@ -243,7 +272,7 @@ export async function makeOpeningDouble(actor){
   const wanted=outfitTextures.has(index)?index:0;
   if(index&&!outfitTextures.has(index))void prepareOutfits().catch(()=>{});
   if(wanted===currentOutfit)return;
-  skin.material.map=wanted?outfitTextures.get(wanted):originalMap;skin.material.needsUpdate=true;currentOutfit=wanted;
+  skin.material.map=wanted?outfitTextures.get(wanted):originalMap;skin.material.needsUpdate=true;finish?.refreshMap();currentOutfit=wanted;
  }
  return {outer,pose,show,speak,dress,prepareOutfits};
 }
