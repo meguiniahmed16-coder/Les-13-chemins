@@ -170,7 +170,7 @@ export async function makeOpeningDouble(actor){
   headEuler.y=T.MathUtils.clamp(headEuler.y,-.55,.55);
   headEuler.z=T.MathUtils.clamp(headEuler.z,-.09,.09);
   orient(head,safeHead.setFromEuler(headEuler));
-  const directed=sit<.01&&g.gait?.footwork?.feet?.length===2;
+  const directed=actor.testAppuis&&sit<.01&&g.gait?.footwork?.feet?.length===2;
   // The old rig has different ankle coordinates. Apply the measured V7
   // correction in the planted foot's orientation, not in the turning pelvis.
   // Lower the pelvis when necessary so the measured V7 legs can reach.
