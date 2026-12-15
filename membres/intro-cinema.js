@@ -18,12 +18,13 @@ import {createIntroElevenLabs} from './intro-elevenlabs.js?v=eleven72';
 import {isGuestCinema,completeGuestCinema,createPublicCinemaRequest} from './intro-public.js';
 
 const $=id=>document.getElementById(id);
-const salonEntryMode=new URLSearchParams(location.search).get('salon')==='1';
+const introParams=new URLSearchParams(location.search);
+const salonEntryMode=introParams.get('salon')==='1';
 const publicGuestMode=isGuestCinema(location.search);
-const newOpeningCast=salonEntryMode&&new URLSearchParams(location.search).get('retour')!=='ahmed';
-// Opt-in only: normal visitor/member introductions keep their previous motion.
-const testAppuis=newOpeningCast&&new URLSearchParams(location.search).get('appuis')==='essai';
-const experimentRevision=new URLSearchParams(location.search).get('rev');
+const newOpeningCast=salonEntryMode&&introParams.get('retour')!=='ahmed';
+// Salon uses the approved cut by default. Explicit preview links still select their historical cut.
+const testAppuis=newOpeningCast;
+const experimentRevision=introParams.get('appuis')==='essai'?introParams.get('rev'):'5';
 const reviewCut=testAppuis&&['3','4','5'].includes(experimentRevision);
 const faceCut=reviewCut&&['4','5'].includes(experimentRevision);
 const originalIntroKey='croisee-salon-introduction-originale-v34';

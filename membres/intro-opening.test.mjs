@@ -169,8 +169,18 @@ test('the invitation uses the original travelling stride while the actor advance
 });
 
 
-test('directed foot contacts are restricted to the explicit V7 test link',()=>{
- assert.match(source,/const testAppuis=newOpeningCast&&new URLSearchParams\(location.search\).get\('appuis'\)==='essai'/);
+test('Salon defaults to cut 5 and historical previews and Ahmed Numérique retain their own paths',()=>{
+ const setup=source.slice(source.indexOf('const introParams='),source.indexOf('const originalIntroKey='));
+ const check=new Function('location','isGuestCinema',setup+"return [testAppuis,reviewCut,faceCut,faceCut&&experimentRevision==='5']");
+ const actual=search=>check({search},()=>false);
+ for(const search of ['?salon=1','?salon=1&retour=invite&public=1','?salon=1&retour=invite&public=1&appuis=essai&rev=5']){
+  assert.deepEqual(actual(search),[true,true,true,true]);
+ }
+ assert.deepEqual(actual('?salon=1&appuis=essai&rev=4'),[true,true,true,false]);
+ assert.deepEqual(actual('?salon=1&appuis=essai&rev=3'),[true,true,false,false]);
+ assert.deepEqual(actual('?salon=1&appuis=essai&rev=2'),[true,false,false,false]);
+ assert.deepEqual(actual('?salon=1&retour=ahmed'),[false,false,false,false]);
+ assert.deepEqual(actual(''),[false,false,false,false]);
  assert.match(source,/actor\.testAppuis=testAppuis/);
  assert.match(source,/if\(person\.testAppuis&&t>=2050&&t<=4600&&distance>\.08\)/);
  assert.match(source,/plantedWalk:people\.every\(p=>p\.testAppuis\)&&people\.length===2/);
