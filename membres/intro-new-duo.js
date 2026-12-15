@@ -64,6 +64,7 @@ export async function makeOpeningDouble(actor){
  const measured=mesh.getObjectByName('personnage')?.userData||{};
  const restAngle=T.MathUtils.degToRad(Number(measured.brasRepos)||15),torsoFront=Number(measured.torseAvant)||.07;
  const radiusArm=Number(measured.rayonBras)||.056,experimental=!!actor.testAppuis,review=experimental&&!!actor.reviewCut,faceCut=review&&!!actor.faceCut;
+ const clearHands=faceCut&&new URLSearchParams(globalThis.location?.search||'').get('mains')==='2';
  const jawRest=jaw.quaternion.clone();
  const rotations=Array.from({length:15},()=>new T.Quaternion());
  const transforms=Array.from({length:15},()=>new T.Matrix4());
@@ -140,6 +141,13 @@ export async function makeOpeningDouble(actor){
     gestureTarget.set(T.MathUtils.lerp(gestureTarget.x,seatedX,sit),T.MathUtils.lerp(gestureTarget.y,seatedY,sit),T.MathUtils.lerp(gestureTarget.z,seatedZ,sit));
     B.lerp(gestureTarget,lift);
    }
+   if(clearHands && sit>0){
+    // Keep a margin above the clothed thigh, including during speech gestures.
+    const blend=T.MathUtils.smoothstep(sit,.40,.88);
+    const floor=lapPoint.y+.026;
+    B.y+=blend*Math.max(0,floor-B.y);
+    B.x+=sign*blend*Math.max(0,sign*lapPoint.x+.009-sign*B.x);
+   }
    D.copy(B).normalize();const length=T.MathUtils.clamp(B.length(),Math.abs(limb.a-limb.b)+.0001,limb.a+limb.b-.0001);
    const along=(limb.a*limb.a-limb.b*limb.b+length*length)/(2*length);
    // Coude : vers l'arrière au repos, vers l'extérieur et le bas pendant un geste.
@@ -187,7 +195,17 @@ export async function makeOpeningDouble(actor){
    // Paume : rotation autour de l'avant-bras, vers le haut pour une question ou une offre.
    const palm=T.MathUtils.clamp(Number(target.palm)||0,-1,1)*lift;
    twist.setFromAxisAngle(secondDir,-sign*(.35*(1-sit)-.25*sit+palm*1.05));
-   orient(limb.hand,resultQ.copy(twist).multiply(swing).slerp(rotations[14],.1));
+   resultQ.copy(twist).multiply(swing).slerp(rotations[14],.1);
+   if(clearHands && sit>0){
+    // Limit downward finger pitch independently of elbow direction.
+    const blend=T.MathUtils.smoothstep(sit,.40,.88);
+    firstDir.copy(limb.second).applyQuaternion(resultQ);
+    D.copy(firstDir);D.y=Math.max(D.y,-.15);D.normalize();
+    swing.setFromUnitVectors(firstDir,D);
+    twist.identity().slerp(swing,blend);
+    resultQ.premultiply(twist);
+   }
+   orient(limb.hand,resultQ);
   }
  }
  function pose(matrices,g={}){
