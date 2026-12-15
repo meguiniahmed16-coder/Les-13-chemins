@@ -1,6 +1,7 @@
 import {readFile, writeFile, copyFile, mkdir, readdir} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
+import {withAlternateLinks} from './alternate-links.mjs';
 const origin='https://tectonique-des-ames.com';
 const languages=['fr','en','es'];
 const labels={fr:'Français',en:'English',es:'Español'};
@@ -64,9 +65,7 @@ export function decorate(html,row,lang){
  // Add query only to the FR option to make an explicit French choice work
  // even on the first visit with an English or Spanish browser.
  const bar=rail(routes,lang);
- html=html.replace(/<link\b(?=[^>]*\brel=["']alternate["'])(?=[^>]*\bhreflang=)[^>]*>/gi,'');
- const alt=languages.concat('x-default').map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+abs(routes[l]||routes.fr)+'">').join('\n');
- html=html.replace(/<\/head>/i,alt+'\n'+styles+choice+'\n</head>');
+ html=withAlternateLinks(html,row).replace(/<\/head>/i,styles+choice+'\n</head>');
  html=wrapRail(html,bar);
  if(row.fr==='/'){
   const [title,intro,play,shop,end]=guide(lang);

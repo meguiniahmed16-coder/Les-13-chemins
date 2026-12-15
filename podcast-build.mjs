@@ -1,9 +1,12 @@
+import {withAlternateLinks} from './locales/alternate-links.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
 export async function publishPodcast(root,output){
  const site=join(root,'.netlify');
- const templates={page:await readFile(join(output,'podcast/index.html'),'utf8'),rss:await readFile(join(output,'podcast/rss.xml'),'utf8')};
+ const rows=JSON.parse(await readFile(join(root,'locales','routes.json'),'utf8'));
+ const page=withAlternateLinks(await readFile(join(output,'podcast/index.html'),'utf8'),rows.find(({fr})=>fr==='/podcast/'));
+ const templates={page,rss:await readFile(join(output,'podcast/rss.xml'),'utf8')};
  if(!templates.page.includes('<!-- podcast-managed-episodes -->')||!templates.rss.includes('les-voix-du-chemin-001-les-marmousets'))throw Error('Le gabarit du podcast a perdu son emplacement ou l’identifiant du premier épisode.');
  await mkdir(join(site,'functions'),{recursive:true});
  await writeFile(join(site,'podcast-templates.mjs'),'export default '+JSON.stringify(templates)+';\n');

@@ -496,3 +496,7 @@ await publishTraceUi(root,output);
 // Keep the public project explanation in sync across its three canonical editions.
 const {publishProjectGames}=await import('./project-games-build.mjs');
 await publishProjectGames(output);
+
+// Keep English search and sharing metadata consistent after localized page builds.
+const {publishEnglishEditorial}=await import('./locales/english-editorial.mjs');
+await publishEnglishEditorial(root,output);

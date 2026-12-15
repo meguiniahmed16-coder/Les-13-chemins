@@ -1,3 +1,4 @@
+import {withAlternateLinks} from './locales/alternate-links.mjs';
 import {blogReadingLinks} from './blog-reading-links.js';
 import { coverHTML, normalizeCover, parseStored, plainDoc, renderDoc, otherBilletsHTML } from './blog-content.js';
 
@@ -176,7 +177,16 @@ export function editorialHandler(templates, fetcher=fetch) {
     const sitemap = url.pathname===BLOG_SITEMAP;
     if (!blog && !article && !feature && !sitemap && !/^\/dialogues(?:\.html)?\/?$/.test(url.pathname)) return new Response(null,{status:404});
     const headers = {'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'};
-    const reply = (html,status=200,extra={}) => new Response(request.method==='HEAD'?null:html,{status,headers:{...headers,...extra}});
+    const reply = (html,status=200,extra={}) => {
+      // The final canonical can differ from the request (e.g. ?billet=...).
+      // Match the canonical, and never advertise translations on error responses.
+      if(status===200 && !sitemap){
+        const canonical=/<link rel="canonical" href="([^"]+)">/i.exec(html)?.[1];
+        const row=templates.languageRows?.find(({fr})=>SITE+fr===canonical);
+        html=withAlternateLinks(html,row);
+      }
+      return new Response(request.method==='HEAD'?null:html,{status,headers:{...headers,...extra}});
+    };
     if(feature&&url.pathname!==voyagePath)return new Response(null,{status:301,headers:{location:SITE+voyagePath+url.search}});
     if (sitemap||article||feature) {
       try {

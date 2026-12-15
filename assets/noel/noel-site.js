@@ -3,6 +3,10 @@
   const start = Date.UTC(2026, 11, 6, 0), end = Date.UTC(2027, 0, 6, 23);
   const preference = 'tda-noel-neige';
   if (window.self !== window.top) return;
+  const english = document.documentElement.lang.toLowerCase().startsWith('en');
+  const copy = english
+    ? {label:'Christmas on the trails',greeting:'Merry Christmas!',wish:'May the joy of Christ’s birth be with you.',stop:'Stop the snow',start:'Restart the snow'}
+    : {label:'Noël sur les chemins',greeting:'Joyeux Noël !',wish:'Que la joie de la naissance de Jésus vous accompagne.',stop:'Arrêter la neige',start:'Relancer la neige'};
   const body = document.body;
   if (!body) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -36,8 +40,8 @@
   function buildBanner(){
     banner=prebuilt?.isConnected?prebuilt:document.createElement('aside');
     banner.className='noel-mini'+(stage?' noel-mini-stage':'');
-    banner.setAttribute('aria-label','Noël sur les chemins');
-    banner.innerHTML='<span class="noel-mini-houx" aria-hidden="true"></span><p class="noel-message"><span class="noel-etoile" aria-hidden="true">✦</span><strong>Joyeux Noël !</strong> Que la joie de la naissance de Jésus vous accompagne.</p><button class="noel-neige-bouton" data-neige-bouton type="button">'+flakeSvg+'<span>Arrêter la neige</span></button>';
+    banner.setAttribute('aria-label',copy.label);
+    banner.innerHTML='<span class="noel-mini-houx" aria-hidden="true"></span><p class="noel-message"><span class="noel-etoile" aria-hidden="true">✦</span><strong>'+copy.greeting+'</strong> '+copy.wish+'</p><button class="noel-neige-bouton" data-neige-bouton type="button">'+flakeSvg+'<span>'+copy.stop+'</span></button>';
     const nav = body.querySelector(':scope > nav.site-nav, :scope > header.mast');
     if(!banner.isConnected){
       if (!stage && nav) nav.after(banner);
@@ -92,7 +96,7 @@
       if(!on&&flakes){flakes.remove();flakes=null;}
       body.classList.toggle('noel-neige-active',on);
       if(btn){
-        const label=on?'Arrêter la neige':'Relancer la neige';
+        const label=on?copy.stop:copy.start;
         btn.querySelector('span').textContent=label;
         btn.setAttribute('aria-label',label);
         btn.title=label;
