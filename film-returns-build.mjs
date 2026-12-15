@@ -19,7 +19,7 @@ const before=(html,marker,newHtml)=>{if(!html.includes(marker))throw Error('Poin
 const addCss=html=>before(html,'</head>','<link rel="stylesheet" href="/assets/films/film-returns.css?v=1">');
 export const returnPages={
  'blog/ou-demarre-le-voyage/index.html':['the-guy-with-a-trolley'],
- 'l-odeur-du-bois.html':['the-guy-with-a-trolley','made-in-trottoir','portrait-d-atelier','bagues-en-bois','du-bois-au-fil'],
+ 'l-odeur-du-bois.html':['the-guy-with-a-trolley','made-in-trottoir','portrait-d-atelier','bagues-en-bois','du-bois-au-fil','procrastination-a-l-atelier','bagues-couture-et-manuscrit'],
  'presentation.html':['visages-du-chemin'],
  'le-livre.html':['je-suis-fatigue','la-tectonique-des-ames'],
  'jeu-rencontre.html':['je-suis-fatigue','la-mansarde'],
