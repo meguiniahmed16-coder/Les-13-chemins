@@ -1,0 +1,34 @@
+/* Public film pages */
+.films-watch .films-player.films-player--native {width:min(100%, 390px, 42vh);width:min(100%, 390px, 42svh);border-radius:14px;overflow:hidden;box-shadow:0 10px 24px #44200020}
+.films-watch .films-player--native video {width:100%;height:auto;max-height:none;aspect-ratio:9/16;background:#211e19}
+.film-actions {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:20px auto 28px}
+.film-actions a,.film-actions button,.film-actions input {display:flex;align-items:center;justify-content:center;gap:9px;padding:12px 19px;min-height:46px;border:1px solid #375746;border-radius:26px;font:600 15px/1.3 system-ui;text-align:center;cursor:pointer}
+.film-actions a {color:#fffbef;background:#203b34;text-decoration:none}
+.film-actions a:hover {background:#315447}
+.film-actions button {color:#203b34;background:#fffcf4}
+.film-actions button:hover {background:#eee5d3}
+.film-actions input {width:100%;cursor:text}
+.film-actions svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.film-actions [role=status]:empty {display:none}
+.film-actions [role=status] {width:100%;text-align:center;font-size:.95rem}
+.films-watch-text .film-transcript {margin:1em 0}
+.films-watch-text .film-transcript p {margin:.8em auto}
+@media (max-width:520px){.film-actions>*{width:100%}.films-watch[data-films] h1 {font-size:clamp(2.15rem,10vw,3rem)}}
+@media (orientation:landscape) and (max-height:520px){.films-watch .films-player.films-player--native {width:min(100%,54svh)}}
+/* Intro only. Leave the regular blog and its other dialogs alone. */
+html:has(#ahmed-film[open]) {overflow:hidden}
+#ahmed-film-replay {display:inline-flex;align-items:center;gap:.55rem;color:#24513f;font:600 14px/1.4 system-ui;text-underline-offset:4px;min-height:44px}
+#ahmed-film-replay svg {width:18px;height:18px;fill:currentColor}
+#ahmed-film {padding:0;border:1px solid #cbb288;border-radius:17px;background:#1f352e;color:#fff4db;max-width:calc(100vw - 16px);width:max-content;margin:auto;max-height:98vh;max-height:98dvh;overflow:auto;overscroll-behavior:contain}
+#ahmed-film::backdrop {background:#101f1ced;backdrop-filter:blur(8px)}
+#ahmed-film .intro-bar {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;min-width:min(310px,calc(100vw - 20px))}
+#ahmed-film button {border:1px solid #dcc49992;border-radius:24px;padding:9px 13px;background:transparent;color:#fff7e6;min-height:44px;font:600 clamp(12px,3.8vw,15px)/1.2 system-ui}
+#ahmed-film button:focus-visible {outline:2px solid white;outline-offset:3px}
+#ahmed-film button[data-skip] {background:#f9edce;color:#1b382e;margin-left:auto}
+#ahmed-film video {display:block;margin:auto;aspect-ratio:9/16;height:auto;width:min(454px, calc(100vw - 20px), calc((94vh - 65px) * .5625));width:min(454px, calc(100vw - 20px), calc((94dvh - 65px) * .5625));background:#182922}
+#ahmed-film [role=status]:not(:empty) {padding:14px;max-width:300px;line-height:1.45}
+@media (orientation:landscape) and (max-height:525px) {
+  #ahmed-film[open]{display:flex;align-items:center}
+  #ahmed-film .intro-bar {flex-direction:column-reverse;min-width:0;gap:12px;order:2}
+  #ahmed-film video {width:52dvh}
+}

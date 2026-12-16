@@ -20,7 +20,8 @@
 <link rel="stylesheet" href="/blog-content.css?v=charte-liens"><link rel="stylesheet" href="/membres/ahmed-3d.css?v=ahmeddiscret10">
 <style>.author-orientation{padding:40px 0 28px;border-bottom:1px solid var(--line);max-width:790px;margin:auto}.author-orientation h1{font-size:clamp(34px,5vw,52px)}.author-orientation>p:not(.eyebrow){font-size:15px;line-height:1.7}.author-orientation{scroll-margin-top:calc(var(--site-nav-offset,90px) + 10px)}.author-orientation .contact-feature{margin-top:22px}.page-foot{flex-wrap:wrap}@media(min-width:900px){.aside{top:var(--site-nav-offset,90px)}}</style><link rel="stylesheet" href="/accueil-guide.css?v=avatar2"><link rel="stylesheet" href="/assets/navigation-editoriale.css?v=2"><link rel="stylesheet" href="/assets/noel/noel-blog.css?v=1"><script defer src="/assets/noel/noel-blog.js?v=1"></script><style>
 .matiere-chiffres{font-size:.98rem;line-height:1.55}.guide-quick .guide-reperes{display:block}.guide-reperes>strong{display:block;margin:.5rem 0 0}.guide-reperes>ul{display:flex;flex-wrap:wrap;list-style:none;padding:0;margin:0;gap:0 .55rem}.guide-reperes li{display:inline-flex;align-items:center;gap:.55rem}.guide-reperes li>span{color:#806435}.guide-reperes a{min-height:44px}.blog-comments{scroll-margin-top:calc(var(--site-nav-offset,90px) + 10px)}
-</style></head>
+</style><link rel="stylesheet" href="/assets/films/cinematiques.css?v=1">
+<script defer src="/assets/films/intro-ahmed.js?v=1"></script></head>
 <body class="carnet-public">
 <div class="page">
 
@@ -35,6 +36,7 @@
 <div class="conversation-head"><div class="persona"><span class="avatar" aria-hidden="true">am</span><div><strong>Ahmed numérique</strong><small>Une voix qui se cherche encore</small></div></div><span class="head-detail">PREMIÈRES CONVERSATIONS</span></div>
 <div class="intro" id="introPanel">
 <h2 id="chatIntroHeading">Avant de faire connaissance.</h2>
+<a id="ahmed-film-replay" href="/films/ahmed-numerique/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3l15 9-15 9z"/></svg>Voir la présentation · 46 s</a>
 <p class="notice" id="guideIntro" hidden>Tu veux lire un extrait, essayer un jeu ou trouver ton chemin dans le Salon ? Demande-moi par où commencer.</p>
 <p class="notice">Tu échanges avec le double numérique d’Ahmed Marie. Ses réponses sont générées et ne sont pas toutes validées par l’auteur.</p>
 
@@ -101,6 +103,14 @@
 <section class="blog-comments" id="commentaires" aria-labelledby="commentsHeading"><p class="eyebrow">CE QUE TU EN PENSES</p><h2 id="commentsHeading">À toi de me dire.</h2><p>Une ressemblance, un décalage, une question ? Laissez votre retour ci-dessous : vos remarques aident à faire mûrir cette voix.</p><p class="blog-date">Les commentaires sont visibles sur le blog. Les conversations restent séparées.</p><div id="commentsList"></div><form id="commentForm"><label for="commentName">Ton prénom ou signature</label><input id="commentName" maxlength="80" required autocomplete="given-name"><label for="commentBody">Ton retour</label><textarea id="commentBody" maxlength="3000" rows="4" required></textarea><button class="primary" id="commentSend">Publier mon commentaire</button><p role="status" id="commentStatus"></p></form></section></main>
 <div class="page-foot"><a class="back" href="/">← Retour à l’accueil</a><a class="back" href="/admin-blog.html">Espace auteur</a><span class="foot-note">Une expérience d’Ahmed Marie.<br>Version alpha · une voix à reprendre ensemble.</span></div>
 </div>
+<dialog id="ahmed-film" aria-label="Présentation d’Ahmed Numérique">
+ <div class="intro-bar">
+  <button type="button" data-sound>Activer le son</button>
+  <button type="button" data-skip autofocus>Passer la vidéo <span aria-hidden="true">→</span></button>
+ </div>
+ <div role="status"></div>
+ <video controls playsinline preload="none" data-src="/assets/films/ahmed-numerique-cartesia.mp4" data-poster="/assets/films/ahmed-numerique-portrait.webp" aria-label="Ahmed Numérique, le double d’Ahmed Marie. Film sous-titré en français."></video>
+</dialog>
 <dialog id="eraseDialog" aria-labelledby="eraseTitle" aria-describedby="eraseDescription"><h2 id="eraseTitle">Effacer ce fil ?</h2><p id="eraseDescription">Les messages conservés par ce service seront supprimés. La reprise de cette conversation sur cet appareil sera effacée aussi.</p><p>Les courriels déjà reçus par Ahmed ne peuvent pas être effacés depuis ici.</p><p class="dialog-error" id="eraseError" hidden></p><div class="dialog-actions"><button class="primary secondary" id="cancelErase" type="button">Garder le fil</button><button class="primary danger" id="confirmErase" type="button">Effacer</button></div></dialog>
 <script src="/blog-content-public.js?v=charte-liens"></script>
 <script>

@@ -49,3 +49,35 @@ test('convertit l’heure de Paris été et hiver; protège les créneaux de cha
  assert.ok(fromParisScheduleInput('2027-10-31T02:30').error);
  assert.equal(canonicalPublishAt('2026-02-30T12:00:00.000Z'),'');
 });
+
+test('les deux cinématiques ont chacune un lecteur, une transcription et une carte de partage',()=>{
+ const listing=catalogue(), xml=videoSitemap();
+ for(const slug of ['ahmed-numerique','ouverture-du-salon']){
+  const film=films.find(item=>item.slug===slug);
+  const html=watch(film), url='https://tectonique-des-ames.com/films/'+slug+'/';
+  const video=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  assert.ok(listing.includes('data-film-slug="'+slug+'"'));
+  assert.ok(html.includes('<link rel="canonical" href="'+url+'">'));
+  assert.ok(html.includes('<video src="/assets/films/'+film.localVideo+'"'));
+  assert.ok(html.includes('data-film-share'));
+  assert.doesNotMatch(html,/undefined|instagram\.com\/reel\//);
+  assert.equal(video['@type'],'VideoObject');
+  assert.equal(video.url,url);
+  assert.equal(video.contentUrl,'https://tectonique-des-ames.com/assets/films/'+film.localVideo);
+  assert.ok(video.transcript.includes(film.transcript[0]));
+  assert.equal(video.image.caption,film.alt);
+  assert.deepEqual([video.image.width,video.image.height],[1200,630]);
+  assert.equal(video.image.contentUrl,'https://tectonique-des-ames.com/assets/films/'+slug+'-partage.jpg');
+  assert.ok(html.includes('property="og:image" content="'+video.image.contentUrl+'"'));
+  assert.ok(html.includes('name="twitter:image" content="'+video.image.contentUrl+'"'));
+  assert.ok(xml.includes('<loc>'+url+'</loc>'));
+  assert.ok(xml.includes('<video:content_loc>'+video.contentUrl+'</video:content_loc>'));
+ }
+});
+
+test('la présentation mène directement au double et le film du Salon à l’entrée invité',()=>{
+ const ahmed=films.find(f=>f.slug==='ahmed-numerique'), salon=films.find(f=>f.slug==='ouverture-du-salon');
+ assert.equal(ahmed.localVideo,'ahmed-numerique-cartesia.mp4');
+ assert.match(watch(ahmed),/entree=guide&amp;intro=terminee#conversationSection/);
+ assert.match(watch(salon),/href="\/salon-invite.html"/);
+});

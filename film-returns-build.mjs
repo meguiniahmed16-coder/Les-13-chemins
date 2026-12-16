@@ -18,9 +18,9 @@ const section=(id,title,rows)=>`<section class="film-returns" id="${id}" aria-la
 const before=(html,marker,newHtml)=>{if(!html.includes(marker))throw Error('Point d’insertion hors du document : '+marker);return html.replace(marker,()=>newHtml+marker);};
 const addCss=html=>before(html,'</head>','<link rel="stylesheet" href="/assets/films/film-returns.css?v=1">');
 export const returnPages={
- 'blog/ou-demarre-le-voyage/index.html':['the-guy-with-a-trolley'],
+ 'blog/ou-demarre-le-voyage/index.html':['the-guy-with-a-trolley','ahmed-numerique'],
  'l-odeur-du-bois.html':['the-guy-with-a-trolley','made-in-trottoir','portrait-d-atelier','bagues-en-bois','du-bois-au-fil','procrastination-a-l-atelier','bagues-couture-et-manuscrit'],
- 'presentation.html':['visages-du-chemin'],
+ 'presentation.html':['ouverture-du-salon','visages-du-chemin'],
  'le-livre.html':['je-suis-fatigue','la-tectonique-des-ames'],
  'jeu-rencontre.html':['je-suis-fatigue','la-mansarde'],
  'jeu-demenagement.html':['le-demenagement','du-film-au-jeu-puis-au-recit'],
@@ -54,7 +54,7 @@ export function withFilmReturns(html,file){
    return addCss(before(html,'</main>',section('film-de-sarajevo','Relire, regarder, jouer',rows)));
  }
  if(file==='blog/ou-demarre-le-voyage/index.html'){
-   return addCss(before(html,'</article>',section('film-du-voyage','Le voyage en film',rows)));
+   return addCss(before(html,'</article>',section('film-du-voyage','Le voyage en films',rows)));
  }
  const heading=file==='l-odeur-du-bois.html'?'Les films de l’atelier':'À regarder';
  return addCss(before(html,'</main>',section('films-associes',heading,rows)));
