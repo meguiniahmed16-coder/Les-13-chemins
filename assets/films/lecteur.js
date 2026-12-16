@@ -152,9 +152,17 @@
       video.controls=true;
     }
     on(play,'click',toggle);
+    // Tapping the image blurs the previous button before click. Save the
+    // initial visibility so the first tap only wakes the transport bar.
+    let wakeOnly=false;
+    on(video,'pointerdown',event=>{
+      wakeOnly=event.pointerType!=='mouse' && root.classList.contains('fp-hidden');
+    });
+    on(video,'pointercancel',()=>{wakeOnly=false;});
     on(video,'click',event=>{
-      if (root.classList.contains('fp-hidden') && event.pointerType!=='mouse') reveal();
+      if (wakeOnly || (root.classList.contains('fp-hidden') && event.pointerType!=='mouse')) reveal();
       else toggle();
+      wakeOnly=false;
     });
     on(back,'click',()=>jump(video.currentTime-10));
     on(seek,'input',()=>jump(Number(seek.value)));
