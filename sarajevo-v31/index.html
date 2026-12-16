@@ -4040,7 +4040,16 @@ const HEAD_FIT={"Ahmed": {"position": [0.0018604650297458123, -0.000172153201294
 function applyFit(o,f){o.position.fromArray(f.position);o.quaternion.fromArray(f.quaternion);o.scale.fromArray(f.scale);o.updateMatrix();}
 async function fitHead(model,head,name){const g=model.scene,f=HEAD_FIT[name],node=i=>model.parser.getDependency('node',i),anchor=await node(name==='Ahmed'?33:31),helmet=await node(name==='Ahmed'?82:71);if(!anchor||!helmet)throw Error('Articulation ou casque absent : '+name);
 const hidden=name==='Ahmed'?[34,54]:Array.from({length:18},(_,i)=>46+i);for(const i of hidden){(await node(i)).visible=false;}
-const mount=new T.Group();mount.name=name+' — nouvelle tête articulée';applyFit(mount,f);mount.add(head.scene);anchor.add(mount);applyFit(helmet,f.helmet);helmet.scale.multiply(v(.96,.98,.97));helmet.position.z-=.025;helmet.position.y+=.009;if(name==='Lionel'){helmet.scale.multiply(v(1.045,1.02,1.04));helmet.position.y+=.031;helmet.position.z-=.021;helmet.quaternion.setFromAxisAngle(v(1,0,0),-.075);}else{helmet.position.y+=.008;helmet.position.z-=.012;}head.scene.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;if(name==='Lionel'){o.material.metalness=0;o.material.roughness=.92;o.material.normalScale?.setScalar(.55);}}});g.updateMatrixWorld(true);
+const mount=new T.Group();mount.name=name+' — nouvelle tête articulée';applyFit(mount,f);mount.add(head.scene);anchor.add(mount);applyFit(helmet,f.helmet);
+if(name==='Lionel'){
+ // Ajuster la calotte autour du crâne et aligner la visière sur le front.
+ helmet.scale.set(.951,.942,.957);
+ helmet.position.set(.0004,.021,.004);
+ helmet.quaternion.setFromAxisAngle(v(1,0,0),-.083);
+}else{
+ helmet.scale.multiply(v(.96,.98,.97));helmet.position.z-=.037;helmet.position.y+=.017;
+}
+head.scene.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;if(name==='Lionel'){o.material.metalness=0;o.material.roughness=.92;o.material.normalScale?.setScalar(.55);}}});g.updateMatrixWorld(true);
 // Only reshape the hair under the shell; the uncovered source portrait remains unchanged.
 mount.hairFit=[];head.scene.traverse(o=>{if(!o.isSkinnedMesh||name==='Lionel')return;const p=o.geometry.attributes.position,base=p.array.slice(),q=v(),box=new T.Box3();for(let i=0;i<p.count;i++)box.expandByPoint(o.getVertexPosition(i,q).applyMatrix4(o.matrixWorld));const mid=box.getCenter(v()),top=box.max.y,inv=o.matrixWorld.clone().invert();for(let i=0;i<p.count;i++){const w=o.getVertexPosition(i,q).applyMatrix4(o.matrixWorld).clone(),h=smooth(top-.107,top-.038,w.y),back=smooth(.005,.065,mid.z-w.z)*smooth(top-.14,top-.07,w.y),t=Math.max(h,back*.9);if(t<.001)continue;const dest=w.clone();dest.x=mid.x+(w.x-mid.x)*(1-.105*t);if(w.z<mid.z+.008)dest.z=mid.z+(w.z-mid.z)*(1-.31*t);dest.y-=(name==='Lionel'?.045:.018)*h;const d=dest.applyMatrix4(inv).sub(w.applyMatrix4(inv));p.setXYZ(i,p.getX(i)+d.x,p.getY(i)+d.y,p.getZ(i)+d.z);}const fitted=p.array.slice();p.needsUpdate=true;o.geometry.computeBoundingSphere();mount.hairFit.push({p,base,fitted});});
 g.updateMatrixWorld(true);return mount;}
@@ -4074,7 +4083,84 @@ function prepareLowerBody(a){
  // Taper the oversized collar at the neckline; remove the previous exaggerated front fold.
  if(collar){const pos=collar.geometry.attributes.position;const m=collar.matrixWorld,inv=m.clone().invert();let min=Infinity,max=-Infinity;for(let i=0;i<pos.count;i++){tmp.fromBufferAttribute(pos,i).applyMatrix4(m);min=Math.min(min,tmp.y);max=Math.max(max,tmp.y);}for(let i=0;i<pos.count;i++){tmp.fromBufferAttribute(pos,i).applyMatrix4(m);const u=clamp((tmp.y-min)/(max-min),0,1);const taper=.92-.18*u;tmp.x*=taper;tmp.z*=.82;tmp.y-=(ah?.028:-.006)*u;tmp.applyMatrix4(inv);pos.setXYZ(i,tmp.x,tmp.y,tmp.z);}pos.needsUpdate=true;collar.geometry.computeBoundingBox();collar.geometry.computeBoundingSphere();}
  a.kneelBlend=0;a.groundOffset=0;a.vest=[];g.traverse(o=>{if(o.isSkinnedMesh&&o.visible&&/^Mark_(Plate|Pouches)/.test(o.material.name||'')){const ids=[];for(let i=0;i<o.geometry.attributes.position.count;i+=Math.max(1,Math.floor(o.geometry.attributes.position.count/100)))ids.push(i);a.vest.push({o,ids});}});
+ if(!ah)fitLionelCuffs(a,cloth);
+ fitVest(a);
 }
+// Le bas de la manche de Lionel dépassait le poignet et recouvrait sa paume.
+// Raccorder le haut de la main au bord de la manche, en conservant ses UV.
+function fitLionelCuffs(a,cloth){
+ const {bones,g}=a;
+ let hands;
+ g.traverse(o=>{if(o.isSkinnedMesh&&o.visible&&o.material.name.startsWith('body')&&o.skeleton.bones[4]===bones[4])hands=o;});
+ if(!hands)return;
+ const q=v(),wrist=id=>bones[id].getWorldPosition(v());
+ const sleeve=cloth.geometry.attributes,inv=cloth.matrixWorld.clone().invert();
+ for(let i=0;i<sleeve.position.count;i++){
+  const id=sleeve.skinIndex.getX(i);
+  if(id!==3&&id!==4&&id!==6&&id!==7)continue;
+  q.fromBufferAttribute(sleeve.position,i).applyMatrix4(cloth.matrixWorld);
+  const end=1-smooth(.83,1.055,q.y);
+  q.y+=.038*end;q.z-=.015*end;
+  q.applyMatrix4(inv);sleeve.position.setXYZ(i,q.x,q.y,q.z);
+ }
+ sleeve.position.needsUpdate=true;
+ cloth.geometry.deleteAttribute('normal');cloth.geometry.computeVertexNormals();
+ cloth.geometry.computeBoundingSphere();
+ const geo=hands.geometry,att=geo.attributes,local=hands.matrixWorld.clone().invert();
+ const pos=new Float32Array(att.position.count*3),valid=new Uint8Array(att.position.count);
+ const wrists=[wrist(4),wrist(7)];
+ for(let i=0;i<att.position.count;i++){
+  hands.getVertexPosition(i,q).applyMatrix4(hands.matrixWorld);
+  const s=Math.sign(q.x),origin=wrists[+(s>0)],joint=s>0?7:4;
+  valid[i]=[3,4,6,7].includes(att.skinIndex.getX(i))?1:0;
+  q.sub(origin);
+  const curl=1-smooth(-.188,-.103,q.y);
+  q.x=.91*q.x+s*(.014-.015*curl);
+  q.z=.84*q.z-.023-.025*curl;
+  q.y=.88*q.y-.057+.005*curl;
+  pos.set(q.add(origin).applyMatrix4(local).toArray(),3*i);
+  att.skinIndex.setXYZW(i,joint,0,0,0);att.skinWeight.setXYZW(i,1,0,0,0);
+ }
+ // Supprimer les deux fragments isolés que la découpe a laissés aux cuisses.
+ const idx=geo.index.array,faces=[];
+ for(let i=0;i<idx.length;i+=3)if(valid[idx[i]]&&valid[idx[i+1]]&&valid[idx[i+2]])faces.push(idx[i],idx[i+1],idx[i+2]);
+ geo.setIndex(faces);geo.setAttribute('position',new T.BufferAttribute(pos,3));
+ geo.deleteAttribute('normal');geo.computeVertexNormals();geo.computeBoundingSphere();
+ att.skinIndex.needsUpdate=att.skinWeight.needsUpdate=true;
+ hands.bind(cloth.skeleton,hands.matrixWorld.clone());
+}
+
+// Les poches de flanc du gilet recouvraient les coudes.
+// Garder le volume des poches sur les côtés du dos et cintrer le gilet
+// sous les aisselles. Le gilet suit le thorax, même quand les jambes se plient.
+function fitVest(a){
+ const {bones,vest,isAhmed:ah}=a,p=v(),chest=ah?2:14;
+ const rig=new a.boot.skeleton.constructor(bones,bones.map(b=>b.matrixWorld.clone().invert()));
+ for(const {o} of vest){
+  const geo=o.geometry,att=geo.attributes,n=att.position.count;
+  const panel=o.material.name==='Mark_Plate_1',sidePocket=o.name===(ah?'mesh_23':'mesh_24');
+  if(o.name===(ah?'mesh_21':'mesh_22'))continue; // attaches hautes
+  const inv=o.matrixWorld.clone().invert(),xyz=new Float32Array(3*n);
+  for(let i=0;i<n;i++){
+   o.getVertexPosition(i,p).applyMatrix4(o.matrixWorld);
+   if(sidePocket){
+    const s=Math.sign(p.x),width=p.z-(s>0?.02:.06)+(ah?0:.012),depth=Math.abs(p.x)-(ah?.20:.181);
+    p.x=s*((ah?.096:.088)+.76*width+.32*depth);
+    p.z=(ah?-.164:-.168)+.31*width-.84*depth;
+   }else{
+    const fit=panel?1-smooth(1.195,1.35,p.y+(ah?0:.126)):1;
+    p.x*=1-fit*(panel?.22:.215);
+   }
+   xyz.set(p.applyMatrix4(inv).toArray(),3*i);
+   att.skinIndex.setXYZW(i,chest,0,0,0);att.skinWeight.setXYZW(i,1,0,0,0);
+  }
+  geo.setAttribute('position',new T.BufferAttribute(xyz,3));
+  geo.deleteAttribute('normal');geo.computeVertexNormals();geo.computeBoundingSphere();
+  att.skinIndex.needsUpdate=att.skinWeight.needsUpdate=true;
+  o.bind(rig,o.matrixWorld.clone());
+ }
+}
+
 // Le maillage d'origine est coupé sur la face interne de quatre doigts.
 // Recoudre les coutures UV avant de repérer les contours ouverts des doigts.
 function gloveMesh(points,source){
@@ -4410,7 +4496,7 @@ function prepareGait(a){
  a.gaitGround=-Math.min(...legs.map(l=>rest[l.f].pos.y+l.flatMin));a.gait=null;a.travel=v();a.velocity=v();
 }
 function gaitNeutral(a,i,advance=0){const l=a.legs[i],r=a.rest[l.f].pos,p=v(r.x,0,r.z+advance).applyQuaternion(a.root.quaternion).add(a.root.position);p.y=floorAt(p.x,p.z)-l.flatMin;return p;}
-function resetGait(a){a.frontFoot=null;a.flank=0;a.shelter=0;a.coverLean=0;a.gait=null;a.travel?.set(0,0,0);a.velocity?.set(0,0,0);a.walkSpeed=0;a.turnVelocity=0;}
+function resetGait(a){a.lookYaw=0;a.attention=null;a.frontFoot=null;a.flank=0;a.shelter=0;a.coverLean=0;a.gait=null;a.travel?.set(0,0,0);a.velocity?.set(0,0,0);a.walkSpeed=0;a.turnVelocity=0;}
 function gaitContactY(a,i,p,q){const l=a.legs[i];let y=-Infinity;for(const o of l.sole){const d=o.clone().applyQuaternion(q);y=Math.max(y,floorAt(p.x+d.x,p.z+d.z)-d.y);}return Number.isFinite(y)?y:floorAt(p.x,p.z)-l.flatMin;}
 // V26 — retarget of captured human walking, CMU Graphics Lab subject 35 trial 01.
 // Two alternating measured cycles averaged in mirrored space to eliminate left/right stride discrepancy.
@@ -4596,28 +4682,34 @@ function updateGait(a,dt){
   putJoint(bones[l.f],end,f.q);
  }
  // Contre-rotation du buste et anticipation du regard.
- const turnLean=clamp(g.turn,-2,2);
- const pitch=.047+.074*walking+.013*breathing+.22*pose.brace+.135*pose.transfer+.22*near;
- const yaw=-.095*step+.052*turnLean-side*.116*pose.brace+.022*Math.sin(g.time*1.33)*idle;
- const roll=.038*support-.038*turnLean-side*.064*pose.fold;
+ const turnLean=clamp(g.turn,-2,2),watch=a.attention;
+ const pitch=.047+.074*walking+.018*breathing+.22*pose.brace+.135*pose.transfer+.22*near;
+ const yaw=-.095*step+.052*turnLean-side*.116*pose.brace+.022*Math.sin(g.time*1.33)*idle+(watch?.shoulders||0);
+ const roll=.038*support-.038*turnLean-side*.064*pose.fold+(watch?.sway||0);
  const torso=rotation(a,pitch,yaw,roll);
  const torsoPoint=i=>rest[i].pos.clone().sub(rest[0].pos).applyQuaternion(torso).add(hip);
  for(const i of (a.isAhmed?[1,2]:[14]))joint(i,torsoPoint(i),torso);
  const neck=a.isAhmed?3:1;
- const gaze=.046*turnLean+.042*Math.sin(g.time*.88)*idle+.07*side*near;
- joint(neck,torsoPoint(neck),rotation(a,pitch*.44+.033*pose.transfer,gaze+.24*yaw,roll*.36));
+ const gaze=.046*turnLean+.022*Math.sin(g.time*.88)*idle+.07*side*near;
+ const headYaw=gaze+.24*(yaw-(watch?.shoulders||0))+(a.lookYaw||0);
+ const headQ=rotation(a,pitch*.44+.033*pose.transfer+(watch?.tilt||0),headYaw,roll*.36+(watch?.roll||0));
+ // Ramener le pivot à la nuque. La tête et le casque partagent la même
+ // articulation, y compris au moment où Lionel se tourne vers Ahmed.
+ const axis=a.isAhmed?v(0,.031,.013):v(0,.056,.042);
+ const neckPoint=torsoPoint(neck).add(axis.clone().applyQuaternion(torso)).sub(axis.applyQuaternion(headQ));
+ joint(neck,neckPoint,headQ);
  for(let i=0;i<2;i++){
   const l=a.gaitArms[i],sign=i?1:-1,h=world(torsoPoint(l.h)),q=g.feet[i].source;
   const shoulder=Math.atan2(q[8],-q[7]),elbow=Math.atan2(q[11],-q[10])-shoulder;
-  const relax=(a.isAhmed?.31:.38)+sign*.043+.025*breathing;
-  const armSwing=-.10+walking*(1.38*shoulder+.06)+.021*Math.sin(g.time*1.49+i);
+  const relax=(a.isAhmed?.41:.38)+sign*.043+.025*breathing;
+  const armSwing=(a.isAhmed?.015:.048)+walking*(1.38*shoulder+.06)+.021*Math.sin(g.time*1.49+i);
   const reach=pose.brace,leading=i===front;
   const upperAngle=mix(armSwing,leading?.18:-.13,reach)+.13*pose.transfer;
   const bend=mix(mix(relax,clamp(elbow+.05,.29,.80),walking),leading?.87:1.13,reach)+.09*near;
-  const spread=.244+.043*support*sign+.045*reach;
-  const armQ=rq.clone().multiply(rotation(a,0,yaw*.72,roll*.45));
+  const spread=(a.isAhmed?.557:.492)+.034*support*sign+.055*reach;
+  const armQ=rq.clone().multiply(rotation(a,0,yaw,roll*.65));
   const upper=v(sign*spread,-Math.cos(upperAngle),Math.sin(upperAngle)).normalize();
-  const fore=v(-sign*(.046+.19*reach),-Math.cos(upperAngle+bend),Math.sin(upperAngle+bend)).normalize();
+  const fore=v(-sign*(a.isAhmed?.154+.29*reach:.124+.22*reach),-Math.cos(upperAngle+bend),Math.sin(upperAngle+bend)).normalize();
   const k=h.clone().addScaledVector(upper.applyQuaternion(armQ),l.L1);
   const end=k.clone().addScaledVector(fore.applyQuaternion(armQ),l.L2);
   const q1=hingeBoneQ(rest[l.h],rest[l.k],h,k,armQ),q2=hingeBoneQ(rest[l.k],rest[l.f],k,end,armQ);
@@ -4639,7 +4731,7 @@ function frame(view=state.view){if(!actors.length)return;if(state.reloading&&vie
  else camera.position.copy(p).add(v(...cfg.camera));
  controls.update();limitCamera();playerFocus=p;document.querySelectorAll('[data-camera]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.camera===view)));
 }
-async function selectPlace(place){cancelOpeningCamera();clearTimeout(openingTimeout);openingTimeout=0;stopDialogue();for(const a of actors){restoreLook(a);a.lookYaw=0;}const token=++state.serial;state.ready=false;state.startedMoving=false;document.body.classList.remove('scene-visible');window.__sceneReady=false;state.place=place;coverMove=null;followPath=[];followRefresh=0;state.crouch=false;if(state.reloading){state.reloading=false;fpMixer?.stopAllAction();if(fpAnimated)fpAnimated.visible=false;if(fpStatic)fpStatic.visible=true;}state.stick={x:0,y:0};$('thumb').style.transform='translate(-50%,-50%)';keys.clear();info('Chargement '+configs[place].label+'…');$('place').textContent=configs[place].label;document.querySelectorAll('[data-place]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.place===place)));try{await initActors();const model=place==='duo'?null:await get(place);if(token!==state.serial)return;removeEncounterScenery();if(stage){scene.remove(stage);stage=null;}if(model){
+async function selectPlace(place){cancelOpeningCamera();clearTimeout(openingTimeout);openingTimeout=0;stopDialogue();const token=++state.serial;state.ready=false;state.startedMoving=false;document.body.classList.remove('scene-visible');window.__sceneReady=false;state.place=place;coverMove=null;followPath=[];followRefresh=0;state.crouch=false;if(state.reloading){state.reloading=false;fpMixer?.stopAllAction();if(fpAnimated)fpAnimated.visible=false;if(fpStatic)fpStatic.visible=true;}state.stick={x:0,y:0};$('thumb').style.transform='translate(-50%,-50%)';keys.clear();info('Chargement '+configs[place].label+'…');$('place').textContent=configs[place].label;document.querySelectorAll('[data-place]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.place===place)));try{await initActors();const model=place==='duo'?null:await get(place);if(token!==state.serial)return;removeEncounterScenery();if(stage){scene.remove(stage);stage=null;}if(model){
  stage=model.scene;scene.add(stage);
  // Ne pas masquer les silhouettes accroupies avec les rectangles du feuillage.
  if(place==='ville')stage.traverse(o=>{
@@ -4736,13 +4828,81 @@ function dialogueReset(){stopDialogue();voiceIndex=0;voiceCooldown=0;}
 function nextVoice(){const cue=voiceQueue.shift();if(!cue){voiceCurrent=null;$('dialogueCaption').hidden=true;return;}voiceCurrent=cue;voiceRemaining=cue.duration+.32;const el=$('dialogueCaption');$('dialogueName').textContent=cue.speaker;$('dialogueLine').textContent=cue.line;el.hidden=false;if(cue.audio&&soundEnabled&&voiceUnlocked&&typeof Audio!=='undefined'){try{if(voiceAudio)voiceAudio.pause();voiceAudio=new Audio(cue.audio);voiceAudio.volume=.86;voiceAudio.play().catch(()=>{});}catch(e){console.warn('Voix indisponible',e.message);}}}
 function beginDialogue(){if(voiceCurrent||voiceQueue.length||voiceCooldown>0)return false;const i=(voiceIndex++%4)*2;voiceQueue=[VOICE_LINES[i],VOICE_LINES[i+1]];voiceCooldown=15;nextVoice();return true;}
 function advanceDialogue(dt){voiceCooldown=Math.max(0,voiceCooldown-dt);if(voiceCurrent){voiceRemaining-=dt;if(voiceRemaining<=0)nextVoice();}}
-function restoreLook(a){if(a.lookBase){a.newHead.parent.quaternion.copy(a.lookBase);a.lookBase=null;}}
-function headLook(a,desired,dt){a.lookYaw=(a.lookYaw||0)+wrapAngle(desired-(a.lookYaw||0))*Math.min(1,dt*6);const anchor=a.newHead.parent;a.lookBase=anchor.quaternion.clone();const w=anchor.getWorldQuaternion(anchor.quaternion.clone()),turn=w.clone().setFromAxisAngle(v(0,1,0),a.lookYaw);setBoneWorld(anchor,anchor.getWorldPosition(v()),turn.multiply(w));}
+// À l'arrêt, chacun choisit des points de regard, les tient, puis en change.
+// Les trois colonnes donnent l'azimut, l'inclinaison et le temps de fixation.
+const WATCH_A=[[.49,-.066,1.12],[.67,.019,.88],[.06,.042,1.22],[-.61,-.091,1.64],[-.35,.037,.91],[.12,.025,1.56],[.57,-.03,1.36],[-.04,.086,.81],[-.53,.014,1.23]];
+const WATCH_L=[[-.39,.043,1.51],[.08,-.061,1.11],[.63,-.09,1.24],[.34,.04,.89],[-.13,.027,1.48],[-.68,-.042,1.22],[-.48,.06,1.17],[.15,-.06,.92],[.54,.02,1.65]];
+function newAttention(ah){
+ return {clock:0,index:-1,remaining:ah?.18:.61,yaw:0,pitch:0,turn:0,tilt:0,shoulders:0,exchange:0};
+}
+function gazeAt(a,b){
+ const dx=b.root.position.x-a.root.position.x,dz=b.root.position.z-a.root.position.z;
+ return wrapAngle(Math.atan2(dx,dz)-a.heading);
+}
+function advanceAttention(dt,dialogue){
+ const [ah,li]=actors;
+ const x=ah.attention??=newAttention(true),y=li.attention??=newAttention(false);
+ const d=Math.hypot(ah.root.position.x-li.root.position.x,ah.root.position.z-li.root.position.z);
+ const canPause=a=>a.pose!=='walk'&&(a.kneelBlend<.02||a.kneelBlend>.98)&&!coverMove;
+ const faceA=gazeAt(ah,li),faceL=gazeAt(li,ah);
+ const close=canPause(ah)&&canPause(li)&&d>.43&&d<2.8&&Math.abs(faceA)<1.86&&Math.abs(faceL)<1.86;
+ // Une invitation, une réponse légèrement décalée, puis deux départs distincts.
+ // Aucun effet sur les commandes, les dialogues ou la direction des pieds.
+ const pair=x.pair??={wait:5.25,age:0,count:0};
+ if(!close||dialogue||state.view==='immersive'){
+  pair.age=0;pair.wait=Math.max(pair.wait,2.4);
+ }else if(pair.age>0){
+  pair.age+=dt;
+  if(pair.age>2.32){
+   pair.age=0;pair.wait=9.8+2.7*Math.sin(++pair.count*2.39);
+  }
+ }else if((pair.wait-=dt)<=0)pair.age=dt;
+ function attend(a,b,w,bearing){
+  const ahmed=a.isAhmed,still=canPause(a),selected=actors[state.selected]===a;
+  const cues=ahmed?WATCH_A:WATCH_L,hidden=selected&&state.view==='immersive';
+  w.clock+=dt;
+  if(still&&!hidden){
+   w.remaining-=dt;
+   if(w.remaining<=0){
+    w.index++;
+    const cue=cues[w.index%cues.length];
+    w.remaining+=cue[2]+.18*Math.sin(w.index*2.74+w.clock*.61);
+    w.yaw=cue[0]+.048*Math.sin(w.clock*1.41);w.pitch=cue[1];
+   }
+  }
+  const first=ahmed===(pair.count%2===0);
+  const local=pair.age-(first?0:.32);
+  const sharing=pair.age>0&&local>0&&local<(first?1.53:1.60);
+  const speaking=dialogue&&!hidden&&Math.abs(bearing)<1.89;
+  w.exchange=sharing?1:0;
+  const phase=w.clock*(ahmed?1.71:1.96)+(ahmed?0:1.8);
+  const rest=still&&!hidden?1:0;
+  const focus=sharing||speaking;
+  const target=focus?clamp(bearing,-1.47,1.47):rest*w.yaw*(1-.18*a.kneelBlend);
+  const nod=sharing&&!first?.065*Math.sin(Math.PI*smooth(.28,.92,local)):0;
+  const rise=(a.root.position.y-b.root.position.y)+(ahmed?.11:-.11)-(a.kneelBlend-b.kneelBlend)*.42;
+  const pitch=focus?clamp(Math.atan2(rise,d),-.20,.20)+nod:rest*w.pitch;
+  // Deux filtres successifs pour amorcer et freiner le mouvement. Les épaules
+  // suivent la tête avec un retard, sans entraîner les appuis ni la caméra.
+  w.turn+=clamp(damp(w.turn,target,8.6,dt)-w.turn,-3.65*dt,3.65*dt);
+  a.lookYaw=damp(a.lookYaw||0,w.turn,9.1,dt);
+  w.tilt=damp(w.tilt,pitch,6.1,dt);
+  w.shoulders=damp(w.shoulders,a.lookYaw*(.236-.056*a.kneelBlend),4.6,dt);
+  w.sway=rest*(.011*Math.sin(phase*.82)+.006*Math.sin(phase*2.08));
+  w.roll=-.034*Math.sin(a.lookYaw)+.013*Math.sin(phase*.78);
+ }
+ attend(ah,li,x,faceA);attend(li,ah,y,faceL);
+}
+function animateDuo(dt,dialogue=false){
+ advanceAttention(dt,dialogue);
+ for(const a of actors){a.mixer.update(dt);updateFeet(a,dt);placeEquipment(a);}
+}
 function facingMate(lead,mate,mag){const dx=mate.root.position.x-lead.root.position.x,dz=mate.root.position.z-lead.root.position.z,d=Math.hypot(dx,dz),heading=state.view==='immersive'?fpYaw:lead.heading;return mag<.07&&!state.crouch&&!coverMove&&d>.35&&d<2.8&&Math.abs(wrapAngle(Math.atan2(dx,dz)-heading))<.95;}
 function updateCompanionLook(lead,mate,dt,facing,follow){
- const dx=lead.root.position.x-mate.root.position.x,dz=lead.root.position.z-mate.root.position.z,angle=Math.atan2(dx,dz),d=Math.hypot(dx,dz);let target=0;
- if(facing&&!follow&&mate.kneelBlend<.05){let err=wrapAngle(angle-mate.heading);const excess=Math.sign(err)*Math.max(0,Math.abs(err)-.85);mate.heading+=excess*Math.min(1,dt*3);mate.root.rotation.y=mate.heading;mate.root.updateMatrixWorld(true);target=clamp(wrapAngle(angle-mate.heading),-1.08,1.08);faceHold+=dt;if(faceHold>.65&&!faceLatch&&voiceUnlocked&&voiceCooldown<=0){faceLatch=beginDialogue();}}else{faceHold=0;faceLatch=false;}
- headLook(mate,target,dt);if(d>3.4&&voiceCurrent)stopDialogue();advanceDialogue(dt);
+ const dx=lead.root.position.x-mate.root.position.x,dz=lead.root.position.z-mate.root.position.z,angle=Math.atan2(dx,dz),d=Math.hypot(dx,dz);
+ if(facing&&!follow&&mate.kneelBlend<.05){let err=wrapAngle(angle-mate.heading);const excess=Math.sign(err)*Math.max(0,Math.abs(err)-.85);mate.heading+=excess*Math.min(1,dt*3);mate.root.rotation.y=mate.heading;mate.root.updateMatrixWorld(true);faceHold+=dt;if(faceHold>.65&&!faceLatch&&voiceUnlocked&&voiceCooldown<=0){faceLatch=beginDialogue();}}else{faceHold=0;faceLatch=false;}
+ if(d>3.4&&voiceCurrent)stopDialogue();advanceDialogue(dt);
+ return !!voiceCurrent||faceHold>0&&faceHold<2.7;
 }
 
 let followPath=[],followRefresh=0;
@@ -4787,7 +4947,7 @@ function moveActor(a,dx,dz,dt,speed){
  const delta=v(a.root.position.x-before.x,0,a.root.position.z-before.z),moved=delta.length()>.0001;if(a.travel)a.travel.add(delta);if(!moved&&goal>0&&Math.abs(change)<.001)a.walkSpeed*=Math.exp(-dt*9);
  return moved||Math.abs(change)>.0003;
 }
-function tick(now){requestAnimationFrame(tick);const elapsed=Math.max(0,(now-tick.last)/1000),dt=Math.min(.05,elapsed);tick.last=now;if(state.ready&&openingAnim){updateOpeningCamera(elapsed);renderer.render(scene,camera);return;} if(state.ready&&!energyEmpty){for(const a of actors)a.travel?.set(0,0,0);const lead=actors[state.selected],mate=actors[1-state.selected];let x=state.stick.x+(keys.has('right')?1:0)-(keys.has('left')?1:0),z=state.stick.y+(keys.has('down')?1:0)-(keys.has('up')?1:0),mag=Math.hypot(x,z),moving=false;
+function tick(now){requestAnimationFrame(tick);const elapsed=Math.max(0,(now-tick.last)/1000),dt=Math.min(.05,elapsed);tick.last=now;if(state.ready&&openingAnim){animateDuo(dt);updateOpeningCamera(elapsed);renderer.render(scene,camera);return;} if(state.ready&&!energyEmpty){for(const a of actors)a.travel?.set(0,0,0);const lead=actors[state.selected],mate=actors[1-state.selected];let x=state.stick.x+(keys.has('right')?1:0)-(keys.has('left')?1:0),z=state.stick.y+(keys.has('down')?1:0)-(keys.has('up')?1:0),mag=Math.hypot(x,z),moving=false;
  if(mag>.07)state.startedMoving=true;if(mag>.07&&coverMove){coverMove=null;updateGesture();}if(mag>.07&&state.crouch){state.crouch=false;updateGesture();}if(mag>.07&&!state.crouch&&!complete&&!transitioning){x/=Math.max(1,mag);z/=Math.max(1,mag);const fw=controls.target.clone().sub(camera.position);fw.y=0;if(fw.lengthSq()<1e-6)fw.set(0,0,-1);fw.normalize();const rt=v(-fw.z,0,fw.x);const dir=rt.multiplyScalar(x).add(fw.multiplyScalar(-z));moving=moveActor(lead,dir.x,dir.z,dt,GAIT.cruise);}else if(!coverMove&&!state.crouch&&!complete&&!transitioning){moving=moveActor(lead,0,0,dt,0);}
  const facing=facingMate(lead,mate,mag);
  let follow=false;
@@ -4807,10 +4967,7 @@ function tick(now){requestAnimationFrame(tick);const elapsed=Math.max(0,(now-tic
  }
  pose(lead,state.crouch||coverMove?.arrived[0]?'crouch':moving?'walk':'idle');
  pose(mate,state.crouch||coverMove?.arrived[1]?'crouch':follow?'walk':'idle');
- for(const a of actors){
-  restoreLook(a);a.mixer.update(dt);updateFeet(a,dt);placeEquipment(a);
- }
- updateCompanionLook(lead,mate,dt,facing,follow);
+ animateDuo(dt,updateCompanionLook(lead,mate,dt,facing,follow));
  if(state.view!=='immersive'&&!overview&&playerFocus){const next=focus(),shift=next.clone().sub(playerFocus);controls.target.add(shift);camera.position.add(shift);playerFocus=next;}}
  if(state.ready&&state.view==='immersive'){immersiveCamera();}else{controls.update();limitCamera();}if(state.ready&&!energyEmpty&&!complete){updateActions(dt);updateImpacts(dt);updateEncounter(dt);}updateDamage(dt);if(state.ready)renderer.render(scene,camera);if(state.ready&&state.view==='immersive'&&fpRig&&!scopeOn){const moving=Math.hypot(state.stick.x,state.stick.y)>.07||keys.size>0;fpPhase+=dt*(moving?7:1.5);fpRig.position.set(.03+Math.sin(fpPhase)*(.009+(moving?.012:0)),-.19+Math.cos(fpPhase*2)*(.004+(moving?.01:0)),-.62+shotTime*.12);fpRig.rotation.set(-shotTime*.28,0,Math.sin(fpPhase)*.008);renderer.autoClear=false;renderer.clearDepth();renderer.render(fpScene,fpCamera);renderer.autoClear=true;}showMarker();advanceRoute();}
 function bind(){document.addEventListener?.('visibilitychange',syncAmbience);$('retry').onclick=retryCheckpoint;addEventListener('pointerdown',unlockVoice,{passive:true});addEventListener('keydown',unlockVoice);document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>selectPlace(b.dataset.place));document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>frame(b.dataset.camera));$('cycleCamera').onclick=()=>{cameraPicker(false);cycleCamera();};$('cameraSelectToggle').onclick=()=>$('cameraPicker').hidden?cameraPicker(true):cameraPicker(false);$('cameraPicker').addEventListener('click',e=>{if(e.target.closest('[data-camera]'))cameraPicker(false);});document.addEventListener('pointerdown',e=>{if(!$('cameraPicker').hidden&&!e.target.closest('#cameraPicker,#cameraSelectToggle,#cycleCamera'))cameraPicker(false);},true);$('gestureHint').setAttribute('role','button');$('gestureHint').setAttribute('tabindex','0');$('gestureHint').setAttribute('aria-label','Se mettre à couvert ou se relever');$('gestureHint').onclick=()=>requestCoverGesture();$('gestureHint').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();requestCoverGesture();}};$('sound').onclick=()=>{soundEnabled=!soundEnabled;if(!soundEnabled&&voiceAudio)voiceAudio.pause();syncAmbience();$('sound').setAttribute('aria-label',soundEnabled?'Couper le son':'Activer le son');$('sound').setAttribute('aria-pressed',String(soundEnabled));};$('scope').onclick=toggleScope;$('fire').onclick=gameFire;$('reload').onclick=gameReload;$('age').onclick=async()=>{state.young=!state.young;for(const a of actors){if(a.helmet)a.helmet.visible=state.young;if(a.newHead.strap)a.newHead.strap.visible=state.young;for(const h of a.newHead.hairFit||[]){h.p.array.set(state.young?h.fitted:h.base);h.p.needsUpdate=true;}}$('age').textContent=state.young?'Casques ON':'Casques OFF';$('age').setAttribute('aria-pressed',String(state.young));};$('menuToggle').onclick=()=>{const e=$('settings');e.hidden=!e.hidden;$('menuToggle').setAttribute('aria-expanded',String(!e.hidden));};$('closeSettings').onclick=()=>{$('settings').hidden=true;$('menuToggle').setAttribute('aria-expanded','false');};$('reset').onclick=()=>{$('closeSettings').click();restart();};$('again').onclick=restart;$('full').onclick=()=>{const result=document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.();result?.catch(()=>{});};$('credits').onclick=()=>$('creditsDialog').showModal();$('closeCredits').onclick=()=>$('creditsDialog').close();

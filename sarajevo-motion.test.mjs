@@ -94,3 +94,56 @@ test('Les deux personnages terminent leur approche sans traverser le décor',()=
   }
  }
 });
+
+function attention(){
+ const ctx={};
+ vm.runInNewContext(`
+ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),state={view:'back',selected:0};
+ const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+ let coverMove=null;
+ ${section('const smooth=(a,b,x)=>', 'function prepareLowerBody(')}
+ ${section('const mix=(from,to,t)=>', 'function postureAt(t)')}
+ ${section('const WATCH_A=', 'function animateDuo(')}
+ const actors=[0,1].map(i=>({isAhmed:!i,root:{position:{x:i-.5,y:0,z:0}},pose:'idle',heading:0,kneelBlend:0}));
+ globalThis.g={actors,state,advanceAttention};`,ctx);
+ return ctx.g;
+}
+test('Les deux regards restent mobiles, décalés et orientés vers le partenaire pendant un échange',()=>{
+ for(const dt of [1/60,1/30,.05]){
+  const {actors,advanceAttention}=attention();
+  const lo=[0,0],hi=[0,0],replies=[];
+  let shared=0,previous=false;
+  for(let t=0;t<23;t+=dt){
+   const before=actors.map(a=>a.lookYaw||0);
+   advanceAttention(dt,false);
+   actors.forEach((a,i)=>{
+    const yaw=a.lookYaw;
+    assert.ok(Math.abs(yaw-before[i])<=3.651*dt);
+    assert.ok(Math.abs(yaw)<=1.47&&a.heading===0);
+    if(t<5){lo[i]=Math.min(lo[i],yaw);hi[i]=Math.max(hi[i],yaw);}
+   });
+   const now=actors.some(a=>a.attention.exchange);
+   if(now&&!previous)replies.push(actors.findIndex(a=>a.attention.exchange));
+   previous=now;
+   if(actors[0].lookYaw>1.3&&actors[1].lookYaw< -1.3)shared+=dt;
+  }
+  assert.ok(lo.every(n=>n<-.30)&&hi.every(n=>n>.30));
+  assert.deepEqual(replies,[0,1]);
+  assert.ok(shared>.65&&shared<3);
+ }
+});
+test('Les regards continuent à genoux et la vue subjective garde la main',()=>{
+ const {actors,advanceAttention,state}=attention();
+ for(const a of actors){a.pose='crouch';a.kneelBlend=1;}
+ for(let i=0;i<195;i++)advanceAttention(1/30,false);
+ assert.ok(actors.every(a=>a.attention.exchange&&Math.abs(a.lookYaw)>1.3));
+ state.view='immersive';
+ for(let i=0;i<45;i++)advanceAttention(1/30,false);
+ assert.ok(Math.abs(actors[0].lookYaw)<.001);
+ assert.ok(actors.every(a=>!a.attention.exchange));
+ state.view='back';actors[1].root.position.x=5;
+ for(let i=0;i<450;i++){
+  advanceAttention(1/30,false);
+  assert.ok(actors.every(a=>!a.attention.exchange));
+ }
+});
