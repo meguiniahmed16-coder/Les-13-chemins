@@ -31,7 +31,8 @@ function exercise(){
  function v(x=0,y=0,z=0){
   return {x,y,z,set(x,y,z){Object.assign(this,{x,y,z})},length(){return Math.hypot(this.x,this.y,this.z)}};
  }
- globalThis.game={state,coverPair,freePoint,clearSegment,postureAt,agent,moveActor,approachCover,setJob:job=>coverMove=job};`,ctx);
+ ${section('const GAIT={cruise:', 'function createGait(').split(';')[0]};
+ globalThis.game={state,planCover,coverPair,freePoint,clearSegment,postureAt,agent,moveActor,approachCover,setJob:job=>coverMove=job};`,ctx);
  return ctx.game;
 }
 test('Le jeu publié correspond à la page contrôlée',()=>{
@@ -50,7 +51,8 @@ test('Les deux places sont accessibles, séparées et du même côté du décor'
   assert.ok(g.clearSegment([x,z],a));
   assert.ok(Math.abs((a[0]-b[0])*Math.sin(pair.yaw)+(a[1]-b[1])*Math.cos(pair.yaw))<.001);
  }
- assert.equal(g.coverPair({x:6,z:-23},{x:7,z:-24}),null);
+ assert.equal(g.coverPair({x:6,z:-23},{x:7,z:-24}).index,6);
+ assert.equal(g.coverPair({x:6,z:-30},{x:7,z:-30}),null);
  g.state.place='entrepot';
  assert.equal(g.coverPair({x:-9,z:-5.9},{x:-9,z:-4.9}),null);
 });
@@ -245,4 +247,83 @@ test('Le repère du parcours dégage le dos et reste en place dans les autres vu
  assert.ok(pos.raised&&pos.y<246);
  ctx.state.view='wide';const actual=ctx.markerPlacement(q,actor);
  assert.ok(actual.y>375&&actual.x===pos.x);
+});
+
+test('Une destination choisie prime sur la proximité et le duo contourne les obstacles en courant',()=>{
+ const g=exercise();
+ for(const dt of [1/60,1/30,.05]){
+  const duo=[g.agent(4.8,4),g.agent(5.8,4)];
+  for(const [index,x,z] of [[0,5,-8],[4,10.5,-14],[6,4.4,-19.5],[7,10,-25],[1,11,-12],[5,3,-4],[2,11.8,.8],[3,8,2.4]]){
+   const job=g.planCover(...duo.map(a=>a.root.position),{index,point:{x,z}});
+   assert.equal(job?.index,index);assert.ok(job.fast);
+   g.setJob(job);
+   let speed=0;
+   while(!job.arrived.every(Boolean)&&job.time<job.limit){
+    job.time+=dt;
+    duo.forEach((a,i)=>{
+     g.approachCover(a,i,dt);
+     speed=Math.max(speed,a.walkSpeed);
+     assert.ok(g.freePoint(a.root.position.x,a.root.position.z),'Obstacle '+index);
+    });
+   }
+   assert.ok(job.arrived.every(Boolean)&&job.time<job.limit,'Temps dépassé pour '+index);
+   assert.ok(speed>1.3);
+   duo.forEach((a,i)=>{
+    const [x,z]=job.targets[i];
+    assert.ok(Math.hypot(a.root.position.x-x,a.root.position.z-z)<.06);
+   });
+  }
+ }
+});
+
+test('Les contacts de jeu donnent chacun des points et la chute ne peut être comptée deux fois',()=>{
+ const ctx={},display={};
+ vm.runInNewContext(`
+  let hitCount=0,score=0,falls=0;
+  const $=()=>display,addScore=n=>score+=n;
+  let event={time:2,hits:0,next:3};
+  function resolveEncounter(){event.done=true;falls++;}
+  ${section('function registerContact(e,hit)','function arcadeEncounterShot()')}
+  globalThis.g={contact:hit=>registerContact(event,hit),result:()=>[hitCount,score,falls].join(','),next(){event={time:2,hits:0,next:3}}};
+ `,Object.assign(ctx,{display}));
+ const g=ctx.g,body={zone:'body',x:.04},head={zone:'head',x:-.04};
+ assert.equal(g.contact(null),false);assert.equal(g.result(),'0,0,0');
+ g.contact(body);assert.equal(g.result(),'1,25,0');assert.match(display.textContent,/\+25/);
+ g.contact(body);assert.equal(g.result(),'2,50,0');
+ g.contact(body);assert.equal(g.result(),'3,75,1');
+ assert.equal(g.contact(head),false);assert.equal(g.result(),'3,75,1');
+ g.next();g.contact(head);assert.equal(g.result(),'4,150,2');assert.match(display.textContent,/\+75/);
+ assert.equal(g.contact(body),false);
+});
+
+test('Le demi-tour dans la rue se termine dans le même axe en portrait et en paysage',()=>{
+ const ctx=vm.createContext({window:{},self:{},console,TextDecoder,TextEncoder,URL,Blob,AbortController,performance});
+ vm.runInContext(html.split('<script>')[1].split('</script>')[0],ctx);
+ vm.runInContext(`
+  const T=window.Sarajevo3D,v=(...args)=>new T.Vector3(...args);
+  const clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),controls={target:v()};
+  ${section('const smooth=(a,b,x)=>', 'function prepareLowerBody(')}
+  ${section('function streetPose(q,t)', 'function finishStreetCamera(')}
+  const camera=new T.Camera(56,1,.035,350);
+  globalThis.frameAt=(aspect,u)=>{
+   camera.aspect=aspect;camera.updateProjectionMatrix();
+   const mid=v(5.3,-.15,4),at=v(7.8,1.08,-5.2),dir=at.clone().sub(mid);
+   dir.y=0;dir.normalize();
+   const q={duration:2.35,mid,at,dir};
+   streetPose(q,u*q.duration);
+   return {angle:q.angle,center:at.project(camera),position:camera.position.clone()};
+  };
+ `,ctx);
+ for(const aspect of [360/673,390/840,800/390,1440/900]){
+  let prev=ctx.frameAt(aspect,0);
+  assert.ok(prev.position.z<4);
+  for(let i=1;i<=100;i++){
+   const current=ctx.frameAt(aspect,i/100);
+   assert.ok(current.angle>prev.angle);
+   assert.ok(prev.position.distanceTo(current.position)<.22);
+   prev=current;
+  }
+  assert.ok(prev.position.z>4&&Math.abs(prev.angle-Math.PI)<1e-8);
+  assert.ok(Math.hypot(prev.center.x,prev.center.y)<1e-6&&prev.center.z<1);
+ }
 });
