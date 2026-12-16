@@ -4075,6 +4075,58 @@ function prepareLowerBody(a){
  if(collar){const pos=collar.geometry.attributes.position;const m=collar.matrixWorld,inv=m.clone().invert();let min=Infinity,max=-Infinity;for(let i=0;i<pos.count;i++){tmp.fromBufferAttribute(pos,i).applyMatrix4(m);min=Math.min(min,tmp.y);max=Math.max(max,tmp.y);}for(let i=0;i<pos.count;i++){tmp.fromBufferAttribute(pos,i).applyMatrix4(m);const u=clamp((tmp.y-min)/(max-min),0,1);const taper=.92-.18*u;tmp.x*=taper;tmp.z*=.82;tmp.y-=(ah?.028:-.006)*u;tmp.applyMatrix4(inv);pos.setXYZ(i,tmp.x,tmp.y,tmp.z);}pos.needsUpdate=true;collar.geometry.computeBoundingBox();collar.geometry.computeBoundingSphere();}
  a.kneelBlend=0;a.groundOffset=0;a.vest=[];g.traverse(o=>{if(o.isSkinnedMesh&&o.visible&&/^Mark_(Plate|Pouches)/.test(o.material.name||'')){const ids=[];for(let i=0;i<o.geometry.attributes.position.count;i+=Math.max(1,Math.floor(o.geometry.attributes.position.count/100)))ids.push(i);a.vest.push({o,ids});}});
 }
+// Le maillage d'origine est coupé sur la face interne de quatre doigts.
+// Recoudre les coutures UV avant de repérer les contours ouverts des doigts.
+function gloveMesh(points,source){
+ const joined=new Map(),vertices=[],triangles=[],remap=[];
+ for(let i=0;i<points.length;i++){
+  const p=points[i],key=[p.x,p.y,p.z].map(x=>Math.round(x*1e6)).join(',');
+  if(!joined.has(key)){joined.set(key,vertices.length);vertices.push(p);}
+  remap[i]=joined.get(key);
+ }
+ const edges=new Map(),size=vertices.length;
+ const tip=p=>Math.abs(p.x)<.167&&p.y<.843;
+ for(let i=0;i<source.length;i+=3){
+  for(let j=0;j<3;j++){
+   const a=remap[source[i+j]],b=remap[source[i+(j+1)%3]];
+   triangles.push(a);
+   if(tip(vertices[a])&&tip(vertices[b])&&!edges.delete(b*size+a))edges.set(a*size+b,[a,b]);
+  }
+ }
+ const next=new Map(edges.values());
+ let caps=0;
+ while(next.size){
+  const ring=[];let k=next.keys().next().value;
+  while(next.has(k)){ring.push(k);const j=next.get(k);next.delete(k);k=j;}
+  if(k!==ring[0]||ring.length<3)continue;
+  const n=ring.length,center=ring.reduce((p,i)=>p.add(vertices[i]),v()).divideScalar(n);
+  const inward=-Math.sign(center.x);
+  // Régulariser la découpe puis arrondir la pulpe du doigt en trois anneaux.
+  for(let pass=0;pass<4;pass++){
+   const smoothRing=ring.map((i,j)=>vertices[i].clone().multiplyScalar(.50)
+    .addScaledVector(vertices[ring[(j+n-1)%n]],.25).addScaledVector(vertices[ring[(j+1)%n]],.25));
+   ring.forEach((i,j)=>vertices[i]=smoothRing[j]);
+  }
+  let previous=ring;
+  for(const angle of [Math.PI/8,Math.PI/4,3*Math.PI/8]){
+   const row=ring.map(i=>{
+    const p=vertices[i].clone().sub(center).multiplyScalar(Math.cos(angle)).add(center);
+    p.x+=inward*.0095*Math.sin(angle);p.y-=.003*Math.sin(angle);
+    return vertices.push(p)-1;
+   });
+   for(let j=0;j<n;j++){
+    const u=(j+1)%n;
+    triangles.push(previous[u],previous[j],row[j],previous[u],row[j],row[u]);
+   }
+   previous=row;
+  }
+  center.x+=inward*.0095;center.y-=.003;
+  const end=vertices.push(center)-1;
+  for(let j=0;j<n;j++)triangles.push(previous[(j+1)%n],previous[j],end);
+  caps++;
+ }
+ return {vertices,triangles,caps};
+}
 // V29: the exposed skin mesh contains the two hands only. Its original skin weights
 // included the pelvis, thighs and knees, so the fingertips stretched with each step.
 // Rebind the already visible neutral shape to the wrist on its own side; no changes
@@ -4082,14 +4134,43 @@ function prepareLowerBody(a){
 function rebindAhmedHands(a,g,bones){
  let skin;g.traverse(o=>{if(o.isSkinnedMesh&&o.visible&&o.material.name==='skin'&&o.skeleton.bones[6]===bones[6])skin=o;});
  if(!skin)throw Error('Maillage des mains Ahmed introuvable');
- g.updateMatrixWorld(true);const p=skin.geometry.attributes.position,ids=skin.geometry.attributes.skinIndex,w=skin.geometry.attributes.skinWeight,points=[],inverse=skin.matrixWorld.clone().invert(),positions=new Float32Array(p.count*3),q=v();
+ g.updateMatrixWorld(true);const p=skin.geometry.attributes.position,points=[],inverse=skin.matrixWorld.clone().invert(),q=v();
  for(let i=0;i<p.count;i++){const x=skin.getVertexPosition(i,q).applyMatrix4(skin.matrixWorld).clone();points.push(x);}
  // Verify the expected mesh contains only the two hands and not another exposed body part.
  if(points.some(x=>Math.abs(x.x)<.10||x.y<.68||x.y>1.00))throw Error('Maillage des mains Ahmed différent de la V28');
- for(let i=0;i<p.count;i++){const x=points[i],joint=x.x<0?6:10;positions.set(x.clone().applyMatrix4(inverse).toArray(),i*3);ids.setXYZW(i,joint,0,0,0);w.setXYZW(i,1,0,0,0);}
- skin.geometry.setAttribute('position',new T.BufferAttribute(positions,3));skin.geometry.computeVertexNormals();
- const neutral=new skin.skeleton.constructor(bones,bones.map(b=>b.matrixWorld.clone().invert()));skin.bind(neutral,skin.matrixWorld.clone());ids.needsUpdate=w.needsUpdate=true;skin.geometry.computeBoundingSphere();g.updateMatrixWorld(true);
- let max=0;for(let i=0;i<p.count;i++)max=Math.max(max,skin.getVertexPosition(i,q).applyMatrix4(skin.matrixWorld).distanceTo(points[i]));a.handRebind={vertices:p.count,neutralError:max};
+ // Les deux gants suivent la manche au poignet. Rentrer les bords découpés
+ // sous le tissu et donner un peu de volume à la paume et aux doigts.
+ const {vertices,triangles,caps}=gloveMesh(points,skin.geometry.index.array);
+ const count=vertices.length,colors=new Float32Array(count*3),positions=new Float32Array(count*3);
+ const ids=new Uint16Array(count*4),weights=new Float32Array(count*4);
+ for(let i=0;i<count;i++){
+  const x=vertices[i],side=Math.sign(x.x),joint=side<0?6:10;
+  const cuff=smooth(.854,.894,x.y),palm=smooth(.76,.815,x.y)*(1-cuff);
+  const bend=1-smooth(.744,.821,x.y),outer=smooth(.18,.212,Math.abs(x.x));
+  const seam=smooth(.833,.839,x.y)*(1-smooth(.846,.851,x.y));
+  const tone=(.75+.28*outer+.075*palm-.20*cuff-.23*seam);
+  colors.set([tone,tone,tone],i*3);
+  x.x=side*(.264+(Math.abs(x.x)-.204)*(1.08-.42*cuff)+.005*bend);
+  x.z=.072+(x.z-.079)*(1.025-.39*cuff);
+  x.y-=.029-.008*bend;
+  positions.set(x.clone().applyMatrix4(inverse).toArray(),i*3);
+  ids[i*4]=joint;weights[i*4]=1;
+ }
+ const geo=new T.BufferGeometry();
+ geo.setIndex(triangles);
+ geo.setAttribute('skinIndex',new T.BufferAttribute(ids,4));
+ geo.setAttribute('skinWeight',new T.BufferAttribute(weights,4));
+ geo.setAttribute('position',new T.BufferAttribute(positions,3));
+ // Le GLB a des normales compactées sur 16 bits. Le cumul de normales sur
+ // les coordonnées déquantifiées doit se faire dans un tableau flottant.
+ geo.computeVertexNormals();
+ geo.setAttribute('color',new T.BufferAttribute(colors,3));
+ const glove=skin.material.clone();
+ glove.name='Gants Ahmed — cuir mat';glove.map=null;glove.normalMap=null;
+ glove.color.setHex(0x47483c);glove.roughness=.83;glove.metalness=0;glove.vertexColors=true;
+ skin.geometry=geo;skin.material=glove;
+ const neutral=new skin.skeleton.constructor(bones,bones.map(b=>b.matrixWorld.clone().invert()));skin.bind(neutral,skin.matrixWorld.clone());skin.geometry.computeBoundingSphere();g.updateMatrixWorld(true);
+ let max=0;for(let i=0;i<count;i++)max=Math.max(max,skin.getVertexPosition(i,q).applyMatrix4(skin.matrixWorld).distanceTo(vertices[i]));a.handRebind={vertices:count,caps,neutralError:max};
 }
 function rebindLionelKnees(a,g,cloth,bones,specs){
  const p=cloth.geometry.attributes.position,idx=cloth.geometry.attributes.skinIndex,weight=cloth.geometry.attributes.skinWeight,tmp=v(),points=[];
@@ -4141,16 +4222,34 @@ function prepareEquipment(model,animated){
  const g=model.scene;g.updateMatrixWorld(true);const prop=g.getObjectByName('Accessoire_du_pack')||g.children[0],arms=g.getObjectByName('Bras_et_gants_du_pack')||g.children[1];if(!prop||!arms)throw Error('Pack visuel incomplet');
  fpScene=new T.Scene();fpScene.add(new T.HemisphereLight(0xe2e7db,0x85836d,2.25));const l=new T.DirectionalLight(0xffecd3,1.5);l.position.set(-2,4,2);fpScene.add(l);fpCamera=new T.Camera(64,camera.aspect,.025,8);fpRig=new T.Group();fpRig.scale.setScalar(1.12);const orientation=new T.Group();orientation.rotation.y=Math.PI;g.position.set(-.0109,-1.5393,.1006);orientation.add(g);fpStatic=g;fpRig.add(orientation);fpScene.add(fpRig);fpRig.position.set(.03,-.19,-.55);
  if(animated){fpAnimated=animated.scene;fpAnimated.position.copy(g.position);orientation.add(fpAnimated);fpAnimated.visible=false;fpAnimated.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;if(o.isMesh&&o.name.startsWith('Bullet'))o.visible=false;});fpMixer=new T.Mixer(fpAnimated);fpReload=animated.animations.find(c=>c.name==='Reload');}
- for(const a of actors){const mount=new T.Group(),piece=prop.clone(true);piece.position.set(.06,-1.43,-.19);mount.add(piece);mount.scale.setScalar(a.isAhmed?1.02:.98);mount.quaternion.setFromUnitVectors(v(0,0,1),v(.61,-.79,.02).normalize());
+ for(const a of actors){const mount=new T.Group(),piece=prop.clone(true);piece.position.set(.06,-1.43,-.19);mount.add(piece);mount.scale.setScalar(a.isAhmed?1.02:.98);
  // Fit the visual accessory to the local surface of the vest, not its overall bounding box.
  a.root.updateMatrixWorld(true);const chest=a.bones[a.isAhmed?2:14],anchor=a.root.worldToLocal(chest.getWorldPosition(v()));const grid=new Map(),tmp=v(),cell=.018;let top=-Infinity,bottom=Infinity;
  for(const {o} of a.vest){const count=o.geometry.attributes.position.count,stride=Math.max(1,Math.floor(count/2000));for(let i=0;i<count;i+=stride){o.getVertexPosition(i,tmp).applyMatrix4(o.matrixWorld);a.root.worldToLocal(tmp);const k=Math.floor(tmp.x/cell)+','+Math.floor(tmp.y/cell);grid.set(k,Math.max(grid.get(k)??-Infinity,tmp.z));if(o.material.name==='Mark_Plate_1'){top=Math.max(top,tmp.y);bottom=Math.min(bottom,tmp.y);}}}
  const frontAt=(x,y)=>{let z=-Infinity,ix=Math.floor(x/cell),iy=Math.floor(y/cell);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)z=Math.max(z,grid.get((ix+i)+','+(iy+j))??-Infinity);return z;};
- mount.updateMatrixWorld(true);const samples=[];mount.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,stride=Math.max(1,Math.floor(p.count/800));for(let i=0;i<p.count;i+=stride)samples.push(o.getVertexPosition(i,v()).applyMatrix4(o.matrixWorld));});const mean=v();samples.forEach(q=>mean.add(q));mean.multiplyScalar(1/samples.length);let axis=v(.7,-.7,.1).normalize();for(let i=0;i<12;i++){const next=v();for(const q of samples){const d=q.clone().sub(mean);next.addScaledVector(d,d.dot(axis));}axis=next.normalize();}if(axis.x<0)axis.negate();const originalQ=mount.quaternion.clone();let best=null;
- for(const depth of [.08,.14,.20])for(const roll of [-.2,0,.2]){const desired=v(.72,-.69,depth).normalize();mount.quaternion.copy(originalQ).premultiply(originalQ.clone().setFromUnitVectors(axis,desired));mount.quaternion.premultiply(originalQ.clone().setFromAxisAngle(desired,roll));mount.updateMatrixWorld(true);const box=new T.Box3().setFromObject(mount,true),center=box.getCenter(v()),off=v(-center.x,(top+bottom)*.5+.025-center.y,0),gaps=[];
- mount.traverse(o=>{if(!o.isMesh)return;const count=o.geometry.attributes.position.count,stride=Math.max(1,Math.floor(count/600));for(let i=0;i<count;i+=stride){o.getVertexPosition(i,tmp).applyMatrix4(o.matrixWorld).add(off);const z=frontAt(tmp.x,tmp.y);if(Number.isFinite(z))gaps.push(z-tmp.z);}});
- if(!gaps.length)continue;gaps.sort((x,y)=>x-y);const d=gaps[Math.floor((gaps.length-1)*.99)]+.002;const loss=d-gaps[Math.floor(gaps.length*.70)];if(!best||loss<best.loss){best={loss,q:mount.quaternion.clone(),offset:off.clone().add(v(0,0,d)),gap:loss};}}
- if(!best)throw Error('Ajustement visuel du portage impossible');const adjust={"Ahmed":{"q":[0.5190940988844909,-0.6101001060498915,0.17212962923421615,0.5733154174107835],"t":[1.2870524145872564,1.011423499737935,-0.07460267932958758]},"Lionel":{"q":[0.42239751601506836,-0.7089957980591093,0.17064253647310373,0.538318141571369],"t":[1.1551132550402297,0.6937826165364875,0.13183104581210014]}}[a.root.name];const rot=mount.quaternion.clone().fromArray(adjust.q);best.offset.applyQuaternion(rot).add(v(...adjust.t));best.q.premultiply(rot);mount.quaternion.copy(best.q);mount.position.copy(best.offset);a.root.add(mount);a.equipment=mount;a.equipRestQ=best.q;a.equipOffset=best.offset.clone().sub(anchor);a.equipmentGap=best.gap;
+ // Orientation du modèle porté en vue extérieure, relative au buste.
+ // L'axe vertical du maillage doit rester dans le même sens que celui du torse.
+ const forward=v(a.isAhmed?.716:.65,a.isAhmed?-.68:-.72,.42).normalize();
+ const across=v(0,1,0).cross(forward).normalize(),up=forward.clone().cross(across);
+ mount.quaternion.setFromRotationMatrix(mount.matrix.clone().makeBasis(across,up,forward));
+ mount.updateMatrixWorld(true);
+ const center=new T.Box3().setFromObject(mount,true).getCenter(v());
+ const offset=v(.021-center.x,(top+bottom)*.5+.019-center.y,0);
+ const gaps=[];
+ mount.traverse(o=>{
+  if(!o.isMesh)return;
+  const count=o.geometry.attributes.position.count,stride=Math.max(1,Math.floor(count/1250));
+  for(let i=0;i<count;i+=stride){
+   o.getVertexPosition(i,tmp).applyMatrix4(o.matrixWorld).add(offset);
+   const z=frontAt(tmp.x,tmp.y);if(Number.isFinite(z))gaps.push(z-tmp.z);
+  }
+ });
+ if(!gaps.length)throw Error('Ajustement visuel du portage impossible');
+ gaps.sort((x,y)=>x-y);
+ offset.z=gaps[Math.floor((gaps.length-1)*.995)]+.005;
+ mount.position.copy(offset);a.root.add(mount);a.equipment=mount;
+ a.equipRestQ=mount.quaternion.clone();a.equipOffset=offset.clone().sub(anchor);
+ a.equipmentGap=offset.z-gaps[Math.floor(gaps.length*.70)];
  // Small, dark textile strip lying on the vest, instead of the previous long floating ribbon.
  const pts=[[-.135,top-.025],[-.14,top-.065],[-.13,top-.11],[-.105,top-.155],[-.075,top-.20]].map(([x,y])=>{let z=frontAt(x,y);if(!Number.isFinite(z))z=.09;return v(x,y,z+.004).sub(anchor);});const ribbon=new T.BufferGeometry();const pos=new Float32Array(pts.length*6),ix=[];pts.forEach((t,i)=>{pos.set([t.x-.008,t.y,t.z,t.x+.008,t.y,t.z],i*6);if(i<pts.length-1){const j=i*2;ix.push(j,j+1,j+2,j+1,j+3,j+2);}});ribbon.setAttribute('position',new T.BufferAttribute(pos,3));ribbon.setIndex(ix);a.sling=new T.Mesh(ribbon,new T.MeshBasicMaterial({color:0x343a30,side:2}));a.sling.name='Sangle textile courte';a.sling.frustumCulled=false;a.sling.visible=false;a.root.add(a.sling);}
 }
