@@ -5319,6 +5319,29 @@ function runToCover(index,point,back=false){
  stopStride();startCover(job);return true;
 }
 function coverPair(lead,mate){return planCover(lead,mate,null);}
+// Si le dernier segment longe l'abri, laisser le second emplacement libre jusqu'à l'arrivée.
+function roundLastPlace(start,path,other){
+ const b=path.at(-1),a=path.at(-2)||start,x=other[0],z=other[1];
+ const ux=(b[0]-x)/.82,uz=(b[1]-z)/.82,dx=b[0]-a[0],dz=b[1]-a[1];
+ const t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);
+ if(t===0||Math.hypot(a[0]+t*dx-x,a[1]+t*dz-z)>.59)return;
+ const side=(a[1]-z)*ux-(a[0]-x)*uz>0?1:-1;
+ for(const d of [side*.84,-side*.84,side*.63,-side*.63]){
+  const via=[x-uz*d,z+ux*d];
+  if(clearSegment(a,via)&&clearSegment(via,b)){path.splice(path.length-1,0,via);return;}
+ }
+}
+// À l'approche d'un virage commun, celui qui suit laisse une foulée au premier.
+function pacePair(job){
+ const [a,b]=job.positions,dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
+ job.pace=[1,1];
+ if(d>1.16||d<.001||!job.paths[0].length||!job.paths[1].length)return;
+ const toward=(p,[x,z],sign)=>sign*((x-p.x)*dx+(z-p.z)*dz)/(d*Math.hypot(x-p.x,z-p.z)||1);
+ const first=toward(a,job.paths[0][0],1),second=toward(b,job.paths[1][0],-1);
+ if(Math.max(first,second)<.005)return;
+ const trailing=first>second?0:1;
+ job.pace[trailing]=smooth(.57,1.08,d);
+}
 function planCover(lead,mate,choice){
  const origin=[lead.x,lead.z],other=[mate.x,mate.z],candidates=[];
  const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -5353,10 +5376,11 @@ function planCover(lead,mate,choice){
   if(!choice&&!clearSegment(origin,p))continue;
   const paths=[pathTo(origin,p),pathTo(other,q)];
   if(paths.some(p=>!p))continue;
+  if(fast){roundLastPlace(origin,paths[0],q);roundLastPlace(other,paths[1],p);}
   const lengths=paths.map((path,i)=>path.reduce((n,pt,k)=>n+distance(k?path[k-1]:i?other:origin,pt),0));
   const longest=Math.max(...lengths);
   if(longest>(choice?30:5.3))continue;
-  return {...option,paths,limit:Math.max(10,6+longest+Math.max(...paths.map(p=>p.length))),time:0,arrived:[false,false]};
+  return {...option,paths,positions:[lead,mate],limit:Math.max(10,6+longest+Math.max(...paths.map(p=>p.length))),time:0,arrived:[false,false]};
  }
  return null;
 }
@@ -5386,8 +5410,9 @@ function coverStep(actor,path,dt,pace=.78){
 }
 function approachCover(actor,i,dt){
  const job=coverMove,path=job.paths[i];
+ if(job.fast&&i===0)pacePair(job);
  if(job.arrived[i])return false;
- const moving=coverStep(actor,path,dt,job.fast?GAIT.run:.78);
+ const moving=coverStep(actor,path,dt,job.fast?GAIT.run*job.pace[i]:.78);
  if(path.length&&job.time<job.limit)return moving;
  actor.walkSpeed=0;actor.turnVelocity=0;actor.velocity.set(0,0,0);
  // Si une trajectoire se bloque sur un coin, s'abaisser sur place.

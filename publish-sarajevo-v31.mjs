@@ -3,7 +3,7 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {withSarajevoStart} from './sarajevo-start.mjs';
 const hash=data=>createHash('sha256').update(data).digest('hex');
-const pageSpec={bytes:806834,sha256:'f6375856c9f5486bb64e58c32e1fe2ad13c505b5532b7c2925ed6eff41360245'};
+const pageSpec={bytes:808151,sha256:'74c98160023b17ba2777bba4d9f842fcf45d198ece685bdab214491988eaf7e4'};
 const names=['Ahmed-tete.glb','Ahmed.glb','Lionel-tete.glb','Lionel.glb','adversaire.glb','ambiance-entrepot.mp3','ambiance-ville.mp3','entrepot.glb','equipement-anime.glb','equipement.glb','ville.glb'];
 function verify(data,spec,name){
  if(data.length!==spec.bytes||hash(data)!==spec.sha256)throw Error('Sarajevo V31 : fichier altéré '+name);

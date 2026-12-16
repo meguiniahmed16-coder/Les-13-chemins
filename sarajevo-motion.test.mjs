@@ -327,3 +327,21 @@ test('Le demi-tour dans la rue se termine dans le même axe en portrait et en pa
   assert.ok(Math.hypot(prev.center.x,prev.center.y)<1e-6&&prev.center.z<1);
  }
 });
+
+test('Le binôme se décale au coin de la voiture et libère la deuxième place',()=>{
+ const g=exercise();
+ for(const [x,z,index,tx,tz] of [[8.4,-17.3,1,11.18,-12.1],[5.08,-4.06,5,3,-4],[6.8,-29.6,1,11.18,-12.1],[8.3,-19.3,5,3,-4]]){
+  for(const dt of [1/60,1/30,.05]){
+   const duo=[g.agent(x,z),g.agent(x+.9,z)];
+   const job=g.planCover(...duo.map(a=>a.root.position),{index,point:{x:tx,z:tz}});
+   assert.ok(job);g.setJob(job);
+   while(!job.arrived.every(Boolean)&&job.time<job.limit){
+    job.time+=dt;
+    duo.forEach((a,i)=>g.approachCover(a,i,dt));
+    const [p,q]=duo.map(a=>a.root.position);
+    assert.ok(Math.hypot(p.x-q.x,p.z-q.z)>.48,'Chevauchement pendant la course');
+   }
+   assert.ok(job.time<job.limit&&job.arrived.every(Boolean));
+  }
+ }
+});
