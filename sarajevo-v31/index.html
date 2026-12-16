@@ -4134,48 +4134,9 @@ function rebindLionelKnees(a,g,cloth,bones,specs){
  let max=0;for(let i=0;i<p.count;i++)max=Math.max(max,cloth.getVertexPosition(i,tmp).applyMatrix4(cloth.matrixWorld).distanceTo(points[i]));a.kneeRestMeshDelta=max;
 }
 function setBoneWorld(b,p,q){b.parent.updateMatrixWorld(true);const pq=b.parent.getWorldQuaternion(b.quaternion.clone()).invert();b.position.copy(b.parent.worldToLocal(p.clone()));b.quaternion.copy(pq.multiply(q));b.updateMatrixWorld(true);}
-function kneelPose(a,blend){
- const {bones,rest,legs,g}=a,root=a.root;root.updateMatrixWorld(true);
- // Rest-space targets are in the model's world at load. Transform by the character's root.
- const rt=root.matrixWorld, rq=root.getWorldQuaternion(bones[0].quaternion.clone());
- const deltaY=-(a.isAhmed?.465:.405)*blend;const lean=bones[0].quaternion.clone().setFromAxisAngle(v(1,0,0),.32*blend);
- // Reset to the original local skeleton before solving the two legs.
- for(let i=0;i<bones.length;i++){bones[i].position.copy(rest[i].localP);bones[i].quaternion.copy(rest[i].localQ);}g.updateMatrixWorld(true);
- const pelvis=bones[0],wp=rest[0].pos.clone();wp.y+=deltaY;setBoneWorld(pelvis,wp.clone().applyMatrix4(rt),rq.clone().multiply(rest[0].q));
- if(a.isAhmed){const p=rest[1].pos.clone().sub(rest[0].pos).applyQuaternion(lean).add(wp);setBoneWorld(bones[1],p.applyMatrix4(rt),rq.clone().multiply(lean).multiply(rest[1].q));}else{ // flat armature: lean the upper body around the pelvis without changing bone lengths.
-  for(let i of [14,1,2,3,4,5,6,7]){const p=rest[i].pos.clone().sub(rest[0].pos).applyQuaternion(lean).add(wp);setBoneWorld(bones[i],p.applyMatrix4(rt),rq.clone().multiply(lean).multiply(rest[i].q));}
- }
- for(let side=0;side<2;side++){
-  const l=legs[side],h=rest[l.h].pos.clone();h.y+=deltaY;
-  const ankle=rest[l.f].pos.clone(),standing=ankle.clone();
-  // Right sole rests flat in front. Left boot pivots on its toe during kneeling.
-  const pitch=side===0?0:1.12*blend;
-  const footq=rest[l.f].q.clone();const axis=v(1,0,0);const turn=footq.clone().setFromAxisAngle(axis,pitch);footq.premultiply(turn);
-  ankle.y+=(side===0?0:(a.isAhmed?.117:.118))*blend;ankle.z+=(side===0?l.L1*.77:-l.L2*.94)*blend;
-  // Two-bone solution with knee pointing forward; no lateral ankle inversion.
-  let d=ankle.clone().sub(h),dist=d.length();dist=clamp(dist,Math.abs(l.L1-l.L2)+.0001,l.L1+l.L2-.0001);d.normalize();ankle.copy(h).addScaledVector(d,dist);
-  const perp=v(0,0,1).addScaledVector(d,-d.z).normalize();const x=(l.L1*l.L1-l.L2*l.L2+dist*dist)/(2*dist),height=Math.sqrt(Math.max(0,l.L1*l.L1-x*x));const knee=h.clone().addScaledVector(d,x).addScaledVector(perp,height);
-  const q1=rest[l.h].q.clone().setFromUnitVectors(rest[l.k].pos.clone().sub(rest[l.h].pos).normalize(),knee.clone().sub(h).normalize()).multiply(rest[l.h].q);
-  const q2=rest[l.k].q.clone().setFromUnitVectors(rest[l.f].pos.clone().sub(rest[l.k].pos).normalize(),ankle.clone().sub(knee).normalize()).multiply(rest[l.k].q);
-  setBoneWorld(bones[l.h],h.clone().applyMatrix4(rt),rq.clone().multiply(q1));setBoneWorld(bones[l.k],knee.clone().applyMatrix4(rt),rq.clone().multiply(q2));setBoneWorld(bones[l.f],ankle.clone().applyMatrix4(rt),rq.clone().multiply(footq));
-  // The original secondary foot and forefoot joints retain their bind pose: no double ankle flex.
- }
- const neck=bones[a.isAhmed?3:1];neck.updateMatrixWorld(true);const np=neck.getWorldPosition(v()),nq=neck.getWorldQuaternion(neck.quaternion.clone());const counter=neck.quaternion.clone().setFromAxisAngle(v(1,0,0).applyQuaternion(rq),-.16*blend);setBoneWorld(neck,np,counter.multiply(nq));g.updateMatrixWorld(true);
-}
 let groundTriangles=[],groundGrid=new Map();
 function setupGround(){groundTriangles=[];groundGrid=new Map();if(!stage)return;stage.updateMatrixWorld(true);stage.traverse(o=>{if(!o.isMesh||!((state.place==='ville'&&o.material.name==='route')||(state.place==='entrepot'&&o.name==='mesh_7')))return;const p=o.geometry.attributes.position,idx=o.geometry.index,vec=v(),get=i=>vec.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).toArray();let count=idx?idx.count:p.count;for(let i=0;i<count;i+=3){let a=get(idx?idx.getX(i):i),b=get(idx?idx.getX(i+1):i+1),c=get(idx?idx.getX(i+2):i+2);const den=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);if(Math.abs(den)>.0000001)groundTriangles.push({a,b,c,den,x0:Math.min(a[0],b[0],c[0]),x1:Math.max(a[0],b[0],c[0]),z0:Math.min(a[2],b[2],c[2]),z1:Math.max(a[2],b[2],c[2])});}});for(const t of groundTriangles){for(let x=Math.floor(t.x0);x<=Math.floor(t.x1);x++)for(let z=Math.floor(t.z0);z<=Math.floor(t.z1);z++){let k=x+","+z;if(!groundGrid.has(k))groundGrid.set(k,[]);groundGrid.get(k).push(t);}}}
 function floorAt(x,z){let y=-Infinity;for(const t of groundGrid.get(Math.floor(x)+","+Math.floor(z))||[]){if(x<t.x0||x>t.x1||z<t.z0||z>t.z1)continue;const {a,b,c,den}=t,u=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/den,w=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/den;if(u>=-1e-5&&w>=-1e-5&&u+w<=1.00001)y=Math.max(y,u*a[1]+w*b[1]+(1-u-w)*c[1]);}return Number.isFinite(y)?y:(state.place==='entrepot'?-2.77:-.17);}
-function updateFeet(a,dt){
- if(!a.boot)return;
- // Keep a continuous kneeling transition; walking uses the original animation with new boot weights.
- const wanted=a.pose==='crouch'?1:0;
- if(a.kneelBlend!==wanted){a.kneelBlend=clamp(a.kneelBlend+(wanted?1:-1)*dt*2.8,0,1);}
- // Always apply the kneeling pose while it is held, including its descent and ascent.
- if(a.kneelBlend>0||a.pose==='crouch'){resetGait(a);kneelPose(a,a.kneelBlend);}else if(a.gaitArms){updateGait(a,dt);return;}else if(a.pose==='idle'){for(let i=0;i<a.bones.length;i++){a.bones[i].position.copy(a.rest[i].localP);a.bones[i].quaternion.copy(a.rest[i].localQ);}}
- a.root.updateMatrixWorld(true);let clearance=Infinity;const tmp=v();for(const ids of a.sole){for(const i of ids){a.boot.getVertexPosition(i,tmp).applyMatrix4(a.boot.matrixWorld);clearance=Math.min(clearance,tmp.y-floorAt(tmp.x,tmp.z));}}
- if(Number.isFinite(clearance)){a.root.position.y-=clearance;a.root.updateMatrixWorld(true);}
-}
-
 function prepareEquipment(model,animated){
  const g=model.scene;g.updateMatrixWorld(true);const prop=g.getObjectByName('Accessoire_du_pack')||g.children[0],arms=g.getObjectByName('Bras_et_gants_du_pack')||g.children[1];if(!prop||!arms)throw Error('Pack visuel incomplet');
  fpScene=new T.Scene();fpScene.add(new T.HemisphereLight(0xe2e7db,0x85836d,2.25));const l=new T.DirectionalLight(0xffecd3,1.5);l.position.set(-2,4,2);fpScene.add(l);fpCamera=new T.Camera(64,camera.aspect,.025,8);fpRig=new T.Group();fpRig.scale.setScalar(1.12);const orientation=new T.Group();orientation.rotation.y=Math.PI;g.position.set(-.0109,-1.5393,.1006);orientation.add(g);fpStatic=g;fpRig.add(orientation);fpScene.add(fpRig);fpRig.position.set(.03,-.19,-.55);
@@ -4350,7 +4311,7 @@ function prepareGait(a){
  a.gaitGround=-Math.min(...legs.map(l=>rest[l.f].pos.y+l.flatMin));a.gait=null;a.travel=v();a.velocity=v();
 }
 function gaitNeutral(a,i,advance=0){const l=a.legs[i],r=a.rest[l.f].pos,p=v(r.x,0,r.z+advance).applyQuaternion(a.root.quaternion).add(a.root.position);p.y=floorAt(p.x,p.z)-l.flatMin;return p;}
-function resetGait(a){a.gait=null;a.travel?.set(0,0,0);a.velocity?.set(0,0,0);a.walkSpeed=0;a.turnVelocity=0;}
+function resetGait(a){a.frontFoot=null;a.flank=0;a.shelter=0;a.coverLean=0;a.gait=null;a.travel?.set(0,0,0);a.velocity?.set(0,0,0);a.walkSpeed=0;a.turnVelocity=0;}
 function gaitContactY(a,i,p,q){const l=a.legs[i];let y=-Infinity;for(const o of l.sole){const d=o.clone().applyQuaternion(q);y=Math.max(y,floorAt(p.x+d.x,p.z+d.z)-d.y);}return Number.isFinite(y)?y:floorAt(p.x,p.z)-l.flatMin;}
 // V26 — retarget of captured human walking, CMU Graphics Lab subject 35 trial 01.
 // Two alternating measured cycles averaged in mirrored space to eliminate left/right stride discrepancy.
@@ -4379,76 +4340,199 @@ function capturedFoot(phase,stride,blend){
  const y=p>.52&&p<.97?clamp((q[1]-1.45)*.017,0,GAIT.lift)*smooth(.52,.61,p)*(1-smooth(.86,.97,p))*blend:0;
  return {phase:p,swing:p>=.50,z,y,pitch,source:q};
 }
-function updateGait(a,dt){
- const {root,bones,rest,legs}=a,g=a.gait??(a.gait=createGait(a));
- const dist=a.travel?.length()||0,raw=dt>0?dist/dt:0,turnDelta=wrapAngle(a.heading-g.lastHeading),turn=dt>0?turnDelta/dt:0;g.lastHeading=a.heading;
- const approach=(x,y,k)=>x+(y-x)*(1-Math.exp(-Math.max(0,dt)*k));
- g.speed=approach(g.speed,raw,raw>g.speed?5:7);g.turn=approach(g.turn,turn,9);
- const desired=Math.max(smooth(.018,.38,g.speed),.32*smooth(.09,1.8,Math.abs(g.turn)));g.blend=approach(g.blend,desired,desired>g.blend?6:5);
- if(desired<.001&&g.blend<.003)g.blend=0;if(desired>.999&&g.blend>.995)g.blend=1;
- const stride=GAIT.stride*g.blend;g.amplitude=stride;
- const equivalent=dist+Math.abs(turnDelta)*.050;g.clock=(g.clock+equivalent/Math.max(.55,stride))%1;
- if(g.blend===0&&equivalent<.0001)g.clock=0;
- root.position.y=floorAt(root.position.x,root.position.z)+a.gaitGround;root.updateMatrixWorld(true);
- const rq=root.getWorldQuaternion(root.quaternion.clone()),hip=rest[0].pos.clone();
- // A few millimetres of measured vertical rise, never an artificial side-to-side pelvic sway.
- 
- // The actual boot and stance leg set the walking height below; do not squat into the stride.
- const localFeet=[];
- for(let i=0;i<2;i++){
-  const l=legs[i],f=g.feet[i],p=capturedFoot(g.clock+i*.5,stride,g.blend),ref=rest[l.f].pos;
-  const footLocal=v(ref.x,0,ref.z+p.z);localFeet.push(footLocal.clone());
-  f.p.copy(footLocal.applyQuaternion(rq).add(root.position));f.yaw=a.heading;f.pitch=p.pitch;f.phase=p.phase;f.swing=p.swing&&g.blend>.025;f.source=p.source;
-  f.p.y=gaitContactY(a,i,f.p,gaitFootQ(a,i,f.yaw,f.pitch))+p.y;
+// Ahmed et Lionel. Une seule pose continue de la marche à l'appui sur un genou.
+// Le temps règle le transfert de poids, la distance parcourue règle la foulée.
+const mix=(from,to,t)=>from+(to-from)*t;
+const damp=(from,to,k,dt)=>mix(from,to,1-Math.exp(-k*dt));
+function postureAt(t){
+ const front=smooth(.03,.41,t),back=smooth(.41,.89,t);
+ return {front,back,fold:smooth(.10,.95,t),brace:smooth(.02,.69,t),
+  roll:smooth(.41,.92,t),settle:smooth(.74,1,t),
+  transfer:Math.sin(Math.PI*smooth(.05,.94,t))};
+}
+function updateFeet(a,dt){
+ if(!a.boot)return;
+ const down=a.pose==='crouch';
+ if(down&&!a.kneelBlend){
+  // Conserver le pied déjà levé quand le geste interrompt une foulée.
+  const swing=a.gait?.feet.findIndex(f=>f.swing);
+  a.frontFoot=swing>=0&&a.gait.blend>.22?swing:(a.isAhmed?0:1);
  }
- g.footSplit=Math.abs(localFeet[0].z-localFeet[1].z);
- // Determine the pelvis elevation from the loaded leg lengths, with a modest 12-degree stance knee.
- // Taking the lower of the two limits keeps both legs reachable in double support, and naturally
- // raises the pelvis as the support foot passes beneath it. No pelvic roll or lateral translation.
- const bounds=legs.map((l,i)=>{const f=g.feet[i].p.clone().sub(root.position).applyQuaternion(rq.clone().invert()),h=rest[l.h].pos;
-  const dx=f.x-h.x,dz=f.z-h.z,L=Math.sqrt(l.L1*l.L1+l.L2*l.L2+2*l.L1*l.L2*Math.cos(.21));
-  return f.y+Math.sqrt(Math.max(.0001,L*L-dx*dx-dz*dz))-h.y;});
- const d=Math.abs(bounds[0]-bounds[1]),k=.012,soft=Math.max(0,k-d)/k;
- const target=Math.min(...bounds)-.25*k*soft*soft;
- hip.y+=target*g.blend;g.hipLocal=hip.clone();
- for(let i=0;i<bones.length;i++){bones[i].position.copy(rest[i].localP);bones[i].quaternion.copy(rest[i].localQ);}root.updateMatrixWorld(true);
- const pelvisWorld=hip.clone().applyMatrix4(root.matrixWorld);setBoneWorld(bones[0],pelvisWorld,rq.clone().multiply(rest[0].q));
- const bodyOffset=hip.clone().sub(rest[0].pos),bodyLocal=i=>rest[i].pos.clone().add(bodyOffset),bodyWorld=i=>bodyLocal(i).applyMatrix4(root.matrixWorld);
- if(!a.isAhmed){for(const i of [14,1,2,3,4,5,6,7])setBoneWorld(bones[i],bodyWorld(i),rq.clone().multiply(rest[i].q));}
- for(let i=0;i<2;i++){
-  const l=legs[i],f=g.feet[i],h=bodyWorld(l.h),side=rest[l.h].pos.x<0?-1:1;
-  const [k,end]=sagittalLeg(a,l,h,f.p,rq);if(end.distanceTo(f.p)>.009)g.clamped++;
-  setBoneWorld(bones[l.h],h,hingeBoneQ(rest[l.h],rest[l.k],h,k,rq));setBoneWorld(bones[l.k],k,hingeBoneQ(rest[l.k],rest[l.f],k,end,rq));setBoneWorld(bones[l.f],end,gaitFootQ(a,i,f.yaw,f.pitch));
-  for(const j of [l.toe,l.front])if(j>=0){bones[j].position.copy(rest[j].localP);bones[j].quaternion.copy(rest[j].localQ);}
+ a.kneelBlend=clamp(a.kneelBlend+(down?1:-1)*dt/(down?(a.isAhmed?.82:.91):.74),0,1);
+ a.coverLean=damp(a.coverLean||0,down?(a.shelter||0)*postureAt(a.kneelBlend).brace:0,7,dt);
+ updateGait(a,dt);
+}
+
+// Les articulations de Lionel sont indépendantes. Écrire les parents en premier
+// évite de réévaluer tout le squelette pour chaque articulation d'Ahmed.
+function putJoint(b,p,q){
+ const parent=b.parent,inv=parent.matrixWorld.clone().invert();
+ b.position.copy(p).applyMatrix4(inv);
+ b.quaternion.copy(parent.getWorldQuaternion(b.quaternion.clone()).invert().multiply(q));
+ b.updateWorldMatrix(false,false);
+}
+function rotation(a,pitch,yaw=0,roll=0){
+ const axis=(x,y,z,angle)=>a.root.quaternion.clone().setFromAxisAngle(v(x,y,z),angle);
+ return axis(0,1,0,yaw).multiply(axis(1,0,0,pitch)).multiply(axis(0,0,1,roll));
+}
+
+function positionBoot(a,i,g,pose,rq,front){
+ const l=a.legs[i],f=g.feet[i],ref=a.rest[l.f].pos,side=i?1:-1;
+ const step=capturedFoot(g.clock+i*.5,g.amplitude,g.blend);
+ const swing=smooth(.50,.96,step.phase),lift=Math.sin(Math.PI*swing);
+ const pivot=g.pivot,shift=front?pose.front:pose.back;
+ const place=front?l.L1*.74:-l.L2*.94;
+ const p=v(ref.x+side*(.018*shift+.012*lift*g.blend),0,ref.z+mix(step.z,place,shift));
+ p.z-=side*.052*pivot*Math.cos(2*Math.PI*g.clock);
+ p.applyQuaternion(rq).add(a.root.position);
+ const weight=1-smooth(0,.35,a.kneelBlend);
+ const pitch=mix(step.pitch,front?0:1.13*pose.roll,front?shift:pose.roll);
+ // Figer l'appui dans le décor et relâcher progressivement le talon
+ // dans le virage. Limiter l'écart des jambes à l'arrêt ou en butée.
+ if(step.swing||!g.frame||g.blend<.04||!weight)f.plant=null;
+ else{
+  if(!f.plant)f.plant=p.clone();
+  const error=f.plant.clone().sub(p);error.y=0;
+  error.clampLength(0,.064);
+  p.addScaledVector(error,weight*smooth(.025,.40,g.blend)*(1-smooth(.39,.50,step.phase)));
  }
- // Measured shoulder and forearm directions, retargeted by segment length and mirrored.
- // Adapt only the resting lateral clearance and slight elbow relaxation for the uniform.
- for(let i=0;i<2;i++){
-  const l=a.gaitArms[i],side=rest[l.h].pos.x<0?-1:1,h=bodyWorld(l.h),q=capturedWalk(g.clock+i*.5);
-  // One fixed lateral clearance, no pronation/supination animation. The measured forward
-  // swing is projected onto the sagittal plane, with a continuous positive elbow flexion.
-  const shoulderAngle=(-.035+(Math.atan2(q[8],-q[7])+.035)*g.blend)*.88;
-  const elbowAngle=clamp(.12+(Math.atan2(q[11],-q[10])-Math.atan2(q[8],-q[7])-.12)*g.blend*.60,.10,.42);
-  const upper=v(side*.14,-Math.cos(shoulderAngle),Math.sin(shoulderAngle)).normalize();
-  const foreAngle=shoulderAngle+elbowAngle,fore=v(side*.025,-Math.cos(foreAngle),Math.sin(foreAngle)).normalize();
-  const k=h.clone().addScaledVector(upper.applyQuaternion(rq),l.L1),end=k.clone().addScaledVector(fore.applyQuaternion(rq),l.L2);
-  const q1=hingeBoneQ(rest[l.h],rest[l.k],h,k,rq),q2=hingeBoneQ(rest[l.k],rest[l.f],k,end,rq);
-  setBoneWorld(bones[l.h],h,q1);setBoneWorld(bones[l.k],k,q2);
-  if(a.isAhmed){
-   // Ahmed's wrist is an actual child of the forearm. Preserve its original local joint
-   // transform and the hand child's transform, eliminating the independent world-space solve.
-   bones[l.f].position.copy(rest[l.f].localP);bones[l.f].quaternion.copy(rest[l.f].localQ);bones[l.f].updateMatrixWorld(true);
-  }else{
-   // Lionel's flat rig has independent bones; reproduce exactly the same forearm delta.
-   const wristDelta=q2.clone().multiply(rest[l.k].q.clone().invert());setBoneWorld(bones[l.f],end,wristDelta.multiply(rest[l.f].q));
+ const yaw=a.heading+side*.075*shift+pivot*.105*lift;
+ const q=gaitFootQ(a,i,yaw,pitch);
+ const clearance=mix((step.y+.028*lift*Math.abs(pivot))*weight,0,shift)
+   +Math.sin(Math.PI*shift)*(front?.066:.044);
+ p.y=gaitContactY(a,i,p,q)+clearance;
+ Object.assign(f,{p,q,yaw,pitch,phase:step.phase,swing:clearance>.002,clearance,source:step.source});
+ return p.clone().sub(a.root.position).applyQuaternion(rq.clone().invert());
+}
+
+// Ombres de contact sous les semelles et le genou, calculées sur le sol du décor.
+function contactPatch(){
+ const pos=[],colors=[],index=[],n=16;
+ for(const [j,[radius,alpha]] of [[0,1],[.32,.81],[.65,.32],[1,0]].entries()){
+  for(let i=0;i<n;i++){
+   const angle=i*2*Math.PI/n;
+   pos.push(radius*Math.cos(angle),0,radius*Math.sin(angle));colors.push(0,0,0,alpha);
+   if(j){const k=j*n+i,next=j*n+(i+1)%n;index.push(k-n,k,next,next,next-n,k-n);}
   }
  }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.BufferAttribute(new Float32Array(pos),3));
+ geo.setAttribute('color',new T.BufferAttribute(new Float32Array(colors),4));
+ geo.setIndex(index);
+ return new T.Mesh(geo,new T.MeshBasicMaterial({transparent:true,vertexColors:true,depthWrite:false,side:2}));
+}
+function shadeContacts(a,g,knee,settle){
+ if(!a.contacts){
+  a.contacts=Array.from({length:3},()=>contactPatch());
+  for(const patch of a.contacts)a.root.add(patch);
+ }
+ for(let i=0;i<3;i++){
+  const mesh=a.contacts[i],f=g.feet[i],p=f?f.p.clone():knee.clone();
+  if(f)p.add(v(0,0,.052).applyQuaternion(a.root.quaternion));
+  mesh.visible=!!f||settle>.01;
+  if(!mesh.visible)continue;
+  p.y=floorAt(p.x,p.z)+.004;
+  mesh.position.copy(p).sub(a.root.position).applyQuaternion(a.root.quaternion.clone().invert());
+  mesh.scale.set(f?.147:.175,1,f?.255:.184);
+  mesh.material.opacity=f?.47*(1-smooth(0,.13,f.clearance)):.53*settle;
+ }
+}
+function updateGait(a,dt){
+ const {root,bones,rest,legs}=a,g=a.gait??(a.gait=createGait(a));
+ if(!g.frame){g.clock=a.isAhmed?0:.5;g.time=a.isAhmed?0:1.85;}
+ g.time+=dt;
+ const t=a.kneelBlend,pose=postureAt(t),front=a.frontFoot??(a.isAhmed?0:1);
+ const distance=a.travel.length(),speed=dt>0?distance/dt:0,turn=wrapAngle(a.heading-g.lastHeading);
+ g.lastHeading=a.heading;
+ g.speed=damp(g.speed,speed,speed>g.speed?8:11,dt);
+ g.turn=damp(g.turn,dt>0?turn/dt:0,10,dt);
+ const drive=smooth(.006,.45,g.speed),pivot=clamp(g.turn/1.95,-1,1)*(1-drive);
+ const desired=Math.max(drive,.52*Math.abs(pivot))*(1-pose.brace);
+ g.blend=damp(g.blend,desired,desired>g.blend?9:10,dt);
+ if(g.blend<.001&&desired<.001)g.blend=0;
+ g.pivot=pivot*(1-pose.brace);
+ const stride=(a.isAhmed?.84:.77)*(.67+.33*drive);
+ g.amplitude=stride*g.blend*(1-.80*Math.abs(pivot));
+ g.clock=(g.clock+(distance+Math.abs(turn)*.23*(1-drive))/stride)%1;
+ root.position.y=floorAt(root.position.x,root.position.z)+a.gaitGround;root.updateMatrixWorld(true);
+ const rq=root.quaternion.clone(),hip=rest[0].pos.clone();
+ const feet=legs.map((_,i)=>positionBoot(a,i,g,pose,rq,i===front));
+ g.footSplit=Math.abs(feet[0].z-feet[1].z);
+ const phase=2*Math.PI*g.clock,walking=g.blend*(1-pose.brace);
+ const support=Math.sin(phase-.14)*walking,step=Math.cos(phase)*walking;
+ const breathing=Math.sin(g.time*(a.isAhmed?1.64:1.83)),idle=1-walking;
+ const side=front?1:-1,near=a.coverLean||0;
+ hip.x+=-.021*support+side*(.037*pose.transfer+.013*pose.fold)+.005*idle*Math.sin(g.time*1.12);
+ hip.z+=.042*pose.transfer-.032*pose.settle;
+ const pelvis=rotation(a,0,.076*step+side*.102*pose.fold,-.029*support);
+ const hips=legs.map(l=>rest[l.h].pos.clone().sub(rest[0].pos).applyQuaternion(pelvis));
+ // Limite géométrique de chaque chaîne, avec une légère flexion même à l'arrêt.
+ const bounds=legs.map((l,i)=>{
+  const h=hips[i].clone().add(hip),f=feet[i],dx=rest[l.k].pos.x-rest[l.h].pos.x;
+  const A=Math.sqrt(l.L1*l.L1-dx*dx),B=Math.sqrt(Math.max(.001,l.L2*l.L2-(f.x-h.x-dx)**2));
+  const bend=.19+.065*walking;
+  return f.y+Math.sqrt(Math.max(.001,A*A+B*B+2*A*B*Math.cos(bend)-(f.z-h.z)**2))-h.y;
+ });
+ const soft=Math.max(0,1-Math.abs(bounds[0]-bounds[1])/.022);
+ const limit=Math.min(...bounds)-.0055*soft*soft;
+ const drop=(a.isAhmed?.464:.404)*pose.fold+.029*pose.transfer;
+ const height=-.012-drop+.003*breathing*idle*(1-pose.fold);
+ hip.y+=Math.min(height,limit);
+ // À l'arrivée, l'épaisseur du tissu détermine la hauteur du genou posé.
+ const rear=legs[1-front];
+ const kneeY=(a.isAhmed?.064:.060)+rear.L1-hips[1-front].y;
+ hip.y=mix(hip.y,kneeY,pose.settle);
+ g.hipLocal=hip.clone();
+ const world=p=>p.clone().applyQuaternion(rq).add(root.position);
+ const joint=(i,p,q)=>putJoint(bones[i],world(p),rq.clone().multiply(q).multiply(rest[i].q));
+ joint(0,hip,pelvis);
+ let downKnee;
+ for(let i=0;i<2;i++){
+  const l=legs[i],f=g.feet[i],h=world(hips[i].clone().add(hip));
+  const [k,end]=sagittalLeg(a,l,h,f.p,rq);
+  if(i!==front)downKnee=k;
+  if(end.distanceTo(f.p)>.002)g.clamped++;
+  putJoint(bones[l.h],h,hingeBoneQ(rest[l.h],rest[l.k],h,k,rq));
+  putJoint(bones[l.k],k,hingeBoneQ(rest[l.k],rest[l.f],k,end,rq));
+  putJoint(bones[l.f],end,f.q);
+ }
+ // Contre-rotation du buste et anticipation du regard.
+ const turnLean=clamp(g.turn,-2,2);
+ const pitch=.047+.074*walking+.013*breathing+.22*pose.brace+.135*pose.transfer+.22*near;
+ const yaw=-.095*step+.052*turnLean-side*.116*pose.brace+.022*Math.sin(g.time*1.33)*idle;
+ const roll=.038*support-.038*turnLean-side*.064*pose.fold;
+ const torso=rotation(a,pitch,yaw,roll);
+ const torsoPoint=i=>rest[i].pos.clone().sub(rest[0].pos).applyQuaternion(torso).add(hip);
+ for(const i of (a.isAhmed?[1,2]:[14]))joint(i,torsoPoint(i),torso);
+ const neck=a.isAhmed?3:1;
+ const gaze=.046*turnLean+.042*Math.sin(g.time*.88)*idle+.07*side*near;
+ joint(neck,torsoPoint(neck),rotation(a,pitch*.44+.033*pose.transfer,gaze+.24*yaw,roll*.36));
+ for(let i=0;i<2;i++){
+  const l=a.gaitArms[i],sign=i?1:-1,h=world(torsoPoint(l.h)),q=g.feet[i].source;
+  const shoulder=Math.atan2(q[8],-q[7]),elbow=Math.atan2(q[11],-q[10])-shoulder;
+  const relax=(a.isAhmed?.31:.38)+sign*.043+.025*breathing;
+  const armSwing=-.10+walking*(1.38*shoulder+.06)+.021*Math.sin(g.time*1.49+i);
+  const reach=pose.brace,leading=i===front;
+  const upperAngle=mix(armSwing,leading?.18:-.13,reach)+.13*pose.transfer;
+  const bend=mix(mix(relax,clamp(elbow+.05,.29,.80),walking),leading?.87:1.13,reach)+.09*near;
+  const spread=.244+.043*support*sign+.045*reach;
+  const armQ=rq.clone().multiply(rotation(a,0,yaw*.72,roll*.45));
+  const upper=v(sign*spread,-Math.cos(upperAngle),Math.sin(upperAngle)).normalize();
+  const fore=v(-sign*(.046+.19*reach),-Math.cos(upperAngle+bend),Math.sin(upperAngle+bend)).normalize();
+  const k=h.clone().addScaledVector(upper.applyQuaternion(armQ),l.L1);
+  const end=k.clone().addScaledVector(fore.applyQuaternion(armQ),l.L2);
+  const q1=hingeBoneQ(rest[l.h],rest[l.k],h,k,armQ),q2=hingeBoneQ(rest[l.k],rest[l.f],k,end,armQ);
+  putJoint(bones[l.h],h,q1);putJoint(bones[l.k],k,q2);
+  const wrist=q2.clone().multiply(rest[l.k].q.clone().invert()).multiply(rest[l.f].q);
+  putJoint(bones[l.f],end,wrist);
+ }
+ shadeContacts(a,g,downKnee,pose.settle);
  root.updateMatrixWorld(true);g.frame++;
 }
 
 async function initActors(){if(actors.length)return;const models=[];for(const key of ['Ahmed','Lionel','Ahmed-tete','Lionel-tete']){info('Chargement des personnages : '+(models.length+1)+' / 4');models.push(await get(key));await new Promise(r=>setTimeout(r,0));}info('Préparation des personnages…');for(let i=0;i<2;i++){const m=models[i],name=i?'Lionel':'Ahmed',root=new T.Group();root.name=name;root.add(m.scene);const mount=await fitHead(m,models[i+2],name);m.scene.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;});const a={root,g:m.scene,mixer:new T.Mixer(m.scene),clips:m.animations,action:null,pose:'idle',heading:0,newHead:mount,headClips:models[i+2].animations,helmet:await m.parser.getDependency('node',i?71:82)};prepareLowerBody(a);prepareGait(a);setAge(a);actors.push(a);scene.add(root);}prepareEquipment(await get('equipement'),await get('equipement-anime'));for(const a of actors)placeEquipment(a);opponentTemplates=[makeOpponent(await get('adversaire'),await get('equipement'))];for(const o of opponentTemplates)scene.add(o.root);}
-function pose(a,name){if(a.pose===name)return;a.pose=name;if(a.action){a.action.stop();a.action=null;}if(name==='crouch')resetGait(a);}
-function focus(){const a=actors[state.selected];return a?a.root.position.clone().add(v(0,state.crouch?1.06:1.35,0)):v(0,1.35,0);}
+function pose(a,name){if(a.pose===name)return;a.pose=name;if(a.action){a.action.stop();a.action=null;}}
+function focus(){const a=actors[state.selected];return a?a.root.position.clone().add(v(0,1.35-.41*postureAt(a.kneelBlend).fold,0)):v(0,1.35,0);}
 function frame(view=state.view){if(!actors.length)return;if(state.reloading&&view!=='immersive')return;cancelOpeningCamera();clearTimeout(openingTimeout);openingTimeout=0;const old=state.view;if(view!=='immersive')setScope(false);state.view=view;overview=view==='wide';switchViewVisibility();if(view==='immersive'){if(old!=='immersive'){fpYaw=actors[state.selected].heading;fpPitch=0;}controls.enabled=false;immersiveCamera();document.querySelectorAll('[data-camera]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.camera===view)));return;}const cfg=configs[state.place],p=focus(),a=actors[state.selected],head=a.heading;controls.target.copy(p);controls.enabled=true;
  if(view==='wide'){const mid=actors[0].root.position.clone().add(actors[1].root.position).multiplyScalar(.5).add(v(0,1.02,0));controls.target.copy(mid);camera.position.copy(mid).add(v(Math.sin(head)*4.6+Math.cos(head)*2.4,1.12,Math.cos(head)*4.6-Math.sin(head)*2.4));}
  else if(view==='front'){camera.position.copy(p).add(v(Math.sin(head)*2.8,.08,Math.cos(head)*2.8));}
@@ -4456,15 +4540,93 @@ function frame(view=state.view){if(!actors.length)return;if(state.reloading&&vie
  else camera.position.copy(p).add(v(...cfg.camera));
  controls.update();limitCamera();playerFocus=p;document.querySelectorAll('[data-camera]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.camera===view)));
 }
-async function selectPlace(place){cancelOpeningCamera();clearTimeout(openingTimeout);openingTimeout=0;stopDialogue();for(const a of actors){restoreLook(a);a.lookYaw=0;}const token=++state.serial;state.ready=false;state.startedMoving=false;document.body.classList.remove('scene-visible');window.__sceneReady=false;state.place=place;coverMove=null;followPath=[];followRefresh=0;state.crouch=false;if(state.reloading){state.reloading=false;fpMixer?.stopAllAction();if(fpAnimated)fpAnimated.visible=false;if(fpStatic)fpStatic.visible=true;}state.stick={x:0,y:0};$('thumb').style.transform='translate(-50%,-50%)';keys.clear();info('Chargement '+configs[place].label+'…');$('place').textContent=configs[place].label;document.querySelectorAll('[data-place]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.place===place)));try{await initActors();const model=place==='duo'?null:await get(place);if(token!==state.serial)return;removeEncounterScenery();if(stage){scene.remove(stage);stage=null;}if(model){stage=model.scene;scene.add(stage);}setupGround();initImpacts();clearEncounter();const [x,y,z]=configs[place].start;actors.forEach((a,i)=>{pose(a,'idle');a.kneelBlend=0;resetGait(a);a.root.position.set(x+(place==='ville'?(i===0?-.5:.5):0),y,z+(place==='entrepot'?(i===0?-.5:.5):0));a.heading=place==='entrepot'?Math.PI/2:Math.PI;a.root.rotation.y=a.heading;updateFeet(a,0);});updateGesture();$('detail').textContent=configs[place].description;state.ready=true;syncAmbience();if(place==='entrepot'&&step===0){state.openingCompleted=null;startOpeningCamera();}else openingShot(place);refreshActions();refreshRoute();renderer.render(scene,camera);document.body.classList.add('scene-visible');info('');window.__sceneReady=true;return true;}catch(e){console.error(e);info('Chargement impossible : '+e.message);return false;}}
-const restPoints={entrepot:[[-8,-4.7],[-3,-7.8],[2.8,-5.9],[5.8,-5.2],[8.6,-6.3],[12.2,-2.1],[15,-3.2]],ville:[[5.1,2.4],[7.8,.3],[5,-3.1],[6.9,-7.2],[8.1,-10.6],[8.8,-13.8],[6.4,-18.8],[7.9,-24.2],[6.4,-28.2]]};
-function updateGesture(){$('gestureText').textContent=coverMove?'Vers le point de pause…':state.crouch?'Double tap · debout':'Double tap · abri';}
+async function selectPlace(place){cancelOpeningCamera();clearTimeout(openingTimeout);openingTimeout=0;stopDialogue();for(const a of actors){restoreLook(a);a.lookYaw=0;}const token=++state.serial;state.ready=false;state.startedMoving=false;document.body.classList.remove('scene-visible');window.__sceneReady=false;state.place=place;coverMove=null;followPath=[];followRefresh=0;state.crouch=false;if(state.reloading){state.reloading=false;fpMixer?.stopAllAction();if(fpAnimated)fpAnimated.visible=false;if(fpStatic)fpStatic.visible=true;}state.stick={x:0,y:0};$('thumb').style.transform='translate(-50%,-50%)';keys.clear();info('Chargement '+configs[place].label+'…');$('place').textContent=configs[place].label;document.querySelectorAll('[data-place]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.place===place)));try{await initActors();const model=place==='duo'?null:await get(place);if(token!==state.serial)return;removeEncounterScenery();if(stage){scene.remove(stage);stage=null;}if(model){
+ stage=model.scene;scene.add(stage);
+ // Ne pas masquer les silhouettes accroupies avec les rectangles du feuillage.
+ if(place==='ville')stage.traverse(o=>{
+  if(o.isMesh&&/^TexturesCom_NaturePlants.*alphamasked/.test(o.material.name)&&o.material.map)o.material.alphaTest=.42;
+ });
+}setupGround();initImpacts();clearEncounter();const [x,y,z]=configs[place].start;actors.forEach((a,i)=>{pose(a,'idle');a.kneelBlend=0;resetGait(a);a.root.position.set(x+(place==='ville'?(i===0?-.5:.5):0),y,z+(place==='entrepot'?(i===0?-.5:.5):0));a.heading=place==='entrepot'?Math.PI/2:Math.PI;a.root.rotation.y=a.heading;updateFeet(a,0);});updateGesture();$('detail').textContent=configs[place].description;state.ready=true;syncAmbience();if(place==='entrepot'&&step===0){state.openingCompleted=null;startOpeningCamera();}else openingShot(place);refreshActions();refreshRoute();renderer.render(scene,camera);document.body.classList.add('scene-visible');info('');window.__sceneReady=true;return true;}catch(e){console.error(e);info('Chargement impossible : '+e.message);return false;}}
+function updateGesture(){$('gestureText').textContent=coverMove?'À couvert…':state.crouch?'Double tap · debout':'Double tap · abri';}
 function freePoint(x,z){const r=configs[state.place].range;return x>=r[0]+.25&&x<=r[1]-.25&&z>=r[2]+.25&&z<=r[3]-.25&&!blocked(x,z,state.place);}
 function clearSegment(a,b){const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.16));for(let i=1;i<=n;i++){const t=i/n;if(!freePoint(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))return false;}return true;}
 function pathTo(start,goal){if(!freePoint(...goal))return null;if(clearSegment(start,goal))return [goal];const h=.4,r=configs[state.place].range,points=[],grid=new Map(),key=(i,j)=>i+','+j;for(let i=0;r[0]+.3+i*h<=r[1]-.25;i++){for(let j=0;r[2]+.3+j*h<=r[3]-.25;j++){const x=r[0]+.3+i*h,z=r[2]+.3+j*h;if(freePoint(x,z)){const p={i,j,x,z};points.push(p);grid.set(key(i,j),p);}}}const nearest=(q)=>points.filter(p=>clearSegment(q,[p.x,p.z])).sort((a,b)=>Math.hypot(a.x-q[0],a.z-q[1])-Math.hypot(b.x-q[0],b.z-q[1]))[0];const a=nearest(start),b=nearest(goal);if(!a||!b)return null;const queue=[a],prev=new Map([[a,null]]);for(let n=0;n<queue.length&&!prev.has(b);n++){const p=queue[n];for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const q=grid.get(key(p.i+di,p.j+dj));if(q&&!prev.has(q)&&clearSegment([p.x,p.z],[q.x,q.z])){prev.set(q,p);queue.push(q);}}}if(!prev.has(b))return null;const path=[goal];for(let p=b;p;p=prev.get(p))path.unshift([p.x,p.z]);let last=start,short=[];for(let i=0;i<path.length;){let j=path.length-1;while(j>i&&!clearSegment(last,path[j]))j--;short.push(path[j]);last=path[j];i=j+1;}return short;}
-function requestCoverGesture(){if(!state.ready||openingAnim||transitioning||complete||state.reloading||energyEmpty)return false;keys.clear();state.stick={x:0,y:0};$('thumb').style.transform='translate(-50%,-50%)';for(const a of actors){a.walkSpeed=0;a.turnVelocity=0;a.velocity?.set(0,0,0);}toggleCover();return true;}
-function toggleCover(){if(!state.ready||transitioning||complete||state.reloading||energyEmpty)return;if(state.crouch||coverMove){coverMove=null;state.crouch=false;updateGesture();return;}const lead=actors[0].root.position,mate=actors[1].root.position,origin=[lead.x,lead.z],other=[mate.x,mate.z];const sorted=restPoints[state.place].slice().sort((a,b)=>Math.hypot(a[0]-origin[0],a[1]-origin[1])-Math.hypot(b[0]-origin[0],b[1]-origin[1]));for(const p of sorted){if(Math.hypot(p[0]-lead.x,p[1]-lead.z)>6)break;for(const off of [[.65,0],[-.65,0],[0,.65],[0,-.65]]){const q=[p[0]+off[0],p[1]+off[1]],a=pathTo(origin,p),b=pathTo(other,q);if(a&&b){coverMove={paths:[a,b],targets:[p,q]};updateGesture();return;}}}state.crouch=true;updateGesture();}
-function coverStep(actor,path,dt){while(path.length&&Math.hypot(path[0][0]-actor.root.position.x,path[0][1]-actor.root.position.z)<.10)path.shift();if(!path.length)return false;const dx=path[0][0]-actor.root.position.x,dz=path[0][1]-actor.root.position.z,d=Math.hypot(dx,dz);return moveActor(actor,dx/d,dz/d,dt,Math.min(.66,d/Math.max(dt,.001)));}
+function requestCoverGesture(){if(!state.ready||openingAnim||transitioning||complete||state.reloading||energyEmpty)return false;keys.clear();state.stick={x:0,y:0};$('thumb').style.transform='translate(-50%,-50%)';toggleCover();return true;}
+// Deux places sur la même face libre du décor. Préférer le côté d'où arrive
+// le binôme, et éviter un détour vers un point de pause en terrain vide.
+function coverPair(lead,mate){
+ const origin=[lead.x,lead.z],other=[mate.x,mate.z],candidates=[];
+ const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ for(const [index,box] of obstacles[state.place].entries()){
+  if(state.place==='entrepot'&&index!==0)continue; // deux chaises couchées au sol
+  const [x0,x1,z0,z1]=box;
+  for(const [nx,nz] of [[0,1],[0,-1],[1,0],[-1,0]]){
+   const lo=nx?z0:x0,hi=nx?z1:x1;
+   if(hi-lo<1.38&&state.place==='ville')continue;
+   const face=nx?(nx>0?x1:x0):(nz>0?z1:z0);
+   const direction=nx||nz;
+   if(((nx?lead.x:lead.z)-face)*direction<-.08)continue;
+   const center=(lo+hi)/2,range=Math.max(0,(hi-lo)/2-.66);
+   const mid=clamp(nx?(lead.z+mate.z)/2:(lead.x+mate.x)/2,center-range,center+range);
+   const slot=offset=>nx?[face+nx*.69,mid+offset]:[mid+offset,face+nz*.69];
+   const p=slot(-.41),q=slot(.41);
+   const yaw=Math.atan2(-nx,-nz);
+   for(const pair of [[p,q],[q,p]]){
+    const d=distance(origin,pair[0]),e=distance(other,pair[1]);
+    if(d>3.1||e>4.65||!pair.every(p=>freePoint(...p)))continue;
+    const cost=d+.68*e+.33*Math.max(d,e);
+    candidates.push({targets:pair,yaw,cost,low:state.place==='ville'&&index<4});
+   }
+  }
+ }
+ for(const option of candidates.sort((a,b)=>a.cost-b.cost)){
+  const [p,q]=option.targets;
+  if(!clearSegment(origin,p))continue;
+  const path=pathTo(other,q);
+  if(!path)continue;
+  let length=0,last=other;
+  for(const pt of path){length+=distance(last,pt);last=pt;}
+  if(length>5.3)continue;
+  return {...option,paths:[[p],path],time:0,arrived:[false,false]};
+ }
+ return null;
+}
+function toggleCover(){
+ if(!state.ready||transitioning||complete||state.reloading||energyEmpty)return;
+ followPath=[];followRefresh=0;
+ if(state.crouch||coverMove){coverMove=null;state.crouch=false;updateGesture();return;}
+ const lead=actors[state.selected],mate=actors[1-state.selected];
+ coverMove=coverPair(lead.root.position,mate.root.position);
+ state.crouch=!coverMove;
+ for(const actor of actors){
+  actor.walkSpeed=0;actor.turnVelocity=0;actor.velocity.set(0,0,0);
+  actor.shelter=coverMove?(coverMove.low?1:.72):0;
+ }
+ updateGesture();
+}
+function coverStep(actor,path,dt){
+ const p=actor.root.position;
+ while(path.length&&Math.hypot(path[0][0]-p.x,path[0][1]-p.z)<(path.length===1?.06:.12))path.shift();
+ if(!path.length)return false;
+ const dx=path[0][0]-p.x,dz=path[0][1]-p.z,d=Math.hypot(dx,dz);
+ const speed=path.length===1?Math.min(.78,d*4):.73;
+ return moveActor(actor,dx/d,dz/d,dt,speed);
+}
+function approachCover(actor,i,dt){
+ const job=coverMove,path=job.paths[i];
+ if(job.arrived[i])return false;
+ const moving=coverStep(actor,path,dt);
+ if(path.length&&job.time<10)return moving;
+ actor.walkSpeed=0;actor.turnVelocity=0;actor.velocity.set(0,0,0);
+ // Si une trajectoire se bloque sur un coin, s'abaisser sur place.
+ if(path.length){actor.shelter=0;job.arrived[i]=true;return false;}
+ const target=job.yaw+(i?-.095:.095);
+ const diff=wrapAngle(target-actor.heading);
+ actor.heading=wrapAngle(actor.heading+clamp(diff*(1-Math.exp(-9*dt)),-2.8*dt,2.8*dt));
+ actor.root.rotation.y=actor.heading;
+ job.arrived[i]=Math.abs(diff)<.07;
+ return !job.arrived[i];
+}
 
 const VOICE_LINES=[{"speaker":"Ahmed","line":"Ça va, Lionel ?","duration":1.724082},{"speaker":"Lionel","line":"Oui. Je suis avec toi.","duration":2.168163},{"speaker":"Ahmed","line":"On continue ensemble.","duration":1.619592},{"speaker":"Lionel","line":"Je te suis.","duration":1.07102},{"speaker":"Ahmed","line":"Tu es toujours là ?","duration":1.436735},{"speaker":"Lionel","line":"Toujours, mon ami.","duration":1.619592},{"speaker":"Ahmed","line":"On y est presque.","duration":1.38449},{"speaker":"Lionel","line":"Oui. On reste ensemble.","duration":1.933061}];
 let voiceUnlocked=false,voiceIndex=0,voiceCooldown=0,voiceQueue=[],voiceRemaining=0,voiceAudio=null,voiceCurrent=null,faceHold=0,faceLatch=false;
@@ -4480,11 +4642,23 @@ function headLook(a,desired,dt){a.lookYaw=(a.lookYaw||0)+wrapAngle(desired-(a.lo
 function facingMate(lead,mate,mag){const dx=mate.root.position.x-lead.root.position.x,dz=mate.root.position.z-lead.root.position.z,d=Math.hypot(dx,dz),heading=state.view==='immersive'?fpYaw:lead.heading;return mag<.07&&!state.crouch&&!coverMove&&d>.35&&d<2.8&&Math.abs(wrapAngle(Math.atan2(dx,dz)-heading))<.95;}
 function updateCompanionLook(lead,mate,dt,facing,follow){
  const dx=lead.root.position.x-mate.root.position.x,dz=lead.root.position.z-mate.root.position.z,angle=Math.atan2(dx,dz),d=Math.hypot(dx,dz);let target=0;
- if(facing&&!follow){let err=wrapAngle(angle-mate.heading);const excess=Math.sign(err)*Math.max(0,Math.abs(err)-.85);mate.heading+=excess*Math.min(1,dt*3);mate.root.rotation.y=mate.heading;mate.root.updateMatrixWorld(true);target=clamp(wrapAngle(angle-mate.heading),-1.08,1.08);faceHold+=dt;if(faceHold>.65&&!faceLatch&&voiceUnlocked&&voiceCooldown<=0){faceLatch=beginDialogue();}}else{faceHold=0;faceLatch=false;}
+ if(facing&&!follow&&mate.kneelBlend<.05){let err=wrapAngle(angle-mate.heading);const excess=Math.sign(err)*Math.max(0,Math.abs(err)-.85);mate.heading+=excess*Math.min(1,dt*3);mate.root.rotation.y=mate.heading;mate.root.updateMatrixWorld(true);target=clamp(wrapAngle(angle-mate.heading),-1.08,1.08);faceHold+=dt;if(faceHold>.65&&!faceLatch&&voiceUnlocked&&voiceCooldown<=0){faceLatch=beginDialogue();}}else{faceHold=0;faceLatch=false;}
  headLook(mate,target,dt);if(d>3.4&&voiceCurrent)stopDialogue();advanceDialogue(dt);
 }
 
 let followPath=[],followRefresh=0;
+function companionTarget(lead,mate){
+ const p=lead.root.position,h=lead.heading,side=v(Math.cos(h),0,-Math.sin(h));
+ const relative=mate.root.position.clone().sub(p).dot(side);
+ // Rester de son côté au départ, sans traverser Ahmed pour rejoindre sa place.
+ if(!mate.flank)mate.flank=relative<0?-1:1;
+ const behind=p.clone().add(v(-Math.sin(h)*.82,0,-Math.cos(h)*.82));
+ for(const k of [mate.flank,-mate.flank,0]){
+  const target=behind.clone().addScaledVector(side,k*.91);
+  if(freePoint(target.x,target.z))return target;
+ }
+ return p.clone();
+}
 function followCompanion(mate,target,dt){
  const pos=mate.root.position,d=target.clone().sub(pos);d.y=0;
  const gap=d.length();if(gap<.56){followPath=[];return moveActor(mate,0,0,dt,0);} 
@@ -4492,14 +4666,18 @@ function followCompanion(mate,target,dt){
  const a=[pos.x,pos.z], b=[target.x,target.z];
  if(clearSegment(a,b)){followPath=[];d.normalize();return moveActor(mate,d.x,d.z,dt,clamp((gap-.55)*1.2,0,.76));}
  if(followRefresh===0){followRefresh=1.2;followPath=pathTo(a,b)||[];}
- return followPath.length?coverStep(mate,followPath,dt):false;
+ return followPath.length?coverStep(mate,followPath,dt):moveActor(mate,0,0,dt,0);
 }
 function moveActor(a,dx,dz,dt,speed){
+ // Attendre que le genou se libère avant de relancer le pas.
+ const mobility=1-smooth(.03,.46,a.kneelBlend);
+ if(mobility<=0){a.walkSpeed=0;a.turnVelocity=0;a.velocity.set(0,0,0);return false;}
+ speed*=mobility;
  const r=configs[state.place].range,before=a.root.position.clone(),vel=a.velocity??(a.velocity=v());
  const power=clamp(Math.hypot(dx,dz),0,1),want=speed>0&&power>.001?Math.atan2(dx,dz):a.heading,diff=wrapAngle(want-a.heading);
  a.turnVelocity=(a.turnVelocity||0)+(clamp(diff*4,-2.1,2.1)-(a.turnVelocity||0))*(1-Math.exp(-dt*10));
  if(speed<=0&&Math.abs(a.turnVelocity)<.025)a.turnVelocity=0;
- const change=a.turnVelocity*dt;a.heading=wrapAngle(a.heading+change);a.root.rotation.y=a.heading;
+ const change=a.turnVelocity*dt*mobility;a.heading=wrapAngle(a.heading+change);a.root.rotation.y=a.heading;
  const goal=speed*power*smooth(-.05,.88,Math.cos(diff));
  a.walkSpeed=(a.walkSpeed||0)+(goal-(a.walkSpeed||0))*(1-Math.exp(-dt*(goal>(a.walkSpeed||0)?4:8)));
  if(goal===0&&a.walkSpeed<.014)a.walkSpeed=0;
@@ -4512,7 +4690,28 @@ function moveActor(a,dx,dz,dt,speed){
 }
 function tick(now){requestAnimationFrame(tick);const elapsed=Math.max(0,(now-tick.last)/1000),dt=Math.min(.05,elapsed);tick.last=now;if(state.ready&&openingAnim){updateOpeningCamera(elapsed);renderer.render(scene,camera);return;} if(state.ready&&!energyEmpty){for(const a of actors)a.travel?.set(0,0,0);const lead=actors[state.selected],mate=actors[1-state.selected];let x=state.stick.x+(keys.has('right')?1:0)-(keys.has('left')?1:0),z=state.stick.y+(keys.has('down')?1:0)-(keys.has('up')?1:0),mag=Math.hypot(x,z),moving=false;
  if(mag>.07)state.startedMoving=true;if(mag>.07&&coverMove){coverMove=null;updateGesture();}if(mag>.07&&state.crouch){state.crouch=false;updateGesture();}if(mag>.07&&!state.crouch&&!complete&&!transitioning){x/=Math.max(1,mag);z/=Math.max(1,mag);const fw=controls.target.clone().sub(camera.position);fw.y=0;if(fw.lengthSq()<1e-6)fw.set(0,0,-1);fw.normalize();const rt=v(-fw.z,0,fw.x);const dir=rt.multiplyScalar(x).add(fw.multiplyScalar(-z));moving=moveActor(lead,dir.x,dir.z,dt,GAIT.cruise);}else if(!coverMove&&!state.crouch&&!complete&&!transitioning){moving=moveActor(lead,0,0,dt,0);}
- const facing=facingMate(lead,mate,mag);let follow=false;if(coverMove){moving=coverStep(lead,coverMove.paths[0],dt);follow=coverStep(mate,coverMove.paths[1],dt);if(coverMove.paths.every(p=>!p.length)){coverMove=null;state.crouch=true;updateGesture();}}else{const target=lead.root.position.clone().add(v(-Math.sin(lead.heading)*.8+Math.cos(lead.heading)*.9,0,-Math.cos(lead.heading)*.8-Math.sin(lead.heading)*.9));const delta=target.sub(mate.root.position);delta.y=0;const d=delta.length();if(state.startedMoving&&d>.56&&!state.crouch&&!complete&&!facing){follow=followCompanion(mate,target,dt);}else if(!state.crouch&&!complete){follow=moveActor(mate,0,0,dt,0);}}pose(lead,state.crouch?'crouch':moving?'walk':'idle');pose(mate,state.crouch?'crouch':follow?'walk':'idle');for(const a of actors){restoreLook(a);a.mixer.update(dt);updateFeet(a,dt);placeEquipment(a);}updateCompanionLook(lead,mate,dt,facing,follow);
+ const facing=facingMate(lead,mate,mag);
+ let follow=false;
+ if(coverMove){
+  coverMove.time+=dt;
+  moving=approachCover(lead,0,dt);
+  follow=approachCover(mate,1,dt);
+  if(coverMove.arrived.every(Boolean)){
+   coverMove=null;state.crouch=true;updateGesture();
+  }
+ }else{
+  const target=companionTarget(lead,mate);
+  const d=Math.hypot(target.x-mate.root.position.x,target.z-mate.root.position.z);
+  if(state.startedMoving&&d>.56&&!state.crouch&&!complete&&!facing){
+   follow=followCompanion(mate,target,dt);
+  }else if(!state.crouch&&!complete){follow=moveActor(mate,0,0,dt,0);}
+ }
+ pose(lead,state.crouch||coverMove?.arrived[0]?'crouch':moving?'walk':'idle');
+ pose(mate,state.crouch||coverMove?.arrived[1]?'crouch':follow?'walk':'idle');
+ for(const a of actors){
+  restoreLook(a);a.mixer.update(dt);updateFeet(a,dt);placeEquipment(a);
+ }
+ updateCompanionLook(lead,mate,dt,facing,follow);
  if(state.view!=='immersive'&&!overview&&playerFocus){const next=focus(),shift=next.clone().sub(playerFocus);controls.target.add(shift);camera.position.add(shift);playerFocus=next;}}
  if(state.ready&&state.view==='immersive'){immersiveCamera();}else{controls.update();limitCamera();}if(state.ready&&!energyEmpty&&!complete){updateActions(dt);updateImpacts(dt);updateEncounter(dt);}updateDamage(dt);if(state.ready)renderer.render(scene,camera);if(state.ready&&state.view==='immersive'&&fpRig&&!scopeOn){const moving=Math.hypot(state.stick.x,state.stick.y)>.07||keys.size>0;fpPhase+=dt*(moving?7:1.5);fpRig.position.set(.03+Math.sin(fpPhase)*(.009+(moving?.012:0)),-.19+Math.cos(fpPhase*2)*(.004+(moving?.01:0)),-.62+shotTime*.12);fpRig.rotation.set(-shotTime*.28,0,Math.sin(fpPhase)*.008);renderer.autoClear=false;renderer.clearDepth();renderer.render(fpScene,fpCamera);renderer.autoClear=true;}showMarker();advanceRoute();}
 function bind(){document.addEventListener?.('visibilitychange',syncAmbience);$('retry').onclick=retryCheckpoint;addEventListener('pointerdown',unlockVoice,{passive:true});addEventListener('keydown',unlockVoice);document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>selectPlace(b.dataset.place));document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>frame(b.dataset.camera));$('cycleCamera').onclick=()=>{cameraPicker(false);cycleCamera();};$('cameraSelectToggle').onclick=()=>$('cameraPicker').hidden?cameraPicker(true):cameraPicker(false);$('cameraPicker').addEventListener('click',e=>{if(e.target.closest('[data-camera]'))cameraPicker(false);});document.addEventListener('pointerdown',e=>{if(!$('cameraPicker').hidden&&!e.target.closest('#cameraPicker,#cameraSelectToggle,#cycleCamera'))cameraPicker(false);},true);$('gestureHint').setAttribute('role','button');$('gestureHint').setAttribute('tabindex','0');$('gestureHint').setAttribute('aria-label','Se mettre à couvert ou se relever');$('gestureHint').onclick=()=>requestCoverGesture();$('gestureHint').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();requestCoverGesture();}};$('sound').onclick=()=>{soundEnabled=!soundEnabled;if(!soundEnabled&&voiceAudio)voiceAudio.pause();syncAmbience();$('sound').setAttribute('aria-label',soundEnabled?'Couper le son':'Activer le son');$('sound').setAttribute('aria-pressed',String(soundEnabled));};$('scope').onclick=toggleScope;$('fire').onclick=gameFire;$('reload').onclick=gameReload;$('age').onclick=async()=>{state.young=!state.young;for(const a of actors){if(a.helmet)a.helmet.visible=state.young;if(a.newHead.strap)a.newHead.strap.visible=state.young;for(const h of a.newHead.hairFit||[]){h.p.array.set(state.young?h.fitted:h.base);h.p.needsUpdate=true;}}$('age').textContent=state.young?'Casques ON':'Casques OFF';$('age').setAttribute('aria-pressed',String(state.young));};$('menuToggle').onclick=()=>{const e=$('settings');e.hidden=!e.hidden;$('menuToggle').setAttribute('aria-expanded',String(!e.hidden));};$('closeSettings').onclick=()=>{$('settings').hidden=true;$('menuToggle').setAttribute('aria-expanded','false');};$('reset').onclick=()=>{$('closeSettings').click();restart();};$('again').onclick=restart;$('full').onclick=()=>{const result=document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.();result?.catch(()=>{});};$('credits').onclick=()=>$('creditsDialog').showModal();$('closeCredits').onclick=()=>$('creditsDialog').close();
@@ -4526,7 +4725,7 @@ function bind(){document.addEventListener?.('visibilitychange',syncAmbience);$('
  const pad=$('pad');let pid=null;function stick(e){const r=pad.getBoundingClientRect(),radius=r.width*.35;let x=(e.clientX-(r.left+r.width/2))/radius,y=(e.clientY-(r.top+r.height/2))/radius;const l=Math.max(1,Math.hypot(x,y));x/=l;y/=l;state.stick={x,y};$('thumb').style.transform=`translate(calc(-50% + ${x*radius}px),calc(-50% + ${y*radius}px))`;}
  pad.onpointerdown=e=>{if(pid!==null)return;pid=e.pointerId;pad.setPointerCapture(pid);stick(e);};pad.onpointermove=e=>{if(e.pointerId===pid)stick(e);};pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId!==pid)return;pid=null;state.stick={x:0,y:0};$('thumb').style.transform='translate(-50%,-50%)';};
 }
-window.__sarajevo={get,state,kneeRebindStatus:()=>actors.map(a=>({name:a.root.name,rebased:a.kneeRebind||[],restMeshDelta:a.kneeRestMeshDelta||0})),health:()=>({energy,exhausted:energyEmpty}),ambienceStatus:()=>({zone:ambientZone,playing:!!ambientAudio&&!ambientAudio.paused}),checkpointReached,pathTo,encounterCount:()=>encounterCount,sceneryCount:()=>encounterScenery?.children.length||0,dialogueStatus:()=>({speaker:voiceCurrent?.speaker||null,remaining:voiceRemaining,queued:voiceQueue.length,played:voiceIndex,look:actors[1]?.lookYaw||0}),unlockVoice,opponentAnimationStatus:()=>({blend:opponent?.blend||0,duck:opponent?.duck||0,held:opponent?.propMount?.position.toArray(),arms:opponent?.arms?.map(a=>a.hand?.getWorldPosition(v()).toArray()),flash:opponent?.flash.visible||false}),scopeStatus:()=>({on:scopeOn,fov:camera.fov}),toggleCover,coverStatus:()=>({moving:!!coverMove,kneeling:state.crouch,targets:coverMove?.targets}),configs,actors,route,progress:()=>({step,complete,transitioning,score,encountersResolved,encountersPassed,teamBonus}),encounterStatus:()=>({active:!!encounter&&!encounter.done,stage:encounter?.stage,visible:!!opponent?.root.visible,events:encounter?.events||0,seen:!!encounter?.seen,model:opponent?.root.name}),impactStatus:()=>({count:impactCount,marks:impactMarks.length,puffs:impactPuffs.length,last:lastImpact,targets:impactTargets.length}),floorAt,limitCamera,debugView:(x,y,z,tx,ty,tz)=>{camera.position.set(x,y,z);controls.target.set(tx,ty,tz);controls.update();overview=true;},shortStrideStatus:()=>actors.map(a=>({name:a.root.name,phase:a.gait?.clock,blend:a.gait?.blend,speed:a.gait?.speed,stride:a.gait?.amplitude,split:a.gait?.footSplit,pelvis:a.gait?.hipLocal?.toArray(),pelvisAngles:a.bones[0].getWorldQuaternion(a.bones[0].quaternion.clone()).toArray()})),gaitStatus:()=>actors.map(a=>({name:a.root.name,root:a.root.position.toArray(),frame:a.gait?.frame||0,clamped:a.gait?.clamped||0,feet:a.gait?.feet.map(f=>({p:f.p.toArray(),swing:f.swing,phase:f.phase})),legs:a.legs.map(l=>({lengths:[a.bones[l.h].getWorldPosition(v()).distanceTo(a.bones[l.k].getWorldPosition(v())),a.bones[l.k].getWorldPosition(v()).distanceTo(a.bones[l.f].getWorldPosition(v()))],bind:[l.L1,l.L2],ankle:a.bones[l.f].getWorldPosition(v()).toArray()})),arms:a.gaitArms.map(l=>({lengths:[a.bones[l.h].getWorldPosition(v()).distanceTo(a.bones[l.k].getWorldPosition(v())),a.bones[l.k].getWorldPosition(v()).distanceTo(a.bones[l.f].getWorldPosition(v()))],bind:[l.L1,l.L2],hand:a.bones[l.f].getWorldPosition(v()).toArray()}))})),cameraStatus:()=>({mode:state.view,opening:!!openingAnim,openingProgress:openingAnim?.progress??null,openingAngle:openingAnim?.angle??null,completed:state.openingCompleted??null,position:camera.position.toArray(),target:controls.target.toArray(),fit:state.openingFit,visible:document.body.classList.contains('scene-visible')}),debugPose:(name)=>{for(const a of actors){pose(a,name);a.kneelBlend=name==='crouch'?1:0;updateFeet(a,0);}}};
+window.__sarajevo={get,state,kneeRebindStatus:()=>actors.map(a=>({name:a.root.name,rebased:a.kneeRebind||[],restMeshDelta:a.kneeRestMeshDelta||0})),health:()=>({energy,exhausted:energyEmpty}),ambienceStatus:()=>({zone:ambientZone,playing:!!ambientAudio&&!ambientAudio.paused}),checkpointReached,pathTo,encounterCount:()=>encounterCount,sceneryCount:()=>encounterScenery?.children.length||0,dialogueStatus:()=>({speaker:voiceCurrent?.speaker||null,remaining:voiceRemaining,queued:voiceQueue.length,played:voiceIndex,look:actors[1]?.lookYaw||0}),unlockVoice,opponentAnimationStatus:()=>({blend:opponent?.blend||0,duck:opponent?.duck||0,held:opponent?.propMount?.position.toArray(),arms:opponent?.arms?.map(a=>a.hand?.getWorldPosition(v()).toArray()),flash:opponent?.flash.visible||false}),scopeStatus:()=>({on:scopeOn,fov:camera.fov}),toggleCover,coverStatus:()=>({moving:!!coverMove,kneeling:state.crouch,targets:coverMove?.targets}),configs,actors,route,progress:()=>({step,complete,transitioning,score,encountersResolved,encountersPassed,teamBonus}),encounterStatus:()=>({active:!!encounter&&!encounter.done,stage:encounter?.stage,visible:!!opponent?.root.visible,events:encounter?.events||0,seen:!!encounter?.seen,model:opponent?.root.name}),impactStatus:()=>({count:impactCount,marks:impactMarks.length,puffs:impactPuffs.length,last:lastImpact,targets:impactTargets.length}),floorAt,limitCamera,debugView:(x,y,z,tx,ty,tz)=>{camera.position.set(x,y,z);controls.target.set(tx,ty,tz);controls.update();overview=true;},shortStrideStatus:()=>actors.map(a=>({name:a.root.name,phase:a.gait?.clock,blend:a.gait?.blend,speed:a.gait?.speed,stride:a.gait?.amplitude,split:a.gait?.footSplit,pelvis:a.gait?.hipLocal?.toArray(),pelvisAngles:a.bones[0].getWorldQuaternion(a.bones[0].quaternion.clone()).toArray()})),gaitStatus:()=>actors.map(a=>({name:a.root.name,root:a.root.position.toArray(),frame:a.gait?.frame||0,clamped:a.gait?.clamped||0,feet:a.gait?.feet.map(f=>({p:f.p.toArray(),swing:f.swing,phase:f.phase})),legs:a.legs.map(l=>({lengths:[a.bones[l.h].getWorldPosition(v()).distanceTo(a.bones[l.k].getWorldPosition(v())),a.bones[l.k].getWorldPosition(v()).distanceTo(a.bones[l.f].getWorldPosition(v()))],bind:[l.L1,l.L2],ankle:a.bones[l.f].getWorldPosition(v()).toArray()})),arms:a.gaitArms.map(l=>({lengths:[a.bones[l.h].getWorldPosition(v()).distanceTo(a.bones[l.k].getWorldPosition(v())),a.bones[l.k].getWorldPosition(v()).distanceTo(a.bones[l.f].getWorldPosition(v()))],bind:[l.L1,l.L2],hand:a.bones[l.f].getWorldPosition(v()).toArray()}))})),cameraStatus:()=>({mode:state.view,opening:!!openingAnim,openingProgress:openingAnim?.progress??null,openingAngle:openingAnim?.angle??null,completed:state.openingCompleted??null,position:camera.position.toArray(),target:controls.target.toArray(),fit:state.openingFit,visible:document.body.classList.contains('scene-visible')}),debugPose:(name)=>{for(const a of actors){pose(a,name);a.kneelBlend=name==='crouch'?1:0;updateFeet(a,0);placeEquipment(a);}}};
 try{bind();renderer=new T.Renderer({canvas:$('screen'),antialias:false,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(1,devicePixelRatio));renderer.setClearColor(0x7e847a);scene=new T.Scene();camera=new T.Camera(56,1,.035,350);controls=new T.Controls(camera,$('screen'));controls.enableDamping=true;controls.dampingFactor=.12;controls.minDistance=.55;controls.maxDistance=9.0;controls.minPolarAngle=.22;controls.maxPolarAngle=Math.PI*.48;controls.enablePan=false;scene.add(new T.HemisphereLight(0xe2e7db,0x79705c,2));const sun=new T.DirectionalLight(0xffecd3,2.05);sun.position.set(-8,18,9);scene.add(sun);const fill=new T.DirectionalLight(0xb9d0dc,.65);fill.position.set(10,4,-10);scene.add(fill);const resize=()=>{renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(fpCamera){fpCamera.aspect=camera.aspect;fpCamera.updateProjectionMatrix();}if(openingAnim)renderOpeningPose(openingAnim.elapsed);else if(state.ready&&!state.startedMoving&&state.view==='orbit')openingShot(state.place);};addEventListener('resize',resize);resize();tick.last=performance.now();requestAnimationFrame(tick);restart();}catch(e){console.error(e);info('WebGL 2 indisponible. Ouvre ce fichier dans un navigateur compatible avec la 3D.');}
 })();
 </script></body></html>
