@@ -12,6 +12,15 @@ function setup(now){
  let attempts=0;
  const handler=createContentHandler({now,store:()=>({
   getWithMetadata:async k=>values.get(k)??null,
+  get:async k=>values.get(k)?.data??null,
+  getMetadata:async k=>values.get(k)??null,
+  list:async({prefix})=>({blobs:[...values.keys()].filter(k=>k.startsWith(prefix)).map(key=>({key}))}),
+  delete:async k=>values.delete(k),
+  set:async(k,data,{metadata,onlyIfNew})=>{
+   if(onlyIfNew&&values.has(k))return {modified:false};
+   values.set(k,{data:Uint8Array.from(data).buffer,metadata,etag:String(++attempts)});
+   return {modified:true};
+  },
   setJSON:async(k,data,condition)=>{
    const current=values.get(k);
    if(current?(condition.onlyIfMatch!==current.etag):!condition.onlyIfNew)return {modified:false};
@@ -152,4 +161,77 @@ test('restore only affects released entries and keeps future schedules private',
  for(const url of ['/api/sauvegardes/publiques',base+'/xml',base+'/avant-restauration?id='+reply.recoveryId]){
   const xml=await (await call(url,{admin:true})).text();assert.ok(!xml.includes('Film futur'));assert.ok(!xml.includes('program-me'));
  }
+});
+
+const uploadPath='/api/admin/films/upload';
+const meta={size:48,width:1080,height:1920,seconds:20,type:'video/mp4'};
+const initMovie=(call,data=meta)=>call(uploadPath,{admin:true,method:'POST',body:data});
+const putPart=(call,path,n,raw)=>call(path+'&part='+n,{admin:true,method:'PUT',raw,extra:{'content-type':'application/octet-stream'}});
+const finish=(call,path)=>call(path,{admin:true,method:'POST',body:{}});
+const cover=Buffer.from([255,216,255,219,0,255,217]);
+
+test('only an authenticated editor can upload a bounded video, cancel it or preview it',async()=>{
+ const {call,values}=setup();
+ assert.equal((await call(uploadPath,{method:'POST',body:meta})).status,401);
+ assert.equal((await call(uploadPath,{method:'POST',body:meta,admin:true,customOrigin:'https://example.org'})).status,403);
+ assert.equal((await call('/api/admin/films/media')).status,401);
+ for(const invalid of [{type:'text/html'},{size:512*1024*1024+1},{width:-5},{height:1.5},{seconds:0}])
+  assert.equal((await initMovie(call,{...meta,...invalid})).status,400);
+ const {id}=await (await initMovie(call)).json(),path=uploadPath+'?id='+id;
+ assert.equal((await putPart(call,path,0,Buffer.alloc(47))).status,413);
+ assert.equal((await putPart(call,path,0,Buffer.alloc(48))).status,400);
+ assert.equal((await putPart(call,path,'poster',Buffer.from('bad'))).status,400);
+ assert.equal((await putPart(call,path,'poster',cover)).status,200);
+ assert.equal((await finish(call,path)).status,409);
+ assert.equal((await call(path,{admin:true,method:'DELETE'})).status,200);
+ assert.equal((await finish(call,path)).status,404);
+ assert.equal(values.size,0);
+});
+
+test('multipart playback, poster visibility, scheduling, release and removal follow the film',async()=>{
+ let time=new Date('2026-12-08T11:59:59Z');
+ const {call}=setup(()=>time);
+ const size=3*1024*1024+9;
+ const {id,partSize}=await (await initMovie(call,{...meta,size})).json();
+ const path=uploadPath+'?id='+id;
+ const data=Buffer.alloc(size,7);data.write('ftypisom',4);data.fill(8,partSize);
+ const first=data.subarray(0,partSize);
+ assert.equal((await putPart(call,path,0,first)).status,200);
+ assert.equal((await putPart(call,path,0,first)).status,200);
+ const changed=Buffer.from(first);changed[30]=1;
+ assert.equal((await putPart(call,path,0,changed)).status,409);
+ assert.equal((await putPart(call,path,'poster',cover)).status,200);
+ assert.equal((await finish(call,path)).status,409);
+ assert.equal((await putPart(call,path,1,data.subarray(partSize))).status,200);
+ const remote=await (await finish(call,path)).json();
+ const item={...film,...remote};
+ const url='/api/film-media?id='+id;
+ assert.equal(item.url,url);
+ assert.equal((await putPart(call,path,0,first)).status,409);
+ assert.equal((await call(path,{admin:true,method:'DELETE'})).status,409);
+ const save=body=>call('/api/admin/films',{admin:true,body});
+ assert.equal((await save({revision:null,films:[{...item,width:42}]})).status,400);
+ const publishAt='2026-12-08T12:00:00.000Z';
+ assert.equal((await save({revision:null,films:[],scheduledFilms:[{film:item,publishAt}]})).status,200);
+ for(const suffix of ['','&poster=1']){
+  assert.equal((await call(url+suffix)).status,404);
+  assert.equal((await call('/api/admin/films/media?id='+id+suffix,{method:'HEAD',admin:true})).status,200);
+ }
+ time=new Date(publishAt);
+ const head=await call(url,{method:'HEAD',customOrigin:''});
+ assert.equal(head.status,200);assert.equal(head.body,null);
+ assert.equal(head.headers.get('content-length'),String(size));
+ assert.equal(head.headers.get('content-type'),meta.type);
+ const range=value=>call(url,{extra:{range:'bytes='+value}});
+ const r=await range((partSize-2)+'-'+(partSize+1));
+ assert.equal(r.status,206);
+ assert.deepEqual([...new Uint8Array(await r.arrayBuffer())],[7,7,8,8]);
+ assert.equal((await range('-4')).headers.get('content-range'),'bytes '+(size-4)+'-'+(size-1)+'/'+size);
+ assert.equal((await range(size+'-')).status,416);
+ assert.deepEqual(Buffer.from(await (await call(url+'&poster=1')).arrayBuffer()),cover);
+ const state=await (await call('/api/admin/films',{admin:true})).json();
+ assert.equal(state.films[0].height,1920);
+ assert.equal((await save({revision:state.revision,films:[],scheduledFilms:[]})).status,200);
+ assert.equal((await call(url)).status,404);
+ assert.equal((await call(url+'&poster=1')).status,404);
 });

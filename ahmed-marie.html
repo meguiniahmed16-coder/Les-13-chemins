@@ -19,9 +19,16 @@
 </style>
 <link rel="stylesheet" href="/blog-content.css?v=charte-liens"><link rel="stylesheet" href="/membres/ahmed-3d.css?v=ahmeddiscret10">
 <style>.author-orientation{padding:40px 0 28px;border-bottom:1px solid var(--line);max-width:790px;margin:auto}.author-orientation h1{font-size:clamp(34px,5vw,52px)}.author-orientation>p:not(.eyebrow){font-size:15px;line-height:1.7}.author-orientation{scroll-margin-top:calc(var(--site-nav-offset,90px) + 10px)}.author-orientation .contact-feature{margin-top:22px}.page-foot{flex-wrap:wrap}@media(min-width:900px){.aside{top:var(--site-nav-offset,90px)}}</style><link rel="stylesheet" href="/accueil-guide.css?v=avatar2"><link rel="stylesheet" href="/assets/navigation-editoriale.css?v=2"><link rel="stylesheet" href="/assets/noel/noel-blog.css?v=1"><script defer src="/assets/noel/noel-blog.js?v=1"></script><style>
-.matiere-chiffres{font-size:.98rem;line-height:1.55}.guide-quick .guide-reperes{display:block}.guide-reperes>strong{display:block;margin:.5rem 0 0}.guide-reperes>ul{display:flex;flex-wrap:wrap;list-style:none;padding:0;margin:0;gap:0 .55rem}.guide-reperes li{display:inline-flex;align-items:center;gap:.55rem}.guide-reperes li>span{color:#806435}.guide-reperes a{min-height:44px}.blog-comments{scroll-margin-top:calc(var(--site-nav-offset,90px) + 10px)}
+.matiere-chiffres{font-size:.98rem;line-height:1.55}.guide-quick{padding:0 18px 19px}
+.guide-quick #guideVoiceInfo{display:block;color:#546154;font-size:.81rem;line-height:1.55;margin:.65rem 0 1rem}
+.guide-reperes{padding:16px 14px 14px;border:1px solid #cbb888;border-radius:6px;background:#fbefd2;color:#253f36}
+.guide-reperes h3{margin:0;font:500 1.52rem/1.12 Georgia,serif;letter-spacing:-.02em}
+.guide-reperes .contact-feature{margin:13px 0 0}
+.guide-reperes .contact-feature>a{min-height:47px;font-weight:600}
+.guide-reperes .contact-feature>a:hover{background:#fffaf045}
+.blog-comments{scroll-margin-top:calc(var(--site-nav-offset,90px) + 10px)}
 </style><link rel="stylesheet" href="/assets/films/cinematiques.css?v=2">
-<link rel="stylesheet" href="/assets/films/lecteur.css?v=1"><script defer src="/assets/films/lecteur.js?v=2"></script>
+<link rel="stylesheet" href="/assets/films/lecteur.css?v=3"><script type="module" src="/assets/films/lecteur.js?v=3"></script>
 <script defer src="/assets/films/intro-ahmed.js?v=2"></script></head>
 <body class="carnet-public">
 <div class="page">
@@ -70,7 +77,15 @@
 <div class="guide-quick" id="guideQuick" hidden>
 <button class="primary secondary" id="guideCall" type="button" hidden>Appeler Ahmed Numérique</button>
 <small id="guideVoiceInfo" role="status">La discussion écrite est ouverte aux visiteurs. L’appel vocal nécessite un accès autorisé.</small>
-<nav class="guide-reperes" aria-label="Repères pour explorer le site"><strong>Explorer le site</strong><ul><li><a href="/lecture.html">Extraits</a></li><li><span aria-hidden="true">·</span> <a href="/carte.html">Cartes</a></li><li><span aria-hidden="true">·</span> <a href="/jeu.html">Jeux</a></li><li><span aria-hidden="true">·</span> <a href="/ahmed-marie.html#blog">Blog</a></li><li><span aria-hidden="true">·</span> <a href="/salon-invite.html">Le Salon</a></li><li><span aria-hidden="true">·</span> <a href="/l-odeur-du-bois.html">Boutique</a></li></ul></nav>
+<div class="guide-reperes"><h3 id="guideLinksHeading">Explorer le site</h3>
+<nav class="contact-feature contact-feature--stacked" aria-labelledby="guideLinksHeading">
+<a href="/lecture.html"><svg class="contact-feature-mark" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 5.5c2.8-.9 5.4 0 8 1.8v12c-2.6-1.8-5.2-2.7-8-1.8zm16 0c-2.8-.9-5.4 0-8 1.8v12c2.6-1.8 5.2-2.7 8-1.8z"/></svg><span>Lire les extraits</span><svg class="contact-feature-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg></a>
+<a href="/carte.html"><svg class="contact-feature-mark" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg><span>Explorer les cartes</span><svg class="contact-feature-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg></a>
+<a href="/jeu.html"><svg class="contact-feature-mark" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 7h12l4 10-2 2-5-5H9l-5 5-2-2zM7 9v4m-2-2h4m6-1h.1m2.8 2h.1"/></svg><span>Découvrir les jeux</span><svg class="contact-feature-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg></a>
+<a href="/ahmed-marie.html#blog"><svg class="contact-feature-mark" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8m-8 4h6"/></svg><span>Lire le blog</span><svg class="contact-feature-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg></a>
+<a href="/salon-invite.html"><svg class="contact-feature-mark" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 16v-4a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM5 10V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M6 18v2m12-2v2"/></svg><span>Entrer dans le Salon</span><svg class="contact-feature-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg></a>
+<a href="/l-odeur-du-bois.html"><svg class="contact-feature-mark" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 8h14l2 13H3zM8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Visiter la boutique</span><svg class="contact-feature-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg></a>
+</nav></div>
 </div>
 <details id="ahmed-written" class="ahmed-written" hidden><summary>Lire les échanges ou écrire un message</summary>
 <div id="chatPanel" hidden>

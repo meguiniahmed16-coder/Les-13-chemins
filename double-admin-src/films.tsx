@@ -1,18 +1,20 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {films as builtIns,cats} from '../films-data.mjs';
-import {getFilmSource,isShortTikTok,filmSlug} from '../assets/films/platforms.mjs';
+import {FilmPreview,inspectFile,uploadFile,type LocalFilm} from './film-file';
+import {getFilmSource,managedFilmSource,isShortTikTok,filmSlug} from '../assets/films/platforms.mjs';
 import {fromParisScheduleInput,parisScheduleInput,parisScheduleLabel,filmDayLabel} from '../assets/films/film-dates.mjs';
 import {EditorialLinks} from './editorial-links';
 import './films-manager.css';
 
 type Cat=keyof typeof cats;
-type Film={slug:string,title:string,cat:Cat,url:string,blurb:string,text:string,seconds:number,date:string};
+type Film={slug:string,title:string,cat:Cat,url:string,blurb:string,text:string,seconds:number,date:string,width?:number,height?:number};
 type Plan={film:Film,publishAt:string};
 type Api={films:Film[],scheduledFilms:Plan[],revision:string|null};
 const endpoint='/api/admin/films';
 const byDefault:Film[]=builtIns.map(f=>({
  slug:f.slug,title:f.title,cat:f.cat as Cat,
- url:f.yt?'https://www.youtube.com/watch?v='+f.yt:f.tt?'https://www.tiktok.com/@ahmed.marie26/video/'+f.tt:'https://www.instagram.com/reel/'+f.ig+'/',
+ ...(f.localVideo?{width:f.slug==='sarajevo'?540:1080,height:f.slug==='sarajevo'?960:1920}:{}),
+ url:f.localVideo?'/assets/films/'+f.localVideo:f.yt?'https://www.youtube.com/watch?v='+f.yt:f.tt?'https://www.tiktok.com/@ahmed.marie26/video/'+f.tt:'https://www.instagram.com/reel/'+f.ig+'/',
  blurb:f.blurb,text:f.text,seconds:f.seconds,date:f.date?.slice(0,10)||'',
 }));
 const existing=new Map(byDefault.map(f=>[f.slug,f]));
@@ -47,7 +49,39 @@ export default function Films(){
  const [plannedFor,setPlannedFor]=useState('');
  const title=useRef<HTMLInputElement>(null);
  const form=useRef<HTMLFormElement>(null);
- const source=getFilmSource(entry.url);
+ const source=managedFilmSource(entry);
+ const [fileMode,setFileMode]=useState(true);
+ const [movie,setMovie]=useState<LocalFilm|null>(null);
+ const [progress,setProgress]=useState<number|null>(null);
+ const abort=useRef<AbortController|null>(null);
+ const input=useRef<HTMLInputElement>(null);
+ const hosted=fileMode&&source?.hosted?source:null;
+ const localActive=fileMode&&!!(movie||hosted);
+ const previewSource=hosted?.uploaded?hosted.url.replace('/api/film-media','/api/admin/films/media'):hosted?.url;
+ const originalPoster=hosted&&!hosted.uploaded&&builtIns.find(f=>f.slug===selection)?.playerPoster;
+ const notice=useRef<HTMLParagraphElement>(null);
+ const sending=progress!==null;
+ useEffect(()=>{
+  if(sending)form.current?.querySelector('.am-film-progress')?.scrollIntoView({block:'center'});
+  else if(status)notice.current?.scrollIntoView({block:'center'});
+ },[sending,status]);
+ useEffect(()=>()=>{if(movie)URL.revokeObjectURL(movie.src);},[movie]);
+ useEffect(()=>()=>abort.current?.abort(),[]);
+ function mode(value:boolean){
+  if(busy||fileMode===value)return;
+  setFileMode(value);setPreview(false);setError('');setStatus('');
+ }
+ async function pick(file?:File){
+  if(!file||busy)return;
+  setError('');setStatus('');setBusy(true);
+  try{
+   const next=await inspectFile(file);
+   setMovie(next);setDirty(true);setPreview(false);
+   const name=file.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();
+   setEntry(old=>({...old,title:old.title||name.slice(0,150)}));
+  }catch(e){setError(e instanceof Error?e.message:'Impossible de lire la vidéo.');}
+  finally{setBusy(false);if(input.current)input.current.value='';}
+ }
  const known=existing.has(selection);
  const published=[...content.films.filter(f=>!existing.has(f.slug)),...byDefault.map(f=>content.films.find(x=>x.slug===f.slug)||f)];
  const editable=[...content.scheduledFilms.map(x=>x.film),...published];
@@ -57,6 +91,7 @@ export default function Films(){
   const plan=value.scheduledFilms.find(x=>x.film.slug===slug);
   const item=filmSlug(slug)?plan?.film||value.films.find(f=>f.slug===slug)||existing.get(slug):null;
   setSelection(item?.slug||'');setEntry(item||blank);setPlannedFor(plan?parisScheduleInput(plan.publishAt):'');
+  setMovie(null);setFileMode(!item||!!managedFilmSource(item)?.hosted);
   setDirty(false);setPreview(false);
   return item;
  }
@@ -111,11 +146,19 @@ export default function Films(){
     if(Date.parse(result.publishAt)<=Date.now())throw Error('Choisis une date et une heure de mise en ligne dans le futur.');
     publishAt=result.publishAt;
    }
-   const nextSource=await normalizedSource();
-   const duplicate=editable.find(f=>f.slug!==selection&&getFilmSource(f.url)?.id===nextSource.id&&getFilmSource(f.url)?.network===nextSource.network);
+   if(!entry.title.trim())throw Error('Indique le titre du film.');
+   let uploaded=null;
+   if(fileMode&&movie){
+    abort.current=new AbortController();setProgress(0);
+    uploaded=await uploadFile(movie,abort.current.signal,setProgress);
+    abort.current=null;
+   }
+   const nextSource=fileMode?(uploaded?managedFilmSource(uploaded):hosted):await normalizedSource();
+   if(!nextSource)throw Error('Choisis la vidéo à envoyer depuis ton appareil.');
+   const duplicate=editable.find(f=>f.slug!==selection&&managedFilmSource(f)?.id===nextSource.id&&managedFilmSource(f)?.network===nextSource.network);
    if(duplicate)throw Error('Ce lien figure déjà dans « '+duplicate.title+' ».');
-   const f={...entry,slug:selection||uniqueSlug(entry.title,editable),url:nextSource.url,title:entry.title.trim(),blurb:entry.blurb.trim(),text:entry.text.trim()};
-   if(!f.title)throw Error('Indique le titre du film.');
+   const f={...entry,...uploaded,slug:selection||uniqueSlug(entry.title,editable),url:nextSource.url,title:entry.title.trim(),blurb:entry.blurb.trim(),text:entry.text.trim()};
+   if(!fileMode){delete f.width;delete f.height;}
    if(!shown&&!f.date)f.date=parisScheduleInput(publishAt||new Date().toISOString()).slice(0,10);
    const otherPlans=content.scheduledFilms.filter(item=>item.film.slug!==f.slug);
    const next=publishAt
@@ -123,8 +166,10 @@ export default function Films(){
     :await persist(content.films.some(item=>item.slug===f.slug)?content.films.map(item=>item.slug===f.slug?f:item):[f,...content.films],
       otherPlans,shown?'Modifications publiées.':'Film ajouté à la vidéothèque.');
    useSnapshot(next,f.slug);history.replaceState(null,'','?view=films&film='+encodeURIComponent(f.slug));
-  }catch(e){setError(e instanceof Error?e.message:'Publication impossible.');}
-  finally{setBusy(false);}
+  }catch(e){setError(e instanceof Error?e.message:'Publication impossible.');
+   requestAnimationFrame(()=>form.current?.querySelector('[role=alert]')?.scrollIntoView({block:'center'}));
+  }
+  finally{setBusy(false);setProgress(null);abort.current=null;}
  }
  async function cancelPlan(){
   if(!ownPlan||busy)return;
@@ -146,21 +191,40 @@ export default function Films(){
  }
  const publicHref=known?'/films/'+selection+'/':'/films/?film='+encodeURIComponent(selection);
  return <main className="am-films-manager">
-  <header className="am-films-heading"><p className="am-eyebrow">Espace d’auteur · Vidéothèque</p><h1>Les films</h1><p>Ajoute une vidéo depuis YouTube, Instagram ou TikTok. Elle reste consultable depuis le site.</p><EditorialLinks label="Raccourcis de la vidéothèque" links={[
+  <header className="am-films-heading"><p className="am-eyebrow">Espace d’auteur · Vidéothèque</p><h1>Les films</h1><p>Envoie un fichier pour le lire sur le site ou colle un lien YouTube, Instagram ou TikTok.</p><EditorialLinks label="Raccourcis de la vidéothèque" links={[
    {href:'/films/',label:'Voir la vidéothèque',icon:'films'},
    {href:'/admin-blog.html?view=pages&page=%2Fvideos%2F',label:'Éditer l’introduction',icon:'edit'}
   ]}/></header>
-  {error&&<p role="alert" className="am-films-error">{error}</p>}
-  {status&&<p role="status">{status}</p>}
+  {error&&!ready&&<p role="alert" className="am-films-error">{error}</p>}
+  {status&&<p ref={notice} role="status">{status}</p>}
   {!ready?<><p role="status">{error?'Gestionnaire indisponible.':'Chargement de la vidéothèque…'}</p>{error&&<button className="am-button" onClick={()=>void load(initial)}>Réessayer</button>}</>:<div className="am-films-layout">
    <form ref={form} onSubmit={publish} className="am-films-form">
     <h2>{selection?'Modifier la fiche':'Ajouter un film'}</h2>
     {ownPlan&&<p className="am-films-plan-visible"><strong>Programmé le {parisScheduleLabel(ownPlan.publishAt)}</strong><br/>{shown?'La version actuelle reste visible jusqu’à cette heure.':'Cette fiche n’est pas encore visible sur le site.'}</p>}
+    <div className="am-film-modes" role="group" aria-label="Source du film">
+     <button type="button" aria-pressed={fileMode} disabled={busy} onClick={()=>mode(true)}>Depuis mon appareil</button>
+     <button type="button" aria-pressed={!fileMode} disabled={busy} onClick={()=>mode(false)}>Lien externe</button>
+    </div>
+    {fileMode?<div className="am-film-device">
+      <input ref={input} hidden type="file" id="am-film-file" accept="video/mp4,video/webm,.mp4,.webm,.m4v" onChange={e=>void pick(e.target.files?.[0])} disabled={busy}/>
+      <div className="am-films-actions">
+       <button className="am-button" disabled={busy} type="button" onClick={()=>input.current?.click()}>{localActive?'Changer de vidéo':'Choisir une vidéo'}</button>
+       {movie&&<button type="button" disabled={busy} className="am-film-reset" onClick={()=>{setMovie(null);setError('');}}>Annuler le choix</button>}
+      </div>
+      {movie&&<p className="am-film-name">{movie.file.name} · {(movie.file.size/1048576).toLocaleString('fr-FR',{maximumFractionDigits:1})} Mio</p>}
+      <p className="am-films-hint">MP4 ou WebM, 512 Mio maximum. Pour une lecture sur le plus grand nombre de téléphones, privilégie le MP4 H.264 avec son AAC.</p>
+      {movie?<FilmPreview {...movie}/>:hosted&&<FilmPreview src={previewSource} poster={hosted.uploaded?previewSource+'&poster=1':originalPoster?'/assets/films/'+originalPoster:hosted.thumbnail} width={entry.width!} height={entry.height!} seconds={entry.seconds}/>}
+      {movie&&<p className="am-films-hint">L’aperçu reste sur ton appareil jusqu’au clic sur « Publier » ou « Programmer ». L’affiche, le format et la durée sont automatiques.</p>}
+      {busy&&progress===null&&!abort.current&&<p role="status">Vérification en cours…</p>}
+    </div>:<>
     <label htmlFor="am-film-url">Lien de la vidéo</label>
-    <input required id="am-film-url" type="url" maxLength={1500} placeholder="https://youtu.be/…" autoCapitalize="none" spellCheck={false} value={entry.url} onChange={e=>update('url',e.target.value)}/>
-    <div className="am-films-actions"><button type="button" className="am-button" disabled={!entry.url.trim()||busy} onClick={()=>void tryPreview()}>Vérifier le lien</button>
-    {source&&<span>{source.network} · lien reconnu</span>}</div>
+    <input required id="am-film-url" type="url" maxLength={1500} placeholder="https://youtu.be/…" autoCapitalize="none" spellCheck={false} value={source?.hosted?'':entry.url} onChange={e=>update('url',e.target.value)}/>
+    <div className="am-films-actions"><button type="button" className="am-button" disabled={!entry.url.trim()||source?.hosted||busy} onClick={()=>void tryPreview()}>Vérifier le lien</button>
+    {source&&!source.hosted&&<span>{source.network} · lien reconnu</span>}</div>
     {preview&&source&&<EditorialLinks label="Source de la vidéo" links={[{href:source.url,label:'Ouvrir la vidéo sur '+source.network,icon:'external',external:true}]}/>}
+    </>}
+    {error&&<p role="alert" className="am-films-error">{error}</p>}
+    <fieldset className="am-film-details" disabled={busy}>
     <label htmlFor="am-film-title">Titre</label>
     <input required ref={title} id="am-film-title" maxLength={150} value={entry.title} onChange={e=>update('title',e.target.value)}/>
     <label htmlFor="am-film-cat">Catégorie</label>
@@ -170,7 +234,7 @@ export default function Films(){
     <label htmlFor="am-film-text">Texte de la fiche (facultatif)</label>
     <textarea id="am-film-text" maxLength={2000} rows={4} value={entry.text} onChange={e=>update('text',e.target.value)}/>
     <div className="am-films-fields">
-     <div><label htmlFor="am-film-time">Durée en secondes</label><input id="am-film-time" type="number" min={0} max={43200} step={1} placeholder="Facultatif" value={entry.seconds||''} onChange={e=>update('seconds',Number(e.target.value)||0)}/></div>
+     <div><label htmlFor="am-film-time">Durée en secondes</label><input id="am-film-time" type="number" min={0} max={86400} step={1} readOnly={fileMode} placeholder={fileMode?"Automatique":"Facultatif"} value={(fileMode?(movie?.seconds||hosted&&entry.seconds):entry.seconds)||''} onChange={e=>update('seconds',Number(e.target.value)||0)}/></div>
      <div><label htmlFor="am-film-date">Date affichée sous le film</label><input id="am-film-date" type="date" value={entry.date||''} onChange={e=>update('date',e.target.value)}/></div>
     </div>
     <p className="am-films-hint">Cette date sert de repère aux lecteurs. Elle ne décide pas de la mise en ligne.</p>
@@ -184,6 +248,12 @@ export default function Films(){
       {ownPlan&&<button type="button" className="am-films-remove" disabled={busy} onClick={()=>void cancelPlan()}>Annuler la programmation</button>}
      </div>
     </fieldset>
+    </fieldset>
+    {progress!==null&&<div className="am-film-progress">
+     <p role="status">{progress===100?'Enregistrement de la fiche…':'Envoi de la vidéo · '+progress+' %'}</p>
+     <progress value={progress} max="100" aria-label="Envoi de la vidéo"/>
+     {progress<100&&<button type="button" className="am-films-remove" onClick={()=>abort.current?.abort()}>Annuler l’envoi</button>}
+    </div>}
     {shown&&<EditorialLinks label="Fiche publique du film" links={[{href:publicHref,label:'Voir la fiche',icon:'page'}]}/>}
     {!ownPlan&&selection&&content.films.some(f=>f.slug===selection)&&<button type="button" className="am-films-remove" disabled={busy} onClick={()=>void remove()}>{known?'Restaurer la fiche d’origine':'Retirer de la vidéothèque'}</button>}
    </form>
@@ -194,7 +264,7 @@ export default function Films(){
      <ul>{content.scheduledFilms.map(x=><li key={x.film.slug}><button type="button" aria-current={selection===x.film.slug?'true':undefined} onClick={()=>choose(x.film)} disabled={busy}><strong>{x.film.title}</strong><span>{parisScheduleLabel(x.publishAt)} · heure de Paris</span></button></li>)}</ul>
     </div>}
     <h3>Films publiés</h3>
-    <ul>{published.map(f=><li key={f.slug}><button type="button" aria-current={selection===f.slug?'true':undefined} onClick={()=>choose(f)} disabled={busy}><strong>{f.title}</strong><span>{[getFilmSource(f.url)?.network,cats[f.cat],filmDayLabel(f.date)].filter(Boolean).join(' · ')}</span></button></li>)}</ul>
+    <ul>{published.map(f=><li key={f.slug}><button type="button" aria-current={selection===f.slug?'true':undefined} onClick={()=>choose(f)} disabled={busy}><strong>{f.title}</strong><span>{[managedFilmSource(f)?.network,cats[f.cat],filmDayLabel(f.date)].filter(Boolean).join(' · ')}</span></button></li>)}</ul>
    </section>
   </div>}
  </main>;

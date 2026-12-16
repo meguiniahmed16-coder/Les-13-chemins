@@ -1,6 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {getStore} from '@netlify/blobs';
-import {getFilmSource} from './assets/films/platforms.mjs';
+import {uploadFilm,readFilm,mediaReady} from './film-uploads.mjs';
+import {getFilmSource,managedFilmSource} from './assets/films/platforms.mjs';
 import {canonicalPublishAt} from './assets/films/film-dates.mjs';
 import {backupFingerprint,generateXML,readXML,LIMIT_XML,LIMIT_CONTENT} from './backup-xml.mjs';
 const editablePaths = null;
@@ -13,7 +14,7 @@ const error=(message,status)=>reply({error:message},status);
 const rootBackup='/api/admin/sauvegardes';
 const publicExport='/api/sauvegardes/publiques';
 const publicCadence='/api/sauvegardes/rythme';
-const routes=new Set(['/api/films','/api/admin/films','/api/admin/films/resolve','/api/pages','/api/admin/pages',rootBackup,rootBackup+'/xml',rootBackup+'/inspect',rootBackup+'/restore',rootBackup+'/avant-restauration',publicExport,publicCadence]);
+const routes=new Set(['/api/admin/films/upload','/api/admin/films/media','/api/film-media','/api/films','/api/admin/films','/api/admin/films/resolve','/api/pages','/api/admin/pages',rootBackup,rootBackup+'/xml',rootBackup+'/inspect',rootBackup+'/restore',rootBackup+'/avant-restauration',publicExport,publicCadence]);
 const editorialState='editorial-state-v2', scheduleKey='backup-settings-v1';
 const cadences=new Set(['daily','weekly','monthly']);
 const xmlHeaders={...headers,'content-type':'application/xml; charset=utf-8','x-robots-tag':'noindex, nofollow'};
@@ -55,14 +56,14 @@ function cleanFilms(rows){
  const slugs=new Set(),urls=new Set(),films=[];
  for(const a of rows){
   if(!a||typeof a.slug!=='string'||a.slug.length>100||!slugRule.test(a.slug)||slugs.has(a.slug)||!categories.has(a.cat))return null;
-  const title=trim(a.title,150),blurb=trim(a.blurb??'',260),text=trim(a.text??'',2000),source=getFilmSource(a.url);
+  const title=trim(a.title,150),blurb=trim(a.blurb??'',260),text=trim(a.text??'',2000),source=managedFilmSource(a);
   if(!title||blurb===null||text===null||!source)return null;
   const {url,network,id}=source;const key=network+':'+id;
   if(urls.has(key))return null;
   if(a.seconds!=null&&(!Number.isInteger(a.seconds)||a.seconds<0||a.seconds>86400))return null;
   if(a.date&&(!/^\d{4}-\d{2}-\d{2}$/.test(a.date)||!Number.isFinite(Date.parse(a.date))||new Date(a.date+'T00:00:00Z').toISOString().slice(0,10)!==a.date))return null;
   slugs.add(a.slug);urls.add(key);
-  films.push({slug:a.slug,title,cat:a.cat,url,blurb,text,...a.seconds&&{seconds:a.seconds},...a.date&&{date:a.date}});
+  films.push({slug:a.slug,title,cat:a.cat,url,blurb,text,...source.hosted&&{width:a.width,height:a.height},...a.seconds&&{seconds:a.seconds},...a.date&&{date:a.date}});
  }
  return films;
 }
@@ -161,9 +162,11 @@ export function createContentHandler({store=()=>getStore({name:'tda-site-content
   if(u.origin!==site||!routes.has(u.pathname))return error('Adresse indisponible.',404);
   const inspect=u.pathname===rootBackup+'/inspect', restore=u.pathname===rootBackup+'/restore';
   const managesSchedule=u.pathname===rootBackup, backupRoute=u.pathname.startsWith(rootBackup)||u.pathname===publicExport||u.pathname===publicCadence;
-  const methods=(inspect||restore)?['POST']:(admin&&!resolve&&(films||pages||managesSchedule))?['GET','PUT']:['GET'];
+  const upload=u.pathname==='/api/admin/films/upload';
+  const media=u.pathname==='/api/film-media'||u.pathname==='/api/admin/films/media';
+  const methods=upload?['POST','PUT','DELETE']:media?['GET','HEAD']:(inspect||restore)?['POST']:(admin&&!resolve&&(films||pages||managesSchedule))?['GET','PUT']:['GET'];
   if(!methods.includes(request.method))return error('Méthode refusée.',405);
-  if(request.method!=='GET'&&request.headers.get('origin')!==site)return error('Origine refusée.',403);
+  if(request.method!=='GET'&&request.method!=='HEAD'&&request.headers.get('origin')!==site)return error('Origine refusée.',403);
   try{
    if(admin){
     const cookies=(request.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>token.test(x));
@@ -193,6 +196,14 @@ export function createContentHandler({store=()=>getStore({name:'tda-site-content
     return error('Ouvre le lien TikTok, puis copie l’adresse complète de la vidéo.',422);
    }
    const db=store();
+   if(upload){
+    const body=request.method==='POST'&&!u.searchParams.has('id')?await smallJson(request):null;
+    return await uploadFilm(request,db,body);
+   }
+   if(media){
+    const published=admin?null:releaseFilms((await db.getWithMetadata(editorialState,{type:'json'}))?.data,now()).films;
+    return await readFilm(request,db,published);
+   }
    if(u.pathname===rootBackup+'/avant-restauration'){
     const id=u.searchParams.get('id')||'';
     if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))return error('Copie introuvable.',404);
@@ -225,6 +236,7 @@ export function createContentHandler({store=()=>getStore({name:'tda-site-content
     if(!parsed)return error('Ce fichier XML n’est pas une sauvegarde reconnue du site.',400);
     const replacement=cleanSnapshot(parsed.snapshot,paths);
     if(!replacement)return error('La sauvegarde contient des textes ou des vidéos incompatibles.',400);
+    if(!await mediaReady(db,replacement.films))return error('Une vidéo de cette sauvegarde est absente du stockage.',400);
     const known=generateXML(snapshot,new Date('2000-01-01T00:00:00.000Z'));
     const fingerprint=backupFingerprint(source+'\n'+stateVersion(active)+'\n'+backupFingerprint(known));
     if(inspect)return reply({counts:counts(replacement),current:counts(snapshot),createdAt:parsed.createdAt,fingerprint});
@@ -269,6 +281,8 @@ export function createContentHandler({store=()=>getStore({name:'tda-site-content
     const pending=Object.hasOwn(body,'scheduledFilms')?cleanScheduledFilms(body.scheduledFilms):projection.scheduledFilms;
     if(!pending||pending.some(x=>Date.parse(x.publishAt)<=+clock))return error('Vérifie la date et l’heure de mise en ligne. Elles doivent être dans le futur.',400);
     if(!validPlan(content,pending))return error('Un lien figure déjà dans une fiche publiée ou programmée.',400);
+    const previousFilms=[...projection.films,...projection.scheduledFilms.map(x=>x.film)];
+    if(!await mediaReady(db,[...content,...pending.map(x=>x.film)],previousFilms))return error('La vidéo n’est pas prête. Termine le transfert avant de publier.',400);
     next.films=content;next.scheduledFilms=pending;next.filmsRevision=revision;
    }
    else{
@@ -283,4 +297,4 @@ export function createContentHandler({store=()=>getStore({name:'tda-site-content
  };
 }
 export default createContentHandler();
-export const config={path:['/api/films','/api/admin/films','/api/admin/films/resolve','/api/pages','/api/admin/pages','/api/admin/sauvegardes','/api/admin/sauvegardes/xml','/api/admin/sauvegardes/inspect','/api/admin/sauvegardes/restore','/api/admin/sauvegardes/avant-restauration','/api/sauvegardes/publiques','/api/sauvegardes/rythme']};
+export const config={path:['/api/admin/films/upload','/api/admin/films/media','/api/film-media','/api/films','/api/admin/films','/api/admin/films/resolve','/api/pages','/api/admin/pages','/api/admin/sauvegardes','/api/admin/sauvegardes/xml','/api/admin/sauvegardes/inspect','/api/admin/sauvegardes/restore','/api/admin/sauvegardes/avant-restauration','/api/sauvegardes/publiques','/api/sauvegardes/rythme']};
