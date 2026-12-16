@@ -3,7 +3,7 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {withSarajevoStart} from './sarajevo-start.mjs';
 const hash=data=>createHash('sha256').update(data).digest('hex');
-const pageSpec={bytes:774946,sha256:'85fb36717cca0d26df80d05936aec1656b67df5c75de26c8b57260ae5cc87d58'};
+const pageSpec={bytes:786021,sha256:'b7a297ae6e4937628c3d3976ad48cef13990e033f51de7f05ea4d8da7be4a29d'};
 const names=['Ahmed-tete.glb','Ahmed.glb','Lionel-tete.glb','Lionel.glb','adversaire.glb','ambiance-entrepot.mp3','ambiance-ville.mp3','entrepot.glb','equipement-anime.glb','equipement.glb','ville.glb'];
 function verify(data,spec,name){
  if(data.length!==spec.bytes||hash(data)!==spec.sha256)throw Error('Sarajevo V31 : fichier altéré '+name);
@@ -31,7 +31,7 @@ export async function publishSarajevoV31(root,output){
   assets.push([name,verify(data,spec,name)]);
  }
  await mkdir(join(output,'sarajevo-v31','assets'),{recursive:true});
- await writeFile(join(output,'sarajevo-v31','index.html'),withSarajevoStart(page.toString('utf8')));
+ await writeFile(join(output,'sarajevo-v31','index.html'),withSarajevoStart(page.toString('utf8'),manifest.assets));
  await mkdir(join(output,'assets','games'),{recursive:true});
  for(const name of ['sarajevo-start.css','sarajevo-start.js'])await copyFile(join(root,'assets','games',name),join(output,'assets','games',name));
  for(const [name,data] of assets)await writeFile(join(output,'sarajevo-v31','assets',name),data);

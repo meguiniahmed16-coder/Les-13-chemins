@@ -20,7 +20,7 @@ function exercise(){
  ${section('function freePoint(x,z)', 'function requestCoverGesture(')}
  ${section('function coverPair(lead,mate)', 'function toggleCover(')}
  ${section('function postureAt(t)', 'function updateFeet(a,dt)')}
- ${section('function coverStep(actor,path,dt)', 'const VOICE_LINES=')}
+ ${section('function coverStep(actor,path,dt,', 'const VOICE_LINES=')}
  ${section('function moveActor(a,dx,dz,dt,speed)', 'function tick(now)')}
  const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
  let coverMove;
@@ -146,4 +146,103 @@ test('Les regards continuent à genoux et la vue subjective garde la main',()=>{
   advanceAttention(1/30,false);
   assert.ok(actors.every(a=>!a.attention.exchange));
  }
+});
+
+test('Le chargement suit les octets reçus et ignore les modèles déjà en mémoire',async()=>{
+ const nodes={},node=id=>nodes[id]??={};
+ node('sarajevo-sizes').textContent=JSON.stringify({Ahmed:4,Lionel:5,entrepot:6,ville:9});
+ const ctx={$:node,cache:new Map([['Lionel',{}]])};
+ vm.runInNewContext(`
+   ${section('const modelSizes=', 'async function getBuffer(')}
+   globalThis.test={beginLoading,receiveModel};
+ `,ctx);
+ const {beginLoading,receiveModel}=ctx.test,bar=node('sarajevo-track');
+ beginLoading('entrepot');
+ assert.equal(bar.max,10);assert.equal(bar.value,0);
+ let parts=0,released=false;
+ const response={ok:true,body:{getReader:()=>({
+  async read(){
+   if(parts===1)assert.equal(bar.value,2);
+   return parts++<2?{value:new Uint8Array([0,1]),done:false}:{done:true};
+  },
+  releaseLock(){released=true;}
+ })}};
+ await receiveModel(response,'Ahmed');
+ assert.equal(bar.value,4);assert.equal(released,true);
+ await receiveModel({ok:true,arrayBuffer:async()=>new ArrayBuffer(6)},'entrepot');
+ assert.equal(node('sarajevo-percent').textContent,'100 %');
+ ctx.cache.set('Ahmed',{});
+ beginLoading('ville');assert.equal(bar.max,9);assert.equal(bar.value,0);
+ await assert.rejects(receiveModel({ok:true,arrayBuffer:async()=>new ArrayBuffer(5)},'ville'),/incomplet/);
+ assert.equal(bar.value,0);
+ ctx.cache.set('ville',{});beginLoading('ville');assert.equal(node('sarajevo-start-progress').hidden,true);
+});
+
+test('Le bouton à genoux arrête la course sans déplacer le duo vers un obstacle',()=>{
+ const nodes={},$=id=>nodes[id]??={style:{},setAttribute(name,value){this[name]=value;}};
+ const actors=[0,1].map(x=>({root:{position:{x,z:4}},velocity:{set(){}},walkSpeed:.72,turnVelocity:0,shelter:0}));
+ const ctx={actors,$,state:{ready:true},keys:new Set(['up'])};
+ vm.runInNewContext(`
+ let openingAnim,transitioning,complete,energyEmpty,coverMove,followPath,followRefresh;
+ ${section('function canMoveNow()', 'function freePoint(')}
+ globalThis.test={toggleRun,toggleKneel,running};
+ `,ctx);
+ const {toggleRun,toggleKneel,running}=ctx.test;
+ toggleRun();assert.ok(running());assert.equal($('sprintName').textContent,'Marcher');
+ toggleKneel();assert.equal(ctx.keys.size,0);assert.equal(ctx.state.crouch,true);
+ assert.ok(!running());assert.equal($('kneelName').textContent,'Debout');
+ assert.ok(actors.every((a,i)=>a.walkSpeed===0&&a.root.position.x===i&&a.root.position.z===4));
+ toggleKneel();assert.equal(ctx.state.crouch,false);assert.equal($('kneelName').textContent,'À genoux');
+ toggleRun();toggleRun();assert.ok(!running());
+});
+
+test('La course maintient le pied en appui et laisse un temps de suspension',()=>{
+ const ctx={};
+ vm.runInNewContext(`
+ const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+ ${section('const smooth=(a,b,x)=>', 'function prepareLowerBody(')}
+ ${section('function runningFoot(', 'function positionBoot(')}
+ globalThis.foot=runningFoot;
+ `,ctx);
+ for(const length of [1.32,1.39]){
+  let max=0,flight=0;
+  for(let i=0;i<1000;i++){
+   const p=i/1000,f=ctx.foot(p,length);
+   if(p<=.38)assert.ok(Math.abs(f.z+p*length-.19*length)<1e-6&&f.y===0);
+   if(f.y>.003&&ctx.foot((p+.5)%1,length).y>.003)flight++;
+   max=Math.max(max,f.y);
+  }
+  assert.ok(flight>100&&flight<260);assert.ok(max>.12&&max<.20);
+  assert.ok(Math.abs(ctx.foot(1,length).z-ctx.foot(0,length).z)<1e-6);
+ }
+});
+
+test('Sur un écran mobile haute densité le rendu dépasse la taille CSS et reste plafonné',()=>{
+ const ctx={};
+ vm.runInNewContext(section('function renderDensity(', 'async function initActors('),ctx);
+ assert.ok(ctx.renderDensity(360,672,3)>=2);
+ assert.ok(ctx.renderDensity(720,1280,3)**2*720*1280<=1800001);
+ assert.equal(ctx.renderDensity(1920,1080,1),1);
+});
+
+test('Le démarrage publié embarque les tailles contrôlées et une seule barre native',async()=>{
+ const {withSarajevoStart}=await import('./sarajevo-start.mjs');
+ const manifest=JSON.parse(readFileSync(new URL('./sarajevo-v31/manifest.json',import.meta.url),'utf8'));
+ const ready=withSarajevoStart(html,manifest.assets);
+ const sizes=JSON.parse(ready.match(/id="sarajevo-sizes">([^<]+)/)[1]);
+ for(const [key,bytes] of Object.entries(sizes))assert.equal(manifest.assets[key+'.glb'].bytes,bytes);
+ assert.equal(Object.keys(sizes).length,9);
+ assert.equal(ready.match(/<progress id="sarajevo-track"/g).length,1);
+ for(const id of ['sprint','kneel','gestureHint'])assert.equal(ready.split('id="'+id+'"').length,2);
+});
+
+test('Le repère du parcours dégage le dos et reste en place dans les autres vues',()=>{
+ const ctx={state:{view:'back'},innerWidth:360,innerHeight:673};
+ vm.runInNewContext(section('function markerPlacement(', 'function showMarker('),ctx);
+ const actor={isAhmed:true,root:{position:{clone(){return {project:()=>({x:0,y:-.88})};}}},newHead:{getWorldPosition(){return {y:0,project:()=>({x:0,y:.19})}}}};
+ ctx.v=()=>({});ctx.camera={};
+ const q={x:.09,y:-.18},pos=ctx.markerPlacement(q,actor);
+ assert.ok(pos.raised&&pos.y<246);
+ ctx.state.view='wide';const actual=ctx.markerPlacement(q,actor);
+ assert.ok(actual.y>375&&actual.x===pos.x);
 });
