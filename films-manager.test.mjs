@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {filmSlug,getFilmSource,isShortTikTok} from './assets/films/platforms.mjs';
 import {filmDayLabel,parisScheduleInput,fromParisScheduleInput,canonicalPublishAt} from './assets/films/film-dates.mjs';
-import {catalogue,watch,videoSitemap} from './films-build.mjs';
+import {catalogue,watch,videoSitemap,filmsAssets} from './films-build.mjs';
 import {films} from './films-data.mjs';
 
 test('normalise les liens de réseaux utilisés dans la vidéothèque',()=>{
@@ -80,4 +80,30 @@ test('la présentation mène directement au double et le film du Salon à l’en
  assert.equal(ahmed.localVideo,'ahmed-numerique-cartesia.mp4');
  assert.match(watch(ahmed),/entree=guide&amp;intro=terminee#conversationSection/);
  assert.match(watch(salon),/href="\/salon-invite.html"/);
+});
+
+test('le lecteur est réservé aux fichiers locaux et conserve les commandes sans JavaScript',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const intro=await readFile(new URL('./ahmed-marie.html',import.meta.url),'utf8');
+ const assets=['assets/films/lecteur.css','assets/films/lecteur.js'];
+ for(const path of assets){
+  assert.ok(filmsAssets.includes(path));
+  assert.ok(intro.includes('/'+path+'?'));
+  assert.ok(!catalogue().includes('/'+path));
+ }
+ for(const film of films){
+  const html=watch(film);
+  for(const path of assets) assert.equal(html.includes('/'+path+'?'),!!film.localVideo,film.slug);
+  assert.equal(html.includes('data-lecteur-film'),!!film.localVideo,film.slug);
+  if(!film.localVideo) continue;
+  assert.ok(html.includes('data-duration="'+film.seconds+'"'));
+  assert.equal((html.match(/<video /g)||[]).length,1);
+  assert.ok(html.includes('src="/assets/films/'+film.localVideo+'" controls playsinline preload="none"'));
+  assert.doesNotMatch(html,/<video [^>]+autoplay/);
+ }
+ const dialog=intro.match(/<dialog id="ahmed-film"[\s\S]+?<\/dialog>/)[0];
+ assert.match(dialog,/data-skip/);
+ assert.match(dialog,/data-lecteur-film/);
+ assert.match(dialog,/<video controls playsinline preload="none" data-src=/);
+ assert.doesNotMatch(dialog,/<video [^>]*\ssrc="/);
 });

@@ -21,17 +21,21 @@
   }
   function finish(focus=true){
     if (!box.open) return;
+    const exit=document.fullscreenElement && box.contains(document.fullscreenElement)
+      ? document.exitFullscreen().catch(() => {}) : Promise.resolve();
     video.pause();
     box.close();
     video.removeAttribute('src');
     video.load();
-    if (focus) {
+    if (focus) exit.then(() => {
+      if (box.open) return;
       section.focus({preventScroll:true});
       section.scrollIntoView({block:'start',behavior:'instant'});
-    }
+    });
   }
   function updateSound(){
-    sound.textContent = video.muted ? 'Activer le son' : 'Couper le son';
+    sound.toggleAttribute('data-muted', video.muted);
+    sound.querySelector('span').textContent = video.muted ? 'Activer le son' : 'Couper le son';
   }
   async function begin(userGesture){
     if (box.open) return;
@@ -44,7 +48,7 @@
     video.muted = !userGesture;
     updateSound();
     if (!userGesture && (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData)) return;
-    try { await video.play(); } catch { /* The native Play control remains available. */ }
+    try { await video.play(); } catch { /* La lecture manuelle reste disponible. */ }
   }
   function onEntry(){
     if (!target()) { finish(false); return; }

@@ -16,19 +16,19 @@
 @media (max-width:520px){.film-actions>*{width:100%}.films-watch[data-films] h1 {font-size:clamp(2.15rem,10vw,3rem)}}
 @media (orientation:landscape) and (max-height:520px){.films-watch .films-player.films-player--native {width:min(100%,54svh)}}
 /* Intro only. Leave the regular blog and its other dialogs alone. */
-html:has(#ahmed-film[open]) {overflow:hidden}
+html:has(#ahmed-film[open]) {overflow:hidden;scroll-behavior:auto}
 #ahmed-film-replay {display:inline-flex;align-items:center;gap:.55rem;color:#24513f;font:600 14px/1.4 system-ui;text-underline-offset:4px;min-height:44px}
 #ahmed-film-replay svg {width:18px;height:18px;fill:currentColor}
 #ahmed-film {padding:0;border:1px solid #cbb288;border-radius:17px;background:#1f352e;color:#fff4db;max-width:calc(100vw - 16px);width:max-content;margin:auto;max-height:98vh;max-height:98dvh;overflow:auto;overscroll-behavior:contain}
 #ahmed-film::backdrop {background:#101f1ced;backdrop-filter:blur(8px)}
 #ahmed-film .intro-bar {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;min-width:min(310px,calc(100vw - 20px))}
-#ahmed-film button {border:1px solid #dcc49992;border-radius:24px;padding:9px 13px;background:transparent;color:#fff7e6;min-height:44px;font:600 clamp(12px,3.8vw,15px)/1.2 system-ui}
+#ahmed-film .intro-bar button {border:1px solid #dcc49992;border-radius:24px;padding:9px 13px;background:transparent;color:#fff7e6;min-height:44px;font:600 clamp(12px,3.8vw,15px)/1.2 system-ui}
 #ahmed-film button:focus-visible {outline:2px solid white;outline-offset:3px}
 #ahmed-film button[data-skip] {background:#f9edce;color:#1b382e;margin-left:auto}
 #ahmed-film video {display:block;margin:auto;aspect-ratio:9/16;height:auto;width:min(454px, calc(100vw - 20px), calc((94vh - 65px) * .5625));width:min(454px, calc(100vw - 20px), calc((94dvh - 65px) * .5625));background:#182922}
-#ahmed-film [role=status]:not(:empty) {padding:14px;max-width:300px;line-height:1.45}
+#ahmed-film .intro-projection > [role=status]:not(:empty) {padding:14px;max-width:300px;line-height:1.45}
 @media (orientation:landscape) and (max-height:525px) {
-  #ahmed-film[open]{display:flex;align-items:center}
+  #ahmed-film[open] .intro-projection{display:flex;align-items:center}
   #ahmed-film .intro-bar {flex-direction:column-reverse;min-width:0;gap:12px;order:2}
   #ahmed-film video {width:52dvh}
 }
