@@ -1,15 +1,17 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {films as builtIns,cats} from '../films-data.mjs';
+import {catalogFor,filmCategory} from '../film-catalog.mjs';
+import {Categories,FilmOrder,type Catalog,type Transfer} from './film-organization';
+import {films as builtIns} from '../films-data.mjs';
 import {FilmPreview,inspectFile,uploadFile,type LocalFilm} from './film-file';
 import {getFilmSource,managedFilmSource,isShortTikTok,filmSlug} from '../assets/films/platforms.mjs';
-import {fromParisScheduleInput,parisScheduleInput,parisScheduleLabel,filmDayLabel} from '../assets/films/film-dates.mjs';
+import {fromParisScheduleInput,parisScheduleInput,parisScheduleLabel} from '../assets/films/film-dates.mjs';
 import {EditorialLinks} from './editorial-links';
 import './films-manager.css';
 
-type Cat=keyof typeof cats;
-type Film={slug:string,title:string,cat:Cat,url:string,blurb:string,text:string,seconds:number,date:string,width?:number,height?:number};
+type Cat=string;
+export type Film={slug:string,title:string,cat:Cat,url:string,blurb:string,text:string,seconds:number,date:string,width?:number,height?:number};
 type Plan={film:Film,publishAt:string};
-type Api={films:Film[],scheduledFilms:Plan[],revision:string|null};
+type Api={catalog?:Catalog,films:Film[],scheduledFilms:Plan[],revision:string|null};
 const endpoint='/api/admin/films';
 const byDefault:Film[]=builtIns.map(f=>({
  slug:f.slug,title:f.title,cat:f.cat as Cat,
@@ -43,7 +45,9 @@ export default function Films(){
  const [status,setStatus]=useState('');
  const [error,setError]=useState('');
  const [ready,setReady]=useState(false);
- const [busy,setBusy]=useState(false);
+ const [working,setBusy]=useState(false);
+ const [saving,setSaving]=useState(false);
+ const busy=working||saving;
  const [preview,setPreview]=useState(false);
  const [dirty,setDirty]=useState(false);
  const [plannedFor,setPlannedFor]=useState('');
@@ -83,14 +87,33 @@ export default function Films(){
   finally{setBusy(false);if(input.current)input.current.value='';}
  }
  const known=existing.has(selection);
- const published=[...content.films.filter(f=>!existing.has(f.slug)),...byDefault.map(f=>content.films.find(x=>x.slug===f.slug)||f)];
+ const catalog:Catalog=catalogFor(content);
+ const published=catalog.order.map(slug=>{
+  const film=content.films.find(f=>f.slug===slug)||existing.get(slug)!;
+  return {...film,cat:filmCategory(film.cat,catalog)};
+ });
+ async function organize(next:Catalog,transfer?:Transfer){
+  if(busy)throw Error('Une modification est déjà en cours.');
+  setSaving(true);setStatus('');
+  const reassign=(f:Film)=>transfer&&f.cat===transfer.id?{...f,cat:transfer.to}:f;
+  try{
+   const body={revision:content.revision,catalog:next,films:content.films.map(reassign),
+    scheduledFilms:content.scheduledFilms.map(x=>({...x,film:reassign(x.film)}))};
+   const saved:Api=await request(endpoint,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+   if(!saved.catalog||!Array.isArray(saved.films)||!Array.isArray(saved.scheduledFilms))throw Error('La mise à jour n’a pas été confirmée.');
+   setContent(saved);
+   if(transfer)setEntry(reassign);
+  }finally{setSaving(false);}
+ }
+ const controls={catalog,published,busy,save:organize};
  const editable=[...content.scheduledFilms.map(x=>x.film),...published];
  const ownPlan=content.scheduledFilms.find(x=>x.film.slug===selection);
  const shown=published.some(f=>f.slug===selection);
  function useSnapshot(value:Api,slug:string){
   const plan=value.scheduledFilms.find(x=>x.film.slug===slug);
   const item=filmSlug(slug)?plan?.film||value.films.find(f=>f.slug===slug)||existing.get(slug):null;
-  setSelection(item?.slug||'');setEntry(item||blank);setPlannedFor(plan?parisScheduleInput(plan.publishAt):'');
+  const current=item||blank;
+  setSelection(item?.slug||'');setEntry({...current,cat:filmCategory(current.cat,catalogFor(value))});setPlannedFor(plan?parisScheduleInput(plan.publishAt):'');
   setMovie(null);setFileMode(!item||!!managedFilmSource(item)?.hosted);
   setDirty(false);setPreview(false);
   return item;
@@ -197,7 +220,15 @@ export default function Films(){
   ]}/></header>
   {error&&!ready&&<p role="alert" className="am-films-error">{error}</p>}
   {status&&<p ref={notice} role="status">{status}</p>}
-  {!ready?<><p role="status">{error?'Gestionnaire indisponible.':'Chargement de la vidéothèque…'}</p>{error&&<button className="am-button" onClick={()=>void load(initial)}>Réessayer</button>}</>:<div className="am-films-layout">
+  {!ready?<><p role="status">{error?'Gestionnaire indisponible.':'Chargement de la vidéothèque…'}</p>{error&&<button className="am-button" onClick={()=>void load(initial)}>Réessayer</button>}</>:<>
+   <div className="am-organization">
+    <button className="am-jump-order" type="button" onClick={()=>document.getElementById('am-order')?.scrollIntoView({block:'start'})}>
+     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4"/></svg>
+     Organiser les films
+    </button>
+    <Categories {...controls} planned={content.scheduledFilms.map(x=>x.film)}/>
+   </div>
+   <div className="am-films-layout">
    <form ref={form} onSubmit={publish} className="am-films-form">
     <h2>{selection?'Modifier la fiche':'Ajouter un film'}</h2>
     {ownPlan&&<p className="am-films-plan-visible"><strong>Programmé le {parisScheduleLabel(ownPlan.publishAt)}</strong><br/>{shown?'La version actuelle reste visible jusqu’à cette heure.':'Cette fiche n’est pas encore visible sur le site.'}</p>}
@@ -215,7 +246,7 @@ export default function Films(){
       <p className="am-films-hint">MP4 ou WebM, 512 Mio maximum. Pour une lecture sur le plus grand nombre de téléphones, privilégie le MP4 H.264 avec son AAC.</p>
       {movie?<FilmPreview {...movie}/>:hosted&&<FilmPreview src={previewSource} poster={hosted.uploaded?previewSource+'&poster=1':originalPoster?'/assets/films/'+originalPoster:hosted.thumbnail} width={entry.width!} height={entry.height!} seconds={entry.seconds}/>}
       {movie&&<p className="am-films-hint">L’aperçu reste sur ton appareil jusqu’au clic sur « Publier » ou « Programmer ». L’affiche, le format et la durée sont automatiques.</p>}
-      {busy&&progress===null&&!abort.current&&<p role="status">Vérification en cours…</p>}
+      {working&&progress===null&&!abort.current&&<p role="status">Vérification en cours…</p>}
     </div>:<>
     <label htmlFor="am-film-url">Lien de la vidéo</label>
     <input required id="am-film-url" type="url" maxLength={1500} placeholder="https://youtu.be/…" autoCapitalize="none" spellCheck={false} value={source?.hosted?'':entry.url} onChange={e=>update('url',e.target.value)}/>
@@ -228,7 +259,7 @@ export default function Films(){
     <label htmlFor="am-film-title">Titre</label>
     <input required ref={title} id="am-film-title" maxLength={150} value={entry.title} onChange={e=>update('title',e.target.value)}/>
     <label htmlFor="am-film-cat">Catégorie</label>
-    <select id="am-film-cat" value={entry.cat} onChange={e=>update('cat',e.target.value as Cat)}>{Object.entries(cats).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select>
+    <select id="am-film-cat" value={entry.cat} onChange={e=>update('cat',e.target.value as Cat)}>{catalog.categories.map(({id:v,label})=><option key={v} value={v}>{label}</option>)}</select>
     <label htmlFor="am-film-blurb">Présentation courte</label>
     <textarea id="am-film-blurb" maxLength={260} rows={2} value={entry.blurb} onChange={e=>update('blurb',e.target.value)}/>
     <label htmlFor="am-film-text">Texte de la fiche (facultatif)</label>
@@ -263,9 +294,8 @@ export default function Films(){
      <h3>Films programmés</h3>
      <ul>{content.scheduledFilms.map(x=><li key={x.film.slug}><button type="button" aria-current={selection===x.film.slug?'true':undefined} onClick={()=>choose(x.film)} disabled={busy}><strong>{x.film.title}</strong><span>{parisScheduleLabel(x.publishAt)} · heure de Paris</span></button></li>)}</ul>
     </div>}
-    <h3>Films publiés</h3>
-    <ul>{published.map(f=><li key={f.slug}><button type="button" aria-current={selection===f.slug?'true':undefined} onClick={()=>choose(f)} disabled={busy}><strong>{f.title}</strong><span>{[managedFilmSource(f)?.network,cats[f.cat],filmDayLabel(f.date)].filter(Boolean).join(' · ')}</span></button></li>)}</ul>
+    <FilmOrder {...controls} selection={selection} choose={choose}/>
    </section>
-  </div>}
+  </div></>}
  </main>;
 }

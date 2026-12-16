@@ -64,7 +64,7 @@ export function harmonizeEnglish(html,file){
   .replace(/Ouvrir sur (Instagram|YouTube|TikTok|Facebook)/g,'Open on $1')
   .replace(/noel-site\.js\?v=site\d+/g,'noel-site.js?v=site6')
   .replace(/accueil-film\.js\?v=\d+/g,'accueil-film.js?v=2')
-  .replace(/\/assets\/films\/films\.js\?v=\d+/g,'/assets/films/films.js?v=15');
+  .replace(/\/assets\/films\/films\.js\?v=\d+/g,'/assets/films/films.js?v=16');
 }
 
 export async function publishEnglishEditorial(root,output){

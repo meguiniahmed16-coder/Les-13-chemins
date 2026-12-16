@@ -130,3 +130,5 @@ a{color:inherit;text-underline-offset:.2em}a:focus-visible,button:focus-visible{
 .films-watch-text details.films-related>summary{grid-template-columns:18px minmax(0,1fr) 18px;font-size:clamp(.85rem,3.8vw,1rem);text-align:left}
 .films-related>summary>span{display:block;min-width:0;word-break:normal;overflow-wrap:normal}
 .films-related .contact-feature{margin-block-start:0}
+.films-hero--portrait .films-hero-art img{object-fit:contain;object-position:center;background:linear-gradient(120deg,#304a40,#162b25)}
+.films-filters button,.films-category-guide,.films-filter-caption,.films-kicker,.films-card-copy h3{overflow-wrap:anywhere;max-width:100%}

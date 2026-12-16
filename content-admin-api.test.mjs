@@ -235,3 +235,79 @@ test('multipart playback, poster visibility, scheduling, release and removal fol
  assert.equal((await call(url)).status,404);
  assert.equal((await call(url+'&poster=1')).status,404);
 });
+
+import {catalogFor,categoryKey} from './film-catalog.mjs';
+const catalogStart=catalogFor({films:[]});
+const category={id:'c-547b0146-adae-4164-9aef-b285c4949303',label:'Rencontres en mer',note:'Au fil des rencontres.'};
+const customCatalog={...catalogStart,categories:[...catalogStart.categories,category]};
+const withCategory={...film,cat:category.id};
+test('le classement inclut les fiches historiques et garde la une au prochain ajout',async()=>{
+ const {call}=setup();
+ const store=body=>call('/api/admin/films',{body,admin:true});
+ const order=['ahmed-numerique','demo',...catalogStart.order.filter(s=>s!=='ahmed-numerique')];
+ const edit={revision:null,films:[withCategory],catalog:{...customCatalog,order}};
+ assert.equal((await call('/api/admin/films',{body:edit})).status,401);
+ const saved=await (await store(edit)).json();
+ assert.deepEqual(saved.catalog.order,order);
+ assert.equal((await store(edit)).status,409);
+ const first=await (await call('/api/films')).json();
+ assert.deepEqual(first.catalog,saved.catalog);
+ const reversed=await (await store({...edit,revision:saved.revision,catalog:{...saved.catalog,order:[...order].reverse()}})).json();
+ const publicOrder=await (await call('/api/films')).json();
+ assert.notEqual(publicOrder.revision,first.revision);
+ assert.deepEqual(publicOrder.catalog.order,[...order].reverse());
+ const extra={...film,slug:'autre',url:'https://youtu.be/abcd1234ABC'};
+ const next=await (await store({revision:reversed.revision,films:[extra,withCategory]})).json();
+ assert.deepEqual(next.catalog.order.slice(0,3),[order.at(-1),extra.slug,order.at(-2)]);
+ assert.deepEqual(next.catalog.categories.at(-1),category);
+ const removed=await (await store({revision:next.revision,films:[extra]})).json();
+ assert.equal(removed.catalog.order.includes('demo'),false);
+});
+test('les catégories vides, ambiguës, inconnues et les classements invalides sont refusés',async()=>{
+ const {call}=setup();
+ const store=catalog=>call('/api/admin/films',{admin:true,body:{revision:null,films:[],catalog}});
+ assert.equal(categoryKey(' Été   en Mer '),'ete en mer');
+ for(const bad of [
+  {categories:[]},{categories:catalogStart.categories.slice(1)},
+  {categories:[...customCatalog.categories,category]},
+  {categories:[...catalogStart.categories,{...category,label:'ATELIER  et Sculpture'}]},
+  {categories:[...catalogStart.categories,{...category,label:' Tout '}]},
+  {categories:[...catalogStart.categories,{...category,label:' '} ]},
+  {order:['film-secret']},{order:['ahmed-numerique','ahmed-numerique']}
+ ])assert.equal((await store({...catalogStart,...bad})).status,400);
+ assert.equal((await call('/api/admin/films',{admin:true,body:{revision:null,films:[withCategory]}})).status,400);
+ assert.deepEqual(await (await call('/api/films')).json(),{films:[],revision:null});
+});
+test('le reclassement conserve les films programmés, sans révéler leur titre ou leur position avant publication',async()=>{
+ let time=new Date('2026-12-11T12:00:00Z');
+ const {call}=setup(()=>time);
+ const store=body=>call('/api/admin/films',{admin:true,body});
+ const plan={publishAt:'2026-12-12T12:00:00.000Z',film:{...film,slug:'inedit'}};
+ const a=await (await store({revision:null,catalog:customCatalog,films:[],scheduledFilms:[plan]})).json();
+ const catalog={...customCatalog,categories:customCatalog.categories.filter(c=>c.id!=='play'),redirects:{play:category.id}};
+ assert.equal((await store({revision:a.revision,catalog,films:[]})).status,400);
+ const saved=await (await store({revision:a.revision,catalog,films:[],scheduledFilms:[{...plan,film:{...plan.film,cat:category.id}}]})).json();
+ assert.equal(saved.scheduledFilms[0].publishAt,plan.publishAt);
+ assert.equal((await (await call('/api/films')).text()).includes('inedit'),false);
+ assert.equal((await (await call('/api/sauvegardes/publiques')).text()).includes('inedit'),false);
+ time=new Date(plan.publishAt);
+ const live=await (await call('/api/films')).json();
+ assert.equal(live.catalog.order[1],'inedit');
+ assert.equal(live.films[0].cat,category.id);
+ assert.equal(live.catalog.redirects.play,category.id);
+});
+test('un export et sa restauration gardent les catégories, la une et les redirections',async()=>{
+ const {call}=setup();
+ const catalog={...customCatalog,categories:customCatalog.categories.filter(c=>c.id!=='wood'),redirects:{wood:category.id},order:['demo',...catalogStart.order]};
+ const stored=await call('/api/admin/films',{admin:true,body:{revision:null,films:[withCategory],catalog}});
+ assert.equal(stored.status,200);
+ const xml=await (await call('/api/sauvegardes/publiques')).text();
+ assert.deepEqual(readXML(xml).snapshot.catalog,catalog);
+ const other=setup().call;
+ const opts={admin:true,method:'POST',raw:xml};
+ const {fingerprint}=await (await other('/api/admin/sauvegardes/inspect',opts)).json();
+ const restored=await other('/api/admin/sauvegardes/restore',{...opts,extra:{'x-backup-confirm':'RESTAURER','x-backup-fingerprint':fingerprint}});
+ assert.equal(restored.status,200);
+ assert.deepEqual((await (await other('/api/films')).json()).catalog,catalog);
+});
+

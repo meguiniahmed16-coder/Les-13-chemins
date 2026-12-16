@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {getStore} from '@netlify/blobs';
+import {catalogFor,cleanCatalog,validCategories} from './film-catalog.mjs';
 import {uploadFilm,readFilm,mediaReady} from './film-uploads.mjs';
 import {getFilmSource,managedFilmSource} from './assets/films/platforms.mjs';
 import {canonicalPublishAt} from './assets/films/film-dates.mjs';
@@ -22,7 +23,7 @@ const properPath=(value,paths)=>{const page=pageIdentity(value);return page&&(!p
 const counts=s=>({films:s.films.length,pages:s.pages.length});
 const fallbackPaths=['/','/ahmed-marie.html','/videos/','/presentation.html'];
 
-const categories=new Set(['route','wood','write','play']);
+
 const token=/^__Host-am_site_admin=[a-zA-Z0-9.\-]{1,200}$/;
 const slugRule=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const shortTT=new Set(['vm.tiktok.com','vt.tiktok.com']);
@@ -55,7 +56,7 @@ function cleanFilms(rows){
  if(!Array.isArray(rows)||rows.length>100)return null;
  const slugs=new Set(),urls=new Set(),films=[];
  for(const a of rows){
-  if(!a||typeof a.slug!=='string'||a.slug.length>100||!slugRule.test(a.slug)||slugs.has(a.slug)||!categories.has(a.cat))return null;
+  if(!a||typeof a.slug!=='string'||a.slug.length>100||!slugRule.test(a.slug)||slugs.has(a.slug)||typeof a.cat!=='string'||a.cat.length>50)return null;
   const title=trim(a.title,150),blurb=trim(a.blurb??'',260),text=trim(a.text??'',2000),source=managedFilmSource(a);
   if(!title||blurb===null||text===null||!source)return null;
   const {url,network,id}=source;const key=network+':'+id;
@@ -96,7 +97,10 @@ function validPlan(films,scheduled){
  }
  return true;
 }
-const publicFilmRevision=films=>films.length?createHash('sha256').update(JSON.stringify(films)).digest('base64url'):null;
+function layoutOf(state,films){
+ return state?.catalog?{catalog:catalogFor({films,catalog:state.catalog})}:{};
+}
+const publicFilmRevision=(films,layout)=>films.length||layout.catalog?createHash('sha256').update(JSON.stringify({films,...layout})).digest('base64url'):null;
 const editingFilmRevision=(state,projection)=>{
  const base=state?.filmsRevision??null;
  return projection.released.length?(base??'ancien')+':'+createHash('sha256').update(JSON.stringify(projection.released)).digest('base64url'):base;
@@ -121,6 +125,8 @@ function keyForPage(path){return 'page/'+createHash('sha256').update(path).diges
 function cleanSnapshot(raw,paths){
  if(!raw||!Array.isArray(raw.pages)||raw.pages.length>150)return null;
  const films=cleanFilms(raw.films);if(!films)return null;
+ const catalog=Object.hasOwn(raw,'catalog')?cleanCatalog(raw.catalog,films):catalogFor({films});
+ if(!catalog||!validCategories(films,catalog))return null;
  const pages=[],seen=new Set();
  for(const input of raw.pages){
   const page=properPath(input?.path,paths),fields=cleanFields(input?.fields);
@@ -128,7 +134,7 @@ function cleanSnapshot(raw,paths){
   seen.add(page);
   if(fields.length)pages.push({path:page,fields});
  }
- return {films,pages:pages.sort((a,b)=>a.path.localeCompare(b.path))};
+ return {films,...raw.catalog&&{catalog},pages:pages.sort((a,b)=>a.path.localeCompare(b.path))};
 }
 async function captureLegacy(db,paths,extraPage=null){
  const names=[...new Set([...(paths||fallbackPaths),...extraPage?[extraPage]:[]])];
@@ -242,11 +248,12 @@ export function createContentHandler({store=()=>getStore({name:'tda-site-content
     if(inspect)return reply({counts:counts(replacement),current:counts(snapshot),createdAt:parsed.createdAt,fingerprint});
     if(request.headers.get('x-backup-confirm')!=='RESTAURER')return error('Confirme explicitement la restauration.',400);
     if(request.headers.get('x-backup-fingerprint')!==fingerprint)return error('Le fichier ou le site a changé. Vérifie à nouveau la sauvegarde.',409);
-    if(!validPlan(replacement.films,filmProjection.scheduledFilms))return error('Cette sauvegarde entre en conflit avec un film programmé. Vérifie la programmation avant de restaurer.',409);
+    if(!validCategories(filmProjection.scheduledFilms.map(x=>x.film),catalogFor(replacement))||
+       !validPlan(replacement.films,filmProjection.scheduledFilms))return error('Cette sauvegarde entre en conflit avec un film programmé. Vérifie la programmation avant de restaurer.',409);
     const recoveryId=randomUUID();
     const recovery=await db.setJSON('backup-undo/'+recoveryId,{snapshot,createdAt:now().toISOString()},{onlyIfNew:true});
     if(!recovery.modified)return error('La copie avant restauration a échoué. Rien n’a été modifié.',503);
-    const next={films:replacement.films,scheduledFilms:filmProjection.scheduledFilms,filmsRevision:randomUUID(),pages:replacement.pages.map(x=>({...x,revision:randomUUID()}))};
+    const next={...replacement,scheduledFilms:filmProjection.scheduledFilms,filmsRevision:randomUUID(),pages:replacement.pages.map(x=>({...x,revision:randomUUID()}))};
     const updated=await db.setJSON(editorialState,next,cas(active));
     if(!updated.modified)return error('Le site vient de changer. Rien n’a été remplacé.',409);
     return reply({counts:counts(replacement),recoveryId});
@@ -257,7 +264,8 @@ export function createContentHandler({store=()=>getStore({name:'tda-site-content
      const legacy=active?null:await db.getWithMetadata('films-v1',{type:'json'});
      const state=active?.data??{films:legacy?.data?.films??[],filmsRevision:legacy?.data?.revision??null};
      const projection=releaseFilms(state,now());
-     return admin?reply({films:projection.films,scheduledFilms:projection.scheduledFilms,revision:editingFilmRevision(state,projection)}):reply({films:projection.films,revision:publicFilmRevision(projection.films)});
+     const layout=layoutOf(state,projection.films);
+     return admin?reply({films:projection.films,...layout,scheduledFilms:projection.scheduledFilms,revision:editingFilmRevision(state,projection)}):reply({films:projection.films,...layout,revision:publicFilmRevision(projection.films,layout)});
     }
     if(active){
      const record=active.data;
@@ -280,6 +288,11 @@ export function createContentHandler({store=()=>getStore({name:'tda-site-content
    if(films){
     const pending=Object.hasOwn(body,'scheduledFilms')?cleanScheduledFilms(body.scheduledFilms):projection.scheduledFilms;
     if(!pending||pending.some(x=>Date.parse(x.publishAt)<=+clock))return error('Vérifie la date et l’heure de mise en ligne. Elles doivent être dans le futur.',400);
+    const editLayout=Object.hasOwn(body,'catalog');
+    const catalog=editLayout?cleanCatalog(body.catalog,content):catalogFor({films:content,catalog:next.catalog});
+    if(!catalog)return error('Vérifie l’ordre des films et les noms de catégories. Chaque nom doit être unique.',400);
+    if(!validCategories([...content,...pending.map(x=>x.film)],catalog))return error('Choisis une catégorie existante pour chaque film, y compris les films programmés.',400);
+    if(editLayout||next.catalog)next.catalog=catalog;
     if(!validPlan(content,pending))return error('Un lien figure déjà dans une fiche publiée ou programmée.',400);
     const previousFilms=[...projection.films,...projection.scheduledFilms.map(x=>x.film)];
     if(!await mediaReady(db,[...content,...pending.map(x=>x.film)],previousFilms))return error('La vidéo n’est pas prête. Termine le transfert avant de publier.',400);
@@ -292,7 +305,7 @@ export function createContentHandler({store=()=>getStore({name:'tda-site-content
    if(next.pages.length>150||Buffer.byteLength(JSON.stringify(next))>LIMIT_CONTENT)return error('L’espace éditorial a atteint sa limite de sauvegarde.',413);
    const result=await db.setJSON(editorialState,next,cas(active));
    if(!result.modified)return error('Cette version a changé. Recharge avant de publier.',409);
-   return reply({[dataKey]:content,revision,...films&&{scheduledFilms:next.scheduledFilms}});
+   return reply({[dataKey]:content,revision,...films&&{scheduledFilms:next.scheduledFilms,...layoutOf(next,content)}});
   }catch{return error('Service indisponible. Réessaie dans quelques instants.',503);}
  };
 }
