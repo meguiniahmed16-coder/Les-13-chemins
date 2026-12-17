@@ -68,3 +68,9 @@ body{margin:0;color:#233f34;background:#f3ecd9;font-family:system-ui,-apple-syst
 .podcast-transcript-words h3::before{content:"";width:1rem;flex:none;border-top:1px solid #a68e60;transform:translateY(-.25em)}
 .podcast-transcript-words h3 small{font:600 .76rem system-ui;white-space:nowrap;color:#735928;font-variant-numeric:tabular-nums}
 .podcast-transcript-words p.podcast-stage{font-style:italic;color:#685734;font-size:.88rem}
+
+/* Native and custom controls are mutually exclusive. No mode is set before binding. */
+.podcast-player[data-podcast-mode="custom"] audio,
+.podcast-player audio[hidden],
+.podcast-controls[hidden],
+.podcast-player[data-podcast-mode="native"] .podcast-controls{display:none!important}
