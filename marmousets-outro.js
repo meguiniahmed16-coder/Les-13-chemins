@@ -1,11 +1,12 @@
 (function(root){
  'use strict';
- root.MarmousetsOutro=function({document:doc,onEnd=()=>{}}){
-  const dialog=doc.getElementById('marmousetsOutro');
-  const video=doc.getElementById('marmousetsFilm');
-  const play=doc.getElementById('marmousetsFilmPlay');
-  const skip=doc.getElementById('marmousetsFilmSkip');
-  const status=doc.getElementById('marmousetsFilmStatus');
+ root.MarmousetsOutro=function({document:doc,onEnd=()=>{},opening=false}){
+  const film=opening?'marmousetsOpeningFilm':'marmousetsFilm';
+  const dialog=doc.getElementById(opening?'marmousetsOpening':'marmousetsOutro');
+  const video=doc.getElementById(film);
+  const play=doc.getElementById(film+'Play');
+  const skip=doc.getElementById(film+'Skip');
+  const status=doc.getElementById(film+'Status');
   let started=false,active=false,completed=false,version=0;
   function load(){
    if(!video.getAttribute('src'))video.src=video.dataset.src;

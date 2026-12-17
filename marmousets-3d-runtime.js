@@ -4926,7 +4926,14 @@ var mmOutro = window.MarmousetsOutro({ document, onEnd() {
   Je("finished").hidden = false;
   mmSession.outroEnded(); if(window.parent===window)window.TDATrace?.finish({game:'marmousets'});
 } });
+var mmOpening = window.MarmousetsOutro({document,opening:true,onEnd(){ $r(false); }});
+function mmStartStory(){
+  if(!tf||!mmSession.canPlay()||mmOpening.active)return;
+  mmOpening.reset();
+  mmOpening.start();
+}
 var mmSession = window.MarmousetsSession({ window, hasOutro:true, onInit() {
+  mmOpening.reset();
   mmOutro.reset();
   Xe = null;
   Kt = false;
@@ -4961,9 +4968,9 @@ function oc(s) {
   Xe && !Kt && !mmOutro.active && Xs(Xe, s, un||(mmGallopHeld?1:0)) && rc(s === "jump" ? 260 : 180, 0.12);
 }
 Je("demo").onclick = () => $r(true);
-Je("play").onclick = () => $r(false);
-Je("again").onclick = () => $r(false);
-Je("startGame").onclick=()=> $r(false);Je("takeControl").onclick=()=> $r(false);
+Je("play").onclick = mmStartStory;
+Je("again").onclick = mmStartStory;
+Je("startGame").onclick=mmStartStory;Je("takeControl").onclick=mmStartStory;
 Je("replay").onclick = () => $r(true);
 Je("restart").onclick = () => $r(Xe?.auto ?? false);
 Je("pause").onclick = () => {
@@ -5013,7 +5020,7 @@ window.addEventListener('keyup',e=>{if(e.key==='Shift')mmStopGallop();});
 
 const mmDirectionKeys=new Map([["ArrowLeft",-1],["a",-1],["ArrowRight",1],["d",1]]);
 window.addEventListener("keydown",event=>{
-  if(!Xe||mmOutro.active||event.altKey||event.metaKey||event.ctrlKey)return;
+  if(!Xe||mmOpening.active||mmOutro.active||event.altKey||event.metaKey||event.ctrlKey)return;
   const key=event.key.length===1?event.key.toLowerCase():event.key;
   const target=event.target;
   if(target?.matches?.("input,textarea,select,[contenteditable=true]"))return;
@@ -5068,7 +5075,7 @@ var $d = new C(), jd = new C();
 function nf(s) {
   requestAnimationFrame(nf);
   let e = dh ? nn((s-dh)/1e3,0,.075) : 0.016;
-  if(mmOutro.active){dh=s;return;}
+  if(mmOpening.active||mmOutro.active){dh=s;return;}
   if (dh = s, !tf) {
     rn.render(Pt, li);
     return;

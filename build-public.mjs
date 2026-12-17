@@ -228,6 +228,8 @@ const publicFiles = [
   'marmousets-session.js',
   'marmousets-course.js',
   'marmousets-outro.js',
+  'assets/marmousets/ouverture-v1.mp4',
+  'assets/marmousets/arrivee-v1.mp4',
   'assets/marmousets/horse.gltf',
   'assets/marmousets/horse.bin',
   'assets/marmousets/adult.glb',
