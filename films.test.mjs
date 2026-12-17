@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {films} from './films-data.mjs';
 import {catalogue,watch,publishFilms,videoSitemap,filmsAssets} from './films-build.mjs';
+import {episodeFilmMedia} from './film-media-build.mjs';
 import {injectSharedNavigation} from './site-nav-build.mjs';
 test('film and boutique visitors reach the project’s public entry points within two clicks',async()=>{
  const guide='/presentation.html#reperes-projet';
@@ -20,26 +21,27 @@ test('film and boutique visitors reach the project’s public entry points withi
  const managed=await readFile('assets/films/films.js','utf8');
  assert.ok(managed.includes(guide));
 });
-test('the catalogue contains 12 internal cards and no embeds or video downloads', async ()=>{
+test('the catalogue contains 17 internal cards and no embeds or video downloads', async ()=>{
   const html=catalogue();
-  assert.equal(films.length,12);
+  assert.equal(films.length,17);
   assert.doesNotMatch(html,/<iframe|<video/);
   assert.ok(html.includes('films-card-link'));
   assert.ok(html.includes('Regarder la vidéo'));
-  assert.equal(new Set(films.map(f=>f.slug)).size,12);
-  assert.equal(new Set(films.filter(f=>f.ig).map(f=>f.ig)).size,8);
+  assert.equal(new Set(films.map(f=>f.slug)).size,17);
+  assert.equal(new Set(films.filter(f=>f.ig).map(f=>f.ig)).size,9);
   assert.equal(films.filter(f=>f.yt).length,5);
-  assert.equal(new Set(films.filter(f=>f.tt).map(f=>f.tt)).size,2);
+  assert.equal(new Set(films.filter(f=>f.tt).map(f=>f.tt)).size,3);
   assert.equal(new Set(films.map(f=>f.cat)).size,4);
   for(const f of films)assert.ok(html.includes('href="/films/'+f.slug+'/'));
-  for(const a of filmsAssets)await access(a);
+  for(const a of filmsAssets)if(a!==episodeFilmMedia)await access(a);
   for(const name of ['YouTube','Instagram','TikTok'])assert.ok(html.includes('S’abonner sur '+name));
 });
 test('each detail page has a first party URL and an in-page player',()=>{
   for(const f of films){
     const html=watch(f);
     assert.ok(html.includes('rel="canonical" href="https://tectonique-des-ames.com/films/'+f.slug+'/'));
-    assert.match(html,/<iframe src="https:\/\/www\.(youtube-nocookie\.com\/embed|instagram\.com\/reel|tiktok\.com\/player\/v1)\//);
+    if(f.localVideo)assert.match(html,/<video src="\/assets\/films\//);
+    else assert.match(html,/<iframe src="https:\/\/www\.(youtube-nocookie\.com\/embed|instagram\.com\/reel|tiktok\.com\/player\/v1)\//);
     assert.doesNotMatch(html,/autoplay=1/);
     assert.ok(html.includes('/films/#films-explore'));
     assert.ok(html.indexOf('Tous les films')>html.indexOf('À propos du film'));
@@ -48,7 +50,7 @@ test('each detail page has a first party URL and an in-page player',()=>{
     if(!f.date)assert.doesNotMatch(html,/"@type":"VideoObject"/);
     if((f.yt||f.tt)&&f.ig)assert.match(html,/<template data-film-variant>/);
   }
-  assert.equal((videoSitemap().match(/<video:video>/g)||[]).length,7);
+  assert.equal((videoSitemap().match(/<video:video>/g)||[]).length,12);
 });
 test('build emits all catalogue and watch pages and preserves canonical directories',async()=>{
  const out=await mkdtemp(join(tmpdir(),'tda-film-test-'));
@@ -61,7 +63,7 @@ test('build emits all catalogue and watch pages and preserves canonical director
      assert.equal((doc.match(/<nav class="site-nav(?: |")/g)||[]).length,1);
      assert.match(doc,/href="\/site-nav.css\?/);
    }
-   assert.equal(((await readFile(join(out,'sitemap.xml'),'utf8')).match(/<loc>/g)||[]).length,13);
+   assert.equal(((await readFile(join(out,'sitemap.xml'),'utf8')).match(/<loc>/g)||[]).length,18);
    assert.match(await readFile(join(out,'robots.txt'),'utf8'),/sitemap-videos\.xml/);
  }finally{await rm(out,{recursive:true,force:true});}
 });
@@ -109,13 +111,13 @@ test('catalogue and watch pages give every film visible context without scripts'
  assert.equal((listing.match(/class="films-card-summary"/g)||[]).length,films.length-1);
  assert.match(listing,/jeu narratif/);
  for(const f of films){
-  assert.ok(f.note.length>65, f.slug);
+  if(f.note)assert.ok(f.note.length>65, f.slug);
   const html=watch(f);
   assert.match(html,/<h2 class="films-context-title">À propos du film<\/h2>/);
-  assert.match(html,/<p class="films-watch-note">[^<]+<\/p>/);
+  if(f.note)assert.match(html,/<p class="films-watch-note">[^<]+<\/p>/);
   if(!f.date)continue;
   const data=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
-  assert.equal(data.description,f.text+' '+f.note);
+  assert.equal(data.description,[f.text,f.note].filter(Boolean).join(' '));
   assert.equal(Boolean(data.contentUrl),Boolean(f.localVideo));
   assert.equal(Boolean(data.embedUrl),!f.localVideo);
  }
@@ -183,6 +185,7 @@ test('film pages keep one visible continuation and preserve supporting links',()
  assert.match(game,/<details class="films-related">[\s\S]*?href="\/jeu-demenagement\.html#extrait"/);
  for(const f of films){
   const html=watch(f);
-  assert.equal((html.match(/aria-label="Prolonger le film"|<details data-film-game /g)||[]).length,1,f.slug);
+  assert.equal((html.match(/aria-label="Prolonger le film"|<details data-film-game |<div class="film-actions" data-film-actions>/g)||[]).length,1,f.slug);
  }
 });
+

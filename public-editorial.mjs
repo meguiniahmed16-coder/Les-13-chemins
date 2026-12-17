@@ -1,5 +1,6 @@
 import {withAlternateLinks} from './locales/alternate-links.mjs';
 import {blogReadingLinks} from './blog-reading-links.js';
+import {doubleArticlePath,episodeFilmCTA} from './locales/episode-film.mjs';
 import { coverHTML, normalizeCover, parseStored, plainDoc, renderDoc, otherBilletsHTML } from './blog-content.js';
 
 import { blogArticlePath, defaultBlogDescription, FEATURE_POST_ID, readBlogSEO } from './double-backend/blog-seo.js';
@@ -66,7 +67,7 @@ export function articleHTML(template,post,posts=[]){
  let html=block(template,'<!-- billet-public -->','<main class="public-billet"><article aria-labelledby="titre-billet">'+
   '<header class="billet-header"><p class="billet-kicker">Le carnet d’Ahmed Marie</p>'+
   '<h1 id="titre-billet">'+esc(title)+'</h1><p class="billet-date"><a href="/auteur.html" rel="author">Ahmed Marie</a>'+(parts.date?' · '+parts.date:'')+'</p></header>'+parts.cover+
-  '<div class="blog-body blog-rich'+richClass+'">'+parts.body+'</div><nav class="billet-links contact-feature contact-feature--stacked" aria-label="Après la lecture">'+
+  '<div class="blog-body blog-rich'+richClass+'">'+parts.body+'</div>'+(blogArticlePath(post)===doubleArticlePath?episodeFilmCTA('fr'):'')+'<nav class="billet-links contact-feature contact-feature--stacked" aria-label="Après la lecture">'+
   nextLinks+'</nav>'+more+'</article></main>');
  // The template gets the consent-aware script at build time; its report path
  // must be this particular billet, never the template path or a request query.
@@ -221,3 +222,4 @@ export function editorialHandler(templates, fetcher=fetch) {
     } catch { return reply(templates.dialogues,503,{'retry-after':'120'}); }
   };
 }
+

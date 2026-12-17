@@ -107,3 +107,18 @@ test('le lecteur est réservé aux fichiers locaux et conserve les commandes san
  assert.match(dialog,/<video controls playsinline preload="none" data-src=/);
  assert.doesNotMatch(dialog,/<video [^>]*\ssrc="/);
 });
+
+
+test('film du deuxième épisode : lecteur portrait, fiche vidéo et accès éditoriaux',()=>{
+ const f=films.find(f=>f.slug==='un-double-numerique'), html=watch(f), xml=videoSitemap();
+ assert.match(html,/<div class="films-player films-player--vertical films-player--native" data-lecteur-film/);
+ assert.match(html,/poster="\/assets\/films\/un-double-numerique-poster\.webp"/);
+ const data=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+ assert.equal(data['@type'],'VideoObject');
+ assert.equal(data.contentUrl,'https://tectonique-des-ames.com/assets/films/un-double-numerique.mp4');
+ assert.equal(data.duration,'PT3M52S');
+ assert.match(xml,/<loc>https:\/\/tectonique-des-ames\.com\/films\/un-double-numerique\/<\/loc>/);
+ assert.match(html,/créé avec Flow Music/);
+ const intro=watch(films.find(f=>f.slug==='ahmed-numerique'));
+ assert.match(intro,/data-episode-film-cta[^>]*><a href="\/films\/un-double-numerique\//);
+});

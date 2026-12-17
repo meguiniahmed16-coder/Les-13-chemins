@@ -225,6 +225,15 @@
     "index": true
   },
   {
+    "fr": "/films/ahmed-numerique/",
+    "source": "films/ahmed-numerique",
+    "alts": {
+      "en": "/en/films/ahmed-numerique/",
+      "es": "/es/films/ahmed-numerique/"
+    },
+    "index": true
+  },
+  {
     "fr": "/films/bagues-couture-et-manuscrit/",
     "source": "films/bagues-couture-et-manuscrit",
     "alts": {
@@ -338,6 +347,15 @@
     "alts": {
       "en": "/en/films/the-guy-with-a-trolley/",
       "es": "/es/films/the-guy-with-a-trolley/"
+    },
+    "index": true
+  },
+  {
+    "fr": "/films/un-double-numerique/",
+    "source": "films/un-double-numerique",
+    "alts": {
+      "en": "/en/films/un-double-numerique/",
+      "es": "/es/films/un-double-numerique/"
     },
     "index": true
   },

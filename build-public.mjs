@@ -1,5 +1,6 @@
 import {publishPerformance} from './performance-build.mjs';
 import {filmsAssets,publishFilms} from './films-build.mjs';
+import {episodeFilmMedia,publishEpisodeFilmMedia} from './film-media-build.mjs';
 import {publishFilmReturns} from './film-returns-build.mjs';
 import {buildDeparture} from './scripts/build-depart.mjs';
 import {salonLectures} from './scripts/salon-lectures.mjs';
@@ -284,7 +285,7 @@ const publicFiles = [
 ];
 
 // Les affiches du catalogue suivent la liste de films, sans liste parallèle à maintenir.
-for (const name of new Set(filmsAssets)) if (!publicFiles.includes(name)) publicFiles.push(name);
+for (const name of new Set(filmsAssets)) if (name!==episodeFilmMedia&&!publicFiles.includes(name)) publicFiles.push(name);
 
 if (process.env.CONTEXT === 'production' && process.env.BRANCH !== 'main') {
   throw new Error('La production doit être déployée depuis la branche main.');
@@ -396,6 +397,7 @@ await publishHarmonizedGames(root,output);
 const {publishStoryNav}=await import('./passages-jeux-build.mjs');
 await run(process.execPath,['--test','passages-jeux.test.mjs'],{cwd:root,maxBuffer:4*1024*1024});
 await publishStoryNav(output);
+await publishEpisodeFilmMedia(root,output);
 await publishFilms(output,(html,filename)=>injectLegal(injectSharedNavigation(html,filename),filename));
 await publishFilmReturns(output);
 await publishChristmas(output);
@@ -502,3 +504,4 @@ await publishProjectGames(output);
 // Keep English search and sharing metadata consistent after localized page builds.
 const {publishEnglishEditorial}=await import('./locales/english-editorial.mjs');
 await publishEnglishEditorial(root,output);
+

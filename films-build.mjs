@@ -1,3 +1,4 @@
+import {episodeFilmCTA,filmLocales} from './locales/episode-film.mjs';
 import {mkdir,readFile,writeFile,copyFile} from 'node:fs/promises';
 import {join,dirname} from 'node:path';
 import {films,cats} from './films-data.mjs';
@@ -84,7 +85,7 @@ function shell({title,description,path,image,body,data,slug,script=false,film}){
  const imageAlt=esc(film?.shareImage?film.watchTitle+' — '+film.alt:title+' · La Tectonique des âmes');
  const videoTags=film?.shareImage?`<meta name="author" content="Ahmed Marie"><meta name="robots" content="max-image-preview:large, max-video-preview:-1"><meta property="video:duration" content="${film.seconds}"><meta property="video:release_date" content="${film.date}"><link rel="stylesheet" href="/assets/films/cinematiques.css?v=1"><script defer src="/assets/films/partager.js?v=1"></script>`:'';
  const canonical=SITE_ORIGIN+path;
- return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} | La Tectonique des âmes</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}"><meta property="og:type" content="${film?.shareImage?'video.other':'website'}">${videoTags}<meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="La Tectonique des âmes"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${SITE_ORIGIN+image}"><meta property="og:image:alt" content="${imageAlt}"><meta name="twitter:image:alt" content="${imageAlt}">${large?'<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">':''}<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${SITE_ORIGIN+image}"><link rel="icon" href="/favicon-tectonique.png"><link rel="stylesheet" href="/assets/films/films.css?v=ordre1"><link rel="stylesheet" href="/assets/navigation-editoriale.css?v=3">${readByLouise[slug]?'<link rel="stylesheet" href="/assets/lectures/lecture.css?v=6"><script defer src="/assets/lectures/louise.js?v=1"></script><script defer src="/assets/lectures/lecture.js?v=8"></script>':''}<link rel="stylesheet" href="/site-nav.css?v=20261121-menu"><script type="module" src="/site-nav.js?v=20261120-compagnon"></script><script type="module" src="/assets/films/films.js?v=16"></script>${film?.localVideo?'<link rel="stylesheet" href="/assets/films/lecteur.css?v=3"><script type="module" src="/assets/films/lecteur.js?v=3"></script>':''}${data?`<script type="application/ld+json">${JSON.stringify(data).replace(/</g,'\\u003c')}</script>`:''}</head><body><main class="films-wrap${script?'':' films-watch'}" data-films="${slug||'catalogue'}" data-base-category="${film?.cat||films[0].cat}" data-film-categories="${esc(JSON.stringify(cats))}">${body}${follow()}</main></body></html>`;
+ return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} | La Tectonique des âmes</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}"><meta property="og:type" content="${film?.shareImage?'video.other':'website'}">${videoTags}<meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="La Tectonique des âmes"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${SITE_ORIGIN+image}"><meta property="og:image:alt" content="${imageAlt}"><meta name="twitter:image:alt" content="${imageAlt}">${large?'<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">':''}<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${SITE_ORIGIN+image}"><link rel="icon" href="/favicon-tectonique.png"><link rel="stylesheet" href="/assets/films/films.css?v=ordre1"><link rel="stylesheet" href="/assets/navigation-editoriale.css?v=3">${readByLouise[slug]?'<link rel="stylesheet" href="/assets/lectures/lecture.css?v=6"><script defer src="/assets/lectures/louise.js?v=1"></script><script defer src="/assets/lectures/lecture.js?v=8"></script>':''}<link rel="stylesheet" href="/site-nav.css?v=20261121-menu"><script type="module" src="/site-nav.js?v=20261120-compagnon"></script><script type="module" src="/assets/films/films.js?v=16"></script>${film?.localVideo?'<link rel="stylesheet" href="/assets/films/lecteur.css?v=3"><script type="module" src="/assets/films/lecteur.js?v=episode-film1"></script>':''}${data?`<script type="application/ld+json">${JSON.stringify(data).replace(/</g,'\\u003c')}</script>`:''}</head><body><main class="films-wrap${script?'':' films-watch'}" data-films="${slug||'catalogue'}" data-base-category="${film?.cat||films[0].cat}" data-film-categories="${esc(JSON.stringify(cats))}">${body}${follow()}</main></body></html>`;
 }
 const dateLine=film=>{
  const day=filmDay(film.date),siteDay=filmDay(film.siteDate);
@@ -102,7 +103,7 @@ function categoryGuide(){
 }
 const homeCrumb='<p class="films-crumb"><a href="/">Le voyage</a><span aria-hidden="true">›</span>Les films</p>';
 function card(f){
- return `<article class="films-card${f.yt?'':' films-card--vertical'}" data-film-category="${f.cat}" data-film-slug="${f.slug}"><a href="${url(f)}" class="films-card-art" aria-label="${posterName(f)}"><img src="${poster(f)}" alt="${esc(f.alt)}" width="480" height="270" loading="lazy" decoding="async"><span class="films-duration">${sourceName(f)} · ${time(f.seconds)}</span></a><div class="films-card-copy"><p class="films-kicker">${cats[f.cat]}</p><h3><a href="${url(f)}">${esc(f.title)}</a></h3><p class="films-card-summary">${esc(f.blurb)}</p>${dateLine(f)}<nav class="contact-feature contact-feature--one films-card-link" aria-label="Accès au film"><a href="${url(f)}" aria-label="Regarder ${esc(f.title)}">${mark}<span>Regarder la vidéo</span>${arrow}</a></nav></div></article>`;
+ return `<article class="films-card${f.yt?'':' films-card--vertical'}" data-film-category="${f.cat}" data-film-slug="${f.slug}"><a href="${url(f)}" class="films-card-art" aria-label="${posterName(f)}"><img src="${poster(f)}" alt="${esc(f.alt)}" width="${f.posterWidth||480}" height="${f.posterHeight||270}" loading="lazy" decoding="async"><span class="films-duration">${sourceName(f)} · ${time(f.seconds)}</span></a><div class="films-card-copy"><p class="films-kicker">${cats[f.cat]}</p><h3><a href="${url(f)}">${esc(f.title)}</a></h3><p class="films-card-summary">${esc(f.blurb)}</p>${dateLine(f)}<nav class="contact-feature contact-feature--one films-card-link" aria-label="Accès au film"><a href="${url(f)}" aria-label="Regarder ${esc(f.title)}">${mark}<span>Regarder la vidéo</span>${arrow}</a></nav></div></article>`;
 }
 export function catalogue(){
  const f=films[0]; const body=`${homeCrumb}<p class="films-kicker">De la route à l’écran</p><h1>Les films</h1><div class="films-intro"><p class="films-sub">Des visages croisés sur les chemins, des gestes de sculpture sur bois, des scènes de récit et de fiction interactive qui prennent vie à l’écran.</p><p class="films-sub">Chaque film d’Ahmed Marie se regarde sur sa propre page, comme une halte ouverte : selon le chemin emprunté, vous y retrouvez le passage à lire ou à écouter, la scène de jeu narratif associée ou les pièces façonnées à l’atelier.</p></div><article class="films-hero" data-film-slug="${f.slug}">${season}<a class="films-hero-art" href="${url(f)}" aria-label="${posterName(f)}"><img src="${poster(f)}" alt="${esc(f.alt)}" width="960" height="540" fetchpriority="high"><span class="films-play">${play}</span><span class="films-duration">${time(f.seconds)}</span></a><div class="films-hero-copy"><p class="films-kicker">À la une · Pèlerinage</p><h2>${esc(f.title)}</h2><p>${esc(f.blurb)}</p>${dateLine(f)}<a class="films-button" href="${url(f)}">Découvrir le film&nbsp; →</a><a href="${url(f)}#version-verticale" class="films-variant">Voir la version verticale</a></div></article><section class="films-list" aria-labelledby="films-explore"><div class="films-list-head"><h2 id="films-explore">À explorer</h2><p class="films-count" data-film-count aria-live="polite">${films.length-1} autres vidéos</p></div><div class="films-filters" aria-label="Filtrer les films"><button type="button" data-film-filter="all" aria-pressed="true">Tout</button>${Object.entries(cats).map(([k,v])=>`<button type="button" data-film-filter="${k}" aria-pressed="false">${esc(v)}</button>`).join('')}</div>${categoryGuide()}<div class="films-grid" data-film-grid>${films.slice(1).map(card).join('')}</div><p data-film-empty hidden>D’autres scènes sont en cours de montage et viendront s’ajouter à ce chemin.</p></section><nav class="contact-feature contact-feature--one" aria-label="Présentation de l’œuvre"><a href="/le-projet"><svg class="contact-feature-mark" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 5.5c2.8-.9 5.4 0 8 1.8v12c-2.6-1.8-5.2-2.7-8-1.8zm16 0c-2.8-.9-5.4 0-8 1.8v12c2.6-1.8 5.2-2.7 8-1.8z"/></svg><span>Découvrir l’œuvre dans son ensemble</span><svg class="contact-feature-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg></a></nav>`;
@@ -114,7 +115,7 @@ function player(f,variant=false){
  const vertical=!f.yt||variant;
  const kind=vertical?'films-player--vertical':'films-player--wide';
  if(!variant&&localVideo(f))return `<div class="films-player ${kind} films-player--native" data-lecteur-film data-duration="${f.seconds}"><video src="${esc(localVideo(f))}" controls playsinline preload="none" poster="${esc(playerPoster(f))}" aria-label="${esc(f.title+' : '+f.alt)}"></video></div>`;
- return `<div class="films-player ${kind} films-player--embed"><img class="films-player-poster" src="${poster(f)}" alt="${esc(f.alt)}" width="480" height="270" loading="lazy" decoding="async"><iframe src="${esc(embed(f,variant))}" title="${esc(f.title)}${variant?' · version verticale':''}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+ return `<div class="films-player ${kind} films-player--embed"><img class="films-player-poster" src="${poster(f)}" alt="${esc(f.alt)}" width="${f.posterWidth||480}" height="${f.posterHeight||270}" loading="lazy" decoding="async"><iframe src="${esc(embed(f,variant))}" title="${esc(f.title)}${variant?' · version verticale':''}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
 }
 const inlineGames=Object.freeze({
  'sarajevo':['/sarajevo-v31/','/sarajevo-v31/','Sarajevo'],
@@ -143,7 +144,7 @@ export function watch(f){
  const heading=`<p class="films-kicker">${cats[f.cat]} · ${time(f.seconds)}</p><h1>${esc(f.title)}</h1>${dateLine(f)}`;
  const blurb=`<p class="films-sub">${esc(f.blurb)}</p>`;
  const opening=media
-  ? `<div class="film-projection"><div class="film-heading">${heading}</div>${player(f)}<div class="film-summary">${blurb}${filmActions(f)}</div></div>`
+  ? `<div class="film-projection"><div class="film-heading">${heading}</div>${player(f)}<div class="film-summary">${blurb}${filmActions(f)}${f.slug==='ahmed-numerique'?episodeFilmCTA('fr'):''}</div></div>`
   : heading+blurb+player(f)+filmActions(f);
  const body=`${opening}${afterFilm}${louise(f)}<div class="films-watch-text"><h2 class="films-context-title">À propos du film</h2><p>${esc(f.text)}</p>${f.note?`<p class="films-watch-note">${esc(f.note)}</p>`:""}${transcript(f)}${relatedFilmLinks(f,game)}${(f.yt||f.tt)&&f.ig?`<details id="version-verticale"><summary>${mark}<span>${f.yt?'Voir la version verticale':'Voir la version Instagram'}</span>${expandMark}</summary><template data-film-variant>${player(f,true)}</template><div data-film-variant-slot></div><a class="films-source" href="${esc(igURL(f))}" target="_blank" rel="noopener noreferrer">Ouvrir la version sur Instagram&nbsp; ↗</a></details>`:''}</div><nav id="tda-return" class="tda-return" aria-label="Revenir dans le site"><a class="tda-return-link" href="/films/#films-explore">${backMark}<span>Tous les films</span></a></nav>`;
  const data=filmDay(f.date)?{'@context':'https://schema.org','@type':'VideoObject',name:f.title,description:synopsis,thumbnailUrl:[SITE_ORIGIN+poster(f)],...filmMetadata(f),uploadDate:f.date,duration:iso(f.seconds),...(media?{contentUrl:SITE_ORIGIN+media}:{embedUrl:embed(f)}),url:SITE_ORIGIN+url(f)}:filmDay(f.siteDate)?{'@context':'https://schema.org','@type':'WebPage',name:f.title,url:SITE_ORIGIN+url(f),description:f.blurb,datePublished:filmDay(f.siteDate)}:null;
@@ -170,4 +171,41 @@ export async function publishFilms(output,layout=x=>x){
  const robots=join(output,'robots.txt');
  const currentRobots=await readFile(robots,'utf8');
  if(!currentRobots.includes('/sitemap-videos.xml')) await writeFile(robots,currentRobots.trimEnd()+'\nSitemap: '+SITE_ORIGIN+'/sitemap-videos.xml\n');
+}
+
+
+function localizedDoubleFilm(slug,lang) {
+ const base=films.find(f=>f.slug===slug), ui=filmLocales[lang];
+ const [title,watchTitle,alt,blurb,text,note,links]=slug==='ahmed-numerique'?ui.ahmed:ui.episode;
+ const localized=href=>{
+   if(href==='/blog/podcast/un-double-numerique/')return href;
+   return /^\/(?:ahmed-marie\.html|blog\/billets\/creer-son-double-numerique-ia-ecriture\/|blog\/ou-demarre-le-voyage\/|le-livre\.html|films\/ahmed-numerique\/)/.test(href)?'/'+lang+href:href;
+ };
+ return {...base,title,watchTitle,alt,blurb,text,note,links:base.links.map(([,href],i)=>[links[i],localized(href)])};
+}
+export function localizedEpisodeFilmCard(lang) {
+ const f=localizedDoubleFilm('un-double-numerique',lang), ui=filmLocales[lang];
+ return card(f).replaceAll(url(f),'/'+lang+url(f)).replaceAll(cats[f.cat],ui.category)
+   .replace('Sur le site',ui.native).replaceAll('Regarder la vidéo',ui.watch).replaceAll('Regarder ',ui.watch+' : ')
+   .replace('Accès au film',ui.watch).replace(/(<time datetime="2026-12-17">)[^<]*/,'$1'+new Intl.DateTimeFormat(lang,{dateStyle:'long',timeZone:'UTC'}).format(new Date(f.date)));
+}
+export function localizedDoubleFilmPage(slug,lang) {
+ const f=localizedDoubleFilm(slug,lang), ui=filmLocales[lang], edition='/'+lang;
+ let html=watch(f).replace('<html lang="fr">','<html lang="'+lang+'">')
+   .replace(/(?<=")https:\/\/tectonique-des-ames\.com\/films\/(?:ahmed-numerique|un-double-numerique)\//g,w=>w.replace('/films/',edition+'/films/'))
+   .replace('fr_FR',lang==='en'?'en_GB':'es_ES')
+   .replace('href="/films/#films-explore"','href="'+edition+'/films/#films-explore"')
+   .replace('href="/presentation.html#reperes-projet"','href="'+edition+'/presentation.html#reperes-projet"')
+   .replace(episodeFilmCTA('fr'),episodeFilmCTA(lang))
+   .replace('<div class="film-summary">','<div class="film-summary"><p class="films-watch-note">'+ui.original+'</p>')
+   .replace(/(<time datetime="[^"]+">)[^<]*/,'$1'+new Intl.DateTimeFormat(lang,{dateStyle:'long',timeZone:'UTC'}).format(new Date(f.date)));
+ const pairs=[
+  ['À propos du film',ui.about],['Partager le film',ui.share],['Lien du film à copier',ui.copy],
+  ['Lire la transcription',ui.transcript],['Autres liens autour du film',ui.more],['Ouvrir la vidéo au format MP4',ui.mp4],
+  ['Comprendre les liens entre le film et le projet',ui.project],['Tous les films',ui.back],['Revenir dans le site',ui.home],
+  ['Suivre les films',ui.follow],['Abonnements aux réseaux sociaux',ui.socials],['S’abonner',ui.subscribe],
+  [cats[f.cat],f.cat==='play'?(lang==='en'?'Games and cutscenes':'Juegos y cinemáticas'):ui.category]
+ ];
+ for(const [a,b] of pairs)html=html.replaceAll(a,b);
+ return html.replace('<details class="film-transcript">','<details class="film-transcript" lang="fr">');
 }

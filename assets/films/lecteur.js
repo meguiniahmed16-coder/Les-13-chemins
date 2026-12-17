@@ -17,27 +17,35 @@ const label = (button, value) => {
   button.title=value;
 };
 
+const filmLocale=(globalThis.document?.documentElement.lang||'fr').split('-')[0];
+const filmUI={
+ en:['Film controls','The Tectonics of Souls','Position in the film','Back 10 seconds','Volume',' of ','Replay the film','Play the film','Resume','Pause','Unmute','Mute','Exit fullscreen','Fullscreen'],
+ es:['Controles del vídeo','La tectónica de las almas','Posición en el vídeo','Retroceder 10 segundos','Volumen',' de ','Volver a ver el vídeo','Reproducir el vídeo','Reanudar','Pausar','Activar el sonido','Silenciar','Salir de pantalla completa','Pantalla completa'],
+ fr:['Commandes du film','La tectonique des âmes','Position dans le film','Reculer de 10 secondes','Volume',' sur ','Revoir le film','Lire le film','Reprendre la lecture','Mettre en pause','Activer le son','Couper le son','Quitter le plein écran','Plein écran'],
+}[filmLocale]||null;
+
 export function mountFilmPlayer(root){
   const video=root.querySelector('video');
+  const ui=filmUI??['Commandes du film','La tectonique des âmes','Position dans le film','Reculer de 10 secondes','Volume',' sur ','Revoir le film','Lire le film','Reprendre la lecture','Mettre en pause','Activer le son','Couper le son','Quitter le plein écran','Plein écran'];
   if (!video?.controls || !getComputedStyle(root).getPropertyValue('--tda-cinema').trim()) return;
   const frame=root.closest('.intro-projection') || root;
   const intro=frame!==root;
   const group=document.createElement('div');
   group.className='fp-controls';
   group.setAttribute('role','group');
-  group.setAttribute('aria-label','Commandes du film');
+  group.setAttribute('aria-label',ui[0]);
   group.innerHTML=`
     <div class="fp-signature" aria-hidden="true">
       <span class="fp-emblem"><svg viewBox="0 0 32 32"><path d="M16 0c1.9 12.1 3.9 14.1 16 16-12.1 1.9-14.1 3.9-16 16C14.1 19.9 12.1 17.9 0 16 12.1 14.1 14.1 12.1 16 0Z"/></svg></span>
-      La tectonique des âmes
+      ${ui[1]}
     </div>
     <button class="fp-play" type="button"><span class="fp-disc"></span><span class="fp-caption"></span></button>
-    <input class="fp-seek" aria-label="Position dans le film" type="range" min="0" step="0.1" value="0">
+    <input class="fp-seek" aria-label="${ui[2]}" type="range" min="0" step="0.1" value="0">
     <span class="fp-time" aria-hidden="true"><span class="fp-elapsed"></span><span class="fp-length"></span></span>
-    <button class="fp-back" type="button" aria-label="Reculer de 10 secondes" title="Reculer de 10 secondes">${icon('back')}</button>
+    <button class="fp-back" type="button" aria-label="${ui[3]}" title="${ui[3]}">${icon('back')}</button>
     <div class="fp-sound">
       <button type="button"></button>
-      <div class="fp-volume"><input aria-label="Volume" type="range" min="0" max="1" step="0.05" value="1"></div>
+      <div class="fp-volume"><input aria-label="${ui[4]}" type="range" min="0" max="1" step="0.05" value="1"></div>
     </div>
     <button class="fp-full" type="button"></button>`;
 
@@ -71,13 +79,13 @@ export function mountFilmPlayer(root){
     seek.max=String(total);
     seek.disabled=!total;
     seek.value=String(current);
-    seek.setAttribute('aria-valuetext',now+' sur '+end);
+    seek.setAttribute('aria-valuetext',now+ui[5]+end);
     seek.style.setProperty('--played',(total ? current/total*100 : 0)+'%');
   }
   function update(){
     if (!video.paused || video.currentTime>0) started=true;
     const idle=video.ended || (!started && video.paused);
-    const name=video.ended?'Revoir le film':video.paused?(idle?'Lire le film':'Reprendre la lecture'):'Mettre en pause';
+    const name=video.ended?ui[6]:video.paused?(idle?ui[7]:ui[8]):ui[9];
     label(play,name);
     get('.fp-caption').textContent=name;
     get('.fp-disc').innerHTML=icon(video.ended?'replay':video.paused?'play':'pause');
@@ -88,13 +96,13 @@ export function mountFilmPlayer(root){
   function audio(){
     const muted=video.muted || !video.volume;
     sound.innerHTML=icon(muted?'mute':'audio');
-    label(sound,muted?'Activer le son':'Couper le son');
+    label(sound,muted?ui[10]:ui[11]);
     volume.value=muted?'0':String(video.volume);
     volume.style.setProperty('--played',(Number(volume.value)*100)+'%');
     volume.setAttribute('aria-valuetext',Math.round(Number(volume.value)*100)+' %');
   }
   function screen(){
-    label(full,fullscreen()?'Quitter le plein écran':'Plein écran');
+    label(full,fullscreen()?ui[12]:ui[13]);
     full.innerHTML=icon(fullscreen()?'shrink':'expand');
     reveal();
   }
@@ -233,4 +241,5 @@ export function mountFilmPlayer(root){
   return dispose;
 }
 for(const root of document.querySelectorAll('[data-lecteur-film]:not([data-managed])')) mountFilmPlayer(root);
+
 

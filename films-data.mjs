@@ -5,6 +5,26 @@ export const cats = {
 export const films = [
  {slug:'the-guy-with-a-trolley',title:'The Guy with a trolley',watchTitle:'The Guy with a trolley — Film et récit sur les chemins des Pyrénées',poster:'charrette',alt:'Montagnes et nappes de brume au lever du jour',cat:'route',yt:'XVTpaA_PcHE',ig:'DgrK1zPoqT-',seconds:89,date:'2026-12-08T06:08:33Z', blurb:'Une charrette, des outils, et des rencontres sur les chemins des Pyrénées.', text:'Ahmed Marie a commencé à travailler le bois à Poitiers pour financer sa marche. Dans les Pyrénées, il emporte les outils dans sa charrette et monte son atelier là où il s’arrête. Le film suit cet atelier itinérant : la charrette sert autant à transporter le matériel qu’à faire place au travail du bois sur le chemin.',note:'Une bague donne à quelqu’un une raison de s’arrêter, et le travail du bois devient une façon de faire des rencontres. Le film montre ce lien entre la marche et l’établi. Le billet « Où démarre le voyage ? » raconte un autre versant du même chemin : comment les notes prises en route ont nourri le livre.',links:[['Lire « Où démarre le voyage ? »','/blog/ou-demarre-le-voyage/'],['Découvrir les créations de L’Odeur du bois','/l-odeur-du-bois.html']]},
  {
+  slug:'un-double-numerique', title:'J’ai essayé de me fabriquer un double',
+  watchTitle:'J’ai essayé de me fabriquer un double | La Voix des chemins',
+  poster:'un-double-numerique-poster', posterWidth:720, posterHeight:1280,
+  alt:'Ahmed Numérique derrière une platine en bois, avec les sous-titres dorés sur le vinyle.',
+  cat:'write', localVideo:'un-double-numerique.mp4', shareImage:'un-double-numerique-partage.jpg',
+  seconds:232, date:'2026-12-17T12:50:00+01:00',
+  blurb:'La Voix des chemins, épisode 2 en images : j’ai confié mon manuscrit et mes souvenirs à une IA pour voir si elle pouvait devenir mon double.',
+  text:'J’ai donné à une intelligence artificielle des centaines de pages de mon manuscrit et de mes souvenirs pour tenter de me fabriquer un double. Ce que j’ai obtenu m’a fait rire, puis m’a ramené à une question d’auteur : qu’est-ce qu’on peut déléguer, et qu’est-ce qu’on tient à faire soi-même ? Dans cette version filmée de La Voix des chemins, Ahmed Numérique prend place derrière une platine en bois.',
+  note:'La Voix des chemins · Épisode 2 en vidéo. Voix : Ahmed Marie. Musique : « Soft Horizons », créé avec Flow Music.',
+  transcript:[
+  "Dans ce deuxième épisode de la série de podcasts « La Voix des chemins », j’ai choisi de vous partager mon expérience, au sens propre, avec l’intelligence artificielle. Une expérience qui a servi à mon travail d’auteur de bien des manières.",
+  "J’écoute avec intérêt, et je dois l’avouer, une forme de fascination aussi, les prophètes de l’apocalypse. Oh, il n’y a pas si longtemps, vraiment très peu, c’était le réchauffement climatique. Et puis la troisième guerre mondiale venait ruiner cette idée. Et maintenant, dans dix ans, c’est l’intelligence artificielle qui résout tous nos problèmes en nous tuant tous.",
+  "J’écoute des scientifiques, des ingénieurs, des métiers très qualifiés, paniqués. Ils nous disent qu’ils sont remplacés. Le grand remplacement n’était pas là où on l’attendait. Dans le même temps, moi, je prenais un petit peu le contre-pied, pas par esprit de contradiction, juste par curiosité. Je m’efforçais d’essayer de créer un double numérique. Mieux qu’un double, un clone. Quelqu’un qui me libère du poids de ce monde.",
+  "Et malgré tous mes efforts, je lui donne tout ce qu’il me demande : des centaines de pages de textes, de la mémoire, de la programmation. Et je ne suis pas arrivé à une ébauche de caricature de moi-même. Je dois l’avouer, je fais ça très bien tout seul. Ce qui m’amène à m’interroger sur la conception que nous avons de l’intelligence, ou peut-être la conception que nous avons de ce qui est nécessaire.",
+  "Est-ce que les mathématiques peuvent se résumer à des milliers, voire des centaines de milliers de lignes de calculs ? Ou alors, peut-être que même là, l’élégance est possible.",
+  "En l’état actuel des choses, l’élégance, la poésie, ce qui fait que nous sommes humains, attirés par la gravité terrestre, n’est pour l’heure pas remplaçable. Les expériences de pensée d’Einstein ne sont pas accessibles, ni aujourd’hui ni demain, à une intelligence artificielle. Oh, j’entends le défi. Il est pour les ingénieurs remplaçables. Pas pour un poète."
+],
+  links:[['Écouter l’épisode du podcast','/blog/podcast/un-double-numerique/'],['Découvrir Ahmed Numérique','/films/ahmed-numerique/'],['Lire le billet sur la création du double','/blog/billets/creer-son-double-numerique-ia-ecriture/'],['Musique : Soft Horizons · Flow Music','https://www.flowmusic.app/song/51a53d39-9ce7-4f62-9196-ba2824dab20f']]
+ },
+ {
   slug:'ahmed-numerique', title:'Ahmed Numérique',
   watchTitle:'Ahmed Numérique, le double d’Ahmed Marie',
   alt:'Ahmed Numérique, cheveux bouclés et pull brun, regarde le lecteur.',
@@ -54,4 +74,5 @@ export const films = [
  {slug:'bagues-en-bois',title:'Mes bagues en bois',alt:'Deux photos de bagues en chêne vert et en noyer noir',cat:'wood',ig:'DgnQHeysbgU',seconds:85,siteDate:'2026-12-08',blurb:'Un aperçu des pièces de L’Odeur du bois et de leurs veinages.',text:'Ce film rassemble des créations en bois d’Ahmed Marie. Pour connaître les pièces encore disponibles, consultez la boutique plutôt que les prix ou tailles montrés dans la vidéo.',note:'D’une bague à l’autre, le fil du bois ne dessine jamais le même motif. Pour comparer une essence, une taille ou une pièce réellement disponible, mieux vaut ouvrir sa fiche actuelle dans la boutique.',links:[['Voir les créations disponibles','/l-odeur-du-bois.html']]},
  {slug:'je-suis-fatigue',title:'« Je suis fatigué. »',alt:'Un personnage aux cheveux bouclés baisse les yeux dans l’embrasure d’une porte',cat:'write',ig:'DgByquBoWZG',seconds:113,siteDate:'2026-12-08',blurb:'Dans la cuisine, deux regards se croisent. C’est le début de la scène de la rencontre.',text:'« Je suis fatigué. » Elle répond : « Je sais. » Retrouvez cette scène de cuisine dans le jeu de la rencontre et dans le passage qui l’a inspirée.',note:'Deux phrases échangées dans une cuisine suffisent à ouvrir la scène. On peut ensuite la jouer, lire le passage « Tu veux bien t’occuper de moi ? » ou écouter Louise le lire sous le film.',links:[['Jouer la rencontre','/jeu-rencontre.html'],['Lire « Tu veux bien t’occuper de moi ? »','/jeu-rencontre.html?lecture=1'],['Découvrir le livre','/le-livre.html']]}
 ];
+
 

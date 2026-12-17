@@ -1,3 +1,6 @@
+import {augmentDoubleFilmLinks} from './episode-film.mjs';
+import {localizedDoubleFilmPage,localizedEpisodeFilmCard} from '../films-build.mjs';
+import {injectSharedNavigation} from '../site-nav-build.mjs';
 import {readFile, writeFile, copyFile, mkdir, readdir} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
@@ -90,10 +93,18 @@ export async function publishTranslations(root,output){
  for(const row of rows){
    for(const l of ['en','es']){
      const f=fileFor(row.alts[l]);
-     if(!Object.hasOwn(files[l],f))throw new Error('Missing translation: '+f);
+     const localDouble=row.fr.match(/^\/films\/(ahmed-numerique|un-double-numerique)\/$/);
+     const snapshot=files[l][f];
+     if(!snapshot&&!localDouble)throw new Error('Missing translation: '+f);
      const target=join(output,f);
      await mkdir(dirname(target),{recursive:true});
-     await writeFile(target,decorate(files[l][f],row,l));
+     let html;
+     if(localDouble){
+       const nav=files[l][l+'/films/index.html'].match(/<nav\b[^>]*class="[^"]*\bsite-nav\b[^"]*"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+       if(!nav)throw new Error('Film locale navigation unavailable: '+l);
+       html=injectSharedNavigation(localizedDoubleFilmPage(localDouble[1],l),f).replace('<body>','<body>'+nav);
+     }else html=augmentDoubleFilmLinks(snapshot,row.fr,l,localizedEpisodeFilmCard);
+     await writeFile(target,decorate(html,row,l));
    }
    const candidates=[fileFor(row.fr),row.source,row.source+'.html',row.source+'/index.html'].filter(s=>!s.startsWith('/')&& !s.startsWith('.'));
    for(const f of new Set(candidates)){
@@ -110,4 +121,5 @@ export async function publishTranslations(root,output){
  xml=xml.replace('</urlset>',lines.join('\n')+'\n</urlset>');
  await writeFile(sitemap,xml);
 }
+
 
