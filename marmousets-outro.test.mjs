@@ -20,9 +20,9 @@ test('The finale starts once with sound, ends once, and resets for a new game',a
  const f=film();f.api.prime();assert.equal(f.api.active,false);assert.equal(f.ends(),0);
  assert.equal(f.api.start(),true);assert.equal(f.api.start(),false);
  assert.equal(f.video.muted,false);assert.equal(f.video.autoplay,true);assert.equal(f.video.currentTime,0);
- assert.equal(f.nodes.marmousetsOutro.open,true);
+ assert.equal(f.nodes.marmousetsOutro.hidden,false);
  f.video.listeners.ended();f.video.listeners.ended();assert.equal(f.ends(),1);
- assert.equal(f.api.completed,true);assert.equal(f.nodes.marmousetsOutro.open,false);
+ assert.equal(f.api.completed,true);assert.equal(f.nodes.marmousetsOutro.hidden,true);
  assert.equal(f.api.start(),false);f.api.reset();assert.equal(f.api.start(),true);
  f.nodes.marmousetsFilmSkip.onclick();assert.equal(f.ends(),2);
 });
@@ -78,8 +78,10 @@ test('The board waits through the whole film and only accepts completion from th
 
 test('The opening and arrival are separate clips and the game starts after the opening',()=>{
  const html=read('arcade-marmousets.html'),runtime=read('marmousets-3d-runtime.js');
- assert.match(html,/<dialog id="marmousetsOpening"[^>]*><video id="marmousetsOpeningFilm" data-src="\/assets\/marmousets\/ouverture-v2.mp4"/);
- assert.match(html,/<dialog id="marmousetsOutro"[^>]*><video id="marmousetsFilm" data-src="\/assets\/marmousets\/arrivee-v1.mp4"/);
+ assert.match(html,/<section class="stage"[\s\S]*?<section id="marmousetsOpening"[\s\S]*?data-src="\/assets\/marmousets\/ouverture-v2.mp4"[\s\S]*?<section id="marmousetsOutro"[\s\S]*?data-src="\/assets\/marmousets\/arrivee-v1.mp4"/);
+ assert.doesNotMatch(html,/<dialog id="marmousets(?:Opening|Outro)"/);
+ assert.match(html,/src="\/assets\/films\/lecteur\.js\?v=/);
+ assert.match(read('jeu.html'),/allow="autoplay; fullscreen" allowfullscreen id="marmousetsFrame"/);
  assert.match(runtime,/opening:true,onEnd\(\)\{ \$r\(false\); \}/);
  assert.match(runtime,/Je\("play"\).onclick = mmStartStory/);
  assert.match(runtime,/if\(Xe.complete&&!Xe.auto\)\{\s+if\(mmOutro.start\(\)\)/);

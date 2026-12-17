@@ -121,12 +121,12 @@ test('The approved jump clip and scenery are shipped with the standalone game',(
    assert.match(build,new RegExp(name.replace('.','\\.')));
    assert.ok(fs.statSync(new URL('assets/marmousets/'+name,import.meta.url)).size>100);
  }
- assert.match(page,/marmousets-3d-runtime.js\?v=20261217-deux-scenes/);
+ assert.match(page,/marmousets-3d-runtime.js\?v=20261218-lecteur/);
 });
 
 test('The immersive joystick and controls are under the canvas stage, not below it',()=>{
  const page=read('arcade-marmousets.html');
- const stage=page.slice(page.indexOf('<section class="stage"'),page.indexOf('</section>'));
+ const stage=page.slice(page.indexOf('<section class="stage"'),page.indexOf('<div class="under">'));
  for(const id of ['scene','joystick','yellow','gallop','red'])assert.match(stage,new RegExp('id="'+id+'"'));
  assert.match(stage,/aria-orientation="horizontal"/);
  assert.doesNotMatch(stage,/id="(right|left)"/);
