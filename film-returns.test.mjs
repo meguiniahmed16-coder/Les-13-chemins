@@ -7,6 +7,7 @@ import {returnPages,withFilmReturns} from './film-returns-build.mjs';
 const coverage=new Set();
 for(const list of Object.values(returnPages)) for(const slug of list) coverage.add(slug);
 const publicFiles={
+ '/blog/podcast/un-double-numerique/':'blog/podcast/un-double-numerique/index.html',
  '/blog/ou-demarre-le-voyage/':'blog/ou-demarre-le-voyage/index.html',
  '/l-odeur-du-bois.html':'l-odeur-du-bois.html',
  '/presentation.html':'presentation.html',

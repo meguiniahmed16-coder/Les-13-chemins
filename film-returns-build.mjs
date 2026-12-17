@@ -18,6 +18,7 @@ const section=(id,title,rows)=>`<section class="film-returns" id="${id}" aria-la
 const before=(html,marker,newHtml)=>{if(!html.includes(marker))throw Error('Point d’insertion hors du document : '+marker);return html.replace(marker,()=>newHtml+marker);};
 const addCss=html=>before(html,'</head>','<link rel="stylesheet" href="/assets/films/film-returns.css?v=1">');
 export const returnPages={
+ 'blog/podcast/un-double-numerique/index.html':['un-double-numerique'],
  'blog/ou-demarre-le-voyage/index.html':['the-guy-with-a-trolley','ahmed-numerique'],
  'l-odeur-du-bois.html':['the-guy-with-a-trolley','made-in-trottoir','portrait-d-atelier','bagues-en-bois','du-bois-au-fil','procrastination-a-l-atelier','bagues-couture-et-manuscrit'],
  'presentation.html':['ouverture-du-salon','visages-du-chemin'],
@@ -31,6 +32,10 @@ export const returnPages={
 
 export function withFilmReturns(html,file){
  if(!Object.hasOwn(returnPages,file)||html.includes('film-returns.css'))return html;
+ if(file==='blog/podcast/un-double-numerique/index.html'){
+   if(html.includes('data-episode-film-cta'))return html;
+   return addCss(before(html,'</article>',section('film-du-podcast','L’épisode en vidéo',[filmRow('un-double-numerique')])));
+ }
  if(file==='arcade-a410.html'){
    const article=row('/blog/billets/pourquoi-recit-de-vie-fiction-interactive/','Lire le billet : pourquoi j’ai transformé un récit de vie en fiction interactive',bookMark,true);
    return addCss(before(html,'</main>',list('Du jeu au carnet',[article])));
