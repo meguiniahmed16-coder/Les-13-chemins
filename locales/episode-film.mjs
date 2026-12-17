@@ -34,6 +34,21 @@ export function augmentDoubleFilmLinks(html,route,lang,localizedCard){
     const hero=/<section\b[^>]*\bid="ahmed-numerique"[^>]*>[\s\S]*?<\/section>/;
     return html.replace(hero,section=>section.replace('</section>',episodeFilmCTA(lang)+'</section>'));
   }
+  if(route==='/dialogues.html'){
+    return html.replace(/(<header\b[^>]*\bclass="dialogue-intro"[^>]*>[\s\S]*?<\/header>)/,m=>m+episodeFilmCTA(lang));
+  }
+  if(route==='/presentation.html'){
+    return html.replace(/(<section\b[^>]*\bid="reperes-projet"[^>]*>[\s\S]*?)(<\/section>)/,(m,section,end)=>section+episodeFilmCTA(lang)+end);
+  }
+  if(route==='/auteur.html'){
+    const mentions=/digital double|doble (?:autor )?digital|double numérique/i;
+    let inserted=false;
+    return html.replace(/<p\b[^>]*>[\s\S]*?<\/p>/g,paragraph=>{
+      if(inserted||!mentions.test(paragraph))return paragraph;
+      inserted=true;
+      return paragraph+episodeFilmCTA(lang);
+    });
+  }
   if(route===doubleArticlePath){
     return html.replace('</article>',episodeFilmCTA(lang)+'</article>');
   }

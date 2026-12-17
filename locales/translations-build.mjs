@@ -110,7 +110,7 @@ export async function publishTranslations(root,output){
    for(const f of new Set(candidates)){
     const target=join(output,f);
     const html=await readFile(target,'utf8').catch(err=>{if(err.code==='ENOENT'||err.code==='EISDIR'||err.code==='ENOTDIR') return '';throw err;});
-    if(html && /<body\b/i.test(html) && !/<meta\b[^>]*http-equiv\s*=\s*['"]?refresh\b/i.test(html)) await writeFile(target,decorate(html,row,'fr'));
+    if(html && /<body\b/i.test(html) && !/<meta\b[^>]*http-equiv\s*=\s*['"]?refresh\b/i.test(html)) await writeFile(target,decorate(['/dialogues.html','/presentation.html','/auteur.html'].includes(row.fr)?augmentDoubleFilmLinks(html,row.fr,'fr'):html,row,'fr'));
    }
  }
  await decorateRemaining(output);
