@@ -1,4 +1,4 @@
-export const VOICE_VERSION = '2026-12-06-clarification';
+export const VOICE_VERSION = '2026-12-17-memoire';
 export const MAX_REPLY_TOKENS = 360;
 
 export const VOICE = `
