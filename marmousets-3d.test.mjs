@@ -32,8 +32,16 @@ test('Empty jumps and failed obstacle jumps do not flower; new games reset flowe
  assert.equal(Xd().meadow.target,0);
 });
 test('Gallop increases pace, releases to walking and respects adult and obstacle barriers',()=>{
- const walk=Xd(),gallop=Xd();for(const s of[walk,gallop]){s.phase='ride';s.x=15;clearAdults(s);}gallop.gallop=true;advance(walk,1,1);advance(gallop,1,1);assert.ok(gallop.x-walk.x>1.7);
- const x=gallop.x;gallop.gallop=false;advance(gallop,1,1);assert.ok(Math.abs(gallop.x-x-1.65)<.05);
+ const walk=Xd(),gallop=Xd();for(const s of[walk,gallop]){s.phase='ride';s.x=15;clearAdults(s);}
+ gallop.gallop=true;
+ qd(walk,.02,1);qd(gallop,.02,1);
+ assert.ok(gallop.vx>0&&gallop.vx<1,'no speed jump on the first frame');
+ advance(walk,.98,1);advance(gallop,.98,1);
+ assert.ok(gallop.x-walk.x>1.1);assert.ok(Math.abs(gallop.vx-3.5)<.05);
+ gallop.gallop=false;qd(gallop,.02,1);
+ assert.ok(gallop.vx<3.5&&gallop.vx>1.65,'ease down rather than snapping');
+ advance(gallop,.25,1);assert.ok(Math.abs(gallop.vx-1.65)<.05);
+ const x=gallop.x;advance(gallop,.5,1);assert.ok(Math.abs(gallop.x-x-.825)<.03);
  gallop.gallop=true;advance(gallop,5,1);assert.ok(gallop.x<=24-.95);assert.equal(gallop.obstacles[1].cleared,false);
  const blocked=Xd();blocked.phase='ride';blocked.gallop=true;advance(blocked,6,1);assert.ok(blocked.x<=course.groups[0].x-1.65);
 });
@@ -96,5 +104,22 @@ test('Switching from forward control to jump retains momentum, including at a bl
 });
 test('A backward jump keeps its launch direction and held movement resumes at landing',()=>{
  const s=Xd();clearAdults(s);s.phase='ride';s.x=16;Xs(s,'jump',-1);advance(s,1.46,0);assert.ok(s.x<12);assert.equal(s.obstacles[0].intact,true);
- const forward=Xd();clearAdults(forward);forward.phase='ride';forward.x=10;forward.gallop=true;Xs(forward,'jump',1);advance(forward,1.46,1);const landing=forward.x;advance(forward,.4,1);assert.ok(forward.x>landing+1.3);
+ const forward=Xd();clearAdults(forward);forward.phase='ride';forward.x=10;forward.gallop=true;Xs(forward,'jump',1);advance(forward,1.46,1);const landing=forward.x;advance(forward,.4,1);assert.ok(forward.x>landing+.75);assert.ok(Math.abs(forward.vx-3.5)<.05,'gallop resumes after landing');
+});
+
+test('The approved jump clip and scenery are shipped with the standalone game',()=>{
+ const g=JSON.parse(read('assets/marmousets/horse.gltf'));
+ const clip=g.animations.find(a=>a.name==='Gallop_Jump');
+ assert.ok(clip);
+ const legNames=new Set(clip.channels.filter(c=>c.target.path==='rotation').map(c=>g.nodes[c.target.node].name));
+ for(const side of ['.L','.R']) for(const prefix of ['FrontLowerLeg','BackUpperLeg','BackLowerLeg'])
+   assert.ok(legNames.has(prefix+side));
+ const runtime=read('marmousets-3d-runtime.js'),page=read('arcade-marmousets.html'),build=read('build-public.mjs');
+ assert.match(runtime,/ph.Gallop_Jump/);
+ assert.doesNotMatch(runtime,/window.mm(?:Preview|Shot|FrameLock|SkipDraw|LegacyJump)/);
+ for(const name of ['cottage.glb','moss.glb','relief-0.jpg','relief-1.jpg','height-0.png','height-1.png','credits.txt']){
+   assert.match(build,new RegExp(name.replace('.','\\.')));
+   assert.ok(fs.statSync(new URL('assets/marmousets/'+name,import.meta.url)).size>100);
+ }
+ assert.match(page,/marmousets-3d-runtime.js\?v=20261217-galop/);
 });

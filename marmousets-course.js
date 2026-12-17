@@ -1,6 +1,7 @@
 // Deterministic course shared by the scene, session validation and tests.
 (function(root){
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+ const approach=(value,target,delta)=>value+Math.sign(target-value)*Math.min(Math.abs(target-value),delta);
  const FINISH=51,MAX_X=53,JUMP_TIME=1.45,JUMP_DISTANCE=5.8,JUMP_HEIGHT=1.6,REAR_TIME=2.2;
  const obstacles=[
   {id:'barrier-1',x:13,height:.73,name:'La barrière de la cour',kind:'rails'},
@@ -14,7 +15,7 @@
  const mounted=s=>['ride','rear','jump','stumble'].includes(s.phase);
  const height=t=>JUMP_HEIGHT*Math.sin(Math.PI*clamp(t,0,1));
  const groupClear=(s,g)=>s.adults.filter(a=>a.group===g.id).every(a=>a.fleeTime!==null);
- function create(auto=false){const state={phase:'approach',time:0,total:0,x:0,vx:0,childX:-3,auto,adultClear:false,jumped:false,complete:false,gallop:false,queued:null,jumpVx:0,jumpStartX:0,jumpMistake:null,moveDirection:1,jumpPath:null,notice:'',noticeTime:0,adults:adults.map(a=>({...a,fleeTime:null})),obstacles:obstacles.map(o=>({...o,intact:true,hitTime:null,cleared:false,bloomed:false})),meadow:{target:0,events:[],finished:false},demoComplete:false};if(auto){state.phase='ride';state.x=7.4;for(const a of state.adults)if(a.group==='parents')a.fleeTime=6;}return state;}
+ function create(auto=false){const state={phase:'approach',time:0,total:0,x:0,vx:0,pace:0,childX:-3,auto,adultClear:false,jumped:false,complete:false,gallop:false,queued:null,jumpVx:0,jumpStartX:0,jumpMistake:null,moveDirection:1,jumpPath:null,notice:'',noticeTime:0,adults:adults.map(a=>({...a,fleeTime:null})),obstacles:obstacles.map(o=>({...o,intact:true,hitTime:null,cleared:false,bloomed:false})),meadow:{target:0,events:[],finished:false},demoComplete:false};if(auto){state.phase='ride';state.x=7.4;for(const a of state.adults)if(a.group==='parents')a.fleeTime=6;}return state;}
  function bloom(s,kind,x,id){const m=s.meadow,from=m.target;m.target=kind==='arrival'?1:Math.min(.94,from+(kind==='adult'?.5/adults.length:.4/obstacles.length));m.events.push({kind,id,x,at:s.total,from,to:m.target});}
  function scare(s){for(const g of groups){if(Math.abs(s.x-g.x)>2.75)continue;for(const a of s.adults.filter(a=>a.group===g.id&&a.fleeTime===null)){a.fleeTime=0;bloom(s,'adult',a.x,a.id);}}s.adultClear=s.adults.every(a=>a.fleeTime!==null);}
  // A nearby obstacle shapes the arc so both ends of the horse clear it.
@@ -42,7 +43,7 @@
   const d=(2*u3-3*u2+1)*p.distances[i]+(u3-2*u2+u)*dt*p.slopes[i]+(-2*u3+3*u2)*p.distances[i+1]+(u3-u2)*dt*p.slopes[i+1];
   return s.jumpStartX+p.direction*d;
  }
- function action(s,type='rear',input=0){if(s.phase==='mountReady'&&type==='rear'){phase(s,'mount');return true;}if(!mounted(s))return false;if(s.phase!=='ride'){s.queued={type,input};return true;}if(type==='rear'){phase(s,'rear');s.vx=0;}else if(type==='jump'){planJump(s,input);phase(s,'jump');}else return false;return true;}
+ function action(s,type='rear',input=0){if(s.phase==='mountReady'&&type==='rear'){phase(s,'mount');return true;}if(!mounted(s))return false;if(s.phase!=='ride'){s.queued={type,input};return true;}if(type==='rear'){phase(s,'rear');s.vx=0;s.pace=0;}else if(type==='jump'){planJump(s,input);phase(s,'jump');}else return false;return true;}
  function ride(s){phase(s,'ride');if(s.queued){const q=s.queued;s.queued=null;action(s,q.type,q.input);}}
  function ground(s,next){for(const g of groups)if(!groupClear(s,g)&&s.x<=g.x-1.65&&next>g.x-1.65)next=Math.min(next,g.x-1.65);for(const o of s.obstacles)if(o.intact){if(s.x<=o.x-.95&&next>o.x-.95)next=Math.min(next,o.x-.95);if(s.x>=o.x+.95&&next<o.x+.95)next=Math.max(next,o.x+.95);}return clamp(next,0,MAX_X);}
  function hit(s,o,t){o.intact=false;o.hitTime=0;s.jumpMistake=t<.5?'late':'early';s.notice=t<.5?'Un peu tard : l’obstacle a été touché.':'Un peu tôt : la descente a commencé avant l’obstacle.';s.noticeTime=3;}
@@ -55,7 +56,11 @@
   else if(s.phase==='mountReady'){if(s.auto&&s.time>.4)action(s,'rear');}
   else if(s.phase==='mount'){if(s.time>=1.85)ride(s);}
   else if(s.phase==='ride'){
-   s.x=ground(s,s.x+direction*(s.gallop?3.5:1.65)*dt);s.vx=(s.x-oldX)/dt;
+   const target=direction*(s.gallop?3.5:1.65),prev=s.pace;
+   s.pace=approach(prev,target,(Math.abs(target)<Math.abs(prev)?12:6.8)*dt);
+   const next=s.x+(prev+s.pace)*.5*dt;
+   s.x=ground(s,next);s.vx=(s.x-oldX)/dt;
+   if(Math.abs(s.x-next)>1e-5)s.pace=0;
    const g=groups.find(g=>!groupClear(s,g)&&s.x>=g.x-1.8&&s.x<g.x+2.5),o=s.obstacles.find(o=>!o.cleared);
    if(s.auto&&g)action(s,'rear');else if(s.auto&&o&&s.x>=o.x-2.15)action(s,'jump',1);
    else if(s.x>=FINISH&&s.adultClear&&s.obstacles.every(o=>o.cleared))phase(s,'finish');
@@ -70,12 +75,12 @@
    if(s.time>=JUMP_TIME){
     s.jumped=true;
     if(!s.jumpMistake)for(const o of s.obstacles)if(o.intact&&!o.bloomed&&((s.jumpStartX<=o.x-.9&&s.x>o.x+.95)||(s.jumpStartX>=o.x+.9&&s.x<o.x-.95))){o.bloomed=true;bloom(s,'obstacle',o.x,o.id);}
-    if(s.jumpMistake)phase(s,'stumble');else ride(s);
+    s.pace=s.jumpMistake?0:Math.sign(s.vx)*Math.min(Math.abs(s.vx),s.gallop?3.5:1.65);if(s.jumpMistake)phase(s,'stumble');else ride(s);
    }
   }else if(s.phase==='stumble'){s.x=ground(s,s.x+direction*.65*dt);if(s.time>=.65)ride(s);}
   else if(s.phase==='finish'){if(!s.meadow.finished){bloom(s,'arrival',s.x,'arrival');s.meadow.finished=true;}if(s.time>=1.2)s.complete=true;}
   for(const o of s.obstacles)if(!o.intact&&s.x>o.x+.95)o.cleared=true;
-  if(s.auto&&s.obstacles[0].cleared&&s.phase==='ride'){phase(s,'demoDone');s.demoComplete=true;s.vx=0;s.gallop=false;s.queued=null;}
+  if(s.auto&&s.obstacles[0].cleared&&s.phase==='ride'){phase(s,'demoDone');s.demoComplete=true;s.vx=0;s.pace=0;s.gallop=false;s.queued=null;}
   return s;
  }
  root.MarmousetsCourse={FINISH,MAX_X,obstacles,adults,groups,create,step,action,groupClear,height,mounted};

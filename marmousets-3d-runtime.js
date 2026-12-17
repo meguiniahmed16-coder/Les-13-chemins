@@ -3878,6 +3878,38 @@ function Yd(s, e) {
   let t = Math.sin(Math.PI * Math.max(0, Math.min(1, e))) ** 2;
   for (let n of ["L", "R"]) oi(s["FrontUpperLeg" + n], t * 0.65), oi(s["FrontLowerLeg" + n], -t * 1.05), oi(s["BackUpperLeg" + n], -t * 0.4), oi(s["BackLowerLeg" + n], t * 0.9);
 }
+// Samples the rig's authored Gallop_Jump without making it a looping mixer action.
+const mmJumpTiming=[[0,0],[.20,8],[.37,14],[.52,21],[.70,28],[.88,36],[1,44]];
+const mmSmooth=(lo,hi,x)=>bn((x-lo)/(hi-lo));
+function mmJumpClock(u){
+ for(let i=1;i<mmJumpTiming.length;i++){
+    const [b,q]=mmJumpTiming[i];
+    if(u<=b){const [a,p]=mmJumpTiming[i-1];return (p+(q-p)*(u-a)/(b-a))/30;}
+ }
+ return 44/30;
+}
+let mmJumpTracks=[];
+function mmInitJump(){
+ const clip=ph.Gallop_Jump?.getClip();if(!clip)return;
+ mmJumpTracks=clip.tracks.flatMap(track=>{
+  const split=track.name.lastIndexOf("."),name=track.name.slice(0,split),mode=track.name.slice(split+1),bone=Kr[name];
+  if(!bone||!["position","quaternion"].includes(mode))return [];
+  return [{bone,mode,sample:track.createInterpolant(new Float32Array(track.getValueSize())),value:mode==="quaternion"?new Ke():new C(),
+    hind:/^Back(?:Shoulder|Leg|UpperLeg|LowerLeg)/.test(name)}];
+ });
+}
+function mmHorseJump(u){
+ const t=mmJumpClock(u),weight=mmSmooth(0,.14,u);
+ const delay=.065*mmSmooth(.61,.78,u)*(1-mmSmooth(.92,1,u));
+ for(const {bone,mode,sample,value,hind} of mmJumpTracks){
+   value.fromArray(sample.evaluate(t-(hind?delay:0)));
+   if(mode==="quaternion")bone.quaternion.slerp(value,weight);
+   else bone.position.lerp(value,weight);
+ }
+ // The animation already contains compression and lift. Add only its clearance
+ // over these larger arcade obstacles, not the course's full collision arc.
+ sn.position.y=.81*Math.sin(Math.PI*nn((u-.23)/.65,0,1))**1.35;
+}
 function Zd(s) {
   let e = [];
   return s.traverse((t) => {
@@ -4068,7 +4100,7 @@ function mmBeam(a, b, width, depth, mat, g) {
   mesh.quaternion.setFromUnitVectors(new C(0, 1, 0), new C(...b).sub(new C(...a)).normalize());
   return mesh;
 }
-var mmShutters = [], mmShutterTarget = 0, mmShutterAmount = 0;
+var mmShutters = [], mmShutterTarget = 1, mmShutterAmount = 1;
 function mmWindow(g, x, y, z, side = false) {
   const root = new wt();
   root.position.set(x, y, z);
@@ -4400,8 +4432,11 @@ function mmFlowerGeometry() {
     const a = petal / 5 * Math.PI * 2;
     const p = (angle, r2, y) => [Math.cos(angle) * r2, y, Math.sin(angle) * r2];
     const inner = p(a, 0.025, 0.285), l = p(a - 0.38, 0.145, 0.314), tip = p(a, 0.188, 0.325), r = p(a + 0.38, 0.145, 0.314);
-    tri(inner, l, tip);
-    tri(inner, tip, r);
+    {
+      const rim=[p(a-.60,.100,.306),p(a-.49,.155,.323),p(a-.20,.189,.338),p(a+.20,.189,.337),p(a+.49,.155,.323),p(a+.60,.100,.306)];
+      const bowl=p(a,.112,.299);
+      tri(inner,rim[0],bowl);for(let i=0;i<rim.length-1;i++)tri(bowl,rim[i],rim[i+1]);tri(bowl,rim.at(-1),inner);
+    }
   }
   groups.push([0, indices.length, 0]);
   let start = indices.length;
@@ -4416,6 +4451,11 @@ function mmFlowerGeometry() {
   tri([0, 0.09, 0], [-0.08, 0.17, 0.018], [-0.02, 0.17, 0.035]);
   tri([0, 0.14, 0], [0.08, 0.23, -0.02], [0.02, 0.22, 0.033]);
   groups.push([start, indices.length - start, 2]);
+  {
+       // A second corolla gives small flowers volume even at rider height.
+       const len=positions.length;
+       for(let i=0;i<30*3;i+=3){positions[i]*=.9;positions[i+1]+=.012*Math.sin(16*positions[i+2]);positions[i+2]*=.9;}
+  }
   const geometry = new Ut();
   geometry.setAttribute("position", new Rt(positions, 3));
   geometry.setIndex(indices);
@@ -4431,9 +4471,14 @@ function mmCreateMeadow() {
   for (const [lo, hi2] of [[2.85, 12.3], [-17.1, -2.85]]) for (let x = -11; x < 65; x += 0.55) for (let z = lo; z < hi2; z += 0.55) {
     const px = x + (rand() - 0.5) * 0.4, pz = z + (rand() - 0.5) * 0.4;
     if (Math.abs(px + 3) < 3.95 && Math.abs(pz + 4.4) < 2.12 || Math.abs(px - 57) < 3.95 && Math.abs(pz + 6) < 2.12) continue;
-    const color = Math.floor(rand() * colors.length);
+    const color = (Math.floor((px+18)*.39)+Math.floor(Math.abs(pz)*.41)+Math.floor(rand()*2))%colors.length;
     plants.push({ x: px, z: pz, color, rank: rand(), height: 0.79 + rand() * 0.7, yaw: rand() * Math.PI * 2, born: Infinity, mature: false });
   }
+  {for(let j=0;j<320;j++){
+    const patch=Math.floor(j/13), x=-8+patch*3.0+(rand()-.5)*1.3, z=(patch%2?-1:1)*(2.30+rand()*.84);
+    if(Math.abs(x+3)<4&&z<0)continue;
+    plants.push({x,z,color:patch%5,rank:rand(),height:.46+rand()*.58,yaw:rand()*6.28,born:Infinity,mature:false});
+  }}
   const batches = colors.map((color, index) => {
     const entries = plants.filter((p) => p.color === index).sort((a, b) => a.rank - b.rank);
     const mesh = new ki(geometry, [An(color, { side: Zt }), center, leaf], entries.length);
@@ -4497,7 +4542,43 @@ function mmUpdateMeadow(state) {
     if (changed) b.mesh.instanceMatrix.needsUpdate = true;
   }
 }
-Qd(-3, -4.4, 7);
+
+
+function mmAtelierSign(g,z=1.77,y=2.49,scale=1) {
+ const origin=g;g=new wt();g.position.set(0,y,z);g.scale.setScalar(scale);origin.add(g);y=0;z=0;
+ const backdrop=An("#253c33"), gold=An("#a5854e"), walnut=An("#5b3b28");
+ mmBox(2.05,.58,.14,walnut,0,y,z,g);
+ mmBox(1.95,.49,.09,gold,0,y,z+.055,g);
+ mmBox(1.85,.42,.03,backdrop,0,y,z+.108,g);
+ const c=document.createElement("canvas");c.width=1024;c.height=192;
+ const ctx=c.getContext("2d");ctx.fillStyle="#23382f";ctx.fillRect(0,0,1024,192);
+ for(let i=0;i<32;i++){ctx.strokeStyle=i%2?"#41524540":"#101d1c55";ctx.beginPath();ctx.moveTo(0,i*6);ctx.bezierCurveTo(250,i*6+5,490,i*6-4,1024,i*6+2);ctx.stroke();}
+ ctx.strokeStyle="#c6a262";ctx.lineWidth=3;ctx.strokeRect(17,17,990,158);
+ ctx.fillStyle="#f1dfaa";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 86px Georgia";ctx.fillText("Les Marmousets",512,99);
+ for(let i of [49,975]){ctx.beginPath();ctx.arc(i,96,7,0,7);ctx.fill();}
+ const tex=new Mr(c);tex.colorSpace=pt;
+ ac(new Nn(1.82,.42,.01),new en({map:tex}),0,y,z+.13,g);
+}
+
+async function mmPlaque(rgb,depth,parent,x,y,z,s=1){
+ const load=(u)=>new Promise((res,rej)=>{const a=new Image();a.onload=()=>res(a);a.onerror=rej;a.src=u;});
+ const [color,height]=await Promise.all([load(rgb),load(depth)]);
+ const c=document.createElement('canvas');c.width=height.width;c.height=height.height;
+ const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(height,0,0);
+ const pix=ctx.getImageData(0,0,c.width,c.height).data;
+ const tex=new Mr(color);tex.colorSpace=pt;
+ const w=.48*s,h=.655*s,n=60,m=80;
+ const data=[],norm=[],uv=[],idx=[];
+ for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
+  const u=i/n,v=j/m,H=pix[(Math.round(v*(c.height-1))*c.width+Math.round(u*(c.width-1)))*4]/255;
+  data.push((u-.5)*w,(.5-v)*h,.017*s+H*.057*s);uv.push(u,1-v);
+ }
+ for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,cc=a+n+1,d=cc+1;idx.push(a,cc,b,b,cc,d);}
+ const geo=new Ut();geo.setAttribute("position",new Rt(data,3));geo.setAttribute("uv",new Rt(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+ mmBox(w,.657*s,.042*s,An("#4c3222"),x,y,z,parent);
+ const plaque=ac(geo,An("#ffffff",{map:tex,roughness:.95}),x,y,z+.016*s,parent);
+ plaque.castShadow=false;return plaque;
+}
 Qd(57, -6, 7);
 document.getElementById("shutters").onclick = () => {
   mmShutterTarget = 1 - mmShutterTarget;
@@ -4515,13 +4596,40 @@ _h(-8, 2, 3);
 _h(18, 30, 3);
 _h(40, 57, 3);
 var mmAdults=[],mmObstacles=[];
+function mmStraw(){
+ const c=document.createElement("canvas");c.width=512;c.height=256;const ctx=c.getContext("2d");
+ ctx.fillStyle="#a1814b";ctx.fillRect(0,0,512,256);let seed=9365;
+ const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const shades=["#bc9e63","#d2b776","#a8894e","#dfc488","#947137","#c39e58","#b18b46"];
+ for(let k=0;k<7300;k++){
+  const x=r()*512,y=r()*256,dx=2+r()*70,dy=(r()-.5)*8;
+  ctx.strokeStyle=shades[k%7];ctx.globalAlpha=.48+r()*.4;ctx.lineWidth=.4+r()*2.2;
+  for(const a of [-512,0,512]){ctx.beginPath();ctx.moveTo(x+a,y);ctx.quadraticCurveTo(x+a+dx*.61,y+dy*.3,x+a+dx,y+dy);ctx.stroke();}
+ }
+ const t=new Mr(c);t.colorSpace=pt;t.anisotropy=4;return t;
+}
+function mmBale(w,h,d){
+ const g=new Nn(w,h,d,5,5,5),pos=g.attributes.position,r=.07;
+ for(let i=0;i<pos.count;i++){
+  const v=new C().fromBufferAttribute(pos,i), k=new C(nn(v.x,-w/2+r,w/2-r),nn(v.y,-h/2+r,h/2-r),nn(v.z,-d/2+r,d/2-r));
+  v.sub(k).normalize().multiplyScalar(r).add(k);pos.setXYZ(i,v.x,v.y,v.z);
+ }
+ g.computeVertexNormals();return g;
+}
 function mmCreateObstacles(){
  for(const spec of window.MarmousetsCourse.obstacles){
   const g=new wt();g.position.x=spec.x;Pt.add(g);const parts=[];
   const part=(w,h,d,mat,x,y,z)=>{const m=gt(w,h,d,mat,x,y,z,g);parts.push({mesh:m,y});return m;};
   if(spec.kind==='straw'){
-   const hay=An('#bda05f'),twine=An('#786c49');
-   for(const z of[-.83,0,.83]){part(.56,.65,.77,hay,0,.325,z);for(const dz of[-.24,.24])part(.59,.67,.028,twine,0,.335,z+dz);for(let k=0;k<5;k++)part(.012,.022,.73,An(k%2?'#cdb779':'#a98c4e'),.287,.09+k*.12,z);}
+   const map=mmStraw(),hay=An('#ffffff',{map,roughness:.99,bumpMap:map,bumpScale:.025}),twine=An('#705634');
+   for(const [i,z] of [-.83,0,.83].entries()){
+    const bale=ac(mmBale(.58,.65,.77),hay,0,.325,z,g);bale.rotation.y=(i-1)*.063;parts.push({mesh:bale,y:.325});
+    for(const dz of[-.245,.24]){
+     const pts=Array.from({length:37},(_,j)=>{const a=j/36*Math.PI*2;
+      return new C(.293*Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),.28),.326*Math.sign(Math.sin(a))*Math.pow(Math.abs(Math.sin(a)),.28),0);});
+     const m=mmTube(pts,.012,twine,bale).mesh;m.position.set(0,0,dz);
+    }
+   }
   }else if(spec.kind==='log'){
    const bark=An('#775d42'),cut=An('#b79b71');
    const v=[],segments=12;
@@ -4529,15 +4637,23 @@ function mmCreateObstacles(){
    const geo=new Ut();geo.setAttribute('position',new Rt(v,3));geo.computeVertexNormals();const log=ac(geo,bark,0,.35,0,g);parts.push({mesh:log,y:.35});
    for(const z of[-1.356,1.356]){const end=ac(new Tr(1,2),cut,0,.35,z,g);end.scale.set(.305,.305,.012);parts.push({mesh:end,y:.35});}
   }else{
-   for(const z of[-1.2,1.2])gt(.14,.92,.14,_t.green,0,.46,z,g),gt(.2,.08,.2,_t.cream,0,.97,z,g);
-   for(const y of[.32,spec.height-.05])part(.1,.1,2.5,_t.wood,0,y,0);
-   if(spec.kind==='gate')for(const z of[-.83,-.42,0,.42,.83])part(.075,.57,.075,_t.green,0,.48,z);
+   const oak=An("#79614a",{map:mmSurface("#d6bd8b","wood")}), cap=An("#b8ac84"), iron=An("#554d3a");
+   for(const z of[-1.24,1.24]){
+    gt(.21,1,.20,oak,0,.5,z,g);gt(.26,.074,.25,cap,0,1.013,z,g);
+    gt(.23,.055,.23,iron,0,.78,z,g);gt(.23,.055,.23,iron,0,.33,z,g);
+   }
+   for(const y of[.32,spec.height-.055]){
+    const rail=part(.114,.112,2.47,oak,0,y,0);
+    for(const z of[-1,.99]){gt(.032,.036,.047,iron,.068,0,z,rail);gt(.032,.036,.047,iron,-.068,0,z,rail);}
+   }
+   if(spec.kind==='gate'){for(const dir of[-1,1]){const beam=part(.085,.091,1.09,oak,0,.51,dir*.558);beam.rotation.x=dir*.41;}}
+
   }
-  mmObstacles.push({group:g,parts});
+  mmObstacles.push({group:g,parts,kind:spec.kind});
  }
 }
 function mmUpdateObstacles(state){
- mmObstacles.forEach((o,i)=>{const hit=state?.obstacles[i].hitTime??null,f=hit===null?0:bn(hit/.5);for(const [j,p]of o.parts.entries()){p.mesh.position.x=.7*f;p.mesh.position.y=p.y*(1-f)+.08*f;p.mesh.rotation.x=f*(j%2?.12:-.08);}});
+ mmObstacles.forEach((o,i)=>{const hit=state?.obstacles[i].hitTime??null,f=hit===null?0:bn(hit/.5);for(const [j,p]of o.parts.entries()){p.mesh.position.x=(p.x??0)+.7*f;p.mesh.position.y=p.y*(1-f)+.08*f;p.mesh.rotation.x=(p.rx??(p.rx=p.mesh.rotation.x))+f*(j%2?.12:-.08);}});
 }
 function mmAdultAppearance(person,spec){
  const h=person.h,skin=An(spec.role==='Père'?'#b18564':'#c89d7c'),hair=An(spec.hair);
@@ -4620,18 +4736,72 @@ var xh = new wt();
 Pt.add(xh);
 gt(0.32, 0.18, 0.56, _t.wood, -0.87, 0.09, 0.75, xh);
 gt(0.32, 0.36, 0.56, _t.wood, -0.55, 0.18, 0.75, xh);
-function j0(s, e = 512) {
-  let t = document.createElement("canvas");
-  t.width = e, t.height = 128;
-  let n = t.getContext("2d");
-  n.fillStyle = "#e8dec3", n.fillRect(0, 0, e, 128), n.strokeStyle = "#b6a172", n.lineWidth = 6, n.strokeRect(10, 10, e - 20, 108), n.fillStyle = "#29473c", n.textAlign = "center", n.font = "bold 38px Georgia", n.fillText(s, e / 2, 78);
-  let i = new Mr(t);
-  return i.colorSpace = pt, new en({ map: i });
-}
-gt(2.25, 0.56, 0.08, j0("LES MARMOUSETS"), -3, 2.5, -2.69);
 var Q0 = new Ya();
+
+async function mmDecorativeLog(){
+ const r=await ex("moss.glb"),spec=mmObstacles.find(o=>o.kind==="log");
+ const thing=r.scene;thing.updateMatrixWorld(true);
+ let size=new kt().setFromObject(thing).getSize(new C());
+ if(size.x>size.z)thing.rotation.y=Math.PI/2;
+ thing.updateMatrixWorld(true);size=new kt().setFromObject(thing).getSize(new C());
+ thing.scale.set( .74/Math.max(.001,size.x),.68/Math.max(.001,size.y),2.68/Math.max(.001,size.z));
+ thing.updateMatrixWorld(true);
+ const b=new kt().setFromObject(thing),center=b.getCenter(new C());
+ thing.position.set(-center.x,-b.min.y,-center.z);qr(thing);
+ const joint=new wt();joint.name="Tronc moussu Quaternius · CC0";joint.add(thing);
+ for(const a of spec.parts)a.mesh.removeFromParent();
+ spec.group.add(joint);spec.parts=[{mesh:joint,y:0}];
+}
+const mmAssetPath = name => "assets/marmousets/" + name;
+function mmCottageShutters(g, mesh){
+ // The two boards are part of one mesh in the source cottage. Keep their
+ // original shape, wood texture and closed pose, but give each its own hinge.
+ const geo=mesh.geometry, pos=geo.attributes.position, idx=geo.index;
+ if(!idx)return;
+ const body=[],left=[],right=[],v=new C(),zone=new Int8Array(pos.count),matrix=mesh.matrixWorld;
+ for(let i=0;i<pos.count;i++){
+   v.fromBufferAttribute(pos,i).applyMatrix4(matrix).sub(g.position);
+   if(v.x>1.044&&v.x<1.742&&v.y>.734&&v.y<1.484&&v.z>2.787&&v.z<2.837)
+     zone[i]=v.x<1.392?1:2;
+ }
+ for(let i=0;i<idx.count;i+=3){
+   const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2),z=zone[a];
+   (z&&z===zone[b]&&z===zone[c]?(z===1?left:right):body).push(a,b,c);
+ }
+ if(left.length!==396||right.length!==396)return;
+ const frame=An("#58412d"),glass=An("#42574f",{roughness:.43}),glassLight=An("#69766a",{roughness:.5});
+ mmBox(.691,.741,.023,frame,1.393,1.11,2.77,g);
+ for(const side of [-1,1])for(const dy of [-.23,0,.23])
+   mmBox(.305,.202,.013,dy>0?glassLight:glass,1.393+side*.165,1.11+dy,2.787,g);
+ for(const [i,ids] of [left,right].entries()){
+   const hinge=new wt(), sign=i===0?-1:1;
+   hinge.name="Volet de la maison à colombages";
+   hinge.position.set(i===0?1.046:1.739,1.109,2.815);
+   g.add(hinge);
+   const part=geo.clone().setIndex(ids).applyMatrix4(matrix);
+   part.translate(-g.position.x-hinge.position.x,-g.position.y-hinge.position.y,-g.position.z-hinge.position.z);
+   ac(part,mesh.material,0,0,0,hinge);
+   const closed=new Ke(),open=new Ke().setFromAxisAngle(new C(0,1,0),sign*2.9);
+   hinge.quaternion.slerpQuaternions(open,closed,mmShutterAmount);
+   mmShutters.push({hinge,open,closed});
+ }
+ mesh.geometry=geo.clone().setIndex(body);
+}
+async function mmSecondFacade(){
+ const r=await ex("cottage.glb"),g=new wt();g.position.set(-3,0,-4.45);
+ g.name="Maison à colombages des Marmousets";
+ const o=r.scene;Yr(o,4.2);g.add(o);g.updateMatrixWorld(true);
+ let cottageMesh;
+ o.traverse(el=>{if(el.isMesh){el.material=el.material.clone();el.material.roughness=.91;el.material.metalness=0;el.castShadow=true;el.receiveShadow=true; cottageMesh=el;}});
+ const b=new kt().setFromObject(o),z=b.max.z-g.position.z-.2,y=2.19;
+ const add=new wt();g.add(add);
+ mmAtelierSign(add,z+.08,y,.92);
+ if(cottageMesh)mmCottageShutters(g,cottageMesh);
+ Pt.add(g);
+ await Promise.allSettled([0,1].map(i=>mmPlaque(mmAssetPath("relief-"+i+".jpg"),mmAssetPath("height-"+i+".png"),add,i===0?-.48:.48,y+.58,z+.085,.83)));
+}
 async function ex(s) {
-  return new Promise((n, i) => Q0.load("assets/marmousets/" + s, n, void 0, i));
+  return new Promise((n, i) => Q0.load(mmAssetPath(s), n, void 0, i));
 }
 function qr(s) {
   s.traverse((e) => {
@@ -4689,8 +4859,12 @@ function is(s, e = 0.18) {
   if (Kd === s) return;
   let t = ph[s];
   if (t) {
-    for (let n of Object.values(ph)) n.fadeOut(e);
-    t.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).fadeIn(e).play(), Kd = s;
+    const prev = ph[Kd], gait = k => k==="Walk" || k==="Gallop";
+    const cycle = prev && gait(Kd) && gait(s) ? prev.time / prev.getClip().duration : 0;
+    for (let n of Object.values(ph)) if(n!==t)n.fadeOut(e);
+    t.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).fadeIn(e).play();
+    if(cycle)t.time=(cycle%1)*t.getClip().duration;
+    Kd=s;
   }
 }
 var Xe = null, Kt = false, un = 0, bi = 0, dh = 0, Jd = 0, Zr = false, En;
@@ -4804,10 +4978,12 @@ function tx(){
   Je('finished').hidden=!mmOutro.completed;
  }
 }
+
+var mmRate=1;
 var $d = new C(), jd = new C();
 function nf(s) {
   requestAnimationFrame(nf);
-  let e = dh ? Math.min(2, (s - dh) / 1e3) : 0.016;
+  let e = dh ? nn((s-dh)/1e3,0,.075) : 0.016;
   if(mmOutro.active){dh=s;return;}
   if (dh = s, !tf) {
     rn.render(Pt, li);
@@ -4821,16 +4997,32 @@ function nf(s) {
     if (!Kt) for (let h = e; h > 0; h -= 0.05) qd(Xe, Math.min(0.05, h), un||(Xe.gallop?1:0));
     let a = Xe.phase, c = Xe.time;
     sn.position.set(Xe.x, 0, 0), sn.rotation.z = 0, hi.rotation.z = 0, hi.position.set(0, 0, 0);
-    let l = !Kt && (["ride", "stumble"].includes(a) && (Xe.auto || un || Xe.gallop) || a === "jump");
+    let l = !Kt && (["ride", "stumble"].includes(a) && Math.abs(Xe.vx)>.12 || a === "jump");
     if (a === "jump") {
       let h = nn(c / Tn, 0, 1);
-      sn.position.y = ja(h), sn.rotation.z = Math.sin(h * Math.PI * 2) * 0.1, is("Idle", 0.08);
+      if(!mmJumpTracks.length){sn.position.y=ja(h);sn.rotation.z=Math.sin(h*Math.PI*2)*.1;is("Idle",.08);}
     } else if (a === "rear") {
       is("Idle", 0.12);
       let h = nn(c / Qa, 0, 1), d = Math.pow(Math.sin(Math.PI * h), 1.2), f = d * 0.78;
       hi.rotation.z = f, hi.position.set(-0.65 + 0.65 * Math.cos(f), 0.65 * Math.sin(f), 0);
-    } else a === "stumble" ? (is("Walk"), sn.rotation.z = -0.12 * Math.sin(c / 0.65 * Math.PI) * Math.exp(-c * 2)) : is(l ? (Xe.gallop?"Gallop":"Walk") : "Idle");
-    if (lh(sc, mh, Kt ? 0 : e), sn.updateMatrixWorld(true), a === "jump" && Yd(Kr, c / Tn), a === "rear") {
+    } else if(a==="stumble"){is("Walk");sn.rotation.z=-.12*Math.sin(c/.65*Math.PI)*Math.exp(-c*2);}
+    else if(!Kt){
+      const v=Math.abs(Xe.vx), changing=Kd==="Gallop"?1.85:2.08;
+      is(v>.11 ? (v>changing?"Gallop":"Walk") : "Idle",.22);
+    }
+    {
+      const target=Kd==="Gallop"?nn(Math.abs(Xe.vx)/3.4,.75,1.08):Kd==="Walk"?nn(Math.abs(Xe.vx)/1.65,.53,1.10):1;
+      mmRate+=(target-mmRate)*(1-Math.exp(-e*7));
+      if(ph[Kd])ph[Kd].setEffectiveTimeScale(mmRate);
+    }
+    if(o==="jump"&&a==="ride"&&mmJumpTracks.length&&Kd==="Gallop")ph.Gallop.time=0;
+    lh(sc,mh,Kt?0:e);
+    sn.updateMatrixWorld(true);
+    if(a==="jump"){
+      if(!mmJumpTracks.length)Yd(Kr,c/Tn);
+      else mmHorseJump(nn(c/Tn,0,1));
+    }
+    if (a === "rear") {
       let h = Math.pow(Math.sin(Math.PI * nn(c / Qa, 0, 1)), 1.2);
       for (let f of ["L", "R"]) oi(Kr["FrontUpperLeg" + f], h * 0.8), oi(Kr["FrontLowerLeg" + f], -h * 1.6);
       let d = 1 / 0;
@@ -4850,10 +5042,20 @@ function nf(s) {
       } else if (a === "mount") {
         let h = nn((c - ts) / (Ka - ts), 0, 1), d = Vd(h, Ti.getWorldPosition(new C()));
         Ja(Ht, d, Ti.getWorldQuaternion(new Ke())), ci(Ht, "swing", bi, h);
-      } else kd(Ht, Ti), ci(Ht, "ride", bi, 0), a === "jump" && oi(Ht.bones.spine_01.bone, -0.2 * Math.sin(Math.PI * nn(c / Tn, 0, 1)));
+      } else {
+       kd(Ht, Ti);ci(Ht,"ride",bi,0);
+       const spine=Ht.bones.spine_01?.bone;
+       if(spine){
+         if(a==="jump"){
+          const u=nn(c/Tn,0,1);
+          oi(spine,-.39*mmSmooth(.14,.46,u)*(1-mmSmooth(.61,.9,u)));
+         }
+         else if(a==="ride"&&Kd==="Gallop")oi(spine,-.12-.027*Math.sin((ph.Gallop?.time??0)*11));
+       }
+      }
       t = Xe.x + 0.7;
     }
-    l && bi - Jd > 0.31 && (rc(95, 0.045), Jd = bi), o === "jump" && a !== "jump" && rc(70, 0.13, 0.055);
+    l && a!=="jump" && bi-Jd>(Kd==="Gallop"?.235:.37) && (rc(95,0.045),Jd=bi), o === "jump" && a !== "jump" && rc(70, 0.13, 0.055);
     tx();
   } else lh(sc, mh, e), is("Idle"), ci(Ht, "walk", 0, 0);
   mmUpdateAdults(Xe,bi);mmUpdateObstacles(Xe);
@@ -4861,12 +5063,14 @@ function nf(s) {
   let n = qs.clientWidth, i = qs.clientHeight;
   (qs.width !== Math.floor(n * rn.getPixelRatio()) || qs.height !== Math.floor(i * rn.getPixelRatio())) && (rn.setSize(n, i, false), li.aspect = n / i, li.updateProjectionMatrix());
   let r = li.aspect < 1.25;
-  $d.set(t + 3.6, r ? 4.9 : 4.1, r ? 10.7 : 8.8), li.position.lerp($d, 1 - Math.exp(-e * 3)), jd.set(t, 1.15, 0), li.lookAt(jd), wn.position.x = t - 6, wn.target.position.x = t, wn.target.updateMatrixWorld(), mmUpdateReins(Kt ? 0 : e), mmUpdateShutters(e), mmUpdateMeadow(Xe), rn.render(Pt, li);
+  $d.set(t + 3.6, r ? 4.9 : 4.1, r ? 10.7 : 8.8), li.position.lerp($d, 1 - Math.exp(-e * 3)), jd.set(t, 1.15, 0), li.lookAt(jd), wn.position.x = t - 6, wn.target.position.x = t, wn.target.updateMatrixWorld(), mmUpdateReins(Kt ? 0 : e), mmUpdateShutters(e), mmUpdateMeadow(Xe);
+  rn.render(Pt, li);
 }
 li.position.set(3, 4.2, 9);
 li.lookAt(0, 1, 0);
 requestAnimationFrame(nf);
-Promise.all(["horse.gltf", "adult.glb", "child.glb", "tree.glb", "bush.glb"].map(ex)).then(([s, e, t, n, i]) => {
+const scenery=Promise.allSettled([mmSecondFacade().catch(()=>{Qd(-3,-4.4,7);console.warn("Façade d’origine conservée.");}),mmDecorativeLog().catch(()=>console.warn("Tronc d’origine conservé."))]);
+Promise.all(["horse.gltf", "adult.glb", "child.glb", "tree.glb", "bush.glb"].map(ex)).then(async ([s, e, t, n, i]) => {
   sn = new wt(), hi = new wt(), sn.add(hi), Pt.add(sn), ai = s.scene, Yr(ai, 1.93), ai.rotation.y = Math.PI / 2, hi.add(ai), qr(ai), sc = new Nr(ai), mh = Zd(ai);
   for (let r of s.animations) {
     let o = sc.clipAction(r);
@@ -4874,7 +5078,7 @@ Promise.all(["horse.gltf", "adult.glb", "child.glb", "tree.glb", "bush.glb"].map
   }
   is("Idle", 0), Ht = uh(t, 1.05), mmMakeChild(Ht), Ht.group.position.set(-3, 0, 0.75), Ht.group.rotation.y = Math.PI / 2, ic = uh(t, 0.83), ic.group.position.set(53.3, 0, -0.3), ic.group.rotation.y = -Math.PI / 2, mmCreateAdults(e), sn.updateMatrixWorld(true), ai.traverse((r) => {
     r.isBone && (Kr[r.name] = r);
-  }), Ti = new st(), Ti.position.set(-0.15, 1.505, 0), Ti.rotation.y = Math.PI / 2, hi.add(Ti), hi.updateMatrixWorld(true), Kr.Torso2.attach(Ti), ai.traverse((r) => {
+  }), mmInitJump(), Ti = new st(), Ti.position.set(-0.15, 1.505, 0), Ti.rotation.y = Math.PI / 2, hi.add(Ti), hi.updateMatrixWorld(true), Kr.Torso2.attach(Ti), ai.traverse((r) => {
     if (r.isSkinnedMesh) {
       r.skeleton.update();
       for (let o = 0; o < r.geometry.attributes.position.count; o++) {
@@ -4897,6 +5101,7 @@ Promise.all(["horse.gltf", "adult.glb", "child.glb", "tree.glb", "bush.glb"].map
     let o = Gr(n.scene);
     Yr(o, 4.3), o.position.set(r, 0, 4.5), qr(o), Pt.add(o);
   }
+  await scenery;
   mmTack(), mmUpdateReins(), mmCreateMeadow(), tf = true, Je("loading").hidden = true, Je("demo").disabled = false, Je("play").disabled = !mmSession.canPlay(), mmSession.ready(), console.info("Marmousets ready: Synty characters and scenery, animated Quaternius horse.");
 }).catch((s) => {
   Je("loading").textContent = "La sc\xE8ne n\u2019a pas pu charger ses mod\xE8les. Recharge la page pour r\xE9essayer.", console.error(s);

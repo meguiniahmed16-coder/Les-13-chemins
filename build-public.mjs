@@ -234,6 +234,7 @@ const publicFiles = [
   'assets/marmousets/child.glb',
   'assets/marmousets/tree.glb',
   'assets/marmousets/bush.glb',
+  ...['cottage.glb','moss.glb','relief-0.jpg','relief-1.jpg','height-0.png','height-1.png','credits.txt'].map(name=>'assets/marmousets/'+name),
 
   'jeu-manifestation.html',
   'manifestation-runtime.js',
