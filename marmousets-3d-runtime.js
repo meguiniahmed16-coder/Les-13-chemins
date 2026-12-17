@@ -3910,6 +3910,54 @@ function mmHorseJump(u){
  // over these larger arcade obstacles, not the course's full collision arc.
  sn.position.y=.81*Math.sin(Math.PI*nn((u-.23)/.65,0,1))**1.35;
 }
+// A load on the hindquarters, a staggered fold, then a soft return to stance.
+const mmRearRise=u=>mmSmooth(.12,.43,u)*(1-mmSmooth(.54,.91,u));
+const mmRearVector=new C(),mmRearAxis=new C(0,0,1),mmRearInverse=new Ke(),mmRearWorld=new Ke(),mmRearDelta=new Ke();
+let mmRearLaunch=null;
+function mmRearBend(bone,angle){
+ if(!bone||Math.abs(angle)<1e-5)return;
+ bone.parent.getWorldQuaternion(mmRearInverse).invert();
+ bone.getWorldQuaternion(mmRearWorld);
+ bone.quaternion.copy(mmRearInverse.multiply(mmRearDelta.setFromAxisAngle(mmRearAxis,angle).multiply(mmRearWorld)));
+}
+function mmHindContact(){
+ sn.updateMatrixWorld(true);
+ let x=0,y=Infinity;
+ for (const f of ef) {
+   mmRearVector.fromBufferAttribute(f.mesh.geometry.attributes.position,f.index);
+   f.mesh.applyBoneTransform(f.index,mmRearVector).applyMatrix4(f.mesh.matrixWorld);
+   x+=mmRearVector.x;y=Math.min(y,mmRearVector.y);
+ }
+ return {x:x/Math.max(1,ef.length),y};
+}
+function mmHorseRear(u,state){
+ const rise=mmRearRise(u),compress=mmSmooth(0,.14,u)*(1-mmSmooth(.15,.32,u));
+ const rebound=mmSmooth(.81,.915,u)*(1-mmSmooth(.915,1,u));
+ if(!mmRearLaunch||mmRearLaunch.state!==state||u<mmRearLaunch.u){
+    mmRearLaunch={state,u,x:mmHindContact().x};
+ }
+ mmRearLaunch.u=u;
+ const pitch=.88*rise-.076*compress-.045*rebound,pivot=-.71;
+ hi.rotation.z=pitch;hi.position.set(pivot*(1-Math.cos(pitch)),-pivot*Math.sin(pitch),0);
+ for(const side of ["L","R"]){
+    const shift=side==="L"?.026:0;
+    const fold=mmSmooth(.14+shift,.37+shift,u)*(1-mmSmooth(.62+shift,.91+shift,u));
+    mmRearBend(Kr["FrontShoulder"+side],.16*fold);
+    mmRearBend(Kr["FrontUpperLeg"+side],.52*fold-.11*compress);
+    mmRearBend(Kr["FrontLowerLeg"+side],-1.8*fold-.20*rebound);
+    mmRearBend(Kr["BackLeg"+side],-.22*rise+.16*compress);
+    mmRearBend(Kr["BackUpperLeg"+side],.27*rise-.19*compress);
+    mmRearBend(Kr["BackLowerLeg"+side],-.31*rise+.36*compress);
+ }
+ mmRearBend(Kr.Neck1,-.28*rise+.09*compress);
+ mmRearBend(Kr.Head,-.18*rise+.10*rebound);
+ mmRearBend(Kr.Tail1,.18*rise);
+ const support=mmHindContact(),lock=mmSmooth(0,.11,u)*(1-mmSmooth(.91,1,u));
+ if(Number.isFinite(support.y)){
+   sn.position.x+=nn(mmRearLaunch.x-support.x,-.33,.33)*lock;
+   sn.position.y+=(.025-support.y)*lock;
+ }
+}
 function Zd(s) {
   let e = [];
   return s.traverse((t) => {
@@ -4903,7 +4951,7 @@ mmSession.ready();
 var mmGallopHeld=false;
 function mmStopGallop(){mmGallopHeld=false;if(Xe)Xe.gallop=false;Je("gallop").setAttribute("aria-pressed","false");}
 function $r(s) {
-  mmStopGallop();
+  mmStopGallop();mmClearMove();
   if (!tf || !mmSession.canPlay()) return;
   mmOutro.reset();if(!s)mmOutro.prime();
   mmSession.start();un=0;Je("demoEnd").hidden=true;Je("takeControl").hidden=!s;
@@ -4919,18 +4967,38 @@ Je("startGame").onclick=()=> $r(false);Je("takeControl").onclick=()=> $r(false);
 Je("replay").onclick = () => $r(true);
 Je("restart").onclick = () => $r(Xe?.auto ?? false);
 Je("pause").onclick = () => {
-  mmStopGallop(), Kt = !Kt, Je("pause").textContent = Kt ? "\u25B6" : "\u2161", un = 0;
+  mmStopGallop(), mmClearMove(), Kt = !Kt, Je("pause").textContent = Kt ? "\u25B6" : "\u2161";
 };
 Je("sound").onclick = () => {
   Zr = !Zr, Je("sound").textContent = Zr ? "Son activ\xE9" : "Son coup\xE9", Zr && rc(200, 0.05);
 };
-for (let [s, e] of [["left", -1], ["right", 1]]) {
-  let t = Je(s);
-  t.onpointerdown = (n) => {
-    n.preventDefault(), t.setPointerCapture(n.pointerId), un = e;
-  };
-  for (let n of ["pointerup", "pointercancel", "lostpointercapture"]) t.addEventListener(n, () => un = 0);
+const mmStick=Je("joystick"),mmKeys=new Set();
+let mmPointer=null,mmStickDirection=0;
+function mmApplyMove(){
+  let key=0;for(const value of mmKeys)key=value;
+  un=mmPointer===null?key:mmStickDirection;
+  mmStick.setAttribute("aria-valuenow",String(un));
 }
+function mmClearMove(clearKeys=true){
+  if(clearKeys)mmKeys.clear();
+  const id=mmPointer;mmPointer=null;mmStickDirection=0;
+  if(id!==null&&mmStick.hasPointerCapture(id))mmStick.releasePointerCapture(id);
+  mmStick.style.setProperty("--mm-stick-dx","0px");mmStick.removeAttribute("data-held");mmApplyMove();
+}
+function mmStickMove(event){
+  const box=mmStick.getBoundingClientRect(),dx=event.clientX-box.left-box.width/2,travel=box.width*.265;
+  const amount=nn(dx,-travel,travel);
+  mmStickDirection=Math.abs(dx)<box.width*.11?0:Math.sign(dx);
+  mmStick.style.setProperty("--mm-stick-dx",amount+"px");mmApplyMove();
+}
+mmStick.onpointerdown=event=>{
+  if(!Xe||Kt||mmPointer!==null||event.button!==0)return;
+  event.preventDefault();mmPointer=event.pointerId;mmStick.setPointerCapture(event.pointerId);
+  mmStick.dataset.held="true";mmStickMove(event);
+};
+mmStick.onpointermove=event=>{if(event.pointerId===mmPointer)mmStickMove(event);};
+for(const name of ["pointerup","pointercancel","lostpointercapture"])
+  mmStick.addEventListener(name,event=>{if(event.pointerId===mmPointer)mmClearMove(false);});
 Je("yellow").onclick = () => oc("rear");
 Je('red').onpointerdown=e=>{e.preventDefault();oc('jump');};
 Je('red').onclick=e=>{if(e.detail===0)oc('jump');};
@@ -4938,26 +5006,38 @@ Je('gallop').onpointerdown=e=>{if(!Xe||Kt||!['ride','jump'].includes(Xe.phase))r
 for(const event of ['pointerup','pointercancel','lostpointercapture'])Je('gallop').addEventListener(event,mmStopGallop);
 window.addEventListener('keydown',e=>{if(e.key==='Shift'&&Xe&&!Kt&&['ride','jump'].includes(Xe.phase)){e.preventDefault();mmGallopHeld=true;Je('gallop').setAttribute('aria-pressed','true');}});
 window.addEventListener('keyup',e=>{if(e.key==='Shift')mmStopGallop();});
-window.addEventListener('blur',mmStopGallop);document.addEventListener('visibilitychange',()=>{if(document.hidden)mmStopGallop();});
-window.addEventListener("keydown", (s) => {
-  if(mmOutro.active)return;
-  ["ArrowLeft", "ArrowRight", " ", "a", "A", "d", "D", "e", "E"].includes(s.key) && s.preventDefault(), (s.key === "ArrowRight" || s.key === "d" || s.key === "D") && (un = 1), (s.key === "ArrowLeft" || s.key === "a" || s.key === "A") && (un = -1), !s.repeat && s.key === " " && oc("jump"), !s.repeat && ["e", "E"].includes(s.key) && oc("rear");
+
+const mmDirectionKeys=new Map([["ArrowLeft",-1],["a",-1],["ArrowRight",1],["d",1]]);
+window.addEventListener("keydown",event=>{
+  if(!Xe||mmOutro.active||event.altKey||event.metaKey||event.ctrlKey)return;
+  const key=event.key.length===1?event.key.toLowerCase():event.key;
+  const target=event.target;
+  if(target?.matches?.("input,textarea,select,[contenteditable=true]"))return;
+  if(mmDirectionKeys.has(key)){
+    event.preventDefault();
+    if(!Kt){mmKeys.add(mmDirectionKeys.get(key));mmApplyMove();}
+  }else if(!event.repeat&&key==="e"){
+    event.preventDefault();oc("rear");
+  }else if(!event.repeat&&key===" "&&!target?.closest?.("button,a")){
+    event.preventDefault();oc("jump");
+  }
 });
-window.addEventListener("keyup", (s) => {
-  ["ArrowLeft", "ArrowRight", "a", "A", "d", "D"].includes(s.key) && (un = 0);
+window.addEventListener("keyup",event=>{
+  const direction=mmDirectionKeys.get(event.key.length===1?event.key.toLowerCase():event.key);
+  if(direction){mmKeys.delete(direction);mmApplyMove();}
 });
-window.addEventListener("blur", () => {
-  un = 0, Xe && (Kt = true);
-});
-document.addEventListener("visibilitychange", () => {
-  document.hidden && (un = 0, Kt = true);
-});
+function mmSuspend(){
+  mmClearMove();mmStopGallop();
+  if(Xe){Kt=true;Je("pause").textContent="▶";}
+}
+window.addEventListener("blur",mmSuspend);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)mmSuspend();});
 function tx(){
  if(!Xe)return;mmSession.observe(Xe);
  const phase=Xe.phase,obstacle=Xe.obstacles.find(o=>!o.cleared),group=mmCourse.groups.find(g=>!mmCourse.groupClear(Xe,g));
- let title='Le chemin vers Mustapha',hint='Jaune : cabrer · Vert maintenu : galoper · Rouge : sauter.';
+ let title='Le chemin vers Mustapha',hint='Cabrer · Maintenir Galoper · Sauter.';
  if(phase==='approach'){title='Mes parents sont là';hint='Mon père, ma mère et un adulte des Marmousets. Avance jusqu’au cheval.';}
- else if(phase==='mountReady'){title='Monter à cru';hint='Bouton jaune : monter.';}
+ else if(phase==='mountReady'){title='Monter à cru';hint='Appuie sur Monter.';}
  else if(phase==='mount'){title='D’un seul élan';hint='Ahmed prend sa place.';}
  else if(phase==='rear'){title='Le cheval se cabre';hint='Les adultes s’écartent. Des fleurs apparaissent.';}
  else if(phase==='jump'){title='Un instant dans les airs';hint='Franchir l’obstacle pour continuer.';}
@@ -4969,12 +5049,12 @@ function tx(){
  else if(!obstacle){title='Mustapha est là';hint='Encore quelques pas.';}
  Je('chapter').textContent=title;Je('hint').textContent=Kt?'En pause':Xe.noticeTime>0?Xe.notice:hint;
  Je('progress').style.width=(phase==='approach'?5:phase==='mount'||phase==='mountReady'?12:15+Xe.x/mmCourse.FINISH*85)+'%';
- Je('yellow').disabled=Kt||!(phase==='mountReady'||ec(Xe));Je('yellow').textContent=['mountReady','mount'].includes(phase)?'Monter':'Cabrer';Je('red').disabled=Kt||!ec(Xe);Je('gallop').disabled=Kt||!['ride','jump'].includes(phase);if(!['ride','jump'].includes(phase))mmStopGallop();
+ Je('yellow').disabled=Kt||!(phase==='mountReady'||ec(Xe));Je('yellowLabel').textContent=['mountReady','mount'].includes(phase)?'Monter':'Cabrer';Je('red').disabled=Kt||!ec(Xe);Je('gallop').disabled=Kt||!['ride','jump'].includes(phase);if(!['ride','jump'].includes(phase))mmStopGallop();
  Je('step').textContent=Xe.obstacles.filter(o=>o.cleared).length+' / 4 obstacles · '+Xe.adults.filter(a=>a.fleeTime!==null).length+' / 15 adultes';
  if(Xe.auto){Je('step').textContent=Xe.demoComplete?'Démonstration terminée':'Démonstration · 1 obstacle';Je('progress').style.width=(Xe.demoComplete?100:Math.max(0,Math.min(100,(Xe.x-7.4)/(15.3-7.4)*100)))+'%';}
  Je('demoEnd').hidden=!Xe.demoComplete;
  if(Xe.complete&&!Xe.auto){
-  if(mmOutro.start()){mmStopGallop();un=0;Kt=true;Je('controls').hidden=true;}
+  if(mmOutro.start()){mmStopGallop();mmClearMove();Kt=true;Je('controls').hidden=true;}
   Je('finished').hidden=!mmOutro.completed;
  }
 }
@@ -5002,9 +5082,7 @@ function nf(s) {
       let h = nn(c / Tn, 0, 1);
       if(!mmJumpTracks.length){sn.position.y=ja(h);sn.rotation.z=Math.sin(h*Math.PI*2)*.1;is("Idle",.08);}
     } else if (a === "rear") {
-      is("Idle", 0.12);
-      let h = nn(c / Qa, 0, 1), d = Math.pow(Math.sin(Math.PI * h), 1.2), f = d * 0.78;
-      hi.rotation.z = f, hi.position.set(-0.65 + 0.65 * Math.cos(f), 0.65 * Math.sin(f), 0);
+      is("Idle", 0.14);
     } else if(a==="stumble"){is("Walk");sn.rotation.z=-.12*Math.sin(c/.65*Math.PI)*Math.exp(-c*2);}
     else if(!Kt){
       const v=Math.abs(Xe.vx), changing=Kd==="Gallop"?1.85:2.08;
@@ -5022,17 +5100,7 @@ function nf(s) {
       if(!mmJumpTracks.length)Yd(Kr,c/Tn);
       else mmHorseJump(nn(c/Tn,0,1));
     }
-    if (a === "rear") {
-      let h = Math.pow(Math.sin(Math.PI * nn(c / Qa, 0, 1)), 1.2);
-      for (let f of ["L", "R"]) oi(Kr["FrontUpperLeg" + f], h * 0.8), oi(Kr["FrontLowerLeg" + f], -h * 1.6);
-      let d = 1 / 0;
-      sn.updateMatrixWorld(true);
-      for (let f of ef) {
-        let g = new C().fromBufferAttribute(f.mesh.geometry.attributes.position, f.index);
-        f.mesh.applyBoneTransform(f.index, g).applyMatrix4(f.mesh.matrixWorld), d = Math.min(d, g.y);
-      }
-      Number.isFinite(d) && (sn.position.y += 0.035 - d);
-    }
+    if(a==="rear")mmHorseRear(nn(c/Qa,0,1),Xe);else mmRearLaunch=null;
     if (sn.updateMatrixWorld(true), a === "approach" || a === "mountReady") Ht.group.position.set(Xe.childX, 0, 0.75), Ht.group.rotation.set(0, Math.PI / 2, 0), ci(Ht, "walk", bi, a === "approach" && (Xe.auto || un) ? 1 : 0), t = Xe.childX + 0.8;
     else {
       if (a === "mount" && c < ts) {
@@ -5050,6 +5118,7 @@ function nf(s) {
           const u=nn(c/Tn,0,1);
           oi(spine,-.39*mmSmooth(.14,.46,u)*(1-mmSmooth(.61,.9,u)));
          }
+         else if(a==="rear")oi(spine,-.41*mmRearRise(nn(c/Qa,0,1)));
          else if(a==="ride"&&Kd==="Gallop")oi(spine,-.12-.027*Math.sin((ph.Gallop?.time??0)*11));
        }
       }

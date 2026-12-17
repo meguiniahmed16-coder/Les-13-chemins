@@ -2038,5 +2038,8 @@
   "CLIENT — Dépêche-toi, il y a des flics !": "CUSTOMER — Hurry, there are cops!",
   "VENDEUR — T’inquiète.": "SELLER — Don’t worry.",
   "CLIENT — Il t’en reste ?": "CUSTOMER — Got any left?",
-  "VENDEUR — Oui, tiens.": "SELLER — Yeah. Here."
+  "VENDEUR — Oui, tiens.": "SELLER — Yeah. Here.",
+  "Avancer ou reculer": "Move forwards or backwards",
+  "Cabrer · Maintenir Galoper · Sauter.": "Rear · Hold Gallop · Jump.",
+  "Appuie sur Monter.": "Press Mount."
 }
