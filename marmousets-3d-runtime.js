@@ -4969,8 +4969,12 @@ Je("restart").onclick = () => $r(Xe?.auto ?? false);
 Je("pause").onclick = () => {
   mmStopGallop(), mmClearMove(), Kt = !Kt, Je("pause").textContent = Kt ? "\u25B6" : "\u2161";
 };
-Je("sound").onclick = () => {
-  Zr = !Zr, Je("sound").textContent = Zr ? "Son activ\xE9" : "Son coup\xE9", Zr && rc(200, 0.05);
+const mmSound=Je("sound");
+mmSound.setAttribute("aria-pressed",String(Zr));
+mmSound.onclick = () => {
+  Zr = !Zr;
+  mmSound.setAttribute("aria-pressed",String(Zr));
+  if (Zr) rc(200, 0.05);
 };
 const mmStick=Je("joystick"),mmKeys=new Set();
 let mmPointer=null,mmStickDirection=0;

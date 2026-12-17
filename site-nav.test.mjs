@@ -261,3 +261,13 @@ test('mobile and desktop reuse the same anchors when the window changes width',(
  arrangePublicMenu(menu,false);
  assert.equal(links.children[0],account);
 });
+
+test('Les Marmousets uses the shared menu without duplicating it inside the embedded game',()=>{
+  const source=readFileSync(new URL('./arcade-marmousets.html',import.meta.url),'utf8');
+  const html=injectSharedNavigation(source,'arcade-marmousets.html');
+  assert.match(html,/<nav class="site-nav site-responsive-nav"/);
+  assert.match(html,/class="site-carnet-menu"/);
+  assert.match(html,/\.embedded \.site-nav,.*display:none/);
+  assert.match(html,/src="site-nav\.js\?v=/);
+  assert.match(html,/<button id="sound" type="button" aria-label="Son du jeu" title="Son du jeu" aria-pressed="false"><svg/);
+});

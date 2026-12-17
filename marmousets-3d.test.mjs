@@ -121,7 +121,7 @@ test('The approved jump clip and scenery are shipped with the standalone game',(
    assert.match(build,new RegExp(name.replace('.','\\.')));
    assert.ok(fs.statSync(new URL('assets/marmousets/'+name,import.meta.url)).size>100);
  }
- assert.match(page,/marmousets-3d-runtime.js\?v=20261217-cabre/);
+ assert.match(page,/marmousets-3d-runtime.js\?v=20261217-cabre-menu/);
 });
 
 test('The immersive joystick and controls are under the canvas stage, not below it',()=>{
