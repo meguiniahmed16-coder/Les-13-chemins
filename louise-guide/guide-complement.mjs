@@ -36,7 +36,7 @@ export const publicGuidePlus = Object.freeze([
     id:'salon-objets',titre:'Le calepin, la borne d’arcade et le tourne-disque du Salon',
     aide:'Dans la maison, approche-toi des objets ou utilise leurs raccourcis quand ils sont visibles. Sur la table, « Lire le calepin » ouvre des extraits à feuilleter, et la présentation des créations permet de voir les bijoux de près, de les essayer sur l’avatar et de retrouver les pièces en vente. La bibliothèque est un autre rangement de lecture. La borne d’arcade ouvre les jeux. « Le tourne-disque » donne accès aux pistes disponibles, dont les épisodes des Voix du Chemin ; choisis une piste puis lance-la. Si tu veux juste écouter un épisode, la page Podcast évite de charger la 3D.',
     mots:['calepin','carnet','table','borne','arcade','tourne-disque','platine','vinyle','disque','musique','casque','bibliothèque','étagère','balade','salon'],
-    liens:[['Entrer dans le Salon','/salon-3d/'],['Écouter Les Voix du Chemin','/podcast/'],['Les créations','/l-odeur-du-bois.html']]
+    liens:[['Entrer dans le Salon','/salon-3d/'],['Écouter La Voix des chemins','/podcast/'],['Les créations','/l-odeur-du-bois.html']]
   },
   {
     id:'salon-dialogue',titre:'Personnages du Salon : continuité, jardin et mode ange',
@@ -45,10 +45,10 @@ export const publicGuidePlus = Object.freeze([
     liens:[['Le Salon en 3D','/salon-3d/'],['Pourquoi donner un lieu aux personnages ?','/blog/billets/le-salon-en-3d/']]
   },
   {
-    id:'podcast-ecoute',titre:'Écouter Les Voix du Chemin et retrouver le texte lu',
-    aide:'Ouvre Les Voix du Chemin et lance le disque dans le lecteur de l’épisode, en haut de page. Rien ne se joue automatiquement. La page propose la lecture sur le site, Spotify, des repères dans l’audio et la transcription. Ne pas annoncer une disponibilité Apple Podcasts non affichée. La série avance un jeu à la fois ; « Les Marmousets » est le premier épisode. Le texte lu par Louise et ce qu’Ahmed Marie se rappelle au micro se répondent, sans coïncider forcément. Les prochains épisodes annoncés ne sont pas des épisodes déjà en ligne.',
+    id:'podcast-ecoute',titre:'Écouter La Voix des chemins et retrouver le texte lu',
+    aide:'Ouvre La Voix des chemins et lance le disque dans le lecteur de l’épisode, en haut de page. Rien ne se joue automatiquement. La page propose la lecture sur le site, Spotify, des repères dans l’audio et la transcription. Ne pas annoncer une disponibilité Apple Podcasts non affichée. La série avance un jeu à la fois ; « Les Marmousets » est le premier épisode. Le texte lu par Louise et ce qu’Ahmed Marie se rappelle au micro se répondent, sans coïncider forcément. Les prochains épisodes annoncés ne sont pas des épisodes déjà en ligne.',
     mots:['podcast','spotify','apple podcasts','audio','écouter','voix du chemin','épisode','chapitrage','transcription','lecteur','disque'],
-    liens:[['Lancer le premier épisode','/podcast/#ecouter'],['Les Voix du Chemin','/podcast/'],['Lire Les Marmousets','/lecture.html?niveau=1&plateau=1']]
+    liens:[['Lancer le premier épisode','/podcast/#ecouter'],['La Voix des chemins','/podcast/'],['Lire Les Marmousets','/lecture.html?niveau=1&plateau=1']]
   },
   {
     id:'cheval-blanc',titre:'Les Marmousets : souvenir du cheval blanc, lecture et sons du podcast',
@@ -162,7 +162,7 @@ export const publicGuidePlus = Object.freeze([
     id:'oeuvre-et-dispositif',titre:'Ce que le livre, la carte, le jeu et les voix font chacun',
     aide:'Le livre ne sert pas de scénario prêt à jouer : c’est le centre, et on peut le lire seul. L’atlas donne des repères géographiques. Le plateau fixe des règles et un ordre, que des rencontres et des choix viennent parfois bousculer. Les mini-jeux font éprouver un rythme, un geste ou un obstacle ; le film impose son montage, le podcast fait entendre un souvenir à côté du passage lu. Le Salon propose de demeurer dans un lieu avec des personnages. Toutes ces formes n’ont pas à raconter la même chose mot pour mot.',
     mots:['transmédia','multimédia','dispositif','formes','récit interactif','livre seul','écriture','carte','jeu','film','podcast','salon'],
-    liens:[['Lire la présentation du projet','/presentation'],['Les Voix du Chemin','/podcast/'],['Le Salon en 3D','/salon-3d/']]
+    liens:[['Lire la présentation du projet','/presentation'],['La Voix des chemins','/podcast/'],['Le Salon en 3D','/salon-3d/']]
   },
   {
     id:'verite-et-incertitude',titre:'Vérité du récit, incertitude du souvenir et liberté de la fiction',

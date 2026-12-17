@@ -14,7 +14,7 @@ const pages=[
  ['presentation.html','/presentation.html','Comprendre le projet'],
  ['parcours-editeurs.html','/parcours-editeurs.html','Parcours pour les éditeurs'],
  ['salon-3d/index.html','/salon-3d/','Le Salon en 3D'],
- ['podcast/index.html','/podcast/','Les Voix du Chemin'],
+ ['podcast/index.html','/podcast/','La Voix des chemins'],
  ['films/index.html','/films/','Les films'],
  ['l-odeur-du-bois.html','/l-odeur-du-bois.html','L’odeur du bois'],
  ['atelier-fabrication.html','/atelier-fabrication.html','Comment c’est fait'],

@@ -313,7 +313,7 @@ export default {async fetch(request,env){
  if(author)return deliver(author);
  if(call&&/\b(?:podcast|voix du chemin|spotify)\b/.test(q)&&/^(?:et )?(?:ou (?:est ce que je peux |peut on |je peux )?ecouter|quel est le nom)\b/.test(q)&&!/\b(?:salon|abonner|rss|apple|iphone|spotify)\b/.test(q)){
   const guide=publicGuidePlus.find(f=>f.id==='podcast-ecoute');
-  return deliver({mode:'guide',answer:"Le podcast s’appelle Les Voix du Chemin. Ouvre la page Podcast, puis appuie sur le disque en haut.",sources:sources([guide])});
+  return deliver({mode:'guide',answer:"Le podcast s’appelle La Voix des chemins. Ouvre la page Podcast, puis appuie sur le disque en haut.",sources:sources([guide])});
  }
  const persona=louiseQuestion(context);
  if(persona?.literal)return deliver({mode:'guide',answer:persona.answer,sources:[]});

@@ -9,7 +9,7 @@ export const DISQUES=Object.freeze([
 ].map(Object.freeze));
 
 const premierPodcast=Object.freeze({
- title:'Les Marmousets',explain:'Les Voix du Chemin · Les Marmousets',
+ title:'Les Marmousets',explain:'La Voix des chemins · Les Marmousets',
  src:'/assets/podcast/les-marmousets.m4a',page:'/podcast/#les-marmousets',number:1
 });
 
@@ -28,7 +28,7 @@ export function lirePodcasts(xml,origin,Parser){
    if(src.origin!==base.origin||src.username||src.password||src.search||src.hash||!media.test(src.pathname)||
     page.origin!==base.origin||page.username||page.password||page.pathname!=='/podcast/'||!anchor.test(page.hash))continue;
    const number=Number(item.getElementsByTagNameNS('http://www.itunes.com/dtds/podcast-1.0.dtd','episode')[0]?.textContent);
-   episodes.set(src.pathname,{title,explain:'Les Voix du Chemin · '+title,src:src.pathname,page:'/podcast/'+page.hash,number:Number.isInteger(number)&&number>1?number:Infinity});
+   episodes.set(src.pathname,{title,explain:'La Voix des chemins · '+title,src:src.pathname,page:'/podcast/'+page.hash,number:Number.isInteger(number)&&number>1?number:Infinity});
   }catch{}
  }
  return [...episodes.values()].sort((a,b)=>a.number-b.number);
@@ -64,7 +64,7 @@ export function mountTourneDisque({T,indoor,inside,clearInput,doc=document,win=w
  title.id='salon-tourne-disque-title';close.setAttribute('aria-label','Fermer le tourne-disque');head.append(title,close);
  const labelDisque=node('label','Choisir un disque ou un épisode'),select=node('select');
  const musique=node('optgroup'),podcasts=node('optgroup');
- musique.label='Musiques';podcasts.label='Podcasts · Les Voix du Chemin';
+ musique.label='Musiques';podcasts.label='Podcasts · La Voix des chemins';
  const option=(parent,track,value)=>{const entry=node('option',track.title);entry.value=value;parent.append(entry);};
  for(let i=0;i<DISQUES.length;i++)option(musique,DISQUES[i],String(i));
  option(podcasts,premierPodcast,premierPodcast.src);

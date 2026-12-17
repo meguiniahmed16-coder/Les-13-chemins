@@ -32,7 +32,7 @@ const staticPages=[
  ['Accueil','/'],['Le voyage','/jeu'],['Le Carnet','/ahmed-marie.html#blog'],['Soutenir','/soutien.html'],['L’odeur du bois','/l-odeur-du-bois.html'],
  ['Les films','/films/'],['L’auteur','/auteur.html'],['Le Salon en 3D','/salon-3d/'],['Le livre','/le-livre.html'],['Les cartes','/carte.html'],
  ['Les extraits du manuscrit','/lecture.html'],['Présentation du projet','/presentation.html'],['Parcours pour les éditeurs','/parcours-editeurs.html'],
- ['Dialogues publiés','/dialogues.html'],['L’atelier des coulisses','/atelier-fabrication.html'],['Les Voix du Chemin','/podcast/'],
+ ['Dialogues publiés','/dialogues.html'],['L’atelier des coulisses','/atelier-fabrication.html'],['La Voix des chemins','/podcast/'],
  ['Le Journal des chemins','/journal/'],['Contact','/contact.html'],['La prière à deux voix','/extrait-chemin-de-compostelle.html'],['Le ciel s’est refermé','/extrait-sarajevo.html'],
  ['Lectures hors connexion','/extraits-a-emporter.html'],['Les Marmousets','/arcade-marmousets.html'],['Le départ du lycée','/arcade-a410.html'],
  ['Barcelone','/arcade-catalogne-3d.html'],['Sarajevo','/sarajevo-v31/'],['Le déménagement','/jeu-demenagement.html'],

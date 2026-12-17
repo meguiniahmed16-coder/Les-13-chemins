@@ -60,7 +60,7 @@ test('Les Marmousets is available without the feed, uses the turntable and stops
  f.trigger.onclick();
  const groups=f.select.children;
  assert.equal(groups[0].label,'Musiques');
- assert.equal(groups[1].label,'Podcasts · Les Voix du Chemin');
+ assert.equal(groups[1].label,'Podcasts · La Voix des chemins');
  assert.equal(groups[1].children[0].textContent,'Les Marmousets');
  f.select.value=groups[1].children[0].value;
  f.select.dispatchEvent(new Event('change'));

@@ -75,7 +75,7 @@ export default function Podcast(){
   }catch(e){setError(message(e));}finally{setBusy('');}
  }
  return <main className="am-podcast">
-  <header className="am-podcast-heading"><div><p className="am-podcast-label">Espace d’auteur · Podcast</p><h1>Les Voix du Chemin</h1><p>Prépare tes épisodes ici, préécoute-les, puis ajoute-les au site et au flux RSS.</p></div><nav className="contact-feature contact-feature--one am-podcast-public" aria-label="Le podcast sur le site"><EditorialLink href="/podcast/" label="Voir la page publique" icon="external"/></nav></header>
+  <header className="am-podcast-heading"><div><p className="am-podcast-label">Espace d’auteur · Podcast</p><h1>La Voix des chemins</h1><p>Prépare tes épisodes ici, préécoute-les, puis ajoute-les au site et au flux RSS.</p></div><nav className="contact-feature contact-feature--one am-podcast-public" aria-label="Le podcast sur le site"><EditorialLink href="/podcast/" label="Voir la page publique" icon="external"/></nav></header>
   {note&&<p className="am-podcast-note" role="status">{note}</p>}
   {error&&<p className="am-podcast-error" role="alert">{error}</p>}
   {!server?(error?<button className="am-button" onClick={()=>void load()}>Réessayer</button>:<p role="status">Chargement des épisodes…</p>):<>

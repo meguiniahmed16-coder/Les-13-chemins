@@ -114,7 +114,7 @@ test('les nouvelles fiches remontent sur les demandes ciblées',()=>{
 test('un ancien portrait ne prend pas le dessus sur une nouvelle demande',async()=>{
  const history=[{role:'user',content:'Qui est Ahmed Marie ?'}];
  for(const [question,expected] of [
-  ['Quel est le nom du podcast d’Ahmed Marie ?',/Les Voix du Chemin/i],
+  ['Quel est le nom du podcast d’Ahmed Marie ?',/La Voix des chemins/i],
   ['Et maintenant, comment écouter le podcast ?',/podcast|Marmousets|platine/i],
   ['Où as-tu grandi dans ton histoire ?',/Saint-Nazaire/],
   ['Louise, comment ça va ?',/Ça va|pas bien saisi/i],
