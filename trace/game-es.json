@@ -603,7 +603,7 @@
   "Galerie des affiches": "Poster Gallery",
   "Galerie des correspondances": "Galería de correspondencia",
   "Galoper": "Galopar",
-  "Galoper (maintenir)": "Galoper (mantenida)",
+  "Galoper (maintenir)": "Galopar (mantener pulsado)",
   "Garde Saisir appuyé : ta main se replace devant le fil.": "Mantén presionado Seize: tu mano está delante del cable.",
   "Garde de l’avance.": "Sigue adelante.",
   "Garde le rythme": "Mantener el ritmo",
@@ -2126,5 +2126,7 @@
   "VENDEUR — Oui, tiens.": "VENDEDOR — Sí, toma.",
   "Avancer ou reculer": "Avanzar o retroceder",
   "Cabrer · Maintenir Galoper · Sauter.": "Encabritar · Mantener pulsado Galopar · Saltar.",
-  "Appuie sur Monter.": "Pulsa Montar."
+  "Appuie sur Monter.": "Pulsa Montar.",
+  "Commandes du jeu": "Controles del juego",
+  "Cabrer": "Encabritar"
 }

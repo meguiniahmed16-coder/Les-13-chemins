@@ -578,8 +578,8 @@
   "GRAND PARC · PLUSIEURS ALLÉES": "GRAND PARK · SEVERAL GOES",
   "Galerie des affiches": "Poster Gallery",
   "Galerie des correspondances": "Gallery of correspondence",
-  "Galoper": "Galoper",
-  "Galoper (maintenir)": "Galoper (maintain)",
+  "Galoper": "Gallop",
+  "Galoper (maintenir)": "Gallop (hold)",
   "Garde Saisir appuyé : ta main se replace devant le fil.": "Keep Seize pressed: your hand is in front of the wire.",
   "Garde de l’avance.": "Keep ahead.",
   "Garde le rythme": "Keep the rhythm",
@@ -2041,5 +2041,7 @@
   "VENDEUR — Oui, tiens.": "SELLER — Yeah. Here.",
   "Avancer ou reculer": "Move forwards or backwards",
   "Cabrer · Maintenir Galoper · Sauter.": "Rear · Hold Gallop · Jump.",
-  "Appuie sur Monter.": "Press Mount."
+  "Appuie sur Monter.": "Press Mount.",
+  "Commandes du jeu": "Game controls",
+  "Cabrer": "Rear"
 }
