@@ -78,12 +78,12 @@ test('The board waits through the whole film and only accepts completion from th
 
 test('The opening and arrival are separate clips and the game starts after the opening',()=>{
  const html=read('arcade-marmousets.html'),runtime=read('marmousets-3d-runtime.js');
- assert.match(html,/<dialog id="marmousetsOpening"[^>]*><video id="marmousetsOpeningFilm" data-src="\/assets\/marmousets\/ouverture-v1.mp4"/);
+ assert.match(html,/<dialog id="marmousetsOpening"[^>]*><video id="marmousetsOpeningFilm" data-src="\/assets\/marmousets\/ouverture-v2.mp4"/);
  assert.match(html,/<dialog id="marmousetsOutro"[^>]*><video id="marmousetsFilm" data-src="\/assets\/marmousets\/arrivee-v1.mp4"/);
  assert.match(runtime,/opening:true,onEnd\(\)\{ \$r\(false\); \}/);
  assert.match(runtime,/Je\("play"\).onclick = mmStartStory/);
  assert.match(runtime,/if\(Xe.complete&&!Xe.auto\)\{\s+if\(mmOutro.start\(\)\)/);
- for (const clip of ['ouverture-v1.mp4','arrivee-v1.mp4']){
+ for (const clip of ['ouverture-v2.mp4','arrivee-v1.mp4']){
   assert.match(read('build-public.mjs'),new RegExp(clip));
   assert.ok(fs.statSync(new URL('assets/marmousets/'+clip,import.meta.url)).size>1000);
  }
