@@ -79,7 +79,7 @@ test('draft upload + cross-part ranges + public publication, XML and original ID
  assert.equal((await call(publishedAudio)).status,404);
  assert.equal(await (await call(rssURL)).text(),templates.rss);
  const live=await (await post({action:'publish',id,revision:finished.revision})).json();
- assert.equal(live.episodes[0].number,2);
+ assert.equal(live.episodes[0].number,3);
  const html=await (await call(publicURL)).text();assert.ok(html.includes('id="episode-'+id+'"'));assert.ok(html.includes('id="lecteur-titre"'));
  assert.ok(html.includes('Avant &amp; après.')&&html.includes('&lt;em&gt;Texte&lt;/em&gt;'));
  assert.ok(html.includes('Épisode 2')&&html.includes('src="'+publishedAudio+'"'));

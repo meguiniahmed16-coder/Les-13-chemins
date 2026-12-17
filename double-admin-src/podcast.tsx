@@ -5,7 +5,7 @@ import './podcast-admin.css';
 const endpoint='/api/admin/podcast';
 type AudioInfo={key:string;ext:'mp3'|'m4a';seconds:number;size:number;};
 type Episode={id:string;title:string;description:string;explicit:boolean;audio:AudioInfo|null;number:number|null;publishedAt:string|null;};
-type Data={episodes:Episode[];builtIn:{title:string;href:string;number:number};revision:string|null;part:number;limit:number;id?:string;};
+type Data={episodes:Episode[];builtIn:{title:string;href:string;number:number};builtIns?:{title:string;href:string;number:number}[];revision:string|null;part:number;limit:number;id?:string;};
 type Draft={title:string;description:string;explicit:boolean;};
 const empty:Draft={title:'',description:'',explicit:false};
 const duration=(t:number)=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
@@ -82,7 +82,7 @@ export default function Podcast(){
    <section className="am-podcast-card" aria-labelledby="am-podcast-catalog">
     <div className="am-podcast-catalog-title"><h2 id="am-podcast-catalog">Tes épisodes</h2><button className="am-button" type="button" disabled={!!busy} onClick={()=>choose(null)}>Nouvel épisode</button></div>
     <ul className="am-podcast-list">
-     <li><nav className="contact-feature contact-feature--one am-podcast-published-row" aria-label="Premier épisode"><EditorialLink href={server.builtIn.href} label={server.builtIn.number+' · '+server.builtIn.title} icon="book" meta={<small>Publié</small>}/></nav></li>
+     {(server.builtIns??[server.builtIn]).map(ep=><li key={ep.number}><nav className="contact-feature contact-feature--one am-podcast-published-row" aria-label={'Épisode '+ep.number}><EditorialLink href={ep.href} label={ep.number+' · '+ep.title} icon="book" meta={<small>Publié</small>}/></nav></li>)}
      {[...server.episodes].reverse().map(item=><li key={item.id}><button type="button" aria-pressed={item.id===selection} disabled={!!busy} onClick={()=>choose(item)}><span>{item.number?item.number+' · ':''}{item.title}</span><small>{item.publishedAt?'Publié':'Brouillon'}</small></button></li>)}
     </ul>
    </section>

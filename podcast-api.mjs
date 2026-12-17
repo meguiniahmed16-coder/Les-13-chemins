@@ -20,6 +20,7 @@ const changed=()=>fail('Une modification a été enregistrée ailleurs. Tes cham
 const page='/podcast/';
 const marker='<!-- podcast-managed-episodes -->';
 const builtIn={title:'Les Marmousets',number:1,href:'/podcast/#les-marmousets'};
+const builtIns=[builtIn,{title:"J’ai essayé de me fabriquer un double",number:2,href:"/blog/podcast/un-double-numerique/"}];
 const partKey=(id,n)=>'part/'+id+'/'+n;
 const uploadKey=id=>'upload/'+id;
 const hash=b=>createHash('sha256').update(b).digest('hex');
@@ -179,7 +180,7 @@ export function podcastHandler(templates,{requestFetch=fetch,store=()=>getStore(
   const denied=await authorize(request,requestFetch);if(denied)return denied;
   try{
    const db=store(),snap=await db.getWithMetadata(stateKey,{type:'json'}),state=snapshotValue(snap);
-   if(m==='GET'&&p===ADMIN)return reply({...state,builtIn,limit:LIMIT,part:PART});
+   if(m==='GET'&&p===ADMIN)return reply({...state,builtIn,builtIns,limit:LIMIT,part:PART});
    if(read&&p.startsWith(ADMIN+'/preview/')){
     const id=p.slice((ADMIN+'/preview/').length);
     const e=isID(id)?state.episodes.find(x=>x.id===id):null;
@@ -205,17 +206,17 @@ export function podcastHandler(templates,{requestFetch=fetch,store=()=>getStore(
    const {action,id}=payload, e=isID(id)?state.episodes.find(x=>x.id===id):undefined;
    if(payload.revision!==state.revision)return changed();
    const replace=(data)=>state.episodes.map(x=>x.id===data.id?data:x);
-   const respond=(updated)=>updated?reply({...updated,builtIn,limit:LIMIT,part:PART}):changed();
+   const respond=(updated)=>updated?reply({...updated,builtIn,builtIns,limit:LIMIT,part:PART}):changed();
    if(action==='save'){
     const title=cleanText(payload.title,160),description=cleanText(payload.description,4000,true);
     if(!title||description===null||typeof payload.explicit!=='boolean')return fail('Renseigne un titre et une description valides.',400);
     if(id!==null&&!e)return fail('Épisode introuvable.',404);
     const t=normTitle(title);
-    if(!t||t===normTitle(builtIn.title)||state.episodes.some(x=>x.id!==id&&normTitle(x.title)===t))return fail('Un épisode porte déjà ce titre, ou le titre est vide.',409);
+    if(!t||builtIns.some(x=>t===normTitle(x.title))||state.episodes.some(x=>x.id!==id&&normTitle(x.title)===t))return fail('Un épisode porte déjà ce titre, ou le titre est vide.',409);
     if(!e&&state.episodes.length>=MAX_MANAGED)return fail('La série contient déjà le nombre maximal d’épisodes.',409);
     const next={...(e??{id:randomUUID(),number:null,audio:null,publishedAt:null}),title,description,explicit:payload.explicit,updatedAt:new Date(now()).toISOString()};
     const result=await publishState(db,snap,state,e?replace(next):[...state.episodes,next]);
-    return result?reply({...result,builtIn,limit:LIMIT,part:PART,id:next.id}):changed();
+    return result?reply({...result,builtIn,builtIns,limit:LIMIT,part:PART,id:next.id}):changed();
    }
    if(!e)return fail('Épisode introuvable.',404);
    if(action==='start'){
@@ -241,7 +242,7 @@ export function podcastHandler(templates,{requestFetch=fetch,store=()=>getStore(
    if(action==='publish'){
     if(e.publishedAt)return fail('Cet épisode est déjà publié.',409);
     if(!e.audio||!e.description)return fail('Ajoute un audio et une description avant de publier.',400);
-    const number=1+Math.max(1,...state.episodes.map(x=>x.number||0));
+    const number=1+Math.max(...builtIns.map(x=>x.number),...state.episodes.map(x=>x.number||0));
     const time=new Date(now()).toISOString();
     return respond(await publishState(db,snap,state,replace({...e,number,publishedAt:time,updatedAt:time})));
    }

@@ -25,5 +25,17 @@
 <itunes:episodeType>full</itunes:episodeType>
 <itunes:explicit>false</itunes:explicit>
 </item>
+<item>
+<title>J’ai essayé de me fabriquer un double</title>
+<link>https://tectonique-des-ames.com/blog/podcast/un-double-numerique/</link>
+<guid isPermaLink="false">les-voix-du-chemin-002-un-double-numerique</guid>
+<pubDate>Thu, 17 Dec 2026 10:27:12 GMT</pubDate>
+<description>On nous annonce que l’intelligence artificielle va nous remplacer. J’ai voulu essayer à ma façon : en lui donnant des centaines de pages de mon manuscrit et de mes souvenirs pour fabriquer mon double numérique. Ce que j’ai obtenu m’a surtout fait rire, puis m’a ramené à une question d’auteur : qu’est-ce qu’on peut déléguer, et qu’est-ce qu’on tient à faire soi-même ? Voix : Ahmed Marie. Musique : Soft Horizons, créé avec Google Flow Music.</description>
+<enclosure url="https://tectonique-des-ames.com/assets/podcast/un-double-numerique.mp3" length="4543958" type="audio/mpeg"/>
+<itunes:duration>00:03:47</itunes:duration>
+<itunes:episode>2</itunes:episode>
+<itunes:episodeType>full</itunes:episodeType>
+<itunes:explicit>false</itunes:explicit>
+</item>
 </channel>
 </rss>
