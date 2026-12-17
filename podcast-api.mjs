@@ -82,8 +82,8 @@ function basicCard(e){
  const heading='podcast-episode-'+e.id, title=escape(e.title), ts=formatTime(e.audio.seconds);
  return '<section class="podcast-player" aria-labelledby="'+heading+'" data-podcast-player data-title="'+title+'" data-duration="'+e.audio.seconds+'">\n'
   +'<p class="podcast-kicker">Épisode '+e.number+'</p><h2 id="'+heading+'">'+title+'</h2>'
-  +'<audio controls preload="none" aria-labelledby="'+heading+'" src="'+files(e)+'"></audio>'
-  +'<div class="podcast-controls" hidden><button class="podcast-play" type="button" aria-label="Écouter '+title+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.6v14.8L20 12z"/></svg><span>Écouter</span></button>'
+  +'<audio hidden preload="none" aria-labelledby="'+heading+'" src="'+files(e)+'"></audio><noscript><a href="'+files(e)+'" download>Télécharger l’épisode</a></noscript>'
+  +'<div class="podcast-controls"><button class="podcast-play" type="button" aria-label="Écouter '+title+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.6v14.8L20 12z"/></svg><span>Écouter</span></button>'
   +'<div class="podcast-timeline"><input type="range" min="0" max="'+e.audio.seconds+'" step="0.1" value="0" aria-label="Position dans l’épisode" aria-valuetext="0:00 sur '+ts+'"><div class="podcast-times"><span data-current>0:00</span><span data-duration>'+ts+'</span></div></div></div><p class="podcast-error" role="status" hidden></p></section>';
 }
 export function htmlWithEpisodes(html, episodes){
