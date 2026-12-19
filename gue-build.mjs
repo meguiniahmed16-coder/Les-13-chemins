@@ -17,7 +17,9 @@ const wide=assets+'au-milieu-du-gue-collage-lecteur.webp';
 const narrow=assets+'au-milieu-du-gue-lecteur-mobile.webp';
 const portrait=assets+'ahmed-marie-ecrire-puis-corriger-portrait.webp';
 const share=assets+'au-milieu-du-gue-partage.jpg';
+const atelierShare=assets+'au-milieu-du-gue-atelier-partage.jpg';
 const socialAlt='Ahmed Marie, son manuscrit sur l’établi et une tasse de café : trois images du film Écrire, puis corriger dans le lecteur vert et laiton.';
+const atelierAlt='Le manuscrit de La tectonique des âmes ouvert sur l’établi d’Ahmed Marie, devant des bagues en bois et un pot de pousses vertes.';
 const filmName='Écrire, puis corriger';
 const articleName='Au milieu du gué : réécrire La tectonique des âmes entre mémoire et fatigue';
 const articleDescription='Ahmed Marie raconte la réécriture de La tectonique des âmes : réveiller les souvenirs, tenir malgré la fatigue et poursuivre au milieu du gué.';
@@ -29,15 +31,17 @@ const abs=path=>SITE_ORIGIN+path;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const author={'@type':'Person',name:'Ahmed Marie',url:abs('/auteur.html')};
 const image={'@type':'ImageObject','@id':abs(share),contentUrl:abs(share),width:1200,height:630,name:'Au milieu du gué : extrait du film dans le lecteur du site',caption:socialAlt,encodingFormat:'image/jpeg',creator:author,creditText:'Ahmed Marie'};
+const atelierImage={...image,'@id':abs(atelierShare),contentUrl:abs(atelierShare),name:'Le manuscrit ouvert sur l’établi d’Ahmed Marie',caption:atelierAlt};
 const video={'@type':'VideoObject','@id':abs(watchPath)+'#film',name:filmName,description:filmDescription,thumbnailUrl:abs(thumbnail),contentUrl:abs(movie),url:abs(watchPath),uploadDate,duration:'PT1M28S',inLanguage:'fr',width:1080,height:1920,encodingFormat:'video/mp4',isAccessibleForFree:true,author,caption:'Sous-titres français intégrés',image};
-const article={'@type':'BlogPosting','@id':abs(billetPath)+'#article',headline:articleName,description:articleDescription,mainEntityOfPage:abs(billetPath),datePublished:date,inLanguage:'fr',author,image,video:{'@id':video['@id']}};
+const article={'@type':'BlogPosting','@id':abs(billetPath)+'#article',headline:articleName,description:articleDescription,mainEntityOfPage:abs(billetPath),datePublished:date,inLanguage:'fr',author,image:atelierImage,video:{'@id':video['@id']}};
 const metadata=(isArticle)=>{
  const title=isArticle?articleName:filmName+' | La tectonique des âmes', desc=isArticle?articleDescription:filmDescription;
  const canonical=abs(isArticle?billetPath:watchPath);
+ const cardImage=isArticle?atelierShare:share,cardAlt=isArticle?atelierAlt:socialAlt;
  return `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta name="author" content="Ahmed Marie"><meta name="robots" content="max-image-preview:large, max-video-preview:-1"><link rel="canonical" href="${canonical}">
- <meta property="og:type" content="${isArticle?'article':'video.other'}"><meta property="og:url" content="${canonical}"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="La tectonique des âmes"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${abs(share)}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(socialAlt)}">
+ <meta property="og:type" content="${isArticle?'article':'video.other'}"><meta property="og:url" content="${canonical}"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="La tectonique des âmes"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${abs(cardImage)}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(cardAlt)}">
  ${isArticle?`<meta property="article:published_time" content="${uploadDate}"><meta property="article:author" content="${author.url}"><meta property="article:section" content="Carnet d’écriture">`:`<meta property="og:video" content="${abs(movie)}"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="1080"><meta property="og:video:height" content="1920"><meta property="video:duration" content="${duration}">`}
- <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${abs(share)}"><meta name="twitter:image:alt" content="${esc(socialAlt)}">
+ <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${abs(cardImage)}"><meta name="twitter:image:alt" content="${esc(cardAlt)}">
  <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':isArticle?[article,video]:[{...video,mainEntityOfPage:canonical}]}).replace(/</g,'\\u003c')}</script>`;
 };
 const player=`<div class="gue-viewer am-film-preview" data-gue-viewer><div class="films-player films-player--vertical films-player--native" data-lecteur-film data-duration="${duration}"><video controls playsinline preload="none" src="${movie}" poster="${portrait}" width="1080" height="1920" aria-label="${filmName}"></video></div></div>`;
@@ -72,7 +76,7 @@ export async function publishGue(root,output){
   const dest=join(output,path.slice(1));
   await mkdir(dirname(dest),{recursive:true});await writeFile(dest,data);
  }
- for(const name of ['gue.css','preview.js',...[thumbnail,wide,narrow,portrait,share].map(path=>path.split('/').pop())]){
+ for(const name of ['gue.css','preview.js',...[thumbnail,wide,narrow,portrait,share,atelierShare].map(path=>path.split('/').pop())]){
    const file=join(assets.slice(1),name);
    await copyFile(join(root,file),join(output,file));
  }
