@@ -39,3 +39,5 @@ body{margin:0;background:#f6f2e9;color:#24362d}
 .gue-category h2{font:400 clamp(24px,4vw,36px)/1.18 Georgia,serif;margin:.7rem 0}
 .gue-eyebrow a{text-decoration:none}
 .gue-eyebrow a:hover{text-decoration:underline}
+.gue .gue-footer.contact-feature{margin:1.75rem auto 0}
+.gue .contact-feature>a{text-decoration:none}

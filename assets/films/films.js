@@ -103,7 +103,7 @@ function updateCard(card,f,source){
  card.querySelector('h3 a').textContent=f.title;
  card.querySelector('.films-card-summary').textContent=f.blurb;
  renderDay(card,f.date);
- card.querySelectorAll('a[aria-label],.films-card-art,.films-card-link a').forEach(a=>{const alt=a.querySelector('img')?.alt;a.setAttribute('aria-label',words('Watch ','Regarder ')+f.title+(alt?words(': ',' : ')+alt:''));});
+ card.querySelectorAll('a[aria-label],.films-card-art,.films-card-link a:not([data-film-billet])').forEach(a=>{const alt=a.querySelector('img')?.alt;a.setAttribute('aria-label',words('Watch ','Regarder ')+f.title+(alt?words(': ',' : ')+alt:''));});
 }
 let playerAssets;
 function loadPlayer(){

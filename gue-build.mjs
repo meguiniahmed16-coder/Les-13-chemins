@@ -46,21 +46,28 @@ const metadata=(isArticle)=>{
 };
 const player=`<div class="gue-viewer am-film-preview" data-gue-viewer><div class="films-player films-player--vertical films-player--native" data-lecteur-film data-duration="${duration}"><video controls playsinline preload="none" src="${movie}" poster="${portrait}" width="1080" height="1920" aria-label="${filmName}"></video></div></div>`;
 const preview=`<button class="gue-preview" type="button" data-gue-preview hidden aria-label="Lire la vidéo Écrire, puis corriger dans la page"><picture><source media="(max-width: 600px)" srcset="${narrow}"><img width="1280" height="720" src="${wide}" alt="" fetchpriority="high" decoding="async"></picture></button>`;
-function page(isArticle){
+const iconPaths={
+ book:'M4 5c3-1 5 0 8 2v12c-3-2-5-3-8-2zm16 0c-3-1-5 0-8 2v12c3-2 5-3 8-2z',
+ back:'M19 12H5m5-5-5 5 5 5',
+ film:'M3 5h18v14H3zm7 4 5 3-5 3z'
+};
+const svg=(kind,path)=>`<svg class="contact-feature-${kind}" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+const editorial=(label,items)=>`<nav class="gue-footer contact-feature contact-feature--stacked" aria-label="${esc(label)}">${items.map(([href,title,icon])=>`<a href="${esc(href)}">${svg('mark',iconPaths[icon])}<span>${esc(title)}</span>${svg('arrow','M5 12h13m-4-4 4 4-4 4')}</a>`).join('')}</nav>`;
+export function guePage(isArticle){
  const path=isArticle?billetPath:watchPath,filename=path.slice(1)+'index.html';
  const html=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#203b33">${metadata(isArticle)}
- <link rel="icon" href="/favicon-tectonique.png"><link rel="stylesheet" href="/assets/films/lecteur.css?v=3"><link rel="stylesheet" href="${assets}gue.css"><script type="module" src="/assets/films/lecteur.js?v=episode-film1"></script>${isArticle?`<script type="module" src="${assets}preview.js"></script>`:''}</head>
+ <link rel="icon" href="/favicon-tectonique.png"><link rel="stylesheet" href="/assets/films/lecteur.css?v=3"><link rel="stylesheet" href="/assets/navigation-editoriale.css?v=3"><link rel="stylesheet" href="${assets}gue.css"><script type="module" src="/assets/films/lecteur.js?v=episode-film1"></script>${isArticle?`<script type="module" src="${assets}preview.js"></script>`:''}</head>
  <body><nav class="site-nav"></nav><main class="gue${isArticle?'':' gue-watch'}"><article>
  <header class="gue-header"><p class="gue-eyebrow"><a href="${categoryPath}">${categoryName}</a></p><h1>${esc(isArticle?articleName:filmName)}</h1>${isArticle?`<p class="gue-date">Ahmed Marie · <time datetime="${date}">19 décembre 2026</time></p>`:''}</header>
  <figure class="gue-media" id="video" aria-label="Écrire, puis corriger">${isArticle?preview:''}${player}<figcaption class="gue-credit">Musique : <a href="https://www.flowmusic.app/song/5432d79d-8da1-4e58-98cb-e1870808082d">Whispers of Truth</a> · Flow Music</figcaption></figure>
  ${isArticle?`<div class="gue-copy">${paragraphs.map(x=>'<p>'+esc(x)+'</p>').join('')}</div>`:`<p class="gue-deck">${esc(filmDescription)}</p>`}
- <nav class="gue-footer" aria-label="Continuer la visite">${isArticle?`<a href="/ahmed-marie.html#blog">← Revenir au blog</a> · <a href="${watchPath}">Ouvrir la page vidéo</a>`:`<a href="${billetPath}">Lire « Au milieu du gué » →</a>`}</nav></article></main></body></html>`;
+ ${editorial('Continuer la visite',isArticle?[[watchPath,'Ouvrir la page vidéo','film'],['/ahmed-marie.html#blog','Revenir au blog','back']]:[[billetPath,'Lire « Au milieu du gué »','book'],['/films/#films-explore','Tous les films','back']])}</article></main></body></html>`;
  return injectLegal(injectSharedNavigation(html,filename),filename);
 }
 function categoryPage(){
  const path=categoryPath.slice(1)+'index.html';
  const description='Les notes d’Ahmed Marie sur l’écriture et la réécriture de La tectonique des âmes.';
- const html=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${categoryName} | La tectonique des âmes</title><link rel="canonical" href="${abs(categoryPath)}"><meta name="description" content="${esc(description)}"><link rel="stylesheet" href="${assets}gue.css"><link rel="icon" href="/favicon-tectonique.png"></head><body><nav class="site-nav"></nav><main class="gue"><header class="gue-header"><p class="gue-eyebrow">Le blog d’Ahmed Marie</p><h1>${categoryName}</h1></header><p class="gue-deck">${esc(description)}</p><article class="gue-copy gue-category"><a href="${billetPath}" aria-label="${esc(articleName)}"><picture><source media="(max-width: 600px)" srcset="${narrow}"><img width="1280" height="720" src="${wide}" alt="" decoding="async"></picture></a><h2><a href="${billetPath}">${esc(articleName)}</a></h2><p>${esc(articleDescription)}</p></article><nav class="gue-footer"><a href="/ahmed-marie.html#blog">← Revenir au blog</a></nav></main></body></html>`;
+ const html=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${categoryName} | La tectonique des âmes</title><link rel="canonical" href="${abs(categoryPath)}"><meta name="description" content="${esc(description)}"><link rel="stylesheet" href="/assets/navigation-editoriale.css?v=3"><link rel="stylesheet" href="${assets}gue.css"><link rel="icon" href="/favicon-tectonique.png"></head><body><nav class="site-nav"></nav><main class="gue"><header class="gue-header"><p class="gue-eyebrow">Le blog d’Ahmed Marie</p><h1>${categoryName}</h1></header><p class="gue-deck">${esc(description)}</p><article class="gue-copy gue-category"><a href="${billetPath}" aria-label="${esc(articleName)}"><picture><source media="(max-width: 600px)" srcset="${narrow}"><img width="1280" height="720" src="${wide}" alt="" decoding="async"></picture></a><h2><a href="${billetPath}">${esc(articleName)}</a></h2><p>${esc(articleDescription)}</p></article>${editorial('Retour au blog', [['/ahmed-marie.html#blog','Revenir au blog','back']])}</main></body></html>`;
  return injectLegal(injectSharedNavigation(html,path),path);
 }
 function appendBefore(s,marker,html){
@@ -72,7 +79,7 @@ export async function publishGue(root,output){
  if(buffers.some((b,i)=>b.length!==(i===16?404840:1500000)))throw Error('Partie vidéo du billet invalide');
  const bytes=Buffer.concat(buffers);
  if(createHash('sha256').update(bytes).digest('hex')!=='815fe44d7cc772a6ed28003dc0d526d4d4afd16958a661667cae0e1c4e9c9b01')throw Error('Vidéo du billet incomplète');
- for(const [path,data] of [[movie,bytes],[billetPath+'index.html',page(true)],[watchPath+'index.html',page(false)],[categoryPath+'index.html',categoryPage()]]){
+ for(const [path,data] of [[movie,bytes],[billetPath+'index.html',guePage(true)],[watchPath+'index.html',guePage(false)],[categoryPath+'index.html',categoryPage()]]){
   const dest=join(output,path.slice(1));
   await mkdir(dirname(dest),{recursive:true});await writeFile(dest,data);
  }

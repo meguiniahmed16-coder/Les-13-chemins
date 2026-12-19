@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {films} from './films-data.mjs';
-import {watch} from './films-build.mjs';
+import {catalogue,watch} from './films-build.mjs';
 import {returnPages,withFilmReturns} from './film-returns-build.mjs';
+import {guePage,billetPath} from './gue-build.mjs';
+const generatedFilms=films.filter(f=>!f.customPage);
 const coverage=new Set();
 for(const list of Object.values(returnPages)) for(const slug of list) coverage.add(slug);
 const publicFiles={
@@ -18,8 +20,8 @@ const publicFiles={
  '/sarajevo-v31/':'sarajevo-v31/index.html'
 };
 test('each present film has a genuine outgoing link and a reciprocal link',async()=>{
- assert.deepEqual([...coverage].sort(),films.map(f=>f.slug).sort());
- for(const film of films){
+ assert.deepEqual([...coverage].sort(),generatedFilms.map(f=>f.slug).sort());
+ for(const film of generatedFilms){
    const page=watch(film);
    let count=0;
    for(const [path,file] of Object.entries(publicFiles)){
@@ -69,4 +71,15 @@ test('the lycée game links to its published essay below play controls, includin
  assert.ok(start<html.indexOf('</main>'));
  assert.match(html.slice(start),/href="\/blog\/billets\/pourquoi-recit-de-vie-fiction-interactive\/" target="_blank" rel="noopener noreferrer"/);
  assert.equal(withFilmReturns(html,'arcade-a410.html'),html);
+});
+
+test('the featured writing capsule has reciprocal styled links in the catalogue, film and billet',()=>{
+ const film=films.find(f=>f.slug==='ecrire-puis-corriger');
+ assert.equal(film.billet,billetPath);
+ const card=catalogue().match(/<article[^>]+data-film-slug="ecrire-puis-corriger"[\s\S]*?<\/article>/)?.[0];
+ assert.ok(card?.includes('data-film-billet href="'+billetPath+'"'));
+ assert.match(card,/contact-feature--stacked/);
+ assert.ok(guePage(false).includes('href="'+billetPath+'"'));
+ assert.ok(guePage(true).includes('href="/films/ecrire-puis-corriger/"'));
+ assert.ok(guePage(false).includes('gue-footer contact-feature contact-feature--stacked'));
 });
