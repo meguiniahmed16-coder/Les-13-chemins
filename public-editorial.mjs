@@ -189,6 +189,11 @@ export function editorialHandler(templates, fetcher=fetch) {
       return new Response(request.method==='HEAD'?null:html,{status,headers:{...headers,...extra}});
     };
     if(feature&&url.pathname!==voyagePath)return new Response(null,{status:301,headers:{location:SITE+voyagePath+url.search}});
+    const staticPath=article&&'/blog/billets/'+article[1]+'/';
+    if(staticPath&&Object.hasOwn(templates.staticBillets||{},staticPath)){
+      if(url.pathname!==staticPath)return new Response(null,{status:301,headers:{location:SITE+staticPath+url.search}});
+      return reply(templates.staticBillets[staticPath]);
+    }
     if (sitemap||article||feature) {
       try {
         const data = await publicData(fetcher,WORKER+'/blog',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
@@ -197,7 +202,7 @@ export function editorialHandler(templates, fetcher=fetch) {
         if(feature)return reply(featuredBilletHTML(templates.feature,available));
         if(sitemap){
           const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
-            available.map(p=>'<url><loc>'+esc(SITE+articlePath(p))+'</loc></url>').join('')+'</urlset>';
+            [...new Set([...Object.keys(templates.staticBillets||{}),...available.map(articlePath)])].map(path=>'<url><loc>'+esc(SITE+path)+'</loc></url>').join('')+'</urlset>';
           return reply(xml,200,{'content-type':'application/xml; charset=utf-8'});
         }
         const post=available.find(p=>p.id===article[1]) || available.find(p=>readBlogSEO(p.content_json).slug===article[1]);

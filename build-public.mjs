@@ -417,6 +417,8 @@ await publishCanonicalVoyageLinks(output);
 const {publishEditorialPlacements}=await import('./editorial-placements-build.mjs');
 await publishEditorialPlacements(root,output);
 await publishEngagement(root,output);
+const {publishGue}=await import('./gue-build.mjs');
+await publishGue(root,output);
 await publishPublicEditorial(root,output);
 const {publishPodcast}=await import('./podcast-build.mjs');
 await publishPodcast(root,output);

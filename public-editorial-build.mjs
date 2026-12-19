@@ -43,6 +43,7 @@ export async function publishPublicEditorial(root,output) {
   await mkdir(join(site,'functions'),{recursive:true});
   const templates = {blog:await readFile(join(output,'ahmed-marie.html'),'utf8'),
     dialogues:await readFile(join(output,'dialogues.html'),'utf8'),feature:await readFile(join(output,'blog/ou-demarre-le-voyage/index.html'),'utf8'),article:articleTemplate()};
+  templates.staticBillets={'/blog/billets/au-milieu-du-gue/':await readFile(join(output,'blog/billets/au-milieu-du-gue/index.html'),'utf8')};
   templates.languageRows=JSON.parse(await readFile(join(root,'locales','routes.json'),'utf8'))
     .filter(({fr})=>fr==='/ahmed-marie.html'||fr==='/dialogues.html'||fr.startsWith('/blog/'));
   // Bundled by Netlify; the export is a template only. No editorial API call at build.

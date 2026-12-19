@@ -1,0 +1,41 @@
+:root{color-scheme:light}
+body{margin:0;background:#f6f2e9;color:#24362d}
+.gue{box-sizing:border-box;width:min(100%,1172px);margin:auto;padding:clamp(16px,3vw,42px) clamp(16px,4vw,36px) 60px}
+.gue [hidden]{display:none!important}
+.gue-header{text-align:center;max-width:870px;margin:0 auto 1.15rem}
+.gue h1{font:400 clamp(30px,5vw,62px)/1.07 Georgia,serif;letter-spacing:-.025em;margin:.2em 0;overflow-wrap:break-word}
+.gue-eyebrow,.gue-date,.gue-credit{font:500 13px/1.45 system-ui,sans-serif;color:#67583d}
+.gue-eyebrow{margin:.65rem 0 .45rem;text-transform:uppercase;letter-spacing:.13em}
+.gue-date{margin:.75rem 0 0}
+.gue a{color:#254638;text-underline-offset:.2em}
+.gue :is(a,button):focus-visible{outline:2px solid #976423;outline-offset:3px}
+.gue-media{margin:0 auto 1.15rem;scroll-margin-top:100px}
+.gue-preview{display:block;width:100%;padding:0;cursor:pointer;background:#223e34;border:1px solid #a48a56;border-radius:12px;box-shadow:0 10px 24px #23190920;overflow:hidden}
+.gue-preview picture,.gue-preview img{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.gue-preview img{object-fit:cover}
+.gue-viewer{max-width:min(100%,430px);margin:auto}
+.gue-viewer [data-lecteur-film]{width:100%;aspect-ratio:9/16;border-radius:16px;box-sizing:border-box}
+.gue-viewer video{display:block;width:100%;height:100%;aspect-ratio:9/16;object-fit:contain}
+.gue-copy,.gue-footer,.gue-deck{max-width:720px;margin-inline:auto}
+.gue-copy{font:clamp(18px,2.1vw,21px)/1.72 Georgia,serif}
+.gue-copy p{margin:0 0 1.1em}
+.gue-copy p:first-child{color:#304a3b;font-size:1.04em}
+.gue-deck{font:17px/1.5 system-ui;text-align:center;margin:0 auto 1rem}
+.gue-credit{text-align:center;margin:.45rem 0 0}
+.gue-footer{margin:2rem auto;font:600 15px/1.5 system-ui}
+.gue-media + .gue-copy{margin-top:1.35rem}
+.gue-watch .gue-viewer{max-width:min(100%,410px)}
+@media(max-width:600px){
+ .gue{padding-top:16px}
+ .gue-header{margin-bottom:.72rem}
+ .gue-date{margin:.48rem 0 0}
+ .gue-media{margin-bottom:.8rem}
+ .gue-media + .gue-copy{margin-top:.95rem}
+ .gue-preview{border-radius:8px}
+}
+.gue-category{margin-top:1.55rem}
+.gue-category picture,.gue-category img{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.gue-category img{border-radius:11px;border:1px solid #a48a56;box-sizing:border-box}
+.gue-category h2{font:400 clamp(24px,4vw,36px)/1.18 Georgia,serif;margin:.7rem 0}
+.gue-eyebrow a{text-decoration:none}
+.gue-eyebrow a:hover{text-decoration:underline}
