@@ -41,3 +41,13 @@ body{margin:0;background:#f6f2e9;color:#24362d}
 .gue-eyebrow a:hover{text-decoration:underline}
 .gue .gue-footer.contact-feature{margin:1.75rem auto 0}
 .gue .contact-feature>a{text-decoration:none}
+.gue-chapters{max-width:720px;margin:1.75rem auto 0}
+.gue-chapters h2{color:#24362d;font:400 clamp(22px,3vw,31px)/1.2 Georgia,serif;margin:0 0 .45rem}
+.gue-chapters ul{list-style:none;padding:0;margin:0;border-block:1px solid #ad93666b}
+.gue-chapters li+li{border-top:1px solid #ad936640}
+.gue-chapters a{display:grid;grid-template-columns:42px minmax(0,1fr) 15px;align-items:center;gap:10px;min-height:44px;text-decoration:none;padding:4px 8px;font:600 clamp(13px,1.3vw,15px)/1.35 system-ui}
+.gue-chapters a:hover span:nth-child(2),.gue-chapters a:focus-visible span:nth-child(2){text-decoration:underline}
+.gue-chapters .gue-time{color:#75582a;font-variant-numeric:tabular-nums}
+.gue-chapters svg{width:15px;height:15px;fill:none;stroke:#42634f;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.gue-embed{background:#102b26;display:grid;place-items:start center;min-height:100vh;min-height:100svh}
+.gue-embed main{width:min(100%,56.25vh);width:min(100%,56.25svh)}
