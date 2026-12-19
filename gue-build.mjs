@@ -33,7 +33,7 @@ const author={'@type':'Person',name:'Ahmed Marie',url:abs('/auteur.html')};
 const image={'@type':'ImageObject','@id':abs(share),contentUrl:abs(share),width:1200,height:630,name:'Au milieu du gué : extrait du film dans le lecteur du site',caption:socialAlt,encodingFormat:'image/jpeg',creator:author,creditText:'Ahmed Marie'};
 const atelierImage={...image,'@id':abs(atelierShare),contentUrl:abs(atelierShare),name:'Le manuscrit ouvert sur l’établi d’Ahmed Marie',caption:atelierAlt};
 const video={'@type':'VideoObject','@id':abs(watchPath)+'#film',name:filmName,description:filmDescription,thumbnailUrl:abs(thumbnail),contentUrl:abs(movie),url:abs(watchPath),uploadDate,duration:'PT1M28S',inLanguage:'fr',width:1080,height:1920,encodingFormat:'video/mp4',isAccessibleForFree:true,author,caption:'Sous-titres français intégrés',image};
-const article={'@type':'BlogPosting','@id':abs(billetPath)+'#article',headline:articleName,description:articleDescription,mainEntityOfPage:abs(billetPath),datePublished:date,inLanguage:'fr',author,image:atelierImage,video:{'@id':video['@id']}};
+const article={'@type':'BlogPosting','@id':abs(billetPath)+'#article',headline:articleName,description:articleDescription,url:abs(billetPath),mainEntityOfPage:abs(billetPath),datePublished:date,inLanguage:'fr',author,isPartOf:{'@type':'CreativeWorkSeries',name:'La tectonique des âmes',url:abs('/')},image:atelierImage,video:{'@id':video['@id']}};
 const metadata=(isArticle)=>{
  const title=isArticle?articleName:filmName+' | La tectonique des âmes', desc=isArticle?articleDescription:filmDescription;
  const canonical=abs(isArticle?billetPath:watchPath);
