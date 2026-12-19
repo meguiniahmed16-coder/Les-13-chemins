@@ -466,5 +466,35 @@
       "es": "/es/textes-en-regard/"
     },
     "index": true
+  },
+  {
+    "fr": "/blog/billets/au-milieu-du-gue/",
+    "source": "blog/billets/au-milieu-du-gue",
+    "alts": {
+      "en": "/en/blog/billets/au-milieu-du-gue/",
+      "es": "/es/blog/billets/au-milieu-du-gue/"
+    },
+    "index": true,
+    "gue": "article"
+  },
+  {
+    "fr": "/films/ecrire-puis-corriger/",
+    "source": "films/ecrire-puis-corriger",
+    "alts": {
+      "en": "/en/films/ecrire-puis-corriger/",
+      "es": "/es/films/ecrire-puis-corriger/"
+    },
+    "index": true,
+    "gue": "film"
+  },
+  {
+    "fr": "/blog/carnet-d-ecriture/",
+    "source": "blog/carnet-d-ecriture",
+    "alts": {
+      "en": "/en/blog/carnet-d-ecriture/",
+      "es": "/es/blog/carnet-d-ecriture/"
+    },
+    "index": true,
+    "gue": "category"
   }
 ]

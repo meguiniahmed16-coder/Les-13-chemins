@@ -99,7 +99,7 @@ export async function publishGue(root,output){
   const dest=join(output,path.slice(1));
   await mkdir(dirname(dest),{recursive:true});await writeFile(dest,data);
  }
- for(const name of ['gue.css','preview.js','chapters.js',...[thumbnail,wide,narrow,portrait,share,atelierShare].map(path=>path.split('/').pop())]){
+ for(const name of ['gue.css','preview.js','chapters.js','chapters-en.vtt','chapters-es.vtt','photo-mobile.webp',...[thumbnail,wide,narrow,portrait,share,atelierShare].map(path=>path.split('/').pop())]){
    const file=join(assets.slice(1),name);
    await copyFile(join(root,file),join(output,file));
  }

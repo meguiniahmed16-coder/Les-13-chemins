@@ -5,6 +5,7 @@ import { injectLegal } from './legal-build.mjs';
 import { withReturnNavigation } from './site-return-build.mjs';
 import { withLouiseGuide } from './louise-guide-build.mjs';
 import {withContentMeasure} from './engagement-build.mjs';
+import {decorate} from './locales/translations-build.mjs';
 
 function articleTemplate(){
  const page='blog/billets/article.html';
@@ -46,6 +47,10 @@ export async function publishPublicEditorial(root,output) {
   templates.staticBillets={'/blog/billets/au-milieu-du-gue/':await readFile(join(output,'blog/billets/au-milieu-du-gue/index.html'),'utf8')};
   templates.languageRows=JSON.parse(await readFile(join(root,'locales','routes.json'),'utf8'))
     .filter(({fr})=>fr==='/ahmed-marie.html'||fr==='/dialogues.html'||fr.startsWith('/blog/'));
+  for(const [path,page] of Object.entries(templates.staticBillets)){
+    const row=templates.languageRows.find(r=>r.fr===path);
+    if(row)templates.staticBillets[path]=decorate(page,row,'fr');
+  }
   // Bundled by Netlify; the export is a template only. No editorial API call at build.
   await writeFile(join(site,'public-editorial-templates.mjs'),'export default '+JSON.stringify(templates)+';\n');
   await writeFile(join(site,'functions','public-editorial.mjs'),`import {editorialHandler} from '../../public-editorial.mjs';

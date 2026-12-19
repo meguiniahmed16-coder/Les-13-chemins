@@ -51,3 +51,8 @@ body{margin:0;background:#f6f2e9;color:#24362d}
 .gue-chapters svg{width:15px;height:15px;fill:none;stroke:#42634f;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 .gue-embed{background:#102b26;display:grid;place-items:start center;min-height:100vh;min-height:100svh}
 .gue-embed main{width:min(100%,56.25vh);width:min(100%,56.25svh)}
+.gue-local-preview{position:relative}
+.gue-preview-overlay{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:.45rem;background:linear-gradient(180deg,#0d28243b,#0d282420 42%,#0d2824a0);color:#fff4d8;font:600 clamp(13px,1.8vw,21px)/1.2 Georgia,serif;text-shadow:0 1px 5px #10241b}
+.gue-preview-disc{display:grid;place-items:center;width:clamp(38px,7vw,72px);aspect-ratio:1;border:2px solid #f9dfa1;border-radius:50%;background:#dfbf79;color:#143027;text-shadow:none}
+.gue-preview-overlay small{font:500 12px system-ui}
+.gue-local-preview:focus-visible .gue-preview-disc,.gue-local-preview:hover .gue-preview-disc{background:#ffdf92}

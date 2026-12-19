@@ -1,3 +1,4 @@
+import {localizedGuePage,localGueCatalogueCard,localGueBlogLinks} from './gue.mjs';
 import {augmentDoubleFilmLinks} from './episode-film.mjs';
 import {localizedDoubleFilmPage,localizedEpisodeFilmCard} from '../films-build.mjs';
 import {injectSharedNavigation} from '../site-nav-build.mjs';
@@ -95,15 +96,22 @@ export async function publishTranslations(root,output){
      const f=fileFor(row.alts[l]);
      const localDouble=row.fr.match(/^\/films\/(ahmed-numerique|un-double-numerique)\/$/);
      const snapshot=files[l][f];
-     if(!snapshot&&!localDouble)throw new Error('Missing translation: '+f);
+     if(!snapshot&&!localDouble&&!row.gue)throw new Error('Missing translation: '+f);
      const target=join(output,f);
      await mkdir(dirname(target),{recursive:true});
      let html;
-     if(localDouble){
+     if(row.gue){
+       const section=row.gue==='film'?l+'/films/index.html':l+'/ahmed-marie.html';
+       const nav=files[l][section].match(/<nav\b[^>]*class="[^"]*\bsite-nav\b[^"]*"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+       if(!nav)throw Error('Missing writing notebook navigation: '+l);
+       html=localizedGuePage(row.gue,l,nav);
+     }else if(localDouble){
        const nav=files[l][l+'/films/index.html'].match(/<nav\b[^>]*class="[^"]*\bsite-nav\b[^"]*"[^>]*>[\s\S]*?<\/nav>/)?.[0];
        if(!nav)throw new Error('Film locale navigation unavailable: '+l);
        html=injectSharedNavigation(localizedDoubleFilmPage(localDouble[1],l),f).replace('<body>','<body>'+nav);
      }else html=augmentDoubleFilmLinks(snapshot,row.fr,l,localizedEpisodeFilmCard);
+     if(row.fr==='/films/')html=html.replace(/<div\b[^>]*\bdata-film-grid(?:="")?[^>]*>/,m=>m+localGueCatalogueCard(l));
+     if(row.fr==='/ahmed-marie.html')html=html.replace(/<h1 id="blog-heading">[\s\S]*?<\/h1>/,m=>m+localGueBlogLinks(l));
      await writeFile(target,decorate(html,row,l));
    }
    const candidates=[fileFor(row.fr),row.source,row.source+'.html',row.source+'/index.html'].filter(s=>!s.startsWith('/')&& !s.startsWith('.'));
