@@ -1,4 +1,4 @@
-import {pieceHref} from './lib/piece-href.mjs';
+import {publicPiecePath} from './lib/piece-href.mjs';
 import React,{useEffect,useState} from 'react';
 import {destinations,offersForCountry} from './livraison.mjs';
 import {termsVersion} from './conditions.mjs';
@@ -78,7 +78,7 @@ export function Piece({p,preview=false,inCatalogue=false,priority=false,onRefres
  }
  const [agreed,setAgreed]=useState(false);
  const picked=p.photos[photo]||p.photos[0];const v=p.variants.find(v=>v.id===size)||p.variants.find(v=>v.stock>0)||p.variants[0];const places=React.useMemo(()=>sortCountries(destinations(p.zones)),[p.zones]);
- const detailHref=!preview&&inCatalogue?pieceHref(p.id):'';
+ const detailHref=!preview&&inCatalogue?publicPiecePath(p):'';
  const responsive=creationImages(picked?.src,preview);
  const pickup=p.zones.some(zone=>zone.pickup);
  const chosen=places.includes(destination)||pickup&&destination==='pickup'?destination:places.includes('FR')?'FR':places[0]||(pickup?'pickup':'');

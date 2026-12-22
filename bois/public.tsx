@@ -7,8 +7,9 @@ function Collection({initial,initialDiscount}){
  const params=new URLSearchParams(location.search);
  const returned=params.get('commande')==='retour';
  const fromSalon=params.get('depuis')==='salon';
- const wanted=params.get('piece')||'';
- const focused=params.get('vue')==='piece';
+ const routeId=document.getElementById('bois-collection')?.dataset.productId;
+ const wanted=routeId||params.get('piece')||'';
+ const focused=!!routeId||params.get('vue')==='piece';
  const single=(fromSalon||focused)&&/^(?:[a-f0-9-]{36}|santal-rose)$/.test(wanted);
  const wasSalon=()=>{try{return sessionStorage.getItem('bois-depuis-salon')==='1';}catch{return false;}};
  useEffect(()=>{if(fromSalon){try{sessionStorage.setItem('bois-depuis-salon','1');}catch{}}},[fromSalon]);
@@ -31,7 +32,7 @@ function Collection({initial,initialDiscount}){
  async function reload(){try{const data=await api('catalog');setPieces(data.pieces);setDiscount(data.bundleDiscount);setError('');}catch{setError('Le catalogue est temporairement indisponible.');}}
  useEffect(()=>{const fresh=e=>{if(e.persisted)void reload();};window.addEventListener('pageshow',fresh);return()=>window.removeEventListener('pageshow',fresh);},[]);
  const displayed=single?pieces.filter(p=>p.id===wanted):pieces;
- return <>{((fromSalon&&single)||(returned&&wasSalon()))&&<p><a className="bois-lien" href="/salon-invite.html">Revenir au salon</a><br/>Ton salon reste ouvert dans l’onglet précédent.</p>}{focused&&!fromSalon&&<p><a className="bois-lien" href="/l-odeur-du-bois.html">Toutes les créations</a></p>}{returned&&<section><h2>{order?'Commande confirmée':'Retour du paiement'}</h2>{order?<button type="button" onClick={()=>saveConfirmation(order).catch(e=>setReceiptError(e.message))}>Télécharger ma confirmation et mes conditions de vente</button>:<button type="button" onClick={confirmation}>Vérifier la confirmation</button>}{receiptError&&<p role="status">{receiptError}</p>}<p><a className="bois-lien bois-lien--info" href="/retractation.html">Renoncer au contrat ici</a></p></section>}{error&&<p role="alert">{error}</p>}{displayed.length?displayed.map((p,index)=><Piece inCatalogue={!single} priority={index===0} key={p.id} p={p} onRefresh={reload} pouch={pouchOffer(p,pieces)} duo={pairOffer(p,pieces,discount)} workshopNote={p.id==='7cac210e-723f-4bae-a901-1106556a0143' ? 'Je sculpte le bois sur les chemins. La vente de ces pièces m’aide à poursuivre mes pèlerinages et à faire vivre ce récit.' : undefined}/>):<p>{single?'Cette pièce n’est plus disponible.':'De nouvelles créations seront présentées ici.'}</p>}</>;
+ return <>{((fromSalon&&single)||(returned&&wasSalon()))&&<p><a className="bois-lien" href="/salon-invite.html">Revenir au salon</a><br/>Ton salon reste ouvert dans l’onglet précédent.</p>}{focused&&!fromSalon&&<p><a className="bois-lien" href="/l-odeur-du-bois/">Toutes les créations</a></p>}{returned&&<section><h2>{order?'Commande confirmée':'Retour du paiement'}</h2>{order?<button type="button" onClick={()=>saveConfirmation(order).catch(e=>setReceiptError(e.message))}>Télécharger ma confirmation et mes conditions de vente</button>:<button type="button" onClick={confirmation}>Vérifier la confirmation</button>}{receiptError&&<p role="status">{receiptError}</p>}<p><a className="bois-lien bois-lien--info" href="/retractation.html">Renoncer au contrat ici</a></p></section>}{error&&<p role="alert">{error}</p>}{displayed.length?displayed.map((p,index)=><Piece inCatalogue={!single} priority={index===0} key={p.id} p={p} onRefresh={reload} pouch={pouchOffer(p,pieces)} duo={pairOffer(p,pieces,discount)} workshopNote={p.id==='7cac210e-723f-4bae-a901-1106556a0143' ? 'Je sculpte le bois sur les chemins. La vente de ces pièces m’aide à poursuivre mes pèlerinages et à faire vivre ce récit.' : undefined}/>):<p>{single?'Cette pièce n’est plus disponible.':'De nouvelles créations seront présentées ici.'}</p>}</>;
 }
 const root=document.getElementById('bois-collection');
 async function loadCatalog(){
@@ -51,6 +52,6 @@ async function loadCatalog(){
  return api('catalog');
 }
 const initialParams=new URLSearchParams(location.search);
-const singleRequest=initialParams.get('depuis')==='salon'||initialParams.get('vue')==='piece';
+const singleRequest=!!root.dataset.productId||initialParams.get('depuis')==='salon'||initialParams.get('vue')==='piece';
 const markReady=()=>root.setAttribute('data-catalogue-ready','');
 loadCatalog().then(({pieces,bundleDiscount})=>{markReady();createRoot(root).render(<Collection initial={pieces} initialDiscount={bundleDiscount}/>);}).catch(()=>{markReady();if(!singleRequest&&initialParams.get('commande')!=='retour')return;const p=document.createElement('p');p.setAttribute('role','status');p.textContent='Le service de commande ne répond pas. Réessayez en rechargeant la page.';root.prepend(p);});

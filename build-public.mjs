@@ -511,3 +511,6 @@ await publishProjectGames(output);
 const {publishEnglishEditorial}=await import('./locales/english-editorial.mjs');
 await publishEnglishEditorial(root,output);
 
+
+const {publishSeo}=await import('./seo-build.mjs');
+await publishSeo(output);

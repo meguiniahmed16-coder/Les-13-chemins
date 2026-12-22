@@ -20,8 +20,8 @@
    set(manual);current.searchParams.delete('lang');history.replaceState(null,'',current);
  }
  document.addEventListener('click',event=>{
-   const a=event.target.closest?.('.tda-language-rail a[data-language]');
-   if(a && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) set(a.dataset.language);
+   const a=event.target.closest?.('.tda-language-rail a[data-language],a[href="/"]');
+   if(a && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) set(a.dataset.language||"fr");
  });
  // Apply automatic language only at the main entrance. Deep links, game,
  // purchases and original-language detours must never be intercepted.

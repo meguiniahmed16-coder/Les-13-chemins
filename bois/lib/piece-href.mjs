@@ -10,3 +10,11 @@ export function pieceHref(id) {
   if(Object.hasOwn(known,id)) return known[id];
   return /^[a-f0-9-]{36}$/.test(id) ? '/l-odeur-du-bois.html?vue=piece&piece='+encodeURIComponent(id) : '';
 }
+
+export function publicPiecePath(piece){
+ const old=pieceHref(piece?.id);
+ if(!old.includes('?'))return old;
+ const slug=String(piece.title||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+   .replace(/[^a-z0-9]+/g,'-').slice(0,80).replace(/^-|-$/g,'')||'creation';
+ return '/l-odeur-du-bois/'+slug+'-'+piece.id+'/';
+}

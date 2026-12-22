@@ -68,16 +68,6 @@ status = 301
 force = true
 
 # Stable public presentation of the complete work.
-[[redirects]]
-from = "/le-projet.html"
-to = "/le-projet"
-status = 301
-force = true
-
-[[redirects]]
-from = "/le-projet"
-to = "/le-projet.html"
-status = 200
 
 # Convenience URL for the existing Carnet; article and category URLs are unchanged.
 [[redirects]]
@@ -218,20 +208,18 @@ function = "catalogue-bois"
 path = "/l-odeur-du-bois"
 function = "catalogue-bois"
 
-[[edge_functions]]
-path = "/l-odeur-du-bois/"
-function = "catalogue-bois"
+
 
 # L’adresse de la première fiche reste valable pour les liens déjà partagés.
 [[redirects]]
 from = "/atelier.html"
-to = "/l-odeur-du-bois.html"
+to = "/l-odeur-du-bois/"
 status = 301
 force = true
 
 [[redirects]]
 from = "/atelier"
-to = "/l-odeur-du-bois.html"
+to = "/l-odeur-du-bois/"
 status = 301
 force = true
 
@@ -265,3 +253,11 @@ Referrer-Policy = "no-referrer"
 X-Content-Type-Options = "nosniff"
 X-Frame-Options = "DENY"
 Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+
+[[edge_functions]]
+path = "/l-odeur-du-bois/*"
+function = "catalogue-bois"
+
+[[edge_functions]]
+path = "/"
+function = "ancienne-langue"

@@ -1,6 +1,6 @@
 import {productImagePath,productSocial} from '../../bois/lib/product-social.mjs';
-import {pieceHref} from '../../bois/lib/piece-href.mjs';
-const canonical = '/l-odeur-du-bois.html';
+import {publicPiecePath,pieceHref} from '../../bois/lib/piece-href.mjs';
+const canonical = '/l-odeur-du-bois/';
 const pouchId = '2663c360-2b0a-472e-9e7c-c0b73e708212';
 const upstream = 'https://odeur-du-bois.meguiniahmed16.workers.dev/catalog';
 const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -14,7 +14,7 @@ function availability(piece) {
 }
 function productData(piece,card,description) {
  const stock=availability(piece);
- if(!card.href?.startsWith(canonical+'?')||!card.title||!card.imageUrl||!stock||!Number.isSafeInteger(piece?.price)||piece.price<=0)return '';
+ if(!card.href?.startsWith(canonical)||!card.title||!card.imageUrl||!stock||!Number.isSafeInteger(piece?.price)||piece.price<=0)return '';
  const product={'@context':'https://schema.org','@type':'Product',name:card.title,
   description:piece.description?.trim()||description,image:[card.imageUrl],sku:piece.id,
   brand:{'@type':'Brand',name:'L’odeur du bois'},offers:{'@type':'Offer',url:card.url,
@@ -23,7 +23,7 @@ function productData(piece,card,description) {
 }
 export function renderCards(pieces,{snapshot=false,focus=false}={}) {
   return pieces.filter(p=>p && /^(?:santal-rose|[a-f0-9-]{36})$/.test(p.id) && typeof p.title==='string' && Number.isSafeInteger(p.price) && p.price>=0).map((p,index)=>{
-    const photo=p.photos?.[0], src=productImagePath(photo), href=focus?'':pieceHref(p.id);
+    const photo=p.photos?.[0], src=productImagePath(photo), href=focus?'':publicPiecePath(p);
     const label=p.variants?.length===1 && p.variants[0]?.label !== 'Pièce unique' ? p.variants[0]?.label : '';
     const alt=p.id==='santal-rose' && photo?.src==='/assets/atelier/bague-sur-letabli.webp' ? 'Bague en santal rose posée sur un bloc de bois, au milieu des copeaux.' : (photo?.caption||p.title);
     const description=String(p.description||'').trim().split(/\n\s*\n/).filter(Boolean).map(block=>'<p class="description">'+esc(block)+'</p>').join('');
@@ -45,8 +45,16 @@ export function renderCards(pieces,{snapshot=false,focus=false}={}) {
 // Update the source HTML: share crawlers do not run the catalogue script.
 export function withProductSocial(html,product,focused=false,includeProductData=false){
   const card=productSocial(product);
-  const title=card.title||'Fiche non disponible · L’odeur du bois';
-  const description=card.description||(product?'Création artisanale d’Ahmed Marie, L’odeur du bois.':'Cette fiche n’est pas disponible pour le moment.');
+  if(product && card.href.includes('?')){
+    card.href=publicPiecePath(product);
+    card.url='https://tectonique-des-ames.com'+card.href;
+  }
+  
+  const size=product?.variants?.length===1 && /^taille\s+\d+/i.test(product.variants[0].label)?product.variants[0].label:'';
+  const details=[card.title,product?.material,card.description].join(' ');
+  const rose=/bague/i.test(details)&&/santal rose/i.test(details)&&/laiton/i.test(details);
+  const title=rose?"Bague en bois de santal rose & laiton faite main | L'Odeur du Bois":card.title?card.title+" | L'Odeur du Bois":'Fiche non disponible · L’odeur du bois';
+  const description=rose ? ['Bague artisanale en santal rose et laiton, façonnée à la main.',size?size+'.':''].join(' ').trim() : card.description||(product?'Création artisanale d’Ahmed Marie, L’odeur du bois.':'Cette fiche n’est pas disponible pour le moment.');
   const fields={
     'og:type':'product','og:locale':'fr_FR','og:site_name':'L’odeur du bois · La tectonique des âmes',
     'og:title':title,'og:description':description,'og:url':card.url,
@@ -59,7 +67,7 @@ export function withProductSocial(html,product,focused=false,includeProductData=
   return html.replace(/<head(?:\s[^>]*)?>[\s\S]*?<\/head>/i,head=>{
     // Dedicated pages have their own Product JSON-LD; do not remove it.
     const productHead=focused?head.replace(/<script type="application\/ld\+json">\{"@context":"https:\/\/schema\.org","@type":"ItemList"[\s\S]*?<\/script>/i,''):head;
-    const rest=productHead.replace(/<title[^>]*>[\s\S]*?<\/title>|<meta\s+(?:property|name)="(?:og:[^"]+|twitter:[^"]+|description)"[^>]*>|<link\s+rel="canonical"[^>]*>/gi,'');
+    const rest=productHead.replace(/<link\b[^>]*hreflang=[^>]+>/gi,'').replace(/<title[^>]*>[\s\S]*?<\/title>|<meta\s+(?:property|name)="(?:og:[^"]+|twitter:[^"]+|description)"[^>]*>|<link\s+rel="canonical"[^>]*>/gi,'');
     const canonical=card.url?`<link rel="canonical" href="${esc(card.url)}">`:'<meta name="robots" content="noindex">';
     return rest.replace(/<\/head>/i,()=>`<title>${esc(title)}</title><meta name="description" content="${esc(description)}">${canonical}${tags('property',fields)}${tags('name',tw)}${includeProductData?productData(product,card,description):''}</head>`);
   });
@@ -72,12 +80,27 @@ export async function buildResponse(request, context, fetchCatalog=fetch) {
   const legacyPouch=['GET','HEAD'].includes(request.method)&&
     url.searchParams.getAll('piece').length===1&&url.searchParams.get('piece')===pouchId&&
     [...url.searchParams.keys()].every(key=>key==='piece'||/^utm_[a-z0-9_]+$/.test(key)||key==='fbclid'||key==='gclid');
-  if(url.pathname!==canonical||legacyPouch){
-    url.pathname=canonical;
-    if(legacyPouch){
-      const params=new URLSearchParams([['vue','piece'],...url.searchParams]);
-      url.search=params.toString();
+  const match=url.pathname.match(/^\/l-odeur-du-bois\/[a-z0-9-]+-([a-f0-9-]{36})\/?$/);
+  const query=url.searchParams;
+  const legacy=legacyPouch||query.get('vue')==='piece'&&!query.has('depuis')&&!query.has('commande')&&pieceHref(query.get('piece'));
+  if(!match&&legacy){
+    const id=query.get('piece');
+    let destination=pieceHref(id);
+    if(destination.includes('?')){
+      try{
+        const data=await fetchCatalog(upstream,{signal:AbortSignal.timeout(3000)}).then(r=>r.json());
+        const item=data.pieces.find(p=>p.id===id);
+        if(!item)return new Response('Pièce introuvable',{status:404});
+        destination=publicPiecePath(item);
+      }catch{return new Response('Catalogue indisponible',{status:503});}
     }
+    query.delete('vue');query.delete('piece');
+    url.pathname=destination;
+    return Response.redirect(url,301);
+  }
+  if(!match&&url.pathname!==canonical){
+    url.pathname=canonical;
+
     return Response.redirect(url,301);
   }
   if(request.method!=='GET') return;
@@ -87,18 +110,26 @@ export async function buildResponse(request, context, fetchCatalog=fetch) {
   const headers=new Headers(response.headers);
   for(const name of ['content-length','content-encoding','etag','last-modified'])headers.delete(name);
   headers.set('cache-control','no-store');
-  const requested=url.searchParams.get('piece') || '';
-  const focus=(url.searchParams.get('vue')==='piece'||url.searchParams.get('depuis')==='salon') && /^(?:santal-rose|[a-f0-9-]{36})$/.test(requested);
+  const requested=match?.[1]||url.searchParams.get('piece') || '';
+  const focus=!!match||(url.searchParams.get('vue')==='piece'||url.searchParams.get('depuis')==='salon') && /^(?:santal-rose|[a-f0-9-]{36})$/.test(requested);
   let page=html;
   try {
     const data=await fetchCatalog(upstream,{signal:AbortSignal.timeout(1800),redirect:'error'}).then(r=>{if(!r.ok)throw Error('catalogue');return r.json();});
     if(!Array.isArray(data.pieces))throw Error('format');
     const pieces=focus ? data.pieces.filter(p=>p?.id===requested):data.pieces;
+    if(match){
+      if(!pieces.length)return new Response('Pièce introuvable',{status:404});
+      const path=publicPiecePath(pieces[0]);
+      if(url.pathname!==path){url.pathname=path;return Response.redirect(url,301);}
+    }
     const cards=renderCards(pieces,{focus});
     page=html.replace(marker,()=>cards||`<p>${focus?'Cette pièce ne figure plus au catalogue.':'De nouvelles créations seront présentées ici.'}</p>`);
-    if(focus)page=withProductSocial(page,pieces[0],true,url.searchParams.get('vue')==='piece'&&!url.searchParams.has('commande')&&url.searchParams.get('depuis')!=='salon');
+    if(focus)page=withProductSocial(page,pieces[0],true,!!match||url.searchParams.get('vue')==='piece'&&!url.searchParams.has('commande')&&url.searchParams.get('depuis')!=='salon');
+    if(match)page=page.replace('id="bois-collection"','id="bois-collection" data-product-id="'+requested+'"')
+      .replace(/<h1>.*?<\/h1>/,()=>'<h1>'+esc(pieces[0].title)+'</h1>');
     headers.set('x-bois-catalogue','live');
   }catch{
+    if(match)return new Response('Catalogue indisponible',{status:503});
     headers.set('x-bois-catalogue','vitrine');
     if(focus)page=withProductSocial(html.replace(marker,()=>'<p><a href="/l-odeur-du-bois.html">Revenir aux créations</a></p>'),undefined,true);
   }
