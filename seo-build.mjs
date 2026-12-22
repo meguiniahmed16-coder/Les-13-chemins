@@ -22,7 +22,7 @@ export async function publishSeo(dir){
    if(row.index&&!xml.includes('<loc>'+origin+old+'</loc>')&&!xml.includes('<loc>'+origin+url+'</loc>'))xml=xml.replace('</urlset>','  <url><loc>'+origin+url+'</loc></url>\n</urlset>');
   }
  }
- await writeFile(sitemap,xml.replace('</urlset>','  <url><loc>'+origin+'/l-odeur-du-bois/bague-santal-rose-laiton/</loc></url>\n</urlset>').replace(/<loc>(.*?)<\/loc>/g,(_,v)=>'<loc>'+link(v,'/')+'</loc>'));
+ await writeFile(sitemap,xml.replace('</urlset>','  <url><loc>'+origin+'/l-odeur-du-bois/pochette-bijoux-cousue-main/</loc></url>\n  <url><loc>'+origin+'/l-odeur-du-bois/bague-santal-rose-laiton/</loc></url>\n</urlset>').replace(/<loc>(.*?)<\/loc>/g,(_,v)=>'<loc>'+link(v,'/')+'</loc>'));
  await copyFile(new URL('./liens-atelier.css',import.meta.url),join(dir,'liens-atelier.css'));
  for(const path of await readdir(dir,{recursive:true})){
   if(!path.endsWith('.html')||/^(admin|membres\/|google|editeurs)/.test(path))continue;

@@ -82,7 +82,7 @@ export async function buildResponse(request, context, fetchCatalog=fetch) {
     url.searchParams.getAll('piece').length===1&&url.searchParams.get('piece')===pouchId&&
     [...url.searchParams.keys()].every(key=>key==='piece'||/^utm_[a-z0-9_]+$/.test(key)||key==='fbclid'||key==='gclid');
   const crown='c7c5f57c-39ac-4f8e-97b7-6576266238c4';
-  const match=url.pathname.replace(/^\/l-odeur-du-bois\/bague-santal-rose-laiton\/?$/,canonical+'couronne-'+crown+'/').match(/^\/l-odeur-du-bois\/[a-z0-9-]+-([a-f0-9-]{36})\/?$/);
+  const match=url.pathname.replace(/^\/l-odeur-du-bois\/pochette-bijoux-cousue-main\/?$/,canonical+'pochette-'+pouchId+'/').replace(/^\/l-odeur-du-bois\/bague-santal-rose-laiton\/?$/,canonical+'couronne-'+crown+'/').match(/^\/l-odeur-du-bois\/[a-z0-9-]+-([a-f0-9-]{36})\/?$/);
   const query=url.searchParams;
   const legacy=legacyPouch||query.get('vue')==='piece'&&!query.has('depuis')&&!query.has('commande')&&pieceHref(query.get('piece'));
   if(!match&&legacy){

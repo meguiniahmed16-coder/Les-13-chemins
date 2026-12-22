@@ -12,7 +12,7 @@ test('Suggests only available jewelry and uses the pouch’s current live price'
  for(const category of ['Bague','Chapelet artisanal','Boucles d’oreilles','Collier','Bracelet','Pendentif']){
   const offer=pouchOffer({...jewel,category},[{...pouch,price:1950}]);
   assert.match(offer.price,/19,50\s€/);
-  assert.match(offer.href,/vue=piece&piece=2663c360/);
+  assert.equal(offer.href,'/l-odeur-du-bois/pochette-bijoux-cousue-main/');
  }
  assert.equal(pouchOffer(pouch,[pouch]),null);
  assert.equal(pouchOffer({...jewel,category:'Sculpture'},[pouch]),null);

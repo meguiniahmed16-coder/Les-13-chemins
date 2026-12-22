@@ -11,7 +11,7 @@ export function pouchOffer(piece, pieces) {
   if (!inStock(pouch) || !Number.isInteger(pouch.price) || pouch.price <= 0) return null;
   const src = pouch.photos?.[0]?.src;
   return {
-    href: '/l-odeur-du-bois.html?vue=piece&piece=' + pouchId,
+    href: '/l-odeur-du-bois/pochette-bijoux-cousue-main/',
     price: money(pouch.price),
     // Restrict the optional thumbnail to images served by the shop.
     photo: typeof src === 'string' && /^\/(?:media|assets\/atelier)\/[\w.-]+\.(?:webp|jpe?g|png)$/i.test(src)
@@ -37,7 +37,7 @@ export function pairOffer(piece, pieces, discount) {
   const image = piece.photos?.[0]?.src;
   if (typeof image !== 'string' || !/^\/(?:media|assets\/atelier)\/[\w.-]+\.(?:webp|jpe?g|png)$/i.test(image)) return null;
   const retail = piece.price + pouch.price;
-  return { href: '/l-odeur-du-bois.html?vue=piece&piece=' + encodeURIComponent(piece.id) + '#commander-' + encodeURIComponent(piece.id),
+  return { href: '/l-odeur-du-bois/#commander-' + encodeURIComponent(piece.id),
     photos: [(image.startsWith('/media/') ? '/api/creations' : '') + image, related.photo],
     compare: money(retail), total: money(retail - discount), saving: money(discount), revision: pouch.revision };
 }

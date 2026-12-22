@@ -98,7 +98,7 @@ export function enrich(html,url){
  }
  if(graph.length)html=html.replace('</head>',()=>'<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':graph}).replaceAll('<','\\u003c')+'</script></head>');
  if(!['/jeu/','/salon-3d/','/lecture/','/carte/','/journal/','/jeu-bosnie/'].includes(p)){
-  const foot='<footer class="am-foot"><strong>'+c.sign+'</strong>'+more+links(c.labels,[prefix+author+'#portrait','/contact/','/mentions-legales/','/conditions-de-vente/','/confidentialite/',prefix+'/journal/',prefix+'/podcast/'])+links(['YouTube','Instagram','TikTok'],profiles)+'</footer>';
+  const foot='<footer class="am-foot"><strong>'+c.sign+'</strong>'+more+links(c.labels,[prefix+author+'#portrait','/contact/','/mentions-legales/','/conditions-de-vente/','/confidentialite/','https://treize-chemins-journal-inscription.meguiniahmed16.workers.dev/',prefix+'/podcast/'])+links(['YouTube','Instagram','TikTok'],profiles)+'</footer>';
   html=html.replace(/<\/body>/i,()=>foot+'</body>');
  }
  return html;

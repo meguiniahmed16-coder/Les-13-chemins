@@ -13,6 +13,7 @@ export function pieceHref(id) {
 
 export function publicPiecePath(piece){
  if(piece?.id==='c7c5f57c-39ac-4f8e-97b7-6576266238c4')return '/l-odeur-du-bois/bague-santal-rose-laiton/';
+ if(piece?.id==='2663c360-2b0a-472e-9e7c-c0b73e708212')return '/l-odeur-du-bois/pochette-bijoux-cousue-main/';
  const old=pieceHref(piece?.id);
  if(!old.includes('?'))return old;
  const slug=String(piece.title||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
