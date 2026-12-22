@@ -53,10 +53,11 @@ export async function publishPublicEditorial(root,output) {
   }
   // Bundled by Netlify; the export is a template only. No editorial API call at build.
   await writeFile(join(site,'public-editorial-templates.mjs'),'export default '+JSON.stringify(templates)+';\n');
-  await writeFile(join(site,'functions','public-editorial.mjs'),`import {editorialHandler} from '../../public-editorial.mjs';
+  await writeFile(join(site,'functions','public-editorial.mjs'),`import {liveEditorial} from '../../public-page-seo.mjs';
+import {editorialHandler} from '../../public-editorial.mjs';
 import templates from '../public-editorial-templates.mjs';
 export const config={path:['/ahmed-marie','/ahmed-marie.html','/dialogues','/dialogues.html','/blog/billets/:id','/blog/ou-demarre-le-voyage','/sitemap-billets.xml'],preferStatic:false};
-export default editorialHandler(templates);
+export default liveEditorial(editorialHandler(templates));
 `);
   const robots=join(output,'robots.txt'), current=await readFile(robots,'utf8');
   if(!current.includes('/sitemap-billets.xml'))await writeFile(robots,current.trimEnd()+'\nSitemap: https://tectonique-des-ames.com/sitemap-billets.xml\n');
