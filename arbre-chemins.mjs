@@ -60,9 +60,9 @@ const trunk=`<g fill="none" stroke="#d5aa60" stroke-linecap="round">
 export function treeFooter(i,prefix,labels,profiles){
  const w=words[i];
  const row=items=>'<div class="arb-row">'+items.map(([t,h])=>'<a href="'+h+'">'+t+'</a>').join('')+'</div>';
- return `<footer class="am-tree" aria-label="${w[0]}"><div class="arb-map">
- <div class="arb-kicker">${w[0]}</div><h2>${w[1]}</h2>
- <svg viewBox="0 0 400 336" width="400" height="336" role="group" aria-label="${w[1]}" xmlns="http://www.w3.org/2000/svg">${trunk}${words[i].slice(2,11).map((t,j)=>branch(t,j,prefix)).join('')}${bird}</svg></div>
+ return `<footer class="am-tree" id="plan-du-site" aria-label="${w[0]}"><div class="arb-map">
+ <div class="arb-kicker">${w[0]}</div>
+ <svg viewBox="0 0 400 336" width="400" height="336" role="group" aria-label="${w[0]}" xmlns="http://www.w3.org/2000/svg">${trunk}${words[i].slice(2,11).map((t,j)=>branch(t,j,prefix)).join('')}${bird}</svg></div>
  <div class="arb-info"><strong>Ahmed Marie</strong><em>${w[11]}</em><span aria-hidden="true">✦</span>
  ${row([[labels[0],prefix+'/ahmed-marie/#portrait'],[labels[1],'/contact/'],[labels[5],'https://treize-chemins-journal-inscription.meguiniahmed16.workers.dev/']])}
  ${row(['YouTube','Instagram','TikTok'].map((name,k)=>[name,profiles[k]]))}
