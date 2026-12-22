@@ -4,6 +4,7 @@ import {preparePage,rows,link,clean,origin} from './public-page-seo.mjs';
 export async function publishSeo(dir){
  await mkdir(join(dir,'assets'),{recursive:true});
  await copyFile(new URL('./assets/ahmed-marie-manuscrit.webp',import.meta.url),join(dir,'assets/ahmed-marie-manuscrit.webp'));
+ for(const file of ['oiseau.js','oiseau.css'])await copyFile(new URL('./'+file,import.meta.url),join(dir,file));
  const rules=new Set(['/index.html / 301!','/en/index.html /en/ 301!','/es/index.html /es/ 301!']);
  const sitemap=join(dir,'sitemap.xml');
  let xml=await readFile(sitemap,'utf8');

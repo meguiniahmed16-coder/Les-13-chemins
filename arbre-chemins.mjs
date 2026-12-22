@@ -24,8 +24,10 @@ function label(word,mid,y,size,limit,rise,lean){
  svg:'<text x="'+x.join(' ')+'" y="'+ys.join(' ')+'" rotate="'+angles.join(' ')+'" font-size="'+round(size)+'">'+word+'</text>'};
 }
 const leaves=(x,y,d)=>`<g transform="translate(${round(x)} ${round(y)}) scale(${d} 1)" stroke="#d7ad62" stroke-width=".8" fill="#627955"><path d="M0 0Q9 0 17 -6" fill="none"/><path d="M6 -1Q4 -8 0 -12Q9 -11 6 -1M10 -3Q14 -11 23 -9Q17 -2 10 -3M9 -2Q17 -3 20 3Q13 4 9 -2"/><path d="M10 -3L19 -8M6 -2L2 -10" fill="none" stroke="#f4d28e" stroke-width=".5"/></g>`;
-const bird=`<g aria-hidden="true" transform="translate(201 43)" stroke-linejoin="round">
- <path d="M-5 -7l1 7h-3m3 0l3 1M2 -7L4 0h3m-3 0h-3" stroke="#deb56d" stroke-width="1.1" fill="none"/>
+const bird=i=>`<g role="button" tabindex="0" aria-pressed="false" aria-label="${['Écouter le chant de l’oiseau','Listen to the bird','Escuchar al pájaro'][i]}" data-arb-bird="${['Arrêter le chant et laisser l’oiseau s’envoler','Stop the song and let the bird fly away','Detener el canto y dejar volar al pájaro'][i]}">
+ <rect x="166" y="0" width="65" height="55" rx="18" fill="transparent"/>
+ <g class="arb-perch" aria-hidden="true" transform="translate(201 43)" stroke-linejoin="round">
+ <path class="arb-feet" d="M-5 -7l1 7h-3m3 0l3 1M2 -7L4 0h3m-3 0h-3" stroke="#deb56d" stroke-width="1.1" fill="none"/>
  <g class="arb-body">
  <path class="arb-tail" d="M-10 -12L-33 -6L-27 -4L-30 -1L-7 -7Z" fill="#608675" stroke="#d7b574"/>
  <path d="M-20 -9C-10 -14 -11 -21 1 -21C14 -21 12 -5 3 -4Q-9 -2 -20 -9Z" fill="#ead3a5" stroke="#c19555"/>
@@ -36,11 +38,11 @@ const bird=`<g aria-hidden="true" transform="translate(201 43)" stroke-linejoin=
  <g class="arb-eye"><circle cx="7" cy="-22" r="2.45" fill="#241810" stroke="#ffe0a6" stroke-width=".75"/><circle cx="7.6" cy="-22.8" r=".65" fill="white"/></g>
  <path d="M12 -21L21 -20L12 -19Z" fill="#ffda86"/><path class="arb-beak" d="M12 -19.5L20 -20L12 -17Z" fill="#e4a449"/>
  </g>
- <path d="M-20 -9Q-9 -26 1 -17Q-2 -7 -20 -9" fill="#365e50" stroke="#dcb26e"/>
- <path d="M-16 -10Q-9 -11 -5 -16M-12 -10Q-6 -11 -3 -15" fill="none" stroke="#a9b98a" stroke-width=".85"/>
+ <g class="arb-wing"><path d="M-20 -9Q-9 -26 1 -17Q-2 -7 -20 -9" fill="#365e50" stroke="#dcb26e"/>
+ <path d="M-16 -10Q-9 -11 -5 -16M-12 -10Q-6 -11 -3 -15" fill="none" stroke="#a9b98a" stroke-width=".85"/></g>
  </g>
  <g fill="#f3d288"><path class="arb-song" d="M25 -21v-8q6 0 5 4l-4 -2v6a2.5 1.8 -20 1 1 -1 -1Z"/><path class="arb-song arb-late" d="M32 -27v-8l7 -2v8a2 1.5 0 1 1 -1 -1v-5l-5 1v7a2 1.5 0 1 1 -1 -1Z"/></g>
-</g>`;
+</g></g>`;
 function branch(t,j,prefix){
  const side=j%2?1:-1,row=Math.floor(j/2),wide=j===8;
  const cy=[49,100,151,202,256][row];
@@ -62,10 +64,10 @@ export function treeFooter(i,prefix,labels,profiles){
  const row=items=>'<div class="arb-row">'+items.map(([t,h])=>'<a href="'+h+'">'+t+'</a>').join('')+'</div>';
  return `<footer class="am-tree" id="plan-du-site" aria-label="${w[0]}"><div class="arb-map">
  <div class="arb-kicker">${w[0]}</div>
- <svg viewBox="0 0 400 336" width="400" height="336" role="group" aria-label="${w[0]}" xmlns="http://www.w3.org/2000/svg">${trunk}${words[i].slice(2,11).map((t,j)=>branch(t,j,prefix)).join('')}${bird}</svg></div>
+ <svg viewBox="0 0 400 336" width="400" height="336" role="group" aria-label="${w[0]}" xmlns="http://www.w3.org/2000/svg">${trunk}${words[i].slice(2,11).map((t,j)=>branch(t,j,prefix)).join('')}${bird(i)}</svg></div>
  <div class="arb-info"><strong>Ahmed Marie</strong><em>${w[11]}</em><span aria-hidden="true">✦</span>
  ${row([[labels[0],prefix+'/ahmed-marie/#portrait'],[labels[1],'/contact/'],[labels[5],'https://treize-chemins-journal-inscription.meguiniahmed16.workers.dev/']])}
  ${row(['YouTube','Instagram','TikTok'].map((name,k)=>[name,profiles[k]]))}
  ${row([[labels[2],'/mentions-legales/'],[labels[4],'/confidentialite/']])}
- ${row([[labels[3],'/conditions-de-vente/']])}</div></footer>`;
+ ${row([[labels[3],'/conditions-de-vente/']])}</div></footer><link rel="stylesheet" href="/oiseau.css"><script type="module" src="/oiseau.js"></script>`;
 }

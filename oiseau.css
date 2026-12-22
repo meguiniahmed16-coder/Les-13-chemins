@@ -1,0 +1,4 @@
+.am-tree [data-arb-bird]{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.am-tree [data-arb-bird]:focus-visible{outline:none}
+.am-tree [data-arb-bird]:focus-visible>rect{stroke:#f2d394;stroke-width:1.2}
+.am-tree [data-arb-bird][aria-pressed=true] :is(.arb-beak,.arb-song){animation:none}
