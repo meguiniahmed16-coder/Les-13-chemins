@@ -1,4 +1,4 @@
-import {readFile,writeFile,mkdir,access} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,access,unlink} from 'node:fs/promises';
 import {join,dirname} from 'node:path';
 import translations from './locales/routes.json' with {type:'json'};
 const origin='https://tectonique-des-ames.com';
@@ -60,6 +60,8 @@ export async function publishSeo(dir){
    if(url==='/')html=html.replace(/(<h1 id="home-title">[\s\S]*?)<\/h1>/,'$1<span style="display:block;font:normal 1rem/1.45 Georgia,serif;letter-spacing:normal;margin-top:.7rem">Récit de voyage et expérience interactive</span></h1>');
    await mkdir(dirname(target),{recursive:true});
    await writeFile(target,html);
+   // Netlify otherwise resolves /name/ to the stale sibling name.html.
+   if(src!==target)await unlink(src);
    if(old.endsWith('.html')||src!==target)rules.add((old.endsWith('.html')?old:old+'.html')+' '+url+' 301!');
    if(row.index&&!xml.includes('<loc>'+origin+old+'</loc>')&&!xml.includes('<loc>'+origin+url+'</loc>'))xml=xml.replace('</urlset>','  <url><loc>'+origin+url+'</loc></url>\n</urlset>');
   }
