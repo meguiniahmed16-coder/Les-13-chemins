@@ -1,3 +1,4 @@
+import {noteFor,workshop,caption} from '../../bois/lib/notes-atelier.mjs';
 import {productImagePath,productSocial} from '../../bois/lib/product-social.mjs';
 import {publicPiecePath,pieceHref} from '../../bois/lib/piece-href.mjs';
 const canonical = '/l-odeur-du-bois/';
@@ -16,7 +17,7 @@ function productData(piece,card,description) {
  const stock=availability(piece);
  if(!card.href?.startsWith(canonical)||!card.title||!card.imageUrl||!stock||!Number.isSafeInteger(piece?.price)||piece.price<=0)return '';
  const product={'@context':'https://schema.org','@type':'Product',name:card.title,
-  description:piece.description?.trim()||description,image:[card.imageUrl],sku:piece.id,
+  description:[piece.description?.trim()||description,noteFor(piece)].filter(Boolean).join(' '),...(piece.material?{material:piece.material}:{}),url:card.url,image:piece.photos.map(productImagePath).filter(Boolean).map(src=>'https://tectonique-des-ames.com'+src),sku:piece.id,
   brand:{'@type':'Brand',name:'L’odeur du bois'},offers:{'@type':'Offer',url:card.url,
    price:(piece.price/100).toFixed(2),priceCurrency:'EUR',availability:'https://schema.org/'+stock}};
  return '<script type="application/ld+json">'+JSON.stringify(product).replace(/[<>&]/gu,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))+'</script>';
@@ -35,9 +36,9 @@ export function renderCards(pieces,{snapshot=false,focus=false}={}) {
       ${img?`<div class="gallery"><figure>${href?`<a href="${esc(href)}" aria-label="Voir la fiche : ${esc(p.title)}">${img}</a>`:img}</figure></div>`:''}
       <div class="piece-copy"><p class="kind">${esc(p.category||'Création artisanale')}${label?' · '+esc(label):''}</p>
       <h2 id="titre-${p.id}">${href?`<a href="${esc(href)}">${esc(p.title)}</a>`:esc(p.title)}</h2>
-      ${description}${p.material?`<dl class="details"><div><dt>Matière</dt><dd>${esc(p.material)}</dd></div></dl>`:''}
+      ${description}${focus&&noteFor(p)?'<p class="description">'+esc(noteFor(p))+'</p>':''}${p.material?`<dl class="details"><div><dt>Matière</dt><dd>${esc(p.material)}</dd></div></dl>`:''}
       <p class="prix" id="commander-${p.id}">${price}${snapshot?' <small>· dernier prix affiché</small>':''}</p>
-      ${stockText?`<p class="piece-stock">${stockText}</p>`:''}
+      ${focus?'<div class="am-note"><img loading="lazy" src="'+workshop+'" alt="'+caption+'"><a class="am-action" href="/films/bagues-couture-et-manuscrit/">Voir le travail à l’atelier</a><a class="am-action" href="/conditions-de-vente/">Livraison et retours</a></div>':''}${stockText?`<p class="piece-stock">${stockText}</p>`:''}
       ${href?`<p><a class="contact-piece" aria-label="Voir la fiche : ${esc(p.title)}" href="${esc(href)}">Voir la fiche de la pièce</a></p>`:''}</div>
     </article>`;
   }).join('\n');
@@ -80,7 +81,8 @@ export async function buildResponse(request, context, fetchCatalog=fetch) {
   const legacyPouch=['GET','HEAD'].includes(request.method)&&
     url.searchParams.getAll('piece').length===1&&url.searchParams.get('piece')===pouchId&&
     [...url.searchParams.keys()].every(key=>key==='piece'||/^utm_[a-z0-9_]+$/.test(key)||key==='fbclid'||key==='gclid');
-  const match=url.pathname.match(/^\/l-odeur-du-bois\/[a-z0-9-]+-([a-f0-9-]{36})\/?$/);
+  const crown='c7c5f57c-39ac-4f8e-97b7-6576266238c4';
+  const match=url.pathname.replace(/^\/l-odeur-du-bois\/bague-santal-rose-laiton\/?$/,canonical+'couronne-'+crown+'/').match(/^\/l-odeur-du-bois\/[a-z0-9-]+-([a-f0-9-]{36})\/?$/);
   const query=url.searchParams;
   const legacy=legacyPouch||query.get('vue')==='piece'&&!query.has('depuis')&&!query.has('commande')&&pieceHref(query.get('piece'));
   if(!match&&legacy){

@@ -18,7 +18,7 @@ const guide=(lang)=>({
   es:['Guía del sitio multilingüe','Ya puedes leer el sitio en francés, inglés o español. Por ahora, los juegos, Louise y las compras de la tienda siguen en francés. Está previsto adaptarlos más adelante.','Jugar en francés','Tienda en francés','Louise está disponible en la página de inicio en francés. Los vídeos y las lecturas conservan sus voces originales.']
 }[lang]);
 const styles='<link rel="stylesheet" href="/translations.css?v=rail2">';
-const choice='<script async src="/translations-choice.js?v=rail2"></script>';
+const choice='<script async src="/translations-choice.js?v=fr3"></script>';
 const brand=/<a\b(?=[^>]*\bclass=["'][^"']*\bsite-brand\b)[^>]*>[\s\S]*?<\/a>/i;
 function wrapRail(html,bar,standalone=''){
  if(brand.test(html))return html.replace(brand,m=>'<div class="tda-language-brand">'+m+bar+'</div>');
@@ -29,7 +29,7 @@ function rail(routes,lang,fallback=false){
    (fallback?'Langue du site · page disponible uniquement en français':barLabel[lang])+'">'+languages.map(l=>{
    if(fallback && l==='fr')return '<span aria-current="page" aria-label="Français">'+l.toUpperCase()+'</span>';
    const hint=fallback?' · Ouvrir cette édition du site (cette page reste en français)':'';
-   return '<a href="'+routes[l]+(l==='fr'?'?lang=fr':'')+'" lang="'+l+'" hreflang="'+l+'" data-language="'+l+'" aria-label="'+labels[l]+hint+'"'+
+   return '<a href="'+routes[l]+'" lang="'+l+'" hreflang="'+l+'" data-language="'+l+'" aria-label="'+labels[l]+hint+'"'+
      (fallback?' title="'+labels[l]+hint+'"':'')+(l===lang?' aria-current="page"':'')+'>'+l.toUpperCase()+'</a>';
  }).join('')+'</span>';
 }
@@ -75,7 +75,7 @@ export function decorate(html,row,lang){
   const [title,intro,play,shop,end]=guide(lang);
   const short={fr:'Jeux, Louise et achats en français',en:'Games, Louise and checkout in French',es:'Juegos, Louise y compras en francés'}[lang];
   const louise={fr:'Retrouver Louise',en:'Find Louise on the French site',es:'Encontrar a Louise en el sitio en francés'}[lang];
-  const g='<details class="tda-edition-guide"><summary>'+title+' <small>· '+short+'</small></summary><p>'+intro+'</p><ul><li><a href="/jeu">'+play+'</a></li><li><a href="/l-odeur-du-bois.html">'+shop+'</a></li><li><a href="/?lang=original">'+louise+'</a></li></ul><p>'+end+'</p></details>';
+  const g='<details class="tda-edition-guide"><summary>'+title+' <small>· '+short+'</small></summary><p>'+intro+'</p><ul><li><a href="/jeu">'+play+'</a></li><li><a href="/l-odeur-du-bois.html">'+shop+'</a></li><li><a href="/">'+louise+'</a></li></ul><p>'+end+'</p></details>';
   html=html.replace(/<main\b[^>]*>/i,m=>m+g);
  }
  return html;

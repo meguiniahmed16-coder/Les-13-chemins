@@ -1,5 +1,6 @@
-import {readFile,writeFile,mkdir,access,unlink} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,access,unlink,readdir,copyFile} from 'node:fs/promises';
 import {join,dirname} from 'node:path';
+import {editorialMeta,enrich} from './editorial-seo.mjs';
 import translations from './locales/routes.json' with {type:'json'};
 const origin='https://tectonique-des-ames.com';
 const metadata={
@@ -10,7 +11,7 @@ const metadata={
  '/l-odeur-du-bois/':["L'Odeur du Bois | Bijoux en bois faits main – Santal & olivier","Bagues et bijoux artisanaux sculptés à la main en bois de santal rose, olivier et laiton. Des créations uniques pour financer l'écriture et la route."]
 };
 const clean=p=>p.replace(/\/(?:index\.html)?$/,'/').replace(/\.html$/,'/').replace(/^\/(jeu|le-projet)$/,'/$1/');
-const standalone=['parcours-editeurs','conditions-de-vente','mentions-legales','confidentialite','retractation','contact','le-depart-a-deux'];
+const standalone=['jeu-bosnie','parcours-editeurs','conditions-de-vente','mentions-legales','confidentialite','retractation','contact','le-depart-a-deux'];
 const rows=[...translations,...standalone.map(name=>({fr:'/'+name+'.html',alts:{}}))];
 const paths=new Map([['/jeu.html','/jeu/'],['/le-projet.html','/le-projet/'],['/index.html','/']]);
 for(const row of rows)for(const p of [row.fr,...Object.values(row.alts)]){
@@ -50,8 +51,9 @@ export async function publishSeo(dir){
    }
    html=html.replace(/<head\b[^>]*>[\s\S]*?<\/head>/i,head=>{
     head=head.replace(/<link\b(?=[^>]*(?:\bhreflang=|\brel=["']canonical["']))[^>]*>|<meta\b[^>]*property=["']og:url["'][^>]*>/gi,'');
-    if(metadata[url]){
-     const [t,d]=metadata[url].map(escape);
+    const meta=metadata[url]||editorialMeta(url);
+    if(meta){
+     const [t,d]=meta.map(escape);
      head=head.replace(/<title\b[^>]*>[\s\S]*?<\/title>|<meta\b[^>]*(?:name|property)=["'](?:description|(?:og|twitter):(?:title|description))["'][^>]*>/gi,'');
      head=head.replace('</head>','<title>'+t+'</title><meta name="description" content="'+d+'"><meta property="og:title" content="'+t+'"><meta property="og:description" content="'+d+'"><meta name="twitter:title" content="'+t+'"><meta name="twitter:description" content="'+d+'"></head>');
     }
@@ -59,14 +61,24 @@ export async function publishSeo(dir){
    });
    if(url==='/')html=html.replace(/(<h1 id="home-title">[\s\S]*?)<\/h1>/,'$1<span style="display:block;font:normal 1rem/1.45 Georgia,serif;letter-spacing:normal;margin-top:.7rem">Récit de voyage et expérience interactive</span></h1>');
    await mkdir(dirname(target),{recursive:true});
-   await writeFile(target,html);
+   await writeFile(target,enrich(html,url));
    // Netlify otherwise resolves /name/ to the stale sibling name.html.
    if(src!==target)await unlink(src);
    if(old.endsWith('.html')||src!==target)rules.add((old.endsWith('.html')?old:old+'.html')+' '+url+' 301!');
    if(row.index&&!xml.includes('<loc>'+origin+old+'</loc>')&&!xml.includes('<loc>'+origin+url+'</loc>'))xml=xml.replace('</urlset>','  <url><loc>'+origin+url+'</loc></url>\n</urlset>');
   }
  }
- await writeFile(sitemap,xml.replace(/<loc>(.*?)<\/loc>/g,(_,v)=>'<loc>'+link(v,'/')+'</loc>'));
+ await writeFile(sitemap,xml.replace('</urlset>','  <url><loc>'+origin+'/l-odeur-du-bois/bague-santal-rose-laiton/</loc></url>\n</urlset>').replace(/<loc>(.*?)<\/loc>/g,(_,v)=>'<loc>'+link(v,'/')+'</loc>'));
+ await copyFile(new URL('./liens-atelier.css',import.meta.url),join(dir,'liens-atelier.css'));
+ for(const path of await readdir(dir,{recursive:true})){
+  if(!path.endsWith('.html')||/^(admin|membres\/|google|editeurs)/.test(path))continue;
+  const file=join(dir,path), html=await readFile(file,'utf8');
+  if(!/<body\b/i.test(html)||/http-equiv=["']?refresh/i.test(html))continue;
+  const next=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/liens-atelier.css?v=1"></head>')
+   .replaceAll('translations-choice.js?v=rail2','translations-choice.js?v=fr3')
+   .replace(/(<a\b[^>]*?\shref=)(["'])(.*?)\2/gi,(m,k,q,v)=>k+q+link(v,'/'+path)+q);
+  await writeFile(file,next);
+ }
  const redirects=join(dir,'_redirects');
  const previous=await readFile(redirects,'utf8').catch(()=>'');
  await writeFile(redirects,[...new Set([...rules,'/l-odeur-du-bois/:slug /l-odeur-du-bois/index.html 200',...previous.split('\n')])].join('\n'));

@@ -482,6 +482,7 @@ await copyFile(join(root,'netlify/coin-psg/refresh.mjs'),join(root,'.netlify/fun
 await copyFile(join(root,'bois/lib/vente-associee.mjs'),join(root,'.netlify/functions/lib/vente-associee.mjs'));
 await copyFile(join(root,'creation-images.mjs'),join(root,'.netlify/creation-images.mjs'));
 await copyFile(join(root,'louise-telephone-release.mjs'),join(root,'.netlify/louise-telephone-release.mjs'));
+await copyFile(join(root,'bois/lib/notes-atelier.mjs'),join(root,'.netlify/functions/lib/notes-atelier.mjs'));
 for (const name of ['fiche-chapelet.mjs','fiche-bague-chene-vert.mjs','fiche-bagues-50.mjs']) {
   const source=await readFile(join(root,'bois',name),'utf8');
   await writeFile(join(root,'.netlify/functions',name),source.replace("'../site-nav-build.mjs'","'../../site-nav-build.mjs'").replaceAll("'../locales/","'../../locales/"));

@@ -1,3 +1,4 @@
+import {noteFor,workshop,caption} from './lib/notes-atelier.mjs';
 import {decorateShopPage} from '../locales/translations-build.mjs';
 import languageRoutes from '../locales/routes.json' with {type:'json'};
 import {navigation,siteNavAssets} from '../site-nav-build.mjs';
@@ -6,7 +7,7 @@ import {creationImages} from '../creation-images.mjs';
 import {pouchOffer,renderPouchOffer,pairOffer,renderPairOffer} from './lib/vente-associee.mjs';
 const site = 'https://tectonique-des-ames.com';
 const catalog = 'https://odeur-du-bois.meguiniahmed16.workers.dev/catalog';
-const shop = '/l-odeur-du-bois.html';
+const shop = '/l-odeur-du-bois/';
 const id = '7cac210e-723f-4bae-a901-1106556a0143';
 export const config = {path: '/boutique/bague-chene-vert'};
 const url = site + config.path;
@@ -31,7 +32,7 @@ export function render(piece, freshShare = false, pieces = [], discount) {
   const stock = piece.variants.some(variant => variant.stock > 0);
   const reserved = !stock && piece.variants.some(variant => variant.reserved);
   const availability = stock ? 'InStock' : reserved ? 'OutOfStock' : 'SoldOut';
-  const product = {'@context':'https://schema.org','@type':'Product',name:piece.title,url,sku:id,image:[photo],description:piece.description,...(piece.material?{material:piece.material}:{}),brand:{'@type':'Brand',name:'L’odeur du bois'},offers:{'@type':'Offer',url,price,priceCurrency:'EUR',availability:'https://schema.org/'+availability}};
+  const product = {'@context':'https://schema.org','@type':'Product',name:piece.title,url,sku:id,image:[photo],description:[piece.description,noteFor(piece)].filter(Boolean).join(' '),...(piece.material?{material:piece.material}:{}),brand:{'@type':'Brand',name:'L’odeur du bois'},offers:{'@type':'Offer',url,price,priceCurrency:'EUR',availability:'https://schema.org/'+availability}};
   const description = piece.description.split(/\n\s*\n/).map(p=>`<p>${escape(p)}</p>`).join('\n');
   const social = {'og:locale':'fr_FR','og:type':'product','og:site_name':'L’odeur du bois · La tectonique des âmes','og:url':socialUrl,'og:title':title,'og:description':summary,'og:image':image,'og:image:secure_url':image,'og:image:alt':alt,'product:price:amount':price,'product:price:currency':'EUR','product:availability':stock?'in stock':'out of stock'};
   if (useCard) Object.assign(social,{'og:image:type':'image/jpeg','og:image:width':'1200','og:image:height':'630'});
@@ -45,12 +46,12 @@ ${Object.entries(twitter).map(([k,v])=>meta('name',k,v)).join('\n')}
 ${meta('name','site-editor-piece',id)}
 <script type="module" src="/site-context-editor.js?v=20261208-edit"></script><link rel="stylesheet" href="/site-return.css?v=1"><script type="module" src="/site-return.js?v=1"></script>
 ${louiseGuideAssets()}
-${siteNavAssets()}
+<link rel="stylesheet" href="/liens-atelier.css?v=1">${siteNavAssets()}
 <body>${navigation(config.path.slice(1)+'/index.html')}<main class="atelier"><header class="atelier-heading"><h1>${escape(piece.title)}</h1><a href="${shop}">L’odeur du bois</a></header>
 <article class="piece"><div class="gallery"><figure><a href="${escape(photo)}" aria-label="Agrandir la photographie"><img class="piece-photo original" src="${escape(responsive?.src||photo)}"${responsive?` srcset="${escape(responsive.srcset)}" sizes="(max-width: 700px) 94vw, 560px"`:""} alt="${escape(photograph.caption)}" fetchpriority="high" decoding="async"></a></figure></div>
-<div class="piece-copy"><p class="kind">${escape(piece.category)} · Ahmed Marie</p><p class="prix-propose">${escape(euros)}</p><div class="fiche-texte">${description}</div><div class="commande">
+<div class="piece-copy"><p class="kind">${escape(piece.category)} · Ahmed Marie</p><p class="prix-propose">${escape(euros)}</p><div class="fiche-texte">${description}${noteFor(piece)?'<p>'+escape(noteFor(piece))+'</p>':''}</div><div class="commande">
 ${stock ? `<a class="action" href="${shop}#commander-${id}">Commander la bague · ${escape(euros)}</a>` : `<p>${reserved ? 'Cette bague est actuellement réservée.' : 'Cette pièce unique est vendue.'}</p>`}
-</div>${renderPairOffer(pairOffer(piece,pieces,discount)) || renderPouchOffer(pouchOffer(piece,pieces))}</div></article><footer><a href="${shop}">Toutes les créations</a><a href="/conditions-de-vente.html">Conditions de vente</a><a href="/">La tectonique des âmes</a></footer></main></body></html>`,config.path,languageRoutes);
+</div>${renderPairOffer(pairOffer(piece,pieces,discount)) || renderPouchOffer(pouchOffer(piece,pieces))}</div></article><section class="am-note"><h2>À l’établi</h2><img loading="lazy" src="${workshop}" alt="${caption}"><p>Le choix de la livraison et le paiement par Stripe se font dans la boutique. Pour une question sur cette pièce, écrivez-moi avant de commander.</p><a class="am-action" href="/films/bagues-couture-et-manuscrit/">Voir le film de l’atelier</a><a class="am-action" href="mailto:ahmedmarie@tectonique-des-ames.com">ahmedmarie@tectonique-des-ames.com</a><a class="am-action" href="/conditions-de-vente/">Livraison et retours</a></section><footer><a href="${shop}">Toutes les créations</a><a href="/conditions-de-vente/">Conditions de vente</a><a href="/">La tectonique des âmes</a></footer></main></body></html>`,config.path,languageRoutes);
 }
 
 export default async function handler(request) {

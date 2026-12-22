@@ -12,6 +12,7 @@ export function pieceHref(id) {
 }
 
 export function publicPiecePath(piece){
+ if(piece?.id==='c7c5f57c-39ac-4f8e-97b7-6576266238c4')return '/l-odeur-du-bois/bague-santal-rose-laiton/';
  const old=pieceHref(piece?.id);
  if(!old.includes('?'))return old;
  const slug=String(piece.title||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
