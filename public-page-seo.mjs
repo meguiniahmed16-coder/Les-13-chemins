@@ -67,7 +67,7 @@ export function liveEditorial(handler){
   const url=clean(old);
   const moved=/^\/(ahmed-marie|dialogues)(\.html)?\/?$/.test(u.pathname);
   html=preparePage(html,row||{fr:old,alts:{}},old,url,moved);
-  html=html.replace('</head>','<link rel="stylesheet" href="/liens-atelier.css?v=1"></head>');
+  html=html.replace('</head>','<link rel="stylesheet" href="/liens-atelier.css?v=2"></head>');
   return new Response(html,{headers:response.headers});
  };
 }

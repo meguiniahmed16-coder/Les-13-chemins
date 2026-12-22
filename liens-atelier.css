@@ -20,3 +20,10 @@ html body .am-links a:hover,html body .am-note a.am-action:hover{background:#f8e
 .am-note small{font:normal 14px/1.5 system-ui,sans-serif}
 .am-note a.am-action{margin:5px 3px}
 @media(max-width:600px){.am-portrait{display:block}.am-portrait img{width:125px;margin:0 auto 20px}.am-links a{flex:1 1 130px}.am-foot{padding:20px 12px}.am-story{font-size:16px}}
+
+.am-story.am-portrait{grid-template-columns:minmax(210px,32%) minmax(0,1fr);gap:clamp(24px,3vw,40px)}
+.am-portrait .am-cadre{position:relative;box-sizing:border-box;width:100%;margin:auto;padding:6px;border:1px solid #aa8043;border-radius:12px;background:linear-gradient(145deg,#29483f,#142b25);box-shadow:inset 0 0 0 1px #e8cd90,0 6px 18px #3a251520}
+.am-portrait .am-cadre img{display:block;width:100%;height:auto;margin:0;border-radius:6px;box-shadow:0 0 0 1px #caa466}
+.am-cadre:after{content:'';position:absolute;bottom:-2px;left:50%;width:7px;height:7px;transform:translateX(-50%) rotate(45deg);background:#d6b578;box-shadow:0 0 0 2px #203b34,0 0 0 3px #cfad70}
+.am-portrait .am-links{justify-content:flex-start}
+@media(max-width:680px){.am-story.am-portrait{display:block}.am-portrait .am-cadre{width:min(88%,260px);margin:0 auto 26px}.am-portrait h2{text-align:center}.am-portrait .am-links{justify-content:center}}

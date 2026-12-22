@@ -2,6 +2,8 @@ import {readFile,writeFile,mkdir,access,unlink,readdir,copyFile} from 'node:fs/p
 import {join,dirname} from 'node:path';
 import {preparePage,rows,link,clean,origin} from './public-page-seo.mjs';
 export async function publishSeo(dir){
+ await mkdir(join(dir,'assets'),{recursive:true});
+ await copyFile(new URL('./assets/ahmed-marie-manuscrit.webp',import.meta.url),join(dir,'assets/ahmed-marie-manuscrit.webp'));
  const rules=new Set(['/index.html / 301!','/en/index.html /en/ 301!','/es/index.html /es/ 301!']);
  const sitemap=join(dir,'sitemap.xml');
  let xml=await readFile(sitemap,'utf8');
@@ -28,7 +30,7 @@ export async function publishSeo(dir){
   if(!path.endsWith('.html')||/^(admin|membres\/|google|editeurs)/.test(path))continue;
   const file=join(dir,path), html=await readFile(file,'utf8');
   if(!/<body\b/i.test(html)||/http-equiv=["']?refresh/i.test(html))continue;
-  const next=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/liens-atelier.css?v=1"></head>')
+  const next=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/liens-atelier.css?v=2"></head>')
    .replaceAll('translations-choice.js?v=rail2','translations-choice.js?v=fr3')
    .replace(/(<a\b[^>]*?\shref=)(["'])(.*?)\2/gi,(m,k,q,v)=>k+q+link(v,'/'+path)+q);
   await writeFile(file,next);
