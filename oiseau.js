@@ -92,7 +92,10 @@ for(const button of document.querySelectorAll('[data-arb-bird]')){
    if(audio?.ctx===ctx)sing();
   }catch{stop()}
  }
- button.addEventListener('click',toggle);
+ button.addEventListener('click',event=>{
+  if(event.detail>0)button.blur();
+  toggle();
+ });
  button.addEventListener('keydown',e=>{
   if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)toggle()}
  });

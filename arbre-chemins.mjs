@@ -69,5 +69,5 @@ export function treeFooter(i,prefix,labels,profiles){
  ${row([[labels[0],prefix+'/ahmed-marie/#portrait'],[labels[1],'/contact/'],[labels[5],'https://treize-chemins-journal-inscription.meguiniahmed16.workers.dev/']])}
  ${row(['YouTube','Instagram','TikTok'].map((name,k)=>[name,profiles[k]]))}
  ${row([[labels[2],'/mentions-legales/'],[labels[4],'/confidentialite/']])}
- ${row([[labels[3],'/conditions-de-vente/']])}</div></footer><link rel="stylesheet" href="/oiseau.css"><script type="module" src="/oiseau.js"></script>`;
+ ${row([[labels[3],'/conditions-de-vente/']])}</div></footer><link rel="stylesheet" href="/oiseau.css?v=2"><script type="module" src="/oiseau.js?v=2"></script>`;
 }

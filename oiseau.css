@@ -1,4 +1,11 @@
-.am-tree [data-arb-bird]{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.am-tree [data-arb-bird]:focus-visible{outline:none}
-.am-tree [data-arb-bird]:focus-visible>rect{stroke:#f2d394;stroke-width:1.2}
+#plan-du-site [data-arb-bird]{cursor:pointer;touch-action:manipulation}
+#plan-du-site [data-arb-bird],#plan-du-site [data-arb-bird] *{
+ -webkit-tap-highlight-color:transparent!important;
+ -webkit-user-select:none;user-select:none;
+}
+#plan-du-site [data-arb-bird]:is(:focus,:active,:focus-visible){
+ outline:none!important;box-shadow:none!important;border:none!important
+}
+#plan-du-site [data-arb-bird]>rect{stroke:none!important;fill:transparent!important}
+#plan-du-site [data-arb-bird]:focus-visible .arb-perch{filter:drop-shadow(0 0 3px #ffd985)}
 .am-tree [data-arb-bird][aria-pressed=true] :is(.arb-beak,.arb-song){animation:none}
