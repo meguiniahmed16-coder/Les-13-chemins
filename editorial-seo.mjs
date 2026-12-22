@@ -1,3 +1,4 @@
+import {treeFooter} from './arbre-chemins.mjs';
 const origin='https://tectonique-des-ames.com';
 const photo='/assets/ahmed-marie-manuscrit.webp';
 const profiles=['https://youtube.com/@ahmed_marie','https://www.instagram.com/bon_grain_malgre/','https://www.tiktok.com/@ahmed.marie26'];
@@ -98,7 +99,7 @@ export function enrich(html,url){
  }
  if(graph.length)html=html.replace('</head>',()=>'<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':graph}).replaceAll('<','\\u003c')+'</script></head>');
  if(!['/jeu/','/salon-3d/','/lecture/','/carte/','/journal/','/jeu-bosnie/'].includes(p)){
-  const foot='<footer class="am-foot"><strong>'+c.sign+'</strong>'+more+links(c.labels,[prefix+author+'#portrait','/contact/','/mentions-legales/','/conditions-de-vente/','/confidentialite/','https://treize-chemins-journal-inscription.meguiniahmed16.workers.dev/',prefix+'/podcast/'])+links(['YouTube','Instagram','TikTok'],profiles)+'</footer>';
+  const foot=treeFooter(i,prefix,c.labels,profiles);
   html=html.replace(/<\/body>/i,()=>foot+'</body>');
  }
  return html;

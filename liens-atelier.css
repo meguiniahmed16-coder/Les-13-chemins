@@ -27,3 +27,46 @@ html body .am-links a:hover,html body .am-note a.am-action:hover{background:#f8e
 .am-cadre:after{content:'';position:absolute;bottom:-2px;left:50%;width:7px;height:7px;transform:translateX(-50%) rotate(45deg);background:#d6b578;box-shadow:0 0 0 2px #203b34,0 0 0 3px #cfad70}
 .am-portrait .am-links{justify-content:flex-start}
 @media(max-width:680px){.am-story.am-portrait{display:block}.am-portrait .am-cadre{width:min(88%,260px);margin:0 auto 26px}.am-portrait h2{text-align:center}.am-portrait .am-links{justify-content:center}}
+
+.am-tree{box-sizing:border-box;clear:both;margin:28px auto 20px;width:min(96%,540px);padding:clamp(14px,3vw,24px) 2px 12px;border:1px solid #ac8548;border-radius:14px;background:radial-gradient(ellipse at 50% 40%,#321e16,#1d100d 86%);box-shadow:inset 0 0 0 2px #251712,0 4px 14px #43200d17;color:#fff0d3;text-align:center;line-height:1.2;font-family:Georgia,"Times New Roman",serif;letter-spacing:normal;text-transform:none;container-type:inline-size}
+.am-tree *{box-sizing:border-box}
+.am-tree .arb-kicker{font:500 11px/1.35 Georgia,serif;letter-spacing:.31em;text-transform:uppercase;color:#e3bc76}
+.am-tree h2{color:#fff1d2;font:400 clamp(23px,7cqw,32px)/1.16 Georgia,serif;letter-spacing:0;text-transform:none;margin:5px 0 1px;padding:0;border:0}
+.am-tree .arb-map>svg{display:block;width:100%;height:auto;max-width:486px;margin:auto;overflow:visible;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.am-tree svg a{cursor:pointer;fill:#fff2d6;color:#fff2d6;-webkit-tap-highlight-color:transparent}
+.am-tree svg a text{font-family:"Times New Roman","Liberation Serif",Times,serif;font-weight:400;font-style:normal;letter-spacing:normal;font-kerning:none;font-variant-ligatures:none;text-transform:none;fill:inherit}
+.am-tree svg a:is(:hover,:focus-visible,:active) text{fill:#ffcf74}
+.am-tree svg a:focus-visible rect{stroke:#dfb46b;stroke-width:1.3}
+.am-tree .arb-info{padding:0 6px}
+.am-tree .arb-info strong,.am-tree .arb-info em{display:block;color:#ffefcf;font:normal 24px/1.2 Georgia,serif}
+.am-tree .arb-info em{font:italic 15px/1.35 Georgia,serif;margin:3px 0 0}
+.am-tree .arb-info>span{display:flex;align-items:center;justify-content:center;gap:12px;color:#e6b96b;margin:8px 0 2px;font-size:17px}
+.am-tree .arb-info>span:before,.am-tree .arb-info>span:after{content:"";height:1px;width:24%;background:#a78046}
+.am-tree .arb-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+html body .am-tree .arb-row a{display:inline-flex;align-items:center;min-height:36px;font:400 clamp(14px,4.35cqw,17px)/1.2 Georgia,serif;color:#f8e9cd;letter-spacing:0;padding:4px 7px;border:0;background:none;box-shadow:none;text-transform:none}
+.am-tree .arb-row a+a:before{content:"";width:4px;height:4px;background:#d6a559;border-radius:50%;margin-right:clamp(8px,3cqw,16px)}
+html body .am-tree .arb-row a:is(:hover,:active,:focus-visible){color:#ffcb6e}
+@media(min-width:840px){.am-tree{width:min(96%,960px);display:grid;grid-template-columns:55% 45%;align-items:center;padding:22px 18px}.am-tree .arb-info{border-left:1px solid #ae874d70;padding:24px 6px}.am-tree .arb-info strong{font-size:30px}.am-tree .arb-info em{font-size:17px}.am-tree .arb-info>span{margin:18px 0 10px}.am-tree .arb-row a{min-height:42px}}
+@container(max-width:305px){html body .am-tree .arb-row a{padding:3px 4px}.am-tree .arb-row a+a:before{margin-right:7px}}
+.am-tree .arb-song{opacity:0}
+.am-tree .arb-body,.am-tree .arb-eye,.am-tree .arb-tail,.am-tree .arb-head,.am-tree .arb-beak,.am-tree .arb-chest{transform-box:fill-box;transform-origin:center bottom}
+.am-tree .arb-tail{transform-origin:right center}
+.am-tree .arb-beak{transform-origin:left center}
+.am-tree .arb-eye{transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+ .am-tree .arb-body{animation:arb-sway 7s ease-in-out infinite}
+ .am-tree .arb-head{animation:arb-look 7s ease-in-out infinite}
+ .am-tree .arb-eye{animation:arb-blink 7s infinite}
+ .am-tree .arb-tail{animation:arb-flick 7s ease-in-out infinite}
+ .am-tree .arb-chest{animation:arb-breath 2.4s ease-in-out infinite}
+ .am-tree .arb-beak{animation:arb-chirp 7s ease-in-out infinite}
+ .am-tree .arb-song{animation:arb-note 7s ease-out infinite}
+ .am-tree .arb-late{animation-delay:.7s}
+}
+@keyframes arb-sway{0%,28%,54%,100%{transform:rotate(0)}12%{transform:rotate(5deg)}36%,46%{transform:rotate(-6deg) translateY(-1px)}41%,50%{transform:rotate(-3deg)}}
+@keyframes arb-look{0%,23%,55%,100%{transform:rotate(0)}14%,70%{transform:rotate(12deg)}32%,49%{transform:rotate(-15deg)}}
+@keyframes arb-blink{0%,19%,22%,80%,83%,100%{transform:scaleY(1)}20%,81%{transform:scaleY(.08)}}
+@keyframes arb-flick{0%,8%,20%,57%,73%,100%{transform:rotate(0)}11%,63%,69%{transform:rotate(19deg)}16%,66%{transform:rotate(-7deg)}}
+@keyframes arb-breath{50%{transform:scale(1.09,1.05)}}
+@keyframes arb-chirp{0%,30%,35%,40%,45%,50%,100%{transform:rotate(0)}32%,37%,42%,47%{transform:rotate(31deg)}}
+@keyframes arb-note{0%,30%{opacity:0;transform:translate(-3px,3px)}34%,40%{opacity:1}50%,100%{opacity:0;transform:translate(6px,-7px)}}

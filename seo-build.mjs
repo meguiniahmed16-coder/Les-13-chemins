@@ -30,7 +30,7 @@ export async function publishSeo(dir){
   if(!path.endsWith('.html')||/^(admin|membres\/|google|editeurs)/.test(path))continue;
   const file=join(dir,path), html=await readFile(file,'utf8');
   if(!/<body\b/i.test(html)||/http-equiv=["']?refresh/i.test(html))continue;
-  const next=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/liens-atelier.css?v=2"></head>')
+  const next=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/liens-atelier.css?v=3"></head>')
    .replaceAll('translations-choice.js?v=rail2','translations-choice.js?v=fr3')
    .replace(/(<a\b[^>]*?\shref=)(["'])(.*?)\2/gi,(m,k,q,v)=>k+q+link(v,'/'+path)+q);
   await writeFile(file,next);
