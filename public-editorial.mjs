@@ -1,6 +1,7 @@
 import {withAlternateLinks} from './locales/alternate-links.mjs';
 import {nextFromPrior} from './confiance-render.mjs';
 import {hubPaths,fillHub} from './blog-hub.mjs';
+import {latestHomePost} from './home-latest.mjs';
 import {blogReadingLinks} from './blog-reading-links.js';
 import {doubleArticlePath,episodeFilmCTA} from './locales/episode-film.mjs';
 import { coverHTML, normalizeCover, parseStored, plainDoc, renderDoc, otherBilletsHTML } from './blog-content.js';
@@ -175,6 +176,10 @@ export function editorialHandler(templates, fetcher=fetch) {
   return async request => {
     if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
     const url = new URL(request.url);
+    if(url.pathname==='/api/blog/dernier-billet'){
+      const l=url.searchParams.get('lang')||'fr';if(!['fr','en','es'].includes(l))return new Response(null,{status:400});
+      try{const data=await publicData(fetcher,WORKER+'/blog',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});if(!Array.isArray(data.posts))throw Error('Invalid public posts');const rec=latestHomePost(l,postsOnly(data.posts));return new Response(request.method==='HEAD'?null:JSON.stringify(rec),{headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});}catch{return new Response(null,{status:503,headers:{'retry-after':'120'}});}
+    }
     const hubLang=Object.keys(hubPaths).find(l=>url.pathname.replace(/\/$/,'')===hubPaths[l].slice(0,-1));
     if(hubLang&&templates.blogHub?.[hubLang]){
       if(url.pathname!==hubPaths[hubLang])return new Response(null,{status:301,headers:{location:SITE+hubPaths[hubLang]+url.search}});

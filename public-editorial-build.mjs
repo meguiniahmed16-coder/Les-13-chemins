@@ -62,7 +62,7 @@ export async function publishPublicEditorial(root,output) {
   await writeFile(join(site,'functions','public-editorial.mjs'),`import {liveEditorial} from '../../public-page-seo.mjs';
 import {editorialHandler} from '../../public-editorial.mjs';
 import templates from '../public-editorial-templates.mjs';
-export const config={path:['/ahmed-marie','/ahmed-marie.html','/dialogues','/dialogues.html','/blog','/en/blog','/es/blog','/blog/billets/:id','/blog/ou-demarre-le-voyage','/sitemap-billets.xml'],preferStatic:false};
+export const config={path:['/ahmed-marie','/ahmed-marie.html','/dialogues','/dialogues.html','/blog','/en/blog','/es/blog','/api/blog/dernier-billet','/blog/billets/:id','/blog/ou-demarre-le-voyage','/sitemap-billets.xml'],preferStatic:false};
 export default liveEditorial(editorialHandler(templates));
 `);
   const robots=join(output,'robots.txt'), current=await readFile(robots,'utf8');

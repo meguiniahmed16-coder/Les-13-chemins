@@ -1,4 +1,5 @@
 import {treeFooter} from './arbre-chemins.mjs';
+import {withHomeLatest} from './home-latest.mjs';
 const origin='https://tectonique-des-ames.com';
 const photo='/assets/ahmed-marie-manuscrit.webp';
 const profiles=['https://youtube.com/@ahmed_marie','https://www.instagram.com/bon_grain_malgre/','https://www.tiktok.com/@ahmed.marie26'];
@@ -74,6 +75,7 @@ export function enrich(html,url){
  const graph=[];
  const beforeEnd=block=>{html=/<\/main>/i.test(html)?html.replace(/<\/main>/i,()=>block+'</main>'):html.replace('</body>',()=>block+'</body>')};
  if(p==='/'){
+  if(/<section\b[^>]*class="[^"]*\bhome-first-encounter\b/.test(html))html=withHomeLatest(html,root);
   let aside='',guideBox='';
   html=html.replace(/<details class="tda-edition-guide">[\s\S]*?<\/details>/i,m=>{guideBox=m;return ''});
   const intro=card(c.head,'<p>'+c.intro+'</p><p>'+c.next+'</p>'+local(c.route,[guide,war,'/salon-3d/']));
