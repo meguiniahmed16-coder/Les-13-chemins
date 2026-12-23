@@ -518,6 +518,10 @@ await publishProjectGames(output);
 const {publishEnglishEditorial}=await import('./locales/english-editorial.mjs');
 await publishEnglishEditorial(root,output);
 
+// Independent, direct access to every published narrative game.
+const {publishFreeGames}=await import('./free-games-build.mjs');
+await publishFreeGames(output);
+
 
 const {publishSeo}=await import('./seo-build.mjs');
 await publishSeo(output);
