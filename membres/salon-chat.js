@@ -3,7 +3,7 @@ import {createDialogue} from './salon-dialogue.js?v=eleven70&rev=ahmedstream5&re
 import {createDictee} from './salon-dictee.js?v=salon41';
 import {createVoiceConversation,voiceRequest} from './salon-conversation.js?v=eleven69&rev=rencontres1';
 import {characterReply,limit} from '../atlas-chat-client.js';
-import {searchName,guestAppearance} from './salon-encounter.js?v=call58&rev=tenuesinvite1&atlas=portraits3';
+import {searchName,guestAppearance} from './salon-encounter.js?v=call58&rev=tenuesinvite1&atlas=portraits4';
 
 const opening='Asseyons-nous et discutons.';
 const skyOpening='Retrouvons-nous dans les airs et discutons.';

@@ -43,6 +43,8 @@ export function guestAppearance(person){
   studio.outfit={...ensemble.outfit};
   studio.denim=Boolean(ensemble.denim);
   if(person.face?.hair===undefined)studio.face.hair=ensemble.hair[Math.floor(random()*ensemble.hair.length)];
+  // Retain a fourth short style for variety without the heavily side-swept cut.
+  if(gender==='homme'&&person.face?.hair===undefined&&studio.face.hair===1&&Number(person.id)%4===0)studio.face.hair=6;
   // Avoid makeup extremes without suppressing differences between portraits.
   if(gender==='femme'&&person.face?.makeup===undefined)studio.face.makeup=Math.min(studio.face.makeup,1);
   // Abdelouahab is documented as Ahmed's father. Keep a sober, mature look

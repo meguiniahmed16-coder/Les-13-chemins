@@ -83,7 +83,7 @@
 
  function portrait(person,cls='cm-portrait'){
    const p=el('span',cls);const n=Number(person.id)-1;if(n<0||n>=400||!Number.isInteger(n)){p.textContent=person.name?.slice(0,1)||'•';return p;}
-   const tile=n%100;p.style.backgroundImage=`url('/assets/atlas/portraits-${Math.floor(n/100)+1}.webp?v=20261223-3')`;p.style.backgroundPosition=`${(tile%10)/9*100}% ${Math.floor(tile/10)/9*100}%`;p.setAttribute('aria-hidden','true');return p;
+   const tile=n%100;p.style.backgroundImage=`url('/assets/atlas/portraits-${Math.floor(n/100)+1}.webp?v=20261223-4')`;p.style.backgroundPosition=`${(tile%10)/9*100}% ${Math.floor(tile/10)/9*100}%`;p.setAttribute('aria-hidden','true');return p;
  }
  function label(person){return person.name.length>21?person.name.split(' ')[0]:person.name;}
  function makeIcon(item,type){
