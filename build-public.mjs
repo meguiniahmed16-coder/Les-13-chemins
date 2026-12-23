@@ -419,6 +419,8 @@ await publishEditorialPlacements(root,output);
 await publishEngagement(root,output);
 const {publishGue}=await import('./gue-build.mjs');
 await publishGue(root,output);
+const {publishConfiance}=await import('./confiance-build.mjs');
+await publishConfiance(root,output);
 await publishPublicEditorial(root,output);
 const {publishPodcast}=await import('./podcast-build.mjs');
 await publishPodcast(root,output);

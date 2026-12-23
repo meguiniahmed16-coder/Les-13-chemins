@@ -1,4 +1,5 @@
 import {localizedGuePage,localGueCatalogueCard,localGueBlogLinks} from './gue.mjs';
+import {article as confianceArticle,addGuideCard,nextFromPrior,blogLink} from '../confiance-render.mjs';
 import {augmentDoubleFilmLinks} from './episode-film.mjs';
 import {localizedDoubleFilmPage,localizedEpisodeFilmCard} from '../films-build.mjs';
 import {injectSharedNavigation} from '../site-nav-build.mjs';
@@ -96,11 +97,16 @@ export async function publishTranslations(root,output){
      const f=fileFor(row.alts[l]);
      const localDouble=row.fr.match(/^\/films\/(ahmed-numerique|un-double-numerique)\/$/);
      const snapshot=files[l][f];
-     if(!snapshot&&!localDouble&&!row.gue)throw new Error('Missing translation: '+f);
+     if(!snapshot&&!localDouble&&!row.gue&&!row.confiance)throw new Error('Missing translation: '+f);
      const target=join(output,f);
      await mkdir(dirname(target),{recursive:true});
      let html;
-     if(row.gue){
+     if(row.confiance){
+       const section=files[l][l+'/ahmed-marie.html'];
+       const nav=section.match(/<nav\b[^>]*class="[^"]*\bsite-nav\b[^"]*"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+       if(!nav)throw Error('Missing localized Carnet navigation: '+l);
+       html=confianceArticle(l).replace('<nav class="site-nav"></nav>',()=>nav).replace('</head>','<link rel="stylesheet" href="/site-nav.css?v=20261212-menu-compact"><script type="module" src="/site-nav.js?v=20261212-menu-compact"></script></head>');
+     }else if(row.gue){
        const section=row.gue==='film'?l+'/films/index.html':l+'/ahmed-marie.html';
        const nav=files[l][section].match(/<nav\b[^>]*class="[^"]*\bsite-nav\b[^"]*"[^>]*>[\s\S]*?<\/nav>/)?.[0];
        if(!nav)throw Error('Missing writing notebook navigation: '+l);
@@ -111,7 +117,9 @@ export async function publishTranslations(root,output){
        html=injectSharedNavigation(localizedDoubleFilmPage(localDouble[1],l),f).replace('<body>','<body>'+nav);
      }else html=augmentDoubleFilmLinks(snapshot,row.fr,l,localizedEpisodeFilmCard);
      if(row.fr==='/films/')html=html.replace(/<div\b[^>]*\bdata-film-grid(?:="")?[^>]*>/,m=>m+localGueCatalogueCard(l));
-     if(row.fr==='/ahmed-marie.html')html=html.replace(/<h1 id="blog-heading">[\s\S]*?<\/h1>/,m=>m+localGueBlogLinks(l));
+     if(row.fr==='/ahmed-marie.html')html=html.replace(/<h1 id="blog-heading">[\s\S]*?<\/h1>/,m=>m+localGueBlogLinks(l)+blogLink(l));
+     if(row.fr==='/blog/preparer-chemin-de-compostelle/')html=addGuideCard(html,l);
+     if(row.fr==='/blog/billets/lenteur-chemin-de-compostelle/')html=nextFromPrior(html,l);
      await writeFile(target,decorate(html,row,l));
    }
    const candidates=[fileFor(row.fr),row.source,row.source+'.html',row.source+'/index.html'].filter(s=>!s.startsWith('/')&& !s.startsWith('.'));

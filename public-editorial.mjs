@@ -1,4 +1,5 @@
 import {withAlternateLinks} from './locales/alternate-links.mjs';
+import {nextFromPrior} from './confiance-render.mjs';
 import {blogReadingLinks} from './blog-reading-links.js';
 import {doubleArticlePath,episodeFilmCTA} from './locales/episode-film.mjs';
 import { coverHTML, normalizeCover, parseStored, plainDoc, renderDoc, otherBilletsHTML } from './blog-content.js';
@@ -58,6 +59,7 @@ export function featuredBilletHTML(template,posts){
 
 export function articleHTML(template,post,posts=[]){
  const title=asString(post.title,200), parts=postParts(post), meta=articleMeta(post,parts);
+ if(articlePath(post)==='/blog/billets/lenteur-chemin-de-compostelle/')parts.body=nextFromPrior(parts.body,'fr');
  const richClass=readBlogSEO(post.content_json).slug==='creer-son-double-numerique-ia-ecriture'?' blog-rich-literary':'';
  const readingLinks=blogReadingLinks(parts.body,post,posts);
  const more=otherBilletsHTML(post,posts,readingLinks.find(link=>link.rel==='prev'));

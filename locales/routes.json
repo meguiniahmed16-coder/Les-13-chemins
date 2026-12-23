@@ -496,5 +496,15 @@
     },
     "index": true,
     "gue": "category"
+  },
+  {
+    "fr": "/blog/billets/la-confiance-compostelle-marcher-sans-reserver/",
+    "source": "blog/billets/la-confiance-compostelle-marcher-sans-reserver",
+    "alts": {
+      "en": "/en/blog/trust-camino-de-santiago-walking-without-booking/",
+      "es": "/es/blog/la-confianza-camino-de-santiago-sin-reservar/"
+    },
+    "index": true,
+    "confiance": true
   }
 ]
