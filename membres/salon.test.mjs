@@ -411,3 +411,20 @@ test('Le travelling garde son cadre, tourne sur place et freine au relâchement'
   travel.motion.rise(0);frames(90);assert.equal(camera.position.x,fixed.x);assert.equal(camera.position.z,fixed.z);assert.ok(camera.quaternion.angleTo(orientation)<1e-6);
   travel.reset();assert.equal(camera.near,.07);assert.equal(travel.active,false);
 });
+
+test('Les invités disposent de silhouettes du visage et de couleurs textiles distinctes',async()=>{
+  const {characterDirectory}=await import('../atlas-dialogues-data.mjs');
+  const {salonDirectory}=await import('../salon-directory.mjs');
+  const {guestAppearance}=await import('./salon-encounter.js');
+  const people=salonDirectory(await characterDirectory());
+  const looks=people.map(person=>({person,...guestAppearance(person)}));
+  const palette=new Set(looks.filter(x=>x.studio.guestFabric).map(x=>x.studio.guestFabric.join(',')));
+  assert.equal(palette.size,12);
+  for(const {person,studio} of looks){
+    if(person.clerical)assert.equal(studio.guestFabric,undefined);
+    if(person.age!=null)assert.equal(studio.face.age,person.age);
+    if(person.skinLevel!=null&&person.id!=='258')assert.equal(studio.skinLevel,person.skinLevel);
+    if(!['1','258'].includes(person.id))for(const [key,value] of Object.entries(person.face||{}))assert.equal(studio.face[key],value,person.id+' '+key);
+  }
+  assert.ok(new Set(looks.map(x=>['face','jawline','chin','nose','gaze'].map(key=>x.studio.face[key]).join('/'))).size>200);
+});

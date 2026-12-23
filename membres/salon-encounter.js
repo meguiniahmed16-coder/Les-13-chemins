@@ -101,6 +101,37 @@ export function guestAppearance(person){
   // These two contours come from the character's own continuity, not origin.
   if(String(person.id)==='216'&&person.face?.face===undefined)studio.face.face=2;
   if(String(person.id)==='130'&&person.face?.mouth===undefined)studio.face.mouth=2;
+  // Make head silhouettes recognisably different rather than relying on random
+  // independent sliders. All explicit continuity settings remain authoritative.
+  const protectedPortrait=['1','7','44','59','258','284'].includes(String(person.id));
+  if(!protectedPortrait){
+    let h=Math.imul(Number(person.id)+8559,0x45d9f3b)>>>0;h=Math.imul(h^(h>>>16),0x45d9f3b)>>>0;h=(h^(h>>>16))>>>0;
+    const silhouettes=[
+      {face:4,jawline:1,chin:1,forehead:2}, // round
+      {face:2,jawline:2,chin:2,forehead:1}, // elongated
+      {face:3,jawline:2,chin:1,forehead:0}, // broad, strong jaw
+      {face:1,jawline:1,chin:3,forehead:1}, // fine oval
+      {face:0,jawline:3,chin:1,forehead:3}, // soft, receding jaw
+      {face:2,jawline:4,chin:4,forehead:4}, // angular
+      {face:3,jawline:0,chin:3,forehead:2}, // full cheeks, narrow chin
+      {face:1,jawline:2,chin:0,forehead:0}  // balanced angular
+    ];
+    const shape=silhouettes[h%silhouettes.length];
+    for(const [key,value] of Object.entries(shape))if(person.face?.[key]===undefined&&!(key==='face'&&String(person.id)==='216'))studio.face[key]=value;
+    if(!person.clerical){
+      // These tops use existing fitted wardrobe assets; broad bodies and
+      // children keep the previously verified silhouettes.
+      if([0,1,3].includes(studio.face.body)&&studio.face.age!==5){
+        if(gender==='homme'&&h%5===0)studio.outfit.haut='mh1203';
+        if(gender==='homme'&&h%5===1)studio.outfit.haut='mh1416';
+        if(gender==='femme'&&h%4===0)studio.outfit.haut='mh1338';
+      }
+      // A restrained but differentiated textile palette, independent of the
+      // person's skin, gender, nationality, or biography.
+      const cloth=[[52,83,115],[121,64,55],[61,101,83],[183,160,119],[112,96,134],[213,205,186],[69,69,76],[155,107,64],[49,111,118],[94,105,123],[116,121,70],[172,125,133]];
+      studio.guestFabric=cloth[(h>>>6)%cloth.length];
+    }
+  }
   // No random eyewear or accessories on the guest portrait.
   delete studio.outfit.lunettes;
   return {gender,studio};

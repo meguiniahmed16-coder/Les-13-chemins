@@ -18,10 +18,30 @@
    return null;
  }
  function hash(s){let n=2166136261;for(const c of String(s)){n^=c.charCodeAt(0);n=Math.imul(n,16777619);}return n>>>0;}
+ // Stable, uneven neighbourhood scatter: no regular rows, rings or grids.
+ // Unknown addresses remain explicitly illustrative, with no fabricated street.
  function locs(people,city){
-   const n=people.length,cols=Math.ceil(Math.sqrt(n*1.1)),rows=Math.ceil(n/cols),spacing=n<=3?112:n<=8?81:n<=18?53:32;
-   const center=map.project(city.coords,14);const ordered=people.slice().sort((a,b)=>hash(city.id+':'+a.id)-hash(city.id+':'+b.id));
-   return ordered.map((person,i)=>{const row=Math.floor(i/cols),col=i%cols,count=Math.min(cols,n-row*cols);let x=(col-(count-1)/2)*spacing,y=(row-(rows-1)/2)*spacing;const h=hash(person.id+'!'+city.id);x+=(h%9-4)*.7;y+=((h>>>9)%9-4)*.7;if(n===1){x=42;y=-30;}return {person,pos:map.unproject(center.add([x,y]),14),icon:null,marker:null};});
+   const n=people.length,center=map.project(city.coords,14),placed=[];
+   const ordered=people.slice().sort((a,b)=>hash(city.id+':'+a.id)-hash(city.id+':'+b.id));
+   const span=n<=3?104:n<=8?136:n<=18?151:Math.min(186,128+Math.sqrt(n)*9);
+   const gap=n<=3?88:n<=8?65:n<=18?41:26;
+   const a=(hash(city.id+'-direction')%628)/100,cs=Math.cos(a),sn=Math.sin(a);
+   for(const person of ordered){
+     let seed=hash(city.id+'-scatter-'+person.id);const roll=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+     let best=null,score=-1;
+     for(let k=0;k<700;k++){
+       const ang=roll()*Math.PI*2,r=Math.sqrt(roll()),x=span*r*Math.cos(ang),y=span*.78*r*Math.sin(ang);
+       const u=x*cs-y*sn+(n>12&&roll()<.38?23:-9),v=x*sn+y*cs-21;
+       const d=Math.min(1000,...placed.map(q=>Math.hypot(u-q[0],v-q[1])));
+       const aligned=n<=8&&placed.some(q=>Math.abs(u-q[0])<9||Math.abs(v-q[1])<9);
+       const merit=d-(aligned?35:0);
+       if(merit>score){best=[u,v];score=merit;}
+       if(d>=gap&&!aligned){best=[u,v];break;}
+     }
+     if(n===1)best=[28+roll()*26,-25-roll()*16];
+     placed.push(best);
+   }
+   return ordered.map((person,i)=>({person,pos:map.unproject(center.add(placed[i]),14),icon:null,marker:null}));
  }
  // Public sites and street/arrondissement reference points, not private addresses.
  // Montmartre and place des Fêtes: existing literary Atlas; theatre and Lucernaire:
@@ -83,7 +103,7 @@
 
  function portrait(person,cls='cm-portrait'){
    const p=el('span',cls);const n=Number(person.id)-1;if(n<0||n>=400||!Number.isInteger(n)){p.textContent=person.name?.slice(0,1)||'•';return p;}
-   const tile=n%100;p.style.backgroundImage=`url('/assets/atlas/portraits-${Math.floor(n/100)+1}.webp?v=20261223-4')`;p.style.backgroundPosition=`${(tile%10)/9*100}% ${Math.floor(tile/10)/9*100}%`;p.setAttribute('aria-hidden','true');return p;
+   const tile=n%100;p.style.backgroundImage=`url('/assets/atlas/portraits-${Math.floor(n/100)+1}.webp?v=20261223-5')`;p.style.backgroundPosition=`${(tile%10)/9*100}% ${Math.floor(tile/10)/9*100}%`;p.setAttribute('aria-hidden','true');return p;
  }
  function label(person){return person.name.length>21?person.name.split(' ')[0]:person.name;}
  function makeIcon(item,type){

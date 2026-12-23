@@ -35,3 +35,20 @@ test('Paris groups reflect only named public places, with an explicit unlocated 
  assert.equal(sites.find(s=>s.id==='montmartre').people.length,4);assert.equal(sites.find(s=>s.id==='pierre-leroux').people.length,3);assert.equal(sites.find(s=>s.id==='theatre').people.length,9);
  assert.ok(sites.find(s=>s.id==='pierre-leroux').coords[0]>48.849&&sites.find(s=>s.id==='pierre-leroux').coords[0]<48.85);
 });
+
+test('all populated city layouts are irregular, stable and remain separated',()=>{
+ for(const city of data.cities.filter(c=>c.coords&&c.id!=='paris')){
+  const people=data.people.filter(p=>p.places.some(x=>x.city===city.id));
+  if(!people.length)continue;
+  const points=C.locs(people,city);assert.equal(points.length,people.length);
+  assert.equal(JSON.stringify(points),JSON.stringify(C.locs(people,city)));
+  for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+    const a=points[i].pos,b=points[j].pos;assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])>=24,city.id);
+  }
+  if(points.length>=4){
+   const spans=points.map(p=>p.pos);
+   assert.ok(new Set(spans.map(p=>Math.round(p[0]/4))).size>=Math.min(points.length,3),city.id+' x');
+   assert.ok(new Set(spans.map(p=>Math.round(p[1]/4))).size>=Math.min(points.length,3),city.id+' y');
+  }
+ }
+});

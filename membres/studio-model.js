@@ -188,6 +188,17 @@ function clericalFabric(image,teal,collar){
  }
  return dyed;
 }
+// Recolour only guest tops, retaining texture shading and alpha. Personal
+// wardrobes and documented clergy garments are untouched.
+function guestTextile(image,colour){
+ const dyed=new ImageData(new Uint8ClampedArray(image.data),image.width,image.height);
+ for(let i=0;i<dyed.data.length;i+=4){
+  const l=(.2126*image.data[i]+.7152*image.data[i+1]+.0722*image.data[i+2])/255;
+  const shade=.55+.65*l;
+  for(let c=0;c<3;c++)dyed.data[i+c]=Math.min(255,colour[c]*shade+Math.max(0,l-.72)*95);
+ }
+ return dyed;
+}
 async function authorizeBodyInspection(look){
  if(look.face?.age===5)throw Error('L’inspection du corps est réservée aux personnages adultes.');
  // The URL or a paid subscription cannot grant this permission. The existing
@@ -216,6 +227,7 @@ export async function loadStudio(look,gender,{inspection=false}={}){
   })),
   Promise.all(Object.entries(outfit).map(async ([slot,id])=>{
    const raw=await resource('wear-'+id),m=displayMesh(raw,raw.binding.length/8);m.image=await pixels(raw.image);
+   if(slot==='haut'&&Array.isArray(look.guestFabric)&&look.guestFabric.length===3&&look.guestFabric.every(c=>Number.isFinite(c)&&c>=0&&c<=255))m.image=guestTextile(m.image,look.guestFabric);
    if(look.clerical&&['robe','bas','col'].includes(slot)){
     const teal=look.clerical==='soutane-vert-canard';
     m.image=clericalFabric(m.image,teal,slot==='col');
