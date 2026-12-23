@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {returnPlan,sameSitePrevious} from './site-return.js';
+import {returnPlan,sameSitePrevious,returnPlacement} from './site-return.js';
 import {withReturnNavigation} from './site-return-build.mjs';
 import {prepareVoyage} from './performance-build.mjs';
 const web='https://tectonique-des-ames.com';
@@ -45,7 +45,7 @@ test('every real HTML gets the component once without modifying redirects or ver
 test('already-present navigation assets get refreshed without duplicates',()=>{
  const old='<head><link rel="stylesheet" href="/site-return.css?v=old"><script type="module" src="/site-return.js?v=old"></script></head>';
  const html=withReturnNavigation(old,'catalogue.html');
- assert.equal((html.match(/liseret1/g)||[]).length,2);
+ assert.equal((html.match(/navigation-integree2/g)||[]).length,2);
  assert.equal(withReturnNavigation(html,'catalogue.html'),html);
 });
 test('Voyage prebuilt navigation is below the content and has no false previous action',()=>{
@@ -61,4 +61,17 @@ test('the sitewide dropdown model is injected once, including pre-wired pages',(
  assert.match(html,/site-dropdown\.js\?v=nuage1/);
  assert.equal((html.match(/site-dropdown\.js/g)||[]).length,1);
  assert.equal(withReturnNavigation(html,'lecture.html'),html);
+});
+
+test('les expériences immersives intègrent le retour sans navigation superposée',()=>{
+ const footer={},settings={},help={},game={};
+ const doc={querySelector:s=>({'#app > footer':footer,'#settings':settings,'#help':help,'#game':game})[s]||null};
+ assert.deepEqual(returnPlacement('/membres/intro-prive.html',doc),{mode:'inline',container:footer});
+ assert.deepEqual(returnPlacement('/membres/v27/salon.html',doc),{mode:'inline',container:footer});
+ assert.deepEqual(returnPlacement('/sarajevo-v31/index.html',doc),{mode:'menu',container:settings});
+ assert.deepEqual(returnPlacement('/jeu-bosnie.html',doc),{mode:'menu',container:help});
+ assert.deepEqual(returnPlacement('/sarajevo-v31-wrapper.html',doc),{mode:'frame',container:game});
+ assert.equal(returnPlan(web+'/sarajevo-v31-wrapper.html').parent.href,'/jeu.html');
+ assert.deepEqual(returnPlacement('/jeu-stoppub.html',{querySelector:()=>({})}),{mode:'existing',container:null});
+ assert.deepEqual(returnPlacement('/blog/billets/test/',{querySelector:()=>null}),{mode:'flow',container:null});
 });

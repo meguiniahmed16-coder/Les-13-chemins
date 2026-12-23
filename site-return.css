@@ -4,7 +4,15 @@
 #tda-return .tda-return-link:hover{background:#f2e7cb;text-decoration:none}
 #tda-return .tda-return-link:focus-visible{outline:2px solid #886736;outline-offset:2px}
 #tda-return .tda-return-main{font-weight:700}
-#tda-return.tda-return-overlay{position:fixed;bottom:max(.5rem,env(safe-area-inset-bottom));right:max(.55rem,env(safe-area-inset-right));z-index:90;width:auto;max-width:calc(100% - 1.1rem);margin:0;justify-content:flex-end}
+/* Returns are in normal flow, or inside a real control row/menu. */
+#tda-return.tda-return-inline{position:static;inset:auto;transform:none;width:auto;max-width:100%;margin:0;padding:0;flex:0 0 auto;min-width:0;justify-content:center}
+#tda-return.tda-return-inline .tda-return-link{min-height:44px;min-width:44px;padding:.3rem .6rem}
+#tda-return.tda-return-menu{display:block;width:100%;margin-top:4px}
+#tda-return.tda-return-menu .tda-return-link{width:100%;justify-content:center}
+body.tda-return-framed{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+body.tda-return-framed #game{min-height:0}
+#tda-return.tda-return-frame{position:static;margin:0;width:100%;max-width:none;padding:4px max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom));background:#203b32}
+@media(max-width:480px){#tda-return.tda-return-inline:not(.tda-return-menu) .tda-return-link{width:44px;min-width:44px;padding:0}#tda-return.tda-return-inline:not(.tda-return-menu) .tda-return-link span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#tda-return.tda-return-inline:not(.tda-return-menu) .tda-return-link svg{width:20px;height:20px}}
 @media(max-width:450px){#tda-return{font-size:.77rem;gap:.35rem}#tda-return .tda-return-link{padding-inline:.5rem}}
 #tda-return.tda-return-carnet [data-carnet-editor]{color:#355647}
 #tda-return.tda-return-carnet [data-carnet-editor]::before{width:.82rem;height:.82rem}
