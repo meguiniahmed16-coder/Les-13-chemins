@@ -67,7 +67,7 @@ export function guestAppearance(person){
     const r=h/4294967296;
     studio.face.beard=studio.face.age===5?0:r<.60?0:r<.78?1:r<.86?2:r<.91?3:r<.98?4:9;
   }
-  if(person.face?.hairTone===undefined&&studio.skinLevel>=60&&[3,5,6,7,8].includes(studio.face.hairTone)){
+  if(person.face?.hairTone===undefined&&studio.skinLevel>=45&&[3,5,6,7,8].includes(studio.face.hairTone)){
     studio.face.hairTone=(Number(person.id)%3===0?0:1);
   }
   // No random eyewear or accessories on the guest portrait.
