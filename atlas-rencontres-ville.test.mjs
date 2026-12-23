@@ -24,5 +24,5 @@ test('progressive city layers use stable, distinct illustrative positions and ac
 test('400 compact portrait tiles and continuity records are available',()=>{
  for(let id=1;id<=400;id++)assert.ok(profiles[id]?.length);
  for(let i=1;i<=4;i++){const b=readFileSync(new URL(`assets/atlas/portraits-${i}.webp`,import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');assert.ok(b.length<400000);}
- assert.ok(read('carte.html').includes('atlas-rencontres-ville.js'));assert.ok(read('chemins-atlas.js').includes('cm.open(cityKey)'));
+ assert.ok(read('carte.html').includes('atlas-rencontres-ville.js'));assert.ok(read('chemins-atlas.js').includes('cm.open(cityKey,{preserveDetail:true})'));
 });
