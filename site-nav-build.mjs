@@ -25,7 +25,7 @@ export function navigation(filename, memberMenu = '') {
   }
   return '<nav class="site-nav'+(carnet?' site-carnet-nav':responsive?' site-responsive-nav':'')+(memberMenu?' site-member-nav':'')+'" aria-label="Navigation principale"><div class="site-nav-inner">'+brand+controls+'</div></nav>';
 }
-export const siteNavAssets=(prefix='/')=>'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261223-compact"><script type="module" src="'+prefix+'site-nav.js?v=20261223-compact"></script></head>';
+export const siteNavAssets=(prefix='/')=>'<link rel="stylesheet" href="'+prefix+'site-nav.css?v=20261212-menu-compact"><script type="module" src="'+prefix+'site-nav.js?v=20261212-menu-compact"></script></head>';
 export function injectSharedNavigation(html, filename) {
   if (!filename.endsWith('.html') || /<meta\b[^>]*http-equiv\s*=\s*['"]refresh['"]/i.test(html)) return html;
   if(filename==='blog/ou-demarre-le-voyage/index.html')html=html.replace(/<nav aria-label="Navigation principale">/,'<nav class="site-nav" aria-label="Navigation principale">');
@@ -48,7 +48,7 @@ export function injectSharedNavigation(html, filename) {
     && !/name=["']site-editor-page["']/.test(html)
     && /<(?:h[1-6]|p|figcaption|blockquote)\b/i.test(html)) {
     const path=filename==='films/index.html'?'/videos/':'/'+filename.replace(/(?:^|\/)index\.html$/,match=>match.startsWith('/')?'/':'');
-    const navSheet=/href=["'][^"']*site-nav\.css/.test(html)?'':'<link rel="stylesheet" href="/site-nav.css?v=20261223-compact">';
+    const navSheet=/href=["'][^"']*site-nav\.css/.test(html)?'':'<link rel="stylesheet" href="/site-nav.css?v=20261212-menu-compact">';
     html=html.replace(/<\/head>/i,navSheet+'<meta name="site-editor-page" content="'+path+'"><script type="module" src="/site-context-editor.js?v=20261211-page-bas"></script></head>');
   }
   if (!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename) && !/src=["'](?:\.\/|\/)?site-visits\.js/.test(html)) {

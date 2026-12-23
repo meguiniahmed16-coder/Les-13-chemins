@@ -13,7 +13,7 @@ export async function publishBlogHub(root,output){
   else{
    const snapshot=JSON.parse(gunzipSync(await readFile(join(root,'locales',l+'.json.gz'))).toString('utf8'))[l+'/ahmed-marie.html'];
    const nav=snapshot.match(/<nav\b[^>]*class="[^"]*\bsite-nav\b[^"]*"[^>]*>[\s\S]*?<\/nav>/)?.[0];if(!nav)throw Error('Missing localized blog navigation '+l);
-   page=page.replace('<nav class="site-nav"></nav>',()=>nav).replace('</head>','<link rel="stylesheet" href="/site-nav.css?v=20261223-compact"><script type="module" src="/site-nav.js?v=20261223-compact"></script></head>');
+   page=page.replace('<nav class="site-nav"></nav>',()=>nav).replace('</head>','<link rel="stylesheet" href="/site-nav.css?v=20261223-compact"><script type="module" src="/site-nav.js?v=20261212-menu-compact"></script></head>');
   }
   await writeFile(dest,page);
  }
