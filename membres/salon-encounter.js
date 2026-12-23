@@ -9,9 +9,9 @@ const chemisierAmple={outfit:{haut:'mh1158',bas:'mh1728',souliers:'mh1734'},hair
 const cotonAmple={outfit:{haut:'mh22',bas:'mh1728',souliers:'mh1738'},hair:[2,4,9]};
 const chemisierJean={outfit:{haut:'mh1158',bas:'mh807',souliers:'mh1738'},hair:[2,3,4],denim:true};
 const cotonJean={outfit:{haut:'mh22',bas:'mh807',souliers:'mh1734'},hair:[2,4,9]};
-const poloJean={outfit:{haut:'mh2909',bas:'mh1655',souliers:'mh438'},hair:[7,8,9]};
+const poloJean={outfit:{haut:'mh2909',bas:'mh1655',souliers:'mh438'},hair:[7,1,9]};
 const chemiseDroite={outfit:{haut:'mh1800',bas:'mh1796',souliers:'mh1732'},hair:[1,7,9]};
-const cotonLaine={outfit:{haut:'mh1416',bas:'mh1194',souliers:'mh438'},hair:[7,8,9]};
+const cotonLaine={outfit:{haut:'mh1416',bas:'mh1194',souliers:'mh438'},hair:[7,1,9]};
 
 function guestWardrobe(gender,{body,age}){
   if(gender==='femme'){
@@ -31,7 +31,10 @@ export function guestAppearance(person){
   }
   // Unspecified features belong to the illustration, not the character's biography.
   const gender=person.clerical?'homme':person.gender||(random()<.5?'femme':'homme');
-  const age=person.age??(1+Math.floor(random()*2));
+  const ageDraw=person.age==null?random():0;
+  // The actual age band from the continuity always wins. Adult characters
+  // without a stated age get a varied illustrative age, not a fictional birth date.
+  const age=person.age??(String(person.id)==='44'?3:String(person.id)==='59'?2:ageDraw<.10?0:ageDraw<.40?1:ageDraw<.72?2:ageDraw<.94?3:4);
   const {studio}=generateAppearance(gender,age,true,random);
   Object.assign(studio.face,person.face);
   // The documented portrait always takes precedence over the style draw.
@@ -70,6 +73,32 @@ export function guestAppearance(person){
   if(person.face?.hairTone===undefined&&studio.skinLevel>=45&&[3,5,6,7,8].includes(studio.face.hairTone)){
     studio.face.hairTone=(Number(person.id)%3===0?0:1);
   }
+  // Two adult school staff members are distinguished without inventing exact ages.
+  if(String(person.id)==='44'){
+    if(person.face?.hair===undefined)studio.face.hair=1;
+    if(person.face?.hairTone===undefined)studio.face.hairTone=11;
+    if(person.face?.jawline===undefined)studio.face.jawline=2;
+    studio.outfit={haut:'mh1800',bas:'mh1796',souliers:'mh1732'};
+  }
+  if(String(person.id)==='59'){
+    if(person.face?.hair===undefined)studio.face.hair=7;
+    if(person.face?.hairTone===undefined)studio.face.hairTone=0;
+    if(person.face?.jawline===undefined)studio.face.jawline=2;
+    if(person.face?.face===undefined)studio.face.face=1;
+    studio.outfit={haut:'mh1800',bas:'mh1796',souliers:'mh1732'};
+  }
+  // These public continuity fiches explicitly give a birthplace in Morocco,
+  // Algeria or Senegal. The colour choices are varied illustrations, not
+  // claims about ancestry or a single regional face shape. Authored traits win.
+  const illustratedComplexions={1:40,8:48,63:35,130:44,131:34,174:52,216:46,288:82,290:40,305:38,307:54,325:32,395:57};
+  const complexion=illustratedComplexions[Number(person.id)];
+  if(complexion!==undefined){
+    if(person.skinLevel==null){studio.skinLevel=complexion;studio.face.skin=skinSteps.reduce((closest,tone,i)=>Math.abs(tone-complexion)<Math.abs(skinSteps[closest]-complexion)?i:closest,0);}
+    if(person.face?.hairTone===undefined)studio.face.hairTone=studio.face.age>=3&&studio.face.age!==5&&Number(person.id)%3===0?11:Number(person.id)%3;
+  }
+  // These two contours come from the character's own continuity, not origin.
+  if(String(person.id)==='216'&&person.face?.face===undefined)studio.face.face=2;
+  if(String(person.id)==='130'&&person.face?.mouth===undefined)studio.face.mouth=2;
   // No random eyewear or accessories on the guest portrait.
   delete studio.outfit.lunettes;
   return {gender,studio};
