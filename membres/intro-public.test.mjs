@@ -16,7 +16,7 @@ test('the home guest path uses the same complete film, not the former tour',()=>
  const cinema=readFileSync(new URL('./intro-cinema.js',import.meta.url),'utf8');
  assert.match(guest,/retour=invite&public=1/);
  assert.doesNotMatch(html,/invitation-salon\.mp4/);
- assert.match(cinema,/if\(publicGuestMode\)\{alias='Voyageur'/);
+ assert.match(cinema,/if\(publicGuestMode\)\{alias=ui\('Voyageur','Traveller','Viajero'\)/);
  assert.match(cinema,/publicGuest:publicGuestMode/);
  assert.match(cinema,/me\?auteur=1/);
  assert.match(guest,/lease=.+await start\(\)/);
