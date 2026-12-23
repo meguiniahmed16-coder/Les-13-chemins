@@ -273,3 +273,20 @@ test('pilgrim tips share a numbered heading and keep the author’s original cov
  const cards=addGuideCard('<ol><li><span class="camino-kicker">Conseil 1/10</span></li></ol>','fr');
  assert.match(cards,/Conseil n° 1/);assert.match(cards,/Conseil n° 2/);assert.doesNotMatch(cards,/\/10/);
 });
+
+test('weekly Journal web editions appear on schedule, using public posts only',async()=>{
+ const {issueNumbers,issueRows,footerNumbers}=await import('./journal-weekly.mjs');
+ const editions=issueNumbers(Date.parse('2026-12-23T08:00:00Z'));
+ assert.deepEqual(editions.map(n=>n.end),['2026-12-08','2026-12-15','2026-12-22']);
+ assert.equal(footerNumbers(Date.parse('2026-12-29T22:59:59Z')).at(-1).number,3);
+ assert.equal(footerNumbers(Date.parse('2026-12-29T23:00:00Z')).at(-1).number,4);
+ const p={id:'journal-test',title:'Billet publié',body:'Texte autorisé',published_at:'2026-12-12T10:00:00Z',status:'published'};
+ const secret={...p,id:'draft-journal',title:'DRAFT NEVER EXPOSED',status:'draft'};
+ const rows=issueRows(editions[1],[p,secret]);assert.ok(rows.some(x=>x.title==='Billet publié'));
+ assert.ok(!rows.some(x=>x.title===secret.title));
+ const h=editorialHandler(templates,fetcher([p,secret],{},[]));
+ const response=await h(url('/journal/numeros/2/'));assert.equal(response.status,200);
+ const text=await response.text();assert.match(text,/N° 2/);assert.match(text,/Billet publié/);assert.doesNotMatch(text,/DRAFT NEVER EXPOSED/);
+ assert.equal((await h(url('/journal/numeros/9999/'))).status,404);
+ const list=await (await h(url('/api/journal/numeros'))).json();assert.ok(list.issues.some(x=>x.number===2&&x.path==='/journal/numeros/2/'));
+});

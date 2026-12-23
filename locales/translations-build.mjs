@@ -121,7 +121,7 @@ export async function publishTranslations(root,output){
      if(row.fr==='/ahmed-marie.html')html=html.replace(/<h1 id="blog-heading">[\s\S]*?<\/h1>/,m=>m+oldBlogEntry(l)+localGueBlogLinks(l)+blogLink(l));
      if(row.fr==='/blog/preparer-chemin-de-compostelle/')html=addGuideCard(html,l);
      if(row.fr==='/blog/billets/lenteur-chemin-de-compostelle/')html=harmonizePrior(nextFromPrior(html,l),l);
-     await writeFile(target,decorate(html,row,l));
+     await writeFile(target,decorate(html.replace(/journal-inscription\.js\?v=1/g,'journal-inscription.js?v=2'),row,l));
    }
    const candidates=[fileFor(row.fr),row.source,row.source+'.html',row.source+'/index.html'].filter(s=>!s.startsWith('/')&& !s.startsWith('.'));
    for(const f of new Set(candidates)){

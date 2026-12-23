@@ -2,6 +2,7 @@ import {withAlternateLinks} from './locales/alternate-links.mjs';
 import {nextFromPrior,harmonizePrior} from './confiance-render.mjs';
 import {hubPaths,fillHub} from './blog-hub.mjs';
 import {latestHomePost} from './home-latest.mjs';
+import {issueNumbers,footerNumbers,issueRows,issuePage,archivePage} from './journal-weekly.mjs';
 import {blogReadingLinks} from './blog-reading-links.js';
 import {doubleArticlePath,episodeFilmCTA} from './locales/episode-film.mjs';
 import { coverHTML, normalizeCover, parseStored, plainDoc, renderDoc, otherBilletsHTML } from './blog-content.js';
@@ -61,6 +62,7 @@ export function featuredBilletHTML(template,posts){
 
 export function articleHTML(template,post,posts=[]){
  const title=asString(post.title,200), parts=postParts(post), meta=articleMeta(post,parts);
+ if(articlePath(post)==='/blog/billets/lenteur-chemin-de-compostelle/')meta.description=meta.description.replace('Conseil 1/10 · Guide du pèlerin vagabond','Conseil n° 1 du Guide du pèlerin vagabond');
  if(articlePath(post)==='/blog/billets/lenteur-chemin-de-compostelle/')parts.body=nextFromPrior(parts.body,'fr');
  const richClass=readBlogSEO(post.content_json).slug==='creer-son-double-numerique-ia-ecriture'?' blog-rich-literary':'';
  const readingLinks=blogReadingLinks(parts.body,post,posts);
@@ -136,7 +138,8 @@ export function blogHTML(template, posts, requested) {
   const items = available.map(p=>'<li><a href="'+articlePath(p)+'" data-post-id="'+esc(p.id)+'"'+
     (p===post?' aria-current="true"':'')+'>'+esc(asString(p.title,200))+'</a></li>').join('');
   const list = '<nav class="blog-public-links" aria-label="Billets publiés"><ul>'+items+'</ul></nav>';
-  const parts=postParts(post),{body,cover,date}=parts;
+  const parts=postParts(post);let {body}=parts;const {cover,date}=parts;
+  if(articlePath(post)==='/blog/billets/lenteur-chemin-de-compostelle/')body=body.replace('Conseil 1/10 · Guide du pèlerin vagabond','Conseil n° 1 du Guide du pèlerin vagabond');
   let html = block(template,'<nav class="blog-public-links" aria-label="Billets publiés"></nav>',list);
   html = block(html,'<div id="postBanner"></div>','<div id="postBanner">'+cover+'</div>');
   html = block(html,'<p class="blog-date" id="postDate"></p>','<p class="blog-date" id="postDate">'+date+'</p>');
@@ -177,6 +180,21 @@ export function editorialHandler(templates, fetcher=fetch) {
   return async request => {
     if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
     const url = new URL(request.url);
+    const journalResponse=(html,status=200)=>new Response(request.method==='HEAD'?null:html,{status,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
+    if(url.pathname==='/api/journal/numeros')return new Response(request.method==='HEAD'?null:JSON.stringify({issues:footerNumbers()}),{headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
+    if(/^\/journal\/archives\/?$/.test(url.pathname))return journalResponse(archivePage());
+    const journalMatch=url.pathname.match(/^\/journal\/numeros\/(\d{1,4})\/?$/);
+    if(journalMatch){
+      const issue=issueNumbers().find(x=>x.number===Number(journalMatch[1]));
+      if(!issue)return journalResponse('<h1>Numéro pas encore disponible</h1><a href="/journal/archives/">Les archives</a>',404);
+      if(issue.number===1||url.pathname!==issue.path)return new Response(null,{status:301,headers:{location:SITE+issue.path}});
+      try{
+        const data=await publicData(fetcher,WORKER+'/blog',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+        if(!Array.isArray(data.posts))throw Error('Invalid public posts');
+        let extra=[];try{const f=await publicData(fetcher,SITE+'/api/films',{});if(Array.isArray(f.films))extra=f.films;}catch{}
+        return journalResponse(issuePage(issue,issueRows(issue,postsOnly(data.posts),extra)));
+      }catch{return journalResponse('<h1>Le Journal des chemins</h1><p>Les nouvelles de la semaine sont momentanément indisponibles.</p><a href="/journal/archives/">Les archives</a>',503);}
+    }
     if(url.pathname==='/api/blog/dernier-billet'){
       const l=url.searchParams.get('lang')||'fr';if(!['fr','en','es'].includes(l))return new Response(null,{status:400});
       try{const data=await publicData(fetcher,WORKER+'/blog',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});if(!Array.isArray(data.posts))throw Error('Invalid public posts');const rec=latestHomePost(l,postsOnly(data.posts));return new Response(request.method==='HEAD'?null:JSON.stringify(rec),{headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});}catch{return new Response(null,{status:503,headers:{'retry-after':'120'}});}
