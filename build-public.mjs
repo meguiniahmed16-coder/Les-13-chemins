@@ -45,7 +45,7 @@ for (const args of [
   ['--test','membres/salon-call58.test.mjs'],
   ['--test','membres/salon-entry60.test.mjs'],
   ['--test','membres/incarnations-dialog.test.mjs','membres/v27/reference-groom.test.mjs'],
-  ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','public-editorial.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','journal-edition-api.test.mjs','continuity-admin-api.test.mjs','podcast-api.test.mjs','menu-admin-api.test.mjs','content-admin-api.test.mjs','editorial-placements.test.mjs','films-manager.test.mjs','film-returns.test.mjs','mars-wiki-api.test.mjs'],
+  ['--test','double-admin.test.mjs','double-voice.test.mjs','double-notifications.test.mjs','rich-blog.test.mjs','blog-share.test.mjs','public-editorial.test.mjs','double-archives.test.mjs','journal-admin-api.test.mjs','journal-edition-api.test.mjs','continuity-admin-api.test.mjs','podcast-api.test.mjs','menu-admin-api.test.mjs','content-admin-api.test.mjs','editorial-placements.test.mjs','films-manager.test.mjs','film-returns.test.mjs','mars-wiki-api.test.mjs'],
   ['build-double-admin.mjs'],
   ['--test', 'site-analytics.test.mjs', 'engagement.test.mjs', 'editorial-style.test.mjs', 'site-nav.test.mjs', 'site-return.test.mjs', 'site-custom-menus.test.mjs', 'site-origin.test.mjs', 'soutien.test.mjs'],
   ['--test', 'netlify/coin-psg/data.test.mjs'],

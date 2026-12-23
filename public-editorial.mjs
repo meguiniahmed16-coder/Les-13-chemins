@@ -44,13 +44,14 @@ function postParts(post){
  const date=shownDate(published)?'<time datetime="'+esc(published)+'">'+esc(shownDate(published))+'</time>':'';
  return {rawBody,body,cover,date,image};
 }
-function articleMeta(post,parts){
+function articleMeta(post,parts,card=null){
  const seo=readBlogSEO(post.content_json);
  return {
-  title:seo.title||asString(post.title,200)+' — Le blog d’Ahmed Marie',
-  description:seo.description||defaultBlogDescription(parts.rawBody)||'Un billet d’Ahmed Marie.',
-  url:SITE+articlePath(post),type:'article',image:parts.image,
-  published:iso(post.published_at),modified:iso(post.updated_at)
+  title:card?.title||seo.title||asString(post.title,200)+' — Le blog d’Ahmed Marie',
+  description:card?.description||seo.description||defaultBlogDescription(parts.rawBody)||'Un billet d’Ahmed Marie.',
+  url:SITE+articlePath(post),type:'article',image:card?.image||parts.image,
+  socialTitle:card?.socialTitle,socialDescription:card?.socialDescription,keywords:card?.keywords||[],
+  published:iso(post.published_at),modified:[iso(post.updated_at),iso(card?.updatedAt)].sort().at(-1)
  };
 }
 const bookMark='<svg class="contact-feature-mark" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 5.5c2.8-.9 5.4 0 8 1.8v12c-2.6-1.8-5.2-2.7-8-1.8zm16 0c-2.8-.9-5.4 0-8 1.8v12c2.6-1.8 5.2-2.7 8-1.8z"/></svg>';
@@ -60,8 +61,8 @@ export function featuredBilletHTML(template,posts){
  return block(template,'<!-- autres-billets -->',otherBilletsHTML({id:FEATURE_POST_ID},posts));
 }
 
-export function articleHTML(template,post,posts=[]){
- const title=asString(post.title,200), parts=postParts(post), meta=articleMeta(post,parts);
+export function articleHTML(template,post,posts=[],card=null){
+ const title=asString(post.title,200), parts=postParts(post), meta=articleMeta(post,parts,card);
  if(articlePath(post)==='/blog/billets/lenteur-chemin-de-compostelle/')meta.description=meta.description.replace('Conseil 1/10 · Guide du pèlerin vagabond','Conseil n° 1 du Guide du pèlerin vagabond');
  if(articlePath(post)==='/blog/billets/lenteur-chemin-de-compostelle/')parts.body=nextFromPrior(parts.body,'fr');
  const richClass=readBlogSEO(post.content_json).slug==='creer-son-double-numerique-ia-ecriture'?' blog-rich-literary':'';
@@ -85,22 +86,24 @@ export function articleHTML(template,post,posts=[]){
   mainEntityOfPage:{'@type':'WebPage','@id':meta.url},author,publisher:author,isPartOf:{'@type':'Blog',name:'Le carnet d’Ahmed Marie',url:SITE+BLOG},
   ...(meta.published?{datePublished:meta.published}:{}),
   ...(meta.modified&&meta.modified>=meta.published?{dateModified:meta.modified}:{}),
-  ...(parts.image?{image:{'@type':'ImageObject',url:parts.image.url,...(parts.image.caption?{caption:parts.image.caption}:{}),...(parts.image.alt?{description:parts.image.alt}:{})}}:{})};
+  ...(meta.keywords?.length?{keywords:meta.keywords}:{}),
+  ...((parts.image||meta.image)?{image:{'@type':'ImageObject',url:(parts.image||meta.image).url,...((parts.image||meta.image).caption?{caption:(parts.image||meta.image).caption}:{}),...((parts.image||meta.image).alt?{description:(parts.image||meta.image).alt}:{})}}:{})};
  if(articlePath(post)==='/blog/billets/lenteur-chemin-de-compostelle/')html=harmonizePrior(html,'fr');
  return block(metadata(html,meta),'</head>',jsonLD(structured)+'<meta name="site-editor-page" content="'+esc(articlePath(post))+'"><meta name="site-editor-post" content="'+esc(post.id)+'"><script type="module" src="/site-context-editor.js?v=20261211-page-bas"></script></head>');
 }
 
-function metadata(html, {title, description, url, type='website', image, published, modified}) {
+function metadata(html, {title, description, url, type='website', image, published, modified,socialTitle,socialDescription,keywords=[]}) {
   html = block(html, /<title>[^<]*<\/title>/, '<title>'+esc(title)+'</title>');
   html = html.replace(/<meta name="description" content="[^"]*">\s*/i, '').replace(/<link rel="canonical" href="[^"]*">\s*/i, '').replace(/<meta property="og:(?:title|description|url|type)" content="[^"]*">\s*/gi, '');
-  if(type==='article')html=html.replace(/<meta (?:name|property)="(?:og:image[^"]*|twitter:(?:card|title|description|image[^"]*)|article:(?:published_time|modified_time))" content="[^"]*">\s*/gi,'');
+  if(type==='article')html=html.replace(/<meta (?:name|property)="(?:og:image[^"]*|twitter:(?:card|title|description|image[^"]*)|article:(?:published_time|modified_time|tag))" content="[^"]*">\s*/gi,'');
   const tags=[
-    ['name','description',description],['property','og:title',title],
-    ['property','og:description',description],['property','og:url',url],['property','og:type',type]
+    ['name','description',description],['property','og:title',socialTitle||title],
+    ['property','og:description',socialDescription||description],['property','og:url',url],['property','og:type',type]
   ];
   if(type==='article'){
-   tags.push(['property','og:locale','fr_FR'],['name','twitter:card',image?'summary_large_image':'summary'],['name','twitter:title',title],['name','twitter:description',description]);
-   if(image){tags.push(['property','og:image',image.url],['name','twitter:image',image.url]);if(image.alt)tags.push(['property','og:image:alt',image.alt],['name','twitter:image:alt',image.alt]);}
+   tags.push(['property','og:locale','fr_FR'],['name','twitter:card',image?'summary_large_image':'summary'],['name','twitter:title',socialTitle||title],['name','twitter:description',socialDescription||description]);
+   if(image){tags.push(['property','og:image',image.url],['name','twitter:image',image.url]);if(image.alt)tags.push(['property','og:image:alt',image.alt],['name','twitter:image:alt',image.alt]);if(image.width&&image.height)tags.push(['property','og:image:width',image.width],['property','og:image:height',image.height]);if(image.type)tags.push(['property','og:image:type',image.type]);}
+   for(const keyword of keywords)tags.push(['property','article:tag',keyword]);
    if(published)tags.push(['property','article:published_time',published]);
    if(modified&&modified>=published)tags.push(['property','article:modified_time',modified]);
   }
@@ -176,7 +179,7 @@ export function dialoguesHTML(template, data, cursor) {
   });
 }
 
-export function editorialHandler(templates, fetcher=fetch) {
+export function editorialHandler(templates, fetcher=fetch, shareLookup=async()=>null) {
   return async request => {
     if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
     const url = new URL(request.url);
@@ -234,7 +237,17 @@ export function editorialHandler(templates, fetcher=fetch) {
         const data = await publicData(fetcher,WORKER+'/blog',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
         if(!Array.isArray(data.posts))throw Error('Invalid public post list');
         const available=postsOnly(data.posts);
-        if(feature)return reply(featuredBilletHTML(templates.feature,available));
+        if(feature){
+         let page=featuredBilletHTML(templates.feature,available);
+         const post=available.find(p=>p.id===FEATURE_POST_ID);let card=null;
+         if(post)try{card=await shareLookup(post.id);}catch{}
+         if(card&&post){
+           const meta=articleMeta(post,postParts(post),card);
+           page=metadata(page,meta);
+           page=page.replace(/<script type="application\/ld\+json">([^<]+)<\/script>/g,(m,raw)=>{try{const data=JSON.parse(raw);if(data['@type']!=='BlogPosting')return m;data.description=meta.description;data.dateModified=meta.modified;data.keywords=meta.keywords;return jsonLD(data);}catch{return m;}});
+         }
+         return reply(page);
+        }
         if(sitemap){
           const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
             [...new Set([...Object.keys(templates.staticBillets||{}),...available.map(articlePath)])].map(path=>'<url><loc>'+esc(SITE+path)+'</loc></url>').join('')+'</urlset>';
@@ -243,7 +256,8 @@ export function editorialHandler(templates, fetcher=fetch) {
         const post=available.find(p=>p.id===article[1]) || available.find(p=>readBlogSEO(p.content_json).slug===article[1]);
         if(!post)return reply('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Billet introuvable</title><p><a href="'+BLOG+'#blog">Revenir au carnet</a></p></html>',404,{'x-robots-tag':'noindex'});
         if(post.id===FEATURE_POST_ID||url.pathname!==articlePath(post))return new Response(null,{status:301,headers:{location:SITE+articlePath(post)+url.search}});
-        return reply(articleHTML(templates.article,post,available));
+        let card=null;try{card=await shareLookup(post.id);}catch{}
+        return reply(articleHTML(templates.article,post,available,card));
       }catch{ if(feature)return reply(featuredBilletHTML(templates.feature,[])); return reply('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Le carnet</title><p><a href="'+BLOG+'#blog">Revenir au carnet</a></p></html>',503,{'retry-after':'120'}); }
     }
     if (blog) {

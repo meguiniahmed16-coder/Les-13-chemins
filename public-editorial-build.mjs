@@ -63,8 +63,12 @@ export async function publishPublicEditorial(root,output) {
   await writeFile(join(site,'functions','public-editorial.mjs'),`import {liveEditorial} from '../../public-page-seo.mjs';
 import {editorialHandler} from '../../public-editorial.mjs';
 import templates from '../public-editorial-templates.mjs';
+import {readPublishedCard} from '../../blog-share-api.mjs';
 export const config={path:['/ahmed-marie','/ahmed-marie.html','/dialogues','/dialogues.html','/blog','/en/blog','/es/blog','/api/blog/dernier-billet','/api/journal/numeros','/journal/archives','/journal/numeros/:number','/blog/billets/:id','/blog/ou-demarre-le-voyage','/sitemap-billets.xml'],preferStatic:false};
-export default liveEditorial(editorialHandler(templates));
+export default liveEditorial(editorialHandler(templates,fetch,readPublishedCard));
+`);
+  await writeFile(join(site,'functions','blog-share.mjs'),`export {default} from '../../blog-share-api.mjs';
+export const config={path:['/api/admin/blog/partage','/api/blog/carte']};
 `);
   const robots=join(output,'robots.txt'), current=await readFile(robots,'utf8');
   if(!current.includes('/sitemap-billets.xml'))await writeFile(robots,current.trimEnd()+'\nSitemap: https://tectonique-des-ames.com/sitemap-billets.xml\n');

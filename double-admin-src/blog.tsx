@@ -10,6 +10,7 @@ import {normalizeDisplayDate,parisLocalDateTime,parisDateTimeToUTC,parisPublicat
 import RichEditor from './rich-editor';
 import {blogArticlePath,defaultBlogDescription,normalizeBlogSEO,readBlogSEO,suggestBlogSlug,FEATURE_POST_ID} from '../double-backend/blog-seo.js';
 import {BannerPicker,PostPreview} from './banner-preview';
+import ShareCardEditor from './share-card';
 import {plainDoc,parseStored,docText,normalizeDoc,normalizeCover,mediaIds} from '../blog-content.js';
 
 type PostStatus = 'draft' | 'published';
@@ -304,7 +305,7 @@ export default function BlogBackoffice() {
       if (!verified || !exactSchedule || (verified.display_date||'')!==candidate.display_date || verified.title !== candidate.title || verified.body !== candidate.body || verified.status !== candidate.status || JSON.stringify(verified.content)!==JSON.stringify(candidate.content) || JSON.stringify(verified.cover)!==JSON.stringify(candidate.cover) || JSON.stringify(verified.seo)!==JSON.stringify(candidate.seo)) throw new Error('Le texte ou la date relue ne correspond pas à ta demande. Ton texte reste dans l’éditeur ; recharge le carnet pour vérifier.');
       setData(refreshed);setClock(Date.now());
       const next = asEditor(verified); setEditor(next); setBaseline(next);
-      setNotice(action==='scheduled'?`Programmation enregistrée : ${parisPublicationLabel(verified.published_at)} (Paris).`:action==='published'?'Billet publié. Le texte et la date ont été vérifiés.':editState==='scheduled'?'Programmation annulée. Le billet reste dans les brouillons.':editState==='published'?'Billet dépublié. Il est conservé dans les brouillons.':'Brouillon enregistré. Tu peux le reprendre quand tu veux.');
+      setNotice(action==='scheduled'?`Programmation enregistrée : ${parisPublicationLabel(verified.published_at)} (Paris).`:action==='published'?'Billet publié. Le texte et la date ont été vérifiés. Tu peux créer sa vignette depuis Carte et SEO.':editState==='scheduled'?'Programmation annulée. Le billet reste dans les brouillons.':editState==='published'?'Billet dépublié. Il est conservé dans les brouillons.':'Brouillon enregistré. Tu peux le reprendre quand tu veux.');
     } catch (e) {
       setError(`${accepted ? 'La demande a été reçue, mais sa vérification n’a pas abouti. ' : ''}${message(e)}`);
     } finally { setBusy(false); }
@@ -409,7 +410,7 @@ export default function BlogBackoffice() {
             <div className="amb-card-heading amb-editor-heading">
               <div><p className="amb-eyebrow">À la table de travail</p><h2 id="amb-editor-title" tabIndex={-1} ref={editorHeading}>{editor.id ? 'Reprendre le fil' : 'Un nouveau billet'}</h2></div>
               <div className="amb-editor-heading-actions">
-                <PublicationBadge state={editState}/>
+                <PublicationBadge state={editState}/>{editState==='published'&&<button type="button" className="amb-button amb-button-secondary" onClick={()=>{const panel=document.getElementById('amb-seo-panel') as HTMLDetailsElement|null;if(panel){panel.open=true;panel.scrollIntoView({block:'start',behavior:'smooth'});}}}>Carte et SEO</button>}
                 <button className="amb-button amb-button-secondary amb-preview-button" type="button" disabled={disabled||(!editor.title.trim()&&!hasContent)} onClick={()=>setPreview(true)}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>Aperçu
                 </button>
@@ -423,9 +424,10 @@ export default function BlogBackoffice() {
               <label className="amb-field-label">Le texte</label>
               <RichEditor value={editor.content} onChange={(content,body)=>setEditor(current=>({...current,content,body}))} disabled={disabled} onBusy={setMediaBusy}/>
               <div className="amb-editor-meta"><span id="amb-writing-hint">Sélectionne du texte pour le mettre en forme ou une photo pour l’organiser.</span><span>{words} {words === 1 ? 'mot' : 'mots'}</span></div>
-              <details className="amb-seo-panel">
-                <summary>Référencement et partage <span>aperçu & réglages</span></summary>
+              <details className="amb-seo-panel" id="amb-seo-panel">
+                <summary>Référencement et partage <span>{editState==='published'?'atelier de carte':'aperçu & réglages'}</span></summary>
                 <div className="amb-seo-content">
+                  {editState==='published'&&selected?<ShareCardEditor key={selected.id} post={selected} disabled={disabled} onBusy={setMediaBusy}/>:<>
                   <div className="amb-seo-preview" aria-label="Aperçu de recherche indicatif">
                     <p className="amb-seo-url">{window.location.hostname}{displayedPath}</p>
                     <strong>{seoTitle}</strong><p>{seoDescription}</p>
@@ -434,10 +436,11 @@ export default function BlogBackoffice() {
                   <input id="amb-seo-title" maxLength={120} value={editor.seo.title} placeholder="Par défaut : le titre du billet" disabled={disabled} onChange={event=>setEditor(current=>({...current,seo:{...current.seo,title:event.target.value}}))}/>
                   <label htmlFor="amb-seo-description">Meta-description <small>{editor.seo.description.length || seoDescription.length} caractères</small></label>
                   <textarea id="amb-seo-description" rows={3} maxLength={250} value={editor.seo.description} placeholder="Par défaut : les premières lignes du billet" disabled={disabled} onChange={event=>setEditor(current=>({...current,seo:{...current.seo,description:event.target.value}}))}/>
+                  </>}
                   <label htmlFor="amb-seo-slug">Dernière partie de l’adresse</label>
                   <input id="amb-seo-slug" maxLength={90} autoCapitalize="none" spellCheck={false} aria-describedby="amb-seo-hint" value={editor.seo.slug} placeholder={slugLocked?'Adresse définie à la publication':suggestedSlug||'adresse-du-billet'} disabled={disabled||slugLocked} onChange={event=>setEditor(current=>({...current,seo:{...current.seo,slug:event.target.value}}))}/>
                   <p id="amb-seo-hint">{slugLocked?'L’adresse reste fixe après la mise en ligne.':'Si tu la laisses vide, l’adresse est créée à partir du titre lors de la publication.'}</p>
-                  <p>Le bandeau et son texte alternatif servent aussi à l’aperçu de partage. Le référencement et les liens publics s’activent à la mise en ligne, jamais dans un brouillon.</p>
+                  <p>{editState==='published'?'La carte de partage est indépendante du bandeau. Sans carte enregistrée, le bandeau reste l’aperçu par défaut.':'Le titre SEO et la description seront actifs à la publication. Tu pourras ensuite composer une carte indépendante du bandeau et gérer les mots-clés dans cet atelier.'}</p>
                   {editor.cover&&!editor.cover.alt.trim()&&<p className="amb-seo-warning">Pense à décrire la photo dans le champ « Texte alternatif » du bandeau.</p>}
                 </div>
               </details>

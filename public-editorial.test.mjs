@@ -320,3 +320,19 @@ test('the walking manuscript is the newest writing post in all three languages',
    assert.equal(latestHomePost(lang,[]).path,paths[lang].article);
  }
 });
+
+test('a saved share card changes social metadata but preserves the article cover and slug',async()=>{
+ const id='shared-post',slug='carte-test',cover='/media/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.webp';
+ const post={...published,id,content_json:JSON.stringify({type:'doc',seo:{slug},content:[{type:'paragraph',content:[{type:'text',text:'Texte original'}]}]}),cover_json:JSON.stringify({src:cover,alt:'Photo originale'})};
+ const card={title:'Titre SEO',description:'Description SEO',socialTitle:'Titre pour les réseaux',socialDescription:'Description sociale',keywords:['écriture','Compostelle'],updatedAt:'2026-12-23T12:00:00Z',image:{url:'https://tectonique-des-ames.com/api/blog/carte?post=shared-post&v='+ 'a'.repeat(64),alt:'Carte du billet',width:1200,height:630,type:'image/jpeg'}};
+ const looked=[];const h=editorialHandler(templates,fetcher([post],{},[]),async id=>{looked.push(id);return card;});
+ const html=await (await h(url('/blog/billets/'+slug+'/'))).text();
+ assert.deepEqual(looked,[id]);assert.match(html,/<title>Titre SEO<\/title>/);assert.match(html,/name="description" content="Description SEO"/);
+ assert.match(html,/property="og:title" content="Titre pour les réseaux"/);assert.match(html,/property="og:description" content="Description sociale"/);
+ assert.match(html,/property="og:image" content="https:\/\/tectonique-des-ames.com\/api\/blog\/carte\?post=shared-post&amp;v=/);
+ assert.match(html,/property="og:image:width" content="1200"/);assert.match(html,/property="og:image:height" content="630"/);
+ assert.match(html,/property="article:tag" content="écriture"/);assert.match(html,/class="blog-banner"/);assert.match(html,/alt="Photo originale"/);
+ const data=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);assert.deepEqual(data.keywords,['écriture','Compostelle']);assert.equal(data.description,'Description SEO');assert.ok(data.image.url.endsWith(cover));assert.ok(data.mainEntityOfPage['@id'].endsWith('/carte-test/'));
+ const fallback=editorialHandler(templates,fetcher([post],{},[]),async()=>{throw Error('share store offline')});
+ assert.equal((await fallback(url('/blog/billets/'+slug+'/'))).status,200);
+});
