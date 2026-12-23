@@ -419,6 +419,7 @@ export default function BlogBackoffice() {
               <label className="amb-field-label" htmlFor="amb-title">Le titre</label>
               <input ref={titleRef} className="amb-title-input" id="amb-title" value={editor.title} onChange={event => setEditor(current => ({ ...current, title: event.target.value }))} placeholder="Quelques mots pour commencer…" disabled={disabled} required />
               <BannerPicker value={editor.cover} onChange={cover=>setEditor(current=>({...current,cover}))} disabled={disabled} onBusy={setMediaBusy}/>
+              <p className="amb-editor-meta">La photo du dernier billet publié apparaît automatiquement sur la carte de l’accueil.</p>
               <label className="amb-field-label">Le texte</label>
               <RichEditor value={editor.content} onChange={(content,body)=>setEditor(current=>({...current,content,body}))} disabled={disabled} onBusy={setMediaBusy}/>
               <div className="amb-editor-meta"><span id="amb-writing-hint">Sélectionne du texte pour le mettre en forme ou une photo pour l’organiser.</span><span>{words} {words === 1 ? 'mot' : 'mots'}</span></div>

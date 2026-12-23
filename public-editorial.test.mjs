@@ -233,3 +233,24 @@ test('featured original remains readable if the public catalogue is unavailable'
  assert.match(html,/id="voyage-partage"/);
  assert.doesNotMatch(html,/billet-autres"><h2>/);
 });
+
+test('home features the latest public administrative cover, never drafts or scheduled posts',async()=>{
+ const {hubRecords}=await import('./blog-hub.mjs');
+ const {latestHomePost}=await import('./home-latest.mjs');
+ const media='/media/12345678-1234-1234-1234-123456789abc.webp';
+ const image='https://ahmed-marie-double.meguiniahmed16.workers.dev'+media;
+ const fresh={id:'nouveau-test', title:'Billet test',body:'Texte fictif',status:'published',published_at:new Date().toISOString(),cover_json:JSON.stringify({src:media,alt:'Photo du billet'})};
+ const future={...fresh,id:'futur-test',published_at:'2099-01-01T10:00:00Z'};
+ const draft={...fresh,id:'draft-test',status:'draft'};
+ for(const lang of ['fr','en','es']){
+   const rec=hubRecords(lang,[fresh,draft,future]).find(p=>p.frPath==='/blog/billets/nouveau-test/');
+   assert.equal(rec.image,image);
+   assert.equal(rec.alt,'Photo du billet');
+   assert.ok(!hubRecords(lang,[fresh,draft,future]).some(p=>/futur-test|draft-test/.test(p.path)));
+   assert.equal(hubRecords(lang,[{...fresh,cover_json:null}]).find(p=>p.frPath===rec.frPath).image,'');
+   const h=editorialHandler(templates,fetcher([fresh,draft,future],{},[]));
+   const response=await h(url('/api/blog/dernier-billet?lang='+lang));
+   assert.equal(response.status,200);
+   assert.deepEqual(await response.json(),latestHomePost(lang,[fresh,draft,future]));
+ }
+});

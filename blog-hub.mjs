@@ -1,4 +1,5 @@
 import {known} from './blog-hub-data.mjs';
+import {normalizeCover,parseStored} from './blog-content.js';
 import {blogArticlePath,readBlogSEO,defaultBlogDescription} from './double-backend/blog-seo.js';
 const origin='https://tectonique-des-ames.com';
 export const hubPaths={fr:'/blog/',en:'/en/blog/',es:'/es/blog/'};
@@ -14,7 +15,7 @@ function category(post,path){const v=String(post.category||post.category_name||'
 export function hubRecords(lang,posts=null){
  const map=new Map();const successful=Array.isArray(posts);
  for(const row of known){if(successful&&!row.static)continue;const rec=row.languages[lang]||row.languages.fr;map.set(row.path,{...rec,frPath:row.path,category:row.cat,fallback:lang!=='fr'&&!row.languages[lang]});}
- if(successful)for(const p of posts){if(!p||typeof p.title!=='string'||typeof p.body!=='string'||(p.status!==undefined&&p.status!=='published')||!p.id||!(/^[a-zA-Z0-9_-]{1,100}$/.test(p.id))||when(p.published_at)>Date.now())continue;const path=blogArticlePath(p);const row=known.find(k=>k.path===path);const trans=lang==='fr'?null:row?.languages[lang];const base=row?.languages.fr||{};const seo=readBlogSEO(p.content_json);const title=trans?.title||p.title;map.set(path,{...base,...trans,path:trans?.path||path,title,desc:trans?.desc||seo.description||defaultBlogDescription(p.body),date:p.published_at||base.date,category:row?.cat||category(p,path),fallback:lang!=='fr'&&!trans,frPath:path});}
+ if(successful)for(const p of posts){if(!p||typeof p.title!=='string'||typeof p.body!=='string'||(p.status!==undefined&&p.status!=='published')||!p.id||!(/^[a-zA-Z0-9_-]{1,100}$/.test(p.id))||when(p.published_at)>Date.now())continue;const path=blogArticlePath(p);const row=known.find(k=>k.path===path);const trans=lang==='fr'?null:row?.languages[lang];const base=row?.languages.fr||{};const seo=readBlogSEO(p.content_json);const title=trans?.title||p.title;let picture={};if(Object.hasOwn(p,'cover_json')){let cover=null;try{cover=normalizeCover(parseStored(p.cover_json));}catch{}picture={image:cover?'https://ahmed-marie-double.meguiniahmed16.workers.dev'+cover.src:'',alt:cover?.alt||''};}map.set(path,{...base,...trans,...picture,path:trans?.path||path,title,desc:trans?.desc||seo.description||defaultBlogDescription(p.body),date:p.published_at||base.date,category:row?.cat||category(p,path),fallback:lang!=='fr'&&!trans,frPath:path});}
  return [...map.values()].sort((a,b)=>when(b.date)-when(a.date)||a.frPath.localeCompare(b.frPath));
 }
 const arrow='<svg class="contact-feature-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h13m-4-4 4 4-4 4"/></svg>';
