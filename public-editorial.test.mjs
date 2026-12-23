@@ -295,15 +295,28 @@ test('blog catalogue uses real thumbnails and legible editorial cards without ar
  const {hubPage,renderHubRows}=await import('./blog-hub.mjs');
  for(const lang of ['fr','en','es']){
   const html=hubPage(lang);
-  assert.equal((html.match(/class="hub-thumb"/g)||[]).length,11);
-  assert.equal((html.match(/class="hub-action"/g)||[]).length,11);
-  assert.equal((html.match(/class="hub-cover"/g)||[]).length,11);
+  assert.equal((html.match(/class="hub-thumb"/g)||[]).length,12);
+  assert.equal((html.match(/class="hub-action"/g)||[]).length,12);
+  assert.equal((html.match(/class="hub-cover"/g)||[]).length,12);
   assert.equal((html.match(/class="hub-post hub-latest"/g)||[]).length,1);
-  assert.equal((html.match(/loading="lazy"/g)||[]).length,10);
+  assert.equal((html.match(/loading="lazy"/g)||[]).length,11);
   assert.doesNotMatch(html,/class="contact-feature-arrow"/);
  }
  const draft={id:'hidden',title:'Private entry',body:'text',status:'draft',published_at:'2026-12-22'};
  const fresh={id:'new-cover',title:'Published entry',body:'text',status:'published',published_at:'2026-12-22',cover_json:{src:'/media/12345678-1234-1234-1234-123456789abc.webp',alt:'Public cover'}};
  const rows=renderHubRows('fr',[draft,fresh]);assert.doesNotMatch(rows,/Private entry/);assert.match(rows,/Public cover/);
  const blank=renderHubRows('fr',[{...fresh,cover_json:null}]);assert.match(blank,/hub-thumb-empty/);
+});
+
+test('the walking manuscript is the newest writing post in all three languages',async()=>{
+ const {hubRecords}=await import('./blog-hub.mjs');
+ const {latestHomePost}=await import('./home-latest.mjs');
+ const {paths,labels}=await import('./marche-content.mjs');
+ for(const lang of ['fr','en','es']){
+   const records=hubRecords(lang,[]);
+   assert.equal(records[0].path,paths[lang].article);
+   assert.equal(records[0].title,labels[lang].title);
+   assert.equal(records[0].category,'writing');
+   assert.equal(latestHomePost(lang,[]).path,paths[lang].article);
+ }
 });

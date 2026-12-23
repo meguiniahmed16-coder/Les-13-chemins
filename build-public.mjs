@@ -421,6 +421,8 @@ const {publishGue}=await import('./gue-build.mjs');
 await publishGue(root,output);
 const {publishConfiance}=await import('./confiance-build.mjs');
 await publishConfiance(root,output);
+const {publishMarche}=await import('./marche-build.mjs');
+await publishMarche(root,output);
 const {publishBlogHub}=await import('./blog-hub-build.mjs');
 await publishBlogHub(root,output);
 await publishPublicEditorial(root,output);

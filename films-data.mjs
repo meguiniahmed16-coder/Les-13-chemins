@@ -5,6 +5,14 @@ export const cats = {
 export const films = [
  {slug:'the-guy-with-a-trolley',title:'The Guy with a trolley',watchTitle:'The Guy with a trolley — Film et récit sur les chemins des Pyrénées',poster:'charrette',alt:'Montagnes et nappes de brume au lever du jour',cat:'route',yt:'XVTpaA_PcHE',ig:'DgrK1zPoqT-',seconds:89,date:'2026-12-08T06:08:33Z', blurb:'Une charrette, des outils, et des rencontres sur les chemins des Pyrénées.', text:'Ahmed Marie a commencé à travailler le bois à Poitiers pour financer sa marche. Dans les Pyrénées, il emporte les outils dans sa charrette et monte son atelier là où il s’arrête. Le film suit cet atelier itinérant : la charrette sert autant à transporter le matériel qu’à faire place au travail du bois sur le chemin.',note:'Une bague donne à quelqu’un une raison de s’arrêter, et le travail du bois devient une façon de faire des rencontres. Le film montre ce lien entre la marche et l’établi. Le billet « Où démarre le voyage ? » raconte un autre versant du même chemin : comment les notes prises en route ont nourri le livre.',links:[['Lire « Où démarre le voyage ? »','/blog/ou-demarre-le-voyage/'],['Découvrir les créations de L’Odeur du bois','/l-odeur-du-bois.html']]},
  {
+  slug:'ecrire-en-marchant', title:'Écrire en marchant', cat:'write', seconds:77, date:'2026-12-23T11:46:57+01:00',
+  customPage:true, posterPath:'/assets/blog/ecrire-en-marchant/miniature.webp', posterWidth:960, posterHeight:540,
+  alt:'Les notes manuscrites, cahiers et stylos d’Ahmed Marie sur une table de bois, pendant sa marche.',
+  blurb:'Écrire sur le chemin : protéger ses notes, arbitrer entre papier et nourriture et rester debout grâce à l’écriture.',
+  billet:'/blog/billets/ecrire-en-marchant/', billetLabel:'Lire « Écrire en marchant »',
+  links:[['Lire « Écrire en marchant »','/blog/billets/ecrire-en-marchant/']]
+ },
+ {
   slug:'ecrire-puis-corriger', title:'Écrire, puis corriger',
   cat:'write', seconds:88, date:'2026-12-19T12:25:09+01:00',
   customPage:true, posterPath:'/assets/blog/au-milieu-du-gue/ecrire-puis-corriger-miniature.webp',

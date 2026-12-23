@@ -516,5 +516,25 @@
     },
     "index": true,
     "blogHub": true
+  },
+  {
+    "fr": "/blog/billets/ecrire-en-marchant/",
+    "source": "blog/billets/ecrire-en-marchant",
+    "alts": {
+      "en": "/en/blog/billets/ecrire-en-marchant/",
+      "es": "/es/blog/billets/ecrire-en-marchant/"
+    },
+    "index": true,
+    "marche": "article"
+  },
+  {
+    "fr": "/films/ecrire-en-marchant/",
+    "source": "films/ecrire-en-marchant",
+    "alts": {
+      "en": "/en/films/ecrire-en-marchant/",
+      "es": "/es/films/ecrire-en-marchant/"
+    },
+    "index": true,
+    "marche": "film"
   }
 ]

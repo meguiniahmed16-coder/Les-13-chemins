@@ -7,6 +7,7 @@ import { withLouiseGuide } from './louise-guide-build.mjs';
 import {withContentMeasure} from './engagement-build.mjs';
 import {decorate} from './locales/translations-build.mjs';
 import {frPath as confiancePath} from './confiance-render.mjs';
+import {paths as marchePaths} from './marche-content.mjs';
 import {hubPaths} from './blog-hub.mjs';
 import {preparePage} from './public-page-seo.mjs';
 
@@ -47,7 +48,7 @@ export async function publishPublicEditorial(root,output) {
   await mkdir(join(site,'functions'),{recursive:true});
   const templates = {blog:await readFile(join(output,'ahmed-marie.html'),'utf8'),
     dialogues:await readFile(join(output,'dialogues.html'),'utf8'),feature:await readFile(join(output,'blog/ou-demarre-le-voyage/index.html'),'utf8'),article:articleTemplate()};
-  templates.staticBillets={'/blog/billets/au-milieu-du-gue/':await readFile(join(output,'blog/billets/au-milieu-du-gue/index.html'),'utf8'),[confiancePath]:await readFile(join(output,confiancePath.slice(1)+'index.html'),'utf8')};
+  templates.staticBillets={'/blog/billets/au-milieu-du-gue/':await readFile(join(output,'blog/billets/au-milieu-du-gue/index.html'),'utf8'),[confiancePath]:await readFile(join(output,confiancePath.slice(1)+'index.html'),'utf8'),[marchePaths.fr.article]:await readFile(join(output,marchePaths.fr.article.slice(1)+'index.html'),'utf8')};
   templates.languageRows=JSON.parse(await readFile(join(root,'locales','routes.json'),'utf8'))
     .filter(({fr})=>fr==='/ahmed-marie.html'||fr==='/dialogues.html'||fr.startsWith('/blog/'));
   for(const [path,page] of Object.entries(templates.staticBillets)){

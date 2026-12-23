@@ -1,4 +1,6 @@
+import {labels as marcheLabels,paths as marchePaths,published as marchePublished,asset as marcheAsset} from './marche-content.mjs';
 export const known=[
+  {path:marchePaths.fr.article,cat:'writing',static:true,languages:Object.fromEntries(Object.keys(marcheLabels).map(lang=>[lang,{path:marchePaths[lang].article,title:marcheLabels[lang].title,desc:marcheLabels[lang].desc,date:marchePublished,image:'https://tectonique-des-ames.com'+marcheAsset+'miniature.webp',alt:marcheLabels[lang].photo}]))},
   {
     "path": "/blog/billets/au-milieu-du-gue/",
     "cat": "writing",

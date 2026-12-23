@@ -1,3 +1,4 @@
+import {marchePage,addMarcheCategory,localMarcheFilmCard} from '../marche-render.mjs';
 import {localizedGuePage,localGueCatalogueCard,localGueBlogLinks} from './gue.mjs';
 import {article as confianceArticle,addGuideCard,nextFromPrior,blogLink,harmonizePrior} from '../confiance-render.mjs';
 import {oldBlogEntry} from '../blog-hub-build.mjs';
@@ -98,7 +99,7 @@ export async function publishTranslations(root,output){
      const f=fileFor(row.alts[l]);
      const localDouble=row.fr.match(/^\/films\/(ahmed-numerique|un-double-numerique)\/$/);
      const snapshot=files[l][f];
-     if(!snapshot&&!localDouble&&!row.gue&&!row.confiance&&!row.blogHub)throw new Error('Missing translation: '+f);
+     if(!snapshot&&!localDouble&&!row.gue&&!row.confiance&&!row.blogHub&&!row.marche)throw new Error('Missing translation: '+f);
      const target=join(output,f);
      await mkdir(dirname(target),{recursive:true});
      let html;
@@ -107,6 +108,11 @@ export async function publishTranslations(root,output){
        const nav=section.match(/<nav\b[^>]*class="[^"]*\bsite-nav\b[^"]*"[^>]*>[\s\S]*?<\/nav>/)?.[0];
        if(!nav)throw Error('Missing localized Carnet navigation: '+l);
        html=confianceArticle(l).replace('<nav class="site-nav"></nav>',()=>nav).replace('</head>','<link rel="stylesheet" href="/site-nav.css?v=20261212-menu-compact"><script type="module" src="/site-nav.js?v=20261212-menu-compact"></script></head>');
+     }else if(row.marche){
+       const section=row.marche==='film'?l+'/films/index.html':l+'/ahmed-marie.html';
+       const nav=files[l][section].match(/<nav\b[^>]*class="[^"]*\bsite-nav\b[^"]*"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+       if(!nav)throw Error('Missing writing navigation: '+l);
+       html=marchePage(row.marche,l,nav);
      }else if(row.gue){
        const section=row.gue==='film'?l+'/films/index.html':l+'/ahmed-marie.html';
        const nav=files[l][section].match(/<nav\b[^>]*class="[^"]*\bsite-nav\b[^"]*"[^>]*>[\s\S]*?<\/nav>/)?.[0];
@@ -117,8 +123,9 @@ export async function publishTranslations(root,output){
        if(!nav)throw new Error('Film locale navigation unavailable: '+l);
        html=injectSharedNavigation(localizedDoubleFilmPage(localDouble[1],l),f).replace('<body>','<body>'+nav);
      }else html=augmentDoubleFilmLinks(snapshot,row.fr,l,localizedEpisodeFilmCard);
-     if(row.fr==='/films/')html=html.replace(/<div\b[^>]*\bdata-film-grid(?:="")?[^>]*>/,m=>m+localGueCatalogueCard(l));
+     if(row.fr==='/films/')html=html.replace(/<div\b[^>]*\bdata-film-grid(?:="")?[^>]*>/,m=>m+localMarcheFilmCard(l)+localGueCatalogueCard(l));
      if(row.fr==='/ahmed-marie.html')html=html.replace(/<h1 id="blog-heading">[\s\S]*?<\/h1>/,m=>m+oldBlogEntry(l)+localGueBlogLinks(l)+blogLink(l));
+     if(row.fr==='/blog/carnet-d-ecriture/')html=addMarcheCategory(html,l);
      if(row.fr==='/blog/preparer-chemin-de-compostelle/')html=addGuideCard(html,l);
      if(row.fr==='/blog/billets/lenteur-chemin-de-compostelle/')html=harmonizePrior(nextFromPrior(html,l),l);
      await writeFile(target,decorate(html.replace(/journal-inscription\.js\?v=1/g,'journal-inscription.js?v=2'),row,l));
