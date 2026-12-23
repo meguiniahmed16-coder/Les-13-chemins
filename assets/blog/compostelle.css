@@ -22,3 +22,6 @@
 .camino-card:hover .camino-cta{text-decoration:underline}
 .camino-also{margin-top:1.25rem;font-size:.95em}
 @media (max-width:560px){.camino-card{grid-template-columns:1fr}.camino-card-copy{padding:1rem}.camino-card img{height:auto}}
+
+/* Common article presentation for every numbered pilgrim tip. */
+.confiance{max-width:51rem}.confiance .camino-intro{text-align:center}.confiance .camino-intro h1{font-size:clamp(2rem,6.6vw,3.8rem)}.confiance .date{font:500 .92rem/1.5 system-ui;color:#625841}.confiance figure{max-width:460px;margin:1.75rem auto 2.4rem}.confiance figure img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;border:1px solid #ccb48a;border-radius:4px}.confiance figcaption{text-align:center;font:.87rem/1.5 system-ui;color:#625841;margin-top:.5rem}.confiance .copy{max-width:43rem;margin:auto;font:inherit;line-height:1.76;color:inherit}.confiance .copy h2{font:400 clamp(1.48rem,4vw,2rem)/1.2 Georgia,serif;margin:2rem 0 .8rem;text-wrap:pretty;letter-spacing:normal;color:inherit}.confiance .copy li{padding-left:.2em;margin-bottom:.3em}.confiance-links{margin-top:2rem}.confiance .copy p:first-child{font-size:1.15em;color:#334f3e}

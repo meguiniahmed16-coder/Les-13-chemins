@@ -1,5 +1,5 @@
 import {withAlternateLinks} from './locales/alternate-links.mjs';
-import {nextFromPrior} from './confiance-render.mjs';
+import {nextFromPrior,harmonizePrior} from './confiance-render.mjs';
 import {hubPaths,fillHub} from './blog-hub.mjs';
 import {latestHomePost} from './home-latest.mjs';
 import {blogReadingLinks} from './blog-reading-links.js';
@@ -84,6 +84,7 @@ export function articleHTML(template,post,posts=[]){
   ...(meta.published?{datePublished:meta.published}:{}),
   ...(meta.modified&&meta.modified>=meta.published?{dateModified:meta.modified}:{}),
   ...(parts.image?{image:{'@type':'ImageObject',url:parts.image.url,...(parts.image.caption?{caption:parts.image.caption}:{}),...(parts.image.alt?{description:parts.image.alt}:{})}}:{})};
+ if(articlePath(post)==='/blog/billets/lenteur-chemin-de-compostelle/')html=harmonizePrior(html,'fr');
  return block(metadata(html,meta),'</head>',jsonLD(structured)+'<meta name="site-editor-page" content="'+esc(articlePath(post))+'"><meta name="site-editor-post" content="'+esc(post.id)+'"><script type="module" src="/site-context-editor.js?v=20261211-page-bas"></script></head>');
 }
 

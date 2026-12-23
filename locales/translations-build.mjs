@@ -1,5 +1,5 @@
 import {localizedGuePage,localGueCatalogueCard,localGueBlogLinks} from './gue.mjs';
-import {article as confianceArticle,addGuideCard,nextFromPrior,blogLink} from '../confiance-render.mjs';
+import {article as confianceArticle,addGuideCard,nextFromPrior,blogLink,harmonizePrior} from '../confiance-render.mjs';
 import {oldBlogEntry} from '../blog-hub-build.mjs';
 import {augmentDoubleFilmLinks} from './episode-film.mjs';
 import {localizedDoubleFilmPage,localizedEpisodeFilmCard} from '../films-build.mjs';
@@ -120,7 +120,7 @@ export async function publishTranslations(root,output){
      if(row.fr==='/films/')html=html.replace(/<div\b[^>]*\bdata-film-grid(?:="")?[^>]*>/,m=>m+localGueCatalogueCard(l));
      if(row.fr==='/ahmed-marie.html')html=html.replace(/<h1 id="blog-heading">[\s\S]*?<\/h1>/,m=>m+oldBlogEntry(l)+localGueBlogLinks(l)+blogLink(l));
      if(row.fr==='/blog/preparer-chemin-de-compostelle/')html=addGuideCard(html,l);
-     if(row.fr==='/blog/billets/lenteur-chemin-de-compostelle/')html=nextFromPrior(html,l);
+     if(row.fr==='/blog/billets/lenteur-chemin-de-compostelle/')html=harmonizePrior(nextFromPrior(html,l),l);
      await writeFile(target,decorate(html,row,l));
    }
    const candidates=[fileFor(row.fr),row.source,row.source+'.html',row.source+'/index.html'].filter(s=>!s.startsWith('/')&& !s.startsWith('.'));

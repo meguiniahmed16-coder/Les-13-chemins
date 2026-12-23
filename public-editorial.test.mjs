@@ -254,3 +254,22 @@ test('home features the latest public administrative cover, never drafts or sche
    assert.deepEqual(await response.json(),latestHomePost(lang,[fresh,draft,future]));
  }
 });
+
+test('pilgrim tips share a numbered heading and keep the author’s original cover and prose',async()=>{
+ const {article,addGuideCard,harmonizePrior}=await import('./confiance-render.mjs');
+ const first={id:'lenteur-chemin-de-compostelle',title:'La lenteur sur le chemin de Compostelle',body:'Conseil 1/10 · Guide du pèlerin vagabond\n\nUne phrase originale.',published_at:'2026-12-10T10:00:00Z',content_json:JSON.stringify({type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Conseil 1/10 · Guide du pèlerin vagabond',marks:[{type:'italic'}]}]},{type:'paragraph',content:[{type:'text',text:'Une phrase originale.'}]}]}),cover_json:JSON.stringify({src:'/media/9b08445d-8715-456b-8258-350fb331bfc7.webp',alt:'Vallée dans la brume',caption:'Photo : Ahmed Marie'})};
+ const h=editorialHandler(templates,fetcher([first],{},[]));
+ const response=await h(url('/blog/billets/lenteur-chemin-de-compostelle/'));
+ const page=await response.text();
+ assert.equal(response.status,200);
+ assert.match(page,/class="camino confiance"/);
+ assert.match(page,/Conseil n° 1 du Guide du pèlerin vagabond/);
+ assert.doesNotMatch(page,/Conseil 1\/10/);
+ assert.match(page,/Une phrase originale\./);
+ assert.match(page,/9b08445d-8715-456b-8258-350fb331bfc7.webp/);
+ assert.match(page,/compostelle.css\?v=3/);
+ assert.match(page,/la-confiance-compostelle-marcher-sans-reserver/);
+ assert.match(article('fr'),/Conseil n° 2 du Guide du pèlerin vagabond/);
+ const cards=addGuideCard('<ol><li><span class="camino-kicker">Conseil 1/10</span></li></ol>','fr');
+ assert.match(cards,/Conseil n° 1/);assert.match(cards,/Conseil n° 2/);assert.doesNotMatch(cards,/\/10/);
+});
