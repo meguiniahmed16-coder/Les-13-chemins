@@ -47,7 +47,7 @@
    const visible=points.filter(({p})=>p.x>=0&&p.x<=sz.x&&p.y>=0&&p.y<=sz.y);
    const maxFaces=Math.max(3,Math.floor(sz.x*sz.y/9500));let faceCount=0;
    for(const {s,p} of points){
-     const within=visible.some(v=>v.s===s),clear=visible.every(v=>v.s===s||Math.abs(v.p.x-p.x)>=94||Math.abs(v.p.y-p.y)>=70);const type=within&&visible.length<=maxFaces&&clear?'face':'point';
+     const within=visible.some(v=>v.s===s),clear=visible.every(v=>v.s===s||Math.abs(v.p.x-p.x)>=94||Math.abs(v.p.y-p.y)>=70);const safe=p.x>=48&&p.x<=sz.x-48&&p.y>=32&&p.y<=sz.y-48;const type=within&&safe&&visible.length<=maxFaces&&clear?'face':'point';
      if(type==='face')faceCount++;
      if(s.icon!==type){s.icon=type;s.marker.setIcon(makeIcon(s,type));const node=s.marker.getElement();if(node){node.setAttribute('aria-label',s.person.name);node.setAttribute('role','button');node.setAttribute('title',s.person.name);}}
    }
@@ -67,16 +67,16 @@
    title.append(el('span','cm-kicker',T('Les rencontres','Encounters','Encuentros')),el('h3','',city.name));
    const n=el('span','cm-count',people.length+' '+T(people.length===1?'personnage':'personnages',people.length===1?'character':'characters',people.length===1?'personaje':'personajes'));
    top.append(title,n,btn('×',close,'cm-close'));top.lastChild.setAttribute('aria-label',T('Fermer les rencontres','Close encounters','Cerrar encuentros'));
-   const hint=el('p','cm-hint',''),details=el('details','cm-directory');details.append(el('summary','',T('Retrouver un prénom','Find a name','Buscar un nombre')));
+   const hint=el('p','cm-hint',''),zoom=el('div','cm-zoom-actions');zoom.append(btn('−',()=>map.zoomOut(),'cm-zoom'),btn('+',()=>map.zoomIn(),'cm-zoom'));zoom.firstChild.setAttribute('aria-label',T('Réduire le zoom','Zoom out','Alejar'));zoom.lastChild.setAttribute('aria-label',T('Agrandir le zoom','Zoom in','Acercar'));const details=el('details','cm-directory');details.append(el('summary','',T('Retrouver un prénom','Find a name','Buscar un nombre')));
    const list=el('div','cm-directory-list');details.append(list);details.addEventListener('toggle',()=>{if(!details.open||list.childElementCount)return;for(const p of people.slice().sort((a,b)=>a.name.localeCompare(b.name,lang))){const b=btn(p.name,()=>profile(p,city,data),'cm-name');b.prepend(portrait(p));list.append(b);}});
-   strip.append(top,hint,details,el('small','cm-disclaimer',T('Positions symboliques, non des adresses.','Illustrative positions, not addresses.','Posiciones simbólicas, no domicilios.')));
+   strip.append(top,hint,zoom,details,el('small','cm-disclaimer',T('Positions symboliques, non des adresses.','Illustrative positions, not addresses.','Posiciones simbólicas, no domicilios.')));
    if(options.people){strip.append(btn(T('Tous les personnages de la ville','All characters in the city','Todos los personajes de la ciudad'),()=>open(city.id),'cm-button'));}
    mapEl.append(strip);L.DomEvent.disableClickPropagation(strip);L.DomEvent.disableScrollPropagation(strip);
    const spots=locs(people,city);
    state={group,spots,city,data,strip,hint};mapEl.classList.add('cm-city-open');map.invalidateSize({pan:false});map.setView(city.coords,14,{animate:false});const url=new URL(location.href);url.searchParams.set('rencontres',city.id);if(options.people)url.searchParams.set('scope','chapitre');else url.searchParams.delete('scope');history.replaceState(history.state,'',url);
    for(const s of spots){s.marker=L.marker(s.pos,{icon:makeIcon(s,'point'),keyboard:true,title:s.person.name,alt:s.person.name}).addTo(group);s.icon='';s.marker.on('click',()=>profile(s.person,city,data));}
    map.on('zoomend moveend resize',paint);paint();
-   if(options.scroll||matchMedia('(max-width:980px)').matches){mapEl.style.scrollMarginTop='92px';mapEl.scrollIntoView({block:'start'});}
+   if(options.scroll||matchMedia('(max-width:980px)').matches){const nav=document.querySelector('.site-responsive-nav');mapEl.style.scrollMarginTop=Math.max(92,(nav?.getBoundingClientRect().height||0)+14)+'px';mapEl.scrollIntoView({block:'start'});}
  }
  const contextual={roche:{7:'La voiture de ma mère, les dérapages dans la cour, la poursuite : je ris en courant.',44:'Un directeur qui traverse sa propre cour en courant perd à chaque foulée quelque chose de sa dignité.',59:'Je suis plus rapide sans mes chaussures de ville, et personne n’avait prévu que je ferais ma séance de course avant huit heures.'}};
  const excerpt=(p,city,paras)=>{const exact=contextual[city.id]?.[p.id];if(exact&&paras.some(s=>s.includes(exact)))return exact;const candidate=paras.find(s=>norm(s).includes(norm(city.name)))||paras[0]||'';return candidate.match(/^.*?[.!?](?=\s|$)/)?.[0]||candidate;};
