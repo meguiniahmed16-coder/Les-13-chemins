@@ -42,7 +42,31 @@ export function installIntroLanguageRail(doc=globalThis.document,loc=globalThis.
 }
 export function localizeIntroControls(doc=globalThis.document){
  if(!doc||introLanguage==='fr')return;
+ // The welcome label contains an input; replace only its own text node.
+ const textAt=(selector,fr,en,es)=>{const node=doc.querySelector(selector);if(node)node.textContent=ui(fr,en,es);};
+ const attrAt=(selector,attr,fr,en,es)=>{const node=doc.querySelector(selector);if(node)node.setAttribute(attr,ui(fr,en,es));};
+ textAt('#welcome h1','Qu’est-ce qu’une rencontre ?','What is an encounter?','¿Qué es un encuentro?');
+ const nameLabel=doc.querySelector('#welcome label');
+ if(nameLabel){const textNode=[...nameLabel.childNodes].find(n=>n.nodeType===3);if(textNode)textNode.nodeValue=ui('Ton prénom ou pseudonyme','Your first name or nickname','Tu nombre o seudónimo');}
+ attrAt('#pseudo','placeholder','Ton pseudonyme','Your nickname','Tu seudónimo');
+ const nameInput=doc.getElementById('pseudo');
+ if(nameInput&&(!nameInput.value||nameInput.value==='Voyageur'))nameInput.value=ui('Voyageur','Traveller','Viajero');
+ textAt('#load-title','Un instant…','One moment…','Un momento…');
+ textAt('#load-description','La rencontre se prépare.','Preparing the encounter.','Preparando el encuentro.');
+ attrAt('#load-progress','aria-label','Chargement de la rencontre','Loading the encounter','Cargando el encuentro');
+ textAt('#access-denied h2','Accès réservé à l’auteur','Author access only','Acceso reservado al autor');
+ textAt('#access-denied p','Connecte-toi à ton administration pour accéder à ce monde.','Sign in to your administration area to enter this world.','Identifícate en tu panel de administración para acceder a este mundo.');
+ textAt('#access-denied a','Administration','Administration','Administración');
+ textAt('#salon-no-3d-title','Découvrir le Salon sans 3D','Discover the Salon without 3D','Descubrir el Salón sin 3D');
+ for(const [index,en,es] of [[1,'Browse a passage from the notebook','Leer un fragmento del cuaderno'],[2,'Listen to La Voix des chemins','Escuchar La Voix des chemins'],[3,'Discover the Salon characters','Descubrir los personajes del Salón']]){
+  textAt('#salon-no-3d nav a:nth-child('+index+') span','',en,es);
+ }
+ textAt('#report-dialog h2','Rapport de test','Test report','Informe de prueba');
+ attrAt('#report-note','placeholder','Décris le problème ou la modification souhaitée.','Describe the problem or suggested change.','Describe el problema o el cambio que propones.');
  const labels={
+  'report-add':ui('Ajouter','Add','Añadir'),
+  'report-export':ui('Télécharger le rapport JSON','Download JSON report','Descargar informe JSON'),
+  'report-close':ui('Fermer','Close','Cerrar'),
   enter:ui('Commencer','Begin','Comenzar'),
   skip:ui('Passer l’introduction','Skip the introduction','Saltar la introducción'),
   'report-open':ui('Signaler une erreur','Report a problem','Informar de un error'),

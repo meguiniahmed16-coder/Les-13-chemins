@@ -67,7 +67,7 @@ const sun=new T.DirectionalLight(0xffffff,2.7);sun.position.set(-3,8,-3);sun.cas
 const fill=new T.DirectionalLight(0xffffff,.85);fill.position.set(3,4,2);scene.add(fill);
 const camera=new T.PerspectiveCamera(46,1,.07,120),clock=new T.Clock();
 const loader=new GLTFLoader();
-let room,dojo,people=[],chairs=[],television,stage='white',step=-1,autoplay=false,autoTimer=0,alias='Voyageur',authorized=false,ready=false,angle=Math.PI,targetAngle=Math.PI,radius=3.7,joystick={x:0,y:0},drag=null,started=false,gardenLoaded=false;
+let room,dojo,people=[],chairs=[],television,stage='white',step=-1,autoplay=false,autoTimer=0,alias=ui('Voyageur','Traveller','Viajero'),authorized=false,ready=false,angle=Math.PI,targetAngle=Math.PI,radius=3.7,joystick={x:0,y:0},drag=null,started=false,gardenLoaded=false;
 const problems=[],storageKey='maison-des-rencontres-prologue-original-v3';
 try{const prior=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(prior))problems.push(...prior.slice(-100))}catch{}
 function remember(type,message){
@@ -478,7 +478,7 @@ let resumeAfterPause=false;
 let shotStart=0,shotPaused=false,pausedAt=0,pausedElapsed=0,currentSpeaker=null,lastLayout='',secondCue=false;
 
 const progress={white:0,people:0,ahmed:0},weights={white:.25,people:.40,ahmed:.35};
-const downloadCache=new Map();let bootStage='Connexion';let assetAhmed=null,assetMarianne=null;
+const downloadCache=new Map();let bootStage=ui('Connexion','Connecting','Conectando');let assetAhmed=null,assetMarianne=null;
 let pending=false,dojoTask=null,seatTask=null,initialTask=null,sceneRequest=0;
 let dojoWardrobe=null;
 function setProgress(key,value){if(!(key in progress))return;progress[key]=Math.max(progress[key],Math.min(1,value));const total=Math.floor(100*Object.keys(progress).reduce((a,k)=>a+progress[k]*weights[k],0));$('load-progress').value=total;$('load-percent').textContent=total+' %';}
@@ -579,7 +579,7 @@ function measureSeats(){
  }
 }
 async function loadWhite(){
- showBootStage('La salle blanche se prépare…');
+ showBootStage(ui('La salle blanche se prépare…','Preparing the white room…','Preparando la sala blanca…'));
  const original=await binary('/assets/intro-original/white-room-start-ecran22.glb','white');
  room=(await loader.parseAsync(original,'')).scene;room.name='Salle blanche originale';
  // The supplied model includes 200 alternative video-screen frames. The actual TV
@@ -635,10 +635,10 @@ async function loadCastMember(id,key){
 async function loadPeople(){
  // Do not inflate two large 3D models at the same time on a phone. Retain each successful stage for retry.
  if(!assetAhmed)assetAhmed=await loadCastMember('m','ahmed');
- if(!assetMarianne){showBootStage('Assemblage du personnage de Marianne…');assetMarianne=await loadCastMember('f','people');}
+ if(!assetMarianne){showBootStage(ui('Assemblage du personnage de Marianne…','Assembling Marianne’s character…','Preparando el personaje de Marianne…'));assetMarianne=await loadCastMember('f','people');}
  people=[assetAhmed,assetMarianne];downloadCache.clear();
  if(newOpeningCast){
-  showBootStage('Le nouveau duo se prépare…');
+  showBootStage(ui('Le nouveau duo se prépare…','Preparing the two characters…','Preparando a los dos personajes…'));
   try{
    // Load both before switching either; a missing file cannot leave a mixed cast.
    const pair=[];
@@ -964,7 +964,10 @@ function setCue(id,text,offset=0){
  speakCinematicCue(id,p.textContent);
 }
 function updateSpeakerMouth(person,blink){
- const audible=!shotPaused&&cinematicVoiceEnabled&&currentSpeaker===person.id&&voiceEndedAt===null;
+ // For a dubbed recording the audio controller itself owns the active actor.
+ // Do not suppress a live mouth track because the scene clock or bubble has
+ // already advanced: only the actor whose recording is playing gets a pose.
+ const audible=!shotPaused&&cinematicVoiceEnabled&&(recordedLanguage||(currentSpeaker===person.id&&voiceEndedAt===null));
  const mouth=audible?cinematicVoices.mouth(person.id):null;
  person.speak?.(mouth?.jaw||0,mouth?.spread||0,blink,mouth);
 }
@@ -1315,7 +1318,7 @@ async function showScene(index){
  if(((line.seated||line.invitation)&&!seatsReady)||(isDojo&&(!dojo||!dojoWardrobe?.ready))){
   setPending(true);$('scene-wait').textContent=ui('La suite se prépare…','Preparing the next scene…','Preparando la siguiente escena…');
   try{if(isDojo)await prepareDojoPerformance();else await prepareSeats();}
-  catch(e){if(request!==sceneRequest||stage==='garden')return;remember('Chargement de la suite',e.message||e);automatic(false);$('scene-wait').textContent='La suite n’a pas pu se charger. Tu peux passer l’introduction ou signaler une erreur.';setPending(false);$('scene-wait').hidden=false;return;}
+  catch(e){if(request!==sceneRequest||stage==='garden')return;remember('Chargement de la suite',e.message||e);automatic(false);$('scene-wait').textContent=ui('La suite n’a pas pu se charger. Tu peux passer l’introduction ou signaler une erreur.','The next scene could not load. You can skip the introduction or report a problem.','No se ha podido cargar la escena siguiente. Puedes saltar la introducción o informar de un error.');setPending(false);$('scene-wait').hidden=false;return;}
   if(request!==sceneRequest||stage==='garden')return;
   setPending(false);
  }
@@ -1496,11 +1499,11 @@ function frame(){
 }
 
 async function authorize(){
- if(publicGuestMode){alias='Voyageur';$('pseudo').value=alias;authorized=true;$('access-denied').hidden=true;$('skip').disabled=false;return;}
+ if(publicGuestMode){alias=ui('Voyageur','Traveller','Viajero');$('pseudo').value=alias;authorized=true;$('access-denied').hidden=true;$('skip').disabled=false;return;}
  const response=await fetch('/api/membres/me?auteur=1',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(17000)});
  if(!response.ok)throw Error('La connexion administrateur est nécessaire.');
  const me=await response.json();if(!me.author)throw Error('Réservé au compte auteur.');
- alias=String(me.pseudo||'Voyageur').slice(0,40);$('pseudo').value=alias;authorized=true;$('access-denied').hidden=true;$('skip').disabled=false;
+ alias=String(me.pseudo||ui('Voyageur','Traveller','Viajero')).slice(0,40);$('pseudo').value=alias;authorized=true;$('access-denied').hidden=true;$('skip').disabled=false;
 }
 
 async function initialize(){
@@ -1513,7 +1516,7 @@ async function initialize(){
   if(stage==='garden')return;
   if(people.length!==2)await loadPeople();
   if(stage==='garden')return;
-  showBootStage('La rencontre est prête.');
+  showBootStage(ui('La rencontre est prête.','The encounter is ready.','El encuentro está listo.'));
   ready=true;$('enter').disabled=false;$('welcome').hidden=false;$('loading').hidden=true;
   // The opening scene can now be played, independently of the rest.
   setPending(false);
@@ -1522,7 +1525,7 @@ async function initialize(){
   if(stage==='garden')return;
   remember('Chargement initial',e.message||e);
   if(!authorized&&/connexion|Réservé/i.test(String(e.message))){$('loading').hidden=true;$('access-denied').hidden=false;return;}
-  $('load-title').textContent='Un contretemps';$('load-description').textContent='Le chargement a été interrompu. Les fichiers déjà reçus sont conservés.';const detail=$('load-error-details');detail.textContent=bootStage+' · '+String(e.message||e).slice(0,180);detail.hidden=false;$('retry-load').hidden=false;
+  $('load-title').textContent=ui('Un contretemps','A temporary setback','Un contratiempo');$('load-description').textContent=ui('Le chargement a été interrompu. Les fichiers déjà reçus sont conservés.','Loading was interrupted. Files already downloaded have been kept.','La carga se ha interrumpido. Se conservan los archivos ya descargados.');const detail=$('load-error-details');detail.textContent=bootStage+' · '+String(e.message||e).slice(0,180);detail.hidden=false;$('retry-load').hidden=false;
  }finally{initialTask=null;}
  })();return initialTask;
 }

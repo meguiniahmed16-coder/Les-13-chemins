@@ -144,3 +144,37 @@ test('both dubbed languages cover every cinematic cue and retain the original ti
   }
  }
 });
+
+test('dubbed recordings pass timed visemes to the visible actor throughout actual audio playback',async()=>{
+ const {cueRecord,cueText}=await import('./intro-locales.js');
+ const {dialogueEnregistre}=await import('./duo-repliques.js');
+ const {gunzipSync}=await import('node:zlib');
+ const originalFetch=globalThis.fetch;
+ try{
+  for(const lang of ['en','es']){
+   const pack=JSON.parse(gunzipSync(readFileSync(new URL('../assets-source/duo-accueil/voix-'+lang+'.json.gz',import.meta.url))));
+   for(const [id,speaker] of [['question-initiale','m'],['miroir','f']]){
+    const text=cueText(id,'',lang),cue=cueRecord(speaker,text,lang);
+    globalThis.fetch=async url=>{
+      assert.equal(url,cue.url);
+      return new Response(Buffer.from(pack[id+'.mp3'].base64,'base64'),{headers:{'Content-Type':'audio/mpeg'}});
+    };
+    let second=0,controller,count=0,maximum=0;
+    const player={unlock:()=>true,stop(){},dispose(){},position:()=>({seconds:second,fraction:second/cue.seconds,energy:.1}),
+     async play(blob){
+      assert.ok(blob.size);
+      for(second=0;second<cue.seconds;second+=1/60){
+       const mouth=controller.mouth(speaker);
+       assert(mouth);assert(Object.values(mouth).every(Number.isFinite));
+       assert.equal(controller.mouth(speaker==='m'?'f':'m'),null);
+       maximum=Math.max(maximum,mouth.jaw);if(mouth.jaw>.12)count++;
+      }
+     }};
+    controller=createIntroElevenLabs({recordedOnly:true,recordedClip:(actor,line)=>dialogueEnregistre(actor,line,lang),request(){throw Error('No paid voices')},playerFactory:()=>player,onError:error=>{throw Error(error)}});
+    await controller.speak(speaker,text);
+    assert.ok(count>30&&maximum>.6,lang+' '+id+' mouth motion reaches the actor');
+    assert.equal(controller.mouth(speaker),null);
+   }
+  }
+ }finally{globalThis.fetch=originalFetch;}
+});

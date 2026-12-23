@@ -1,4 +1,5 @@
 import {cueRecord} from './intro-locales.js';
+import {bindMouthTrack} from './duo-articulation.js';
 const prises = {
   "m|Qu’est-ce qu’une rencontre ? Qu’est-ce que véritablement l’autre ?": "question-initiale.mp3",
   "m|Est-ce simplement quelqu’un qui me ressemble ?": "question.mp3",
@@ -19,7 +20,11 @@ const prises = {
 };
 
 export async function dialogueEnregistre(id,text,language='fr') {
- if(language!=='fr'){const cue=cueRecord(id,text,language);if(!cue)return null;const response=await fetch(cue.url);if(!response.ok)throw Error('The recorded line is unavailable.');return response.blob();}
+ if(language!=='fr'){
+  const cue=cueRecord(id,text,language);if(!cue)return null;
+  const response=await fetch(cue.url);if(!response.ok)throw Error('The recorded line is unavailable.');
+  return bindMouthTrack(await response.blob(),cue.sha256,language);
+ }
  const name=prises[id+'|'+text];
  if(!name)return null;
  const response=await fetch('/assets/duo-accueil/voix/'+name);
