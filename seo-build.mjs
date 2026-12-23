@@ -33,6 +33,7 @@ export async function publishSeo(dir){
   if(!/<body\b/i.test(html)||/http-equiv=["']?refresh/i.test(html))continue;
   const next=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/liens-atelier.css?v=4"></head>')
    .replaceAll('translations-choice.js?v=rail2','translations-choice.js?v=fr3')
+   .replace(/site-nav\.css\?v=[^"']+/g,'site-nav.css?v=20261223-compact')
    .replace(/(<a\b[^>]*?\shref=)(["'])(.*?)\2/gi,(m,k,q,v)=>k+q+link(v,'/'+path)+q);
   await writeFile(file,next);
  }

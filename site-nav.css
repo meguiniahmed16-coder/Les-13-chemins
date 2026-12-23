@@ -105,3 +105,8 @@ nav.site-responsive-nav .site-carnet-menu{display:none}
  nav.site-responsive-nav[data-menu-enhanced] .site-carnet-menu{display:block}
 /* Le fond des anciennes tuiles ne doit jamais traverser le panneau. */
 nav.site-nav:is(.site-carnet-nav,.site-responsive-nav) .site-carnet-panel .site-links>a:not([aria-current]):not(:hover):not(:focus-visible){background:transparent}
+
+/* A nested Carnet page must use the same full-bleed header as home. */
+body:has(> nav.site-carnet-nav){margin:0}
+body:has(> nav.site-carnet-nav)>nav.site-nav{width:100%;margin-inline:0;box-sizing:border-box}
+@media(max-width:800px),(pointer:coarse){nav.site-carnet-nav .site-nav-inner{width:100%;box-sizing:border-box}}

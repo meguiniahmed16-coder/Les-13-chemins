@@ -94,7 +94,7 @@ export function enrich(html,url){
  }
  if(p===guide)beforeEnd(card(c.walk[0],'<p>'+c.walk[1]+'</p>'+local([c.walk[2],c.nav[1]],['/extrait-chemin-de-compostelle/','/carte/'])));
  if(p===war)beforeEnd(card(c.memory[0],'<p>'+c.memory[1]+'</p>'+links(c.memory.slice(2),[prefix+'/extrait-sarajevo/',prefix+'/films/sarajevo/','/jeu-bosnie/'])));
- if(p.startsWith('/blog/')&&!p.includes('/carnet-d-ecriture/')&&!/"@type"\s*:\s*"BlogPosting"/.test(html)){
+ if(p.startsWith('/blog/')&&p!=='/blog/'&&!p.includes('/carnet-d-ecriture/')&&!/"@type"\s*:\s*"BlogPosting"/.test(html)){
   graph.push({'@type':'BlogPosting',headline:html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1].replace(/<[^>]+>/g,'').trim()||c.sign,url:origin+url,inLanguage:root,author:person});
  }
  if(graph.length)html=html.replace('</head>',()=>'<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':graph}).replaceAll('<','\\u003c')+'</script></head>');

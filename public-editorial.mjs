@@ -1,5 +1,6 @@
 import {withAlternateLinks} from './locales/alternate-links.mjs';
 import {nextFromPrior} from './confiance-render.mjs';
+import {hubPaths,fillHub} from './blog-hub.mjs';
 import {blogReadingLinks} from './blog-reading-links.js';
 import {doubleArticlePath,episodeFilmCTA} from './locales/episode-film.mjs';
 import { coverHTML, normalizeCover, parseStored, plainDoc, renderDoc, otherBilletsHTML } from './blog-content.js';
@@ -174,6 +175,14 @@ export function editorialHandler(templates, fetcher=fetch) {
   return async request => {
     if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
     const url = new URL(request.url);
+    const hubLang=Object.keys(hubPaths).find(l=>url.pathname.replace(/\/$/,'')===hubPaths[l].slice(0,-1));
+    if(hubLang&&templates.blogHub?.[hubLang]){
+      if(url.pathname!==hubPaths[hubLang])return new Response(null,{status:301,headers:{location:SITE+hubPaths[hubLang]+url.search}});
+      let posts=null;
+      try{const data=await publicData(fetcher,WORKER+'/blog',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});if(Array.isArray(data.posts))posts=postsOnly(data.posts);}catch{}
+      const page=fillHub(templates.blogHub[hubLang],hubLang,posts);
+      return new Response(request.method==='HEAD'?null:page,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
+    }
     const blog = /^\/ahmed-marie(?:\.html)?\/?$/.test(url.pathname);
     const article = url.pathname.match(/^\/blog\/billets\/([a-zA-Z0-9_-]{1,100})\/?$/);
     const feature = templates.feature && url.pathname.replace(/\/$/,'')===voyagePath.slice(0,-1);

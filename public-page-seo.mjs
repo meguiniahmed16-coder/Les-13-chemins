@@ -21,6 +21,7 @@ function link(raw,old){
  if(!raw||/^(?:#|\/\/|[a-z]+:)/i.test(raw)&&!raw.startsWith(origin+'/'))return raw;
  let u;
  try{u=new URL(raw,origin+old)}catch{return raw}
+ if(!u.search&&u.hash==='#blog'&&/^\/(?:en\/|es\/)?ahmed-marie(?:\.html)?\/?$/.test(u.pathname)){const locale=u.pathname.match(/^\/(en|es)\//)?.[1];return (raw.startsWith(origin)?origin:'')+(locale?'/'+locale:'')+'/blog/?vue=billets';}
  if(!paths.has(u.pathname)&&!u.pathname.endsWith('/index.html'))return raw;
  if(['original','fr'].includes(u.searchParams.get('lang')))u.searchParams.delete('lang');
  return (raw.startsWith(origin)?origin:'')+(paths.get(u.pathname)||clean(u.pathname))+u.search+u.hash;
@@ -48,11 +49,12 @@ export function preparePage(html,row,old,url,moved){
    });
    if(url==='/')html=html.replace(/(<h1 id="home-title">[\s\S]*?)<\/h1>/,'$1<span style="display:block;font:normal 1rem/1.45 Georgia,serif;letter-spacing:normal;margin-top:.7rem">Récit de voyage et expérience interactive</span></h1>');
 
- return enrich(html,url);
+ return enrich(html,url).replace(/site-nav\.css\?v=[^"']+/g,'site-nav.css?v=20261223-compact').replace(/(<a\b[^>]*?\shref=)(["'])(.*?)\2/gi,(m,k,q,v)=>k+q+link(v,url)+q);
 }
 export function liveEditorial(handler){
  return async request=>{
   const u=new URL(request.url);
+  if(/^\/(?:en\/|es\/)?blog\/?$/.test(u.pathname))return handler(request);
   if(['/ahmed-marie.html','/dialogues.html'].includes(u.pathname)){
    u.pathname=clean(u.pathname);
    return Response.redirect(u,301);

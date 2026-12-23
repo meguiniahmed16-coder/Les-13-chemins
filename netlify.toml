@@ -69,18 +69,7 @@ force = true
 
 # Stable public presentation of the complete work.
 
-# Convenience URL for the existing Carnet; article and category URLs are unchanged.
-[[redirects]]
-from = "/blog"
-to = "/ahmed-marie#blog"
-status = 301
-force = true
-
-[[redirects]]
-from = "/blog/"
-to = "/ahmed-marie#blog"
-status = 301
-force = true
+# The standalone blog catalogue is served at /blog/ (and localized editions).
 
 [[redirects]]
 from = "/podcast/index.html"

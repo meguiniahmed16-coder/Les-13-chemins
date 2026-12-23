@@ -7,6 +7,8 @@ import { withLouiseGuide } from './louise-guide-build.mjs';
 import {withContentMeasure} from './engagement-build.mjs';
 import {decorate} from './locales/translations-build.mjs';
 import {frPath as confiancePath} from './confiance-render.mjs';
+import {hubPaths} from './blog-hub.mjs';
+import {preparePage} from './public-page-seo.mjs';
 
 function articleTemplate(){
  const page='blog/billets/article.html';
@@ -52,12 +54,15 @@ export async function publishPublicEditorial(root,output) {
     const row=templates.languageRows.find(r=>r.fr===path);
     if(row)templates.staticBillets[path]=decorate(page,row,'fr');
   }
+  const hubRow=templates.languageRows.find(r=>r.fr===hubPaths.fr);
+  templates.blogHub={};
+  for(const [lang,path] of Object.entries(hubPaths)){const page=await readFile(join(output,path.slice(1)+'index.html'),'utf8');templates.blogHub[lang]=preparePage(decorate(page,hubRow,lang),hubRow,path,path,false);}
   // Bundled by Netlify; the export is a template only. No editorial API call at build.
   await writeFile(join(site,'public-editorial-templates.mjs'),'export default '+JSON.stringify(templates)+';\n');
   await writeFile(join(site,'functions','public-editorial.mjs'),`import {liveEditorial} from '../../public-page-seo.mjs';
 import {editorialHandler} from '../../public-editorial.mjs';
 import templates from '../public-editorial-templates.mjs';
-export const config={path:['/ahmed-marie','/ahmed-marie.html','/dialogues','/dialogues.html','/blog/billets/:id','/blog/ou-demarre-le-voyage','/sitemap-billets.xml'],preferStatic:false};
+export const config={path:['/ahmed-marie','/ahmed-marie.html','/dialogues','/dialogues.html','/blog','/en/blog','/es/blog','/blog/billets/:id','/blog/ou-demarre-le-voyage','/sitemap-billets.xml'],preferStatic:false};
 export default liveEditorial(editorialHandler(templates));
 `);
   const robots=join(output,'robots.txt'), current=await readFile(robots,'utf8');

@@ -506,5 +506,15 @@
     },
     "index": true,
     "confiance": true
+  },
+  {
+    "fr": "/blog/",
+    "source": "blog",
+    "alts": {
+      "en": "/en/blog/",
+      "es": "/es/blog/"
+    },
+    "index": true,
+    "blogHub": true
   }
 ]
