@@ -61,9 +61,39 @@ export function insertFreeGames(html,base='fr'){
  const runtime='<script id="free-games-language">(()=>{const l=window.TDAGameI18n?.lang||new URLSearchParams(location.search).get("playlang")||'+JSON.stringify(base)+';if(!["fr","en","es"].includes(l))return;document.querySelectorAll("#jeux-libres [data-free-lang],#parcours-guide [data-free-lang]").forEach(el=>{el.hidden=el.dataset.freeLang!==l;});})();</script>';
  return html.replace(/<\/head\s*>/i,style+'$&').replace(marker,m=>section+runtime+m);
 }
+// Preserve the explicitly selected game language when returning from standalone
+// play. Embedded games still use their original parent messages and navigation.
+export function withFreeGameReturn(html){
+ if(html.includes('id="free-game-return"'))return html;
+ const js=`<script id="free-game-return">(()=>{
+  if(window.top!==window.self)return;
+  const lang=new URLSearchParams(location.search).get("playlang");
+  if(!["fr","en","es"].includes(lang))return;
+  const target="/jeu?playlang="+lang+"#jeux-libres";
+  function update(a){
+   const raw=a.getAttribute("href");if(!raw||raw.startsWith("#"))return;
+   let u;try{u=new URL(raw,location.href)}catch{return;}
+   if(u.origin!==location.origin||u.search||u.hash)return;
+   if(/^\\/jeu(?:\\.html)?\\/?$/.test(u.pathname)||/^(?:\\.\\/)?jeu\\.html$/.test(raw)){
+    a.setAttribute("href",target);return;
+   }
+   if(u.pathname==="/jeux/demenagement/"||u.pathname==="/jeux/demenagement/index.html")a.setAttribute("href",u.pathname+"?playlang="+lang);
+  }
+  function scan(root){if(root.nodeType!==1&&root.nodeType!==9)return;if(root.matches?.("a[href]"))update(root);root.querySelectorAll?.("a[href]").forEach(update);}
+  scan(document);
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(document),{once:true});
+  new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)scan(n)}).observe(document.documentElement,{childList:true,subtree:true});
+ })();</script>`;
+ const closing=/<\/body\s*>/i.test(html)?/<\/body\s*>/i:/<\/html\s*>/i;
+ return closing.test(html)?html.replace(closing,js+'$&'):html+js;
+}
 export async function publishFreeGames(output){
  // Fail publication if a known playable target wasn't built.
  await Promise.all(GAMES.map(g=>access(join(output,g[2]))));
+ for(const path of [...GAMES.map(g=>g[2]),'jeux/demenagement/index.html']){
+  const file=join(output,path);
+  await writeFile(file,withFreeGameReturn(await readFile(file,'utf8')));
+ }
  for(const [lang,p] of [['fr','jeu.html'],['en','en/jeu/index.html'],['es','es/jeu/index.html']]){
   const file=join(output,p);
   await writeFile(file,insertFreeGames(await readFile(file,'utf8'),lang));
