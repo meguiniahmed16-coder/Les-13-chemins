@@ -17,6 +17,6 @@ export async function publishBlogHub(root,output){
   }
   await writeFile(dest,page);
  }
- for(const name of ['assets/blog/hub.css','assets/blog/hub.js'])await copyFile(join(root,name),join(output,name));
+ for(const name of ['assets/blog/hub.css','assets/blog/hub.js',...['fr','en','es'].map(l=>'assets/blog/partage/carte-blog-ahmed-marie-'+l+'.jpg')]){const dest=join(output,name);await mkdir(dirname(dest),{recursive:true});await copyFile(join(root,name),dest);}
  const old=join(output,'ahmed-marie.html');const html=await readFile(old,'utf8');const heading=/<h1 id="blog-heading">[\s\S]*?<\/h1>/;if(!heading.test(html))throw Error('Old blog heading missing');await writeFile(old,html.replace(heading,m=>m+oldBlogEntry('fr')));
 }
