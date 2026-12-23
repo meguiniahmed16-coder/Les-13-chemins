@@ -26,9 +26,11 @@ export function localizeLines(lines,language=introLanguage){
 export const ui=(fr,en,es=fr)=>introLanguage==='en'?en:introLanguage==='es'?es:fr;
 export function installIntroLanguageRail(doc=globalThis.document,loc=globalThis.location){
  if(!doc||!loc)return;
+ doc.documentElement.lang=introLanguage;
+ doc.documentElement.setAttribute('translate','no');
+ doc.documentElement.classList.add('notranslate');
  const rail=doc.querySelector('.tda-language-rail');if(!rail)return;
  rail.setAttribute('aria-label',ui('Langue de la cinématique','Cinematic language','Idioma de la cinemática'));
- doc.documentElement.lang=introLanguage;
  for(const node of [...rail.children]){
    const language=String(node.textContent).trim().toLowerCase();
    if(!availableLanguages.includes(language))continue;

@@ -321,6 +321,22 @@ export function createWavStreamDecoder(){
  }};
 }
 
+// Estimate the sample that reaches the speaker now rather than the sample
+// already queued by the rendering thread. Used only by the translated film.
+export function audibleAudioTime(context,now=globalThis.performance?.now?.()??0){
+ const rendered=Number(context?.currentTime)||0;
+ try{
+  const stamp=context?.getOutputTimestamp?.();
+  if(stamp&&Number.isFinite(stamp.contextTime)&&Number.isFinite(stamp.performanceTime)&&stamp.performanceTime>0){
+   const output=stamp.contextTime+Math.max(0,now-stamp.performanceTime)/1000;
+   if(output>=0&&output<=rendered+.03&&rendered-output<1)
+    return Math.max(0,Math.min(rendered,output));
+  }
+ }catch{}
+ const delay=(Number(context?.outputLatency)||0)+(Number(context?.baseLatency)||0);
+ return Math.max(0,rendered-Math.min(.5,Math.max(0,delay)));
+}
+
 export function createRemoteSpeech({onEnergy, onStatus, dependencies} = {}) {
   const env = runtime(dependencies);
   let context = null, resumePromise = Promise.resolve(), current = null, disposed = false;
@@ -367,7 +383,7 @@ export function createRemoteSpeech({onEnergy, onStatus, dependencies} = {}) {
     } catch { return false; }
   }
 
-  function position() {
+  function position({audible=false}={}) {
     const job = current;
     if (!job?.playing || job.settled || !context) return null;
     if(job.streaming){
@@ -378,7 +394,7 @@ export function createRemoteSpeech({onEnergy, onStatus, dependencies} = {}) {
       return {fraction:Math.min(.999,Math.max(0,(t-job.startedAt)/Math.max(job.duration,job.expectedDuration||0,.1))),energy:to>from?Math.sqrt(sum/(to-from)):0};
     }
     if(!job.buffer)return null;
-    const elapsed = Math.max(0, context.currentTime - job.startedAt);
+    const elapsed = Math.max(0, (audible?audibleAudioTime(context,env.now()):context.currentTime) - job.startedAt);
     const fraction = Math.min(1, elapsed / job.buffer.duration);
     const from = Math.min(job.buffer.length, Math.floor(elapsed * job.buffer.sampleRate));
     const to = Math.min(job.buffer.length, from + Math.max(1, Math.round(job.buffer.sampleRate * 0.02)));

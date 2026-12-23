@@ -1,5 +1,5 @@
 import {softenNeck} from './intro-v7-soft.js';
-import {refinedSpeechPose} from './intro-v7-mouth.js';
+import {refinedSpeechPose,dubbedSpeechPose} from './intro-v7-mouth.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -102,6 +102,17 @@ export async function makeOpeningDouble(actor,{signal}={}){
  mesh.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
   // Textures nettes quand la surface est vue de biais (gros plans de trois quarts).
   for(const key of ['map','normalMap','roughnessMap','metalnessMap'])if(o.material?.[key])o.material[key].anisotropy=8;}});
+ // Only the dubbed cast: the supplied V7 models already include separate
+ // upper teeth and a cavity. Make the upper incisors visible on an open vowel,
+ // while keeping the rest pose and the original French rig unchanged.
+ if(actor.dubbed&&faceCut)mesh.traverse(o=>{
+  if(!o.isMesh||!o.material)return;
+  if(/^teeth_up(?:_s)?$/.test(o.material.name||'')){
+   const a=o.geometry.getAttribute('position');
+   if(a){for(let i=0;i<a.count;i++){a.setY(i,a.getY(i)-.0007);a.setZ(i,a.getZ(i)+.0023);}a.needsUpdate=true;o.geometry.computeBoundingSphere();}
+  }else if(o.material.name==='cavity')o.material.color.multiplyScalar(.62);
+  else if(o.material.name==='tongue')o.material.color.multiplyScalar(.80);
+ });
  jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,-.026));
  function orient(b,q){
   b.parent.getWorldQuaternion(parentQ);
@@ -370,7 +381,7 @@ export async function makeOpeningDouble(actor,{signal}={}){
  function speak(open,wide=0,blink=0,mouth=null){
   if(!outer.visible)return;
   if(experimental&&finish){
-   const values=faceCut?refinedSpeechPose(open,wide,blink,mouth,actor.id):speechTargets(open,wide,blink,mouth,review);
+   const values=faceCut?(actor.dubbed?dubbedSpeechPose(open,wide,blink,mouth,actor.id):refinedSpeechPose(open,wide,blink,mouth,actor.id)):speechTargets(open,wide,blink,mouth,review);
    const jawAngle=faceCut?values.jawAngle:(review?.183:.198)*values.jaw-.026-(review?.004:.010)*values.seal;
    jaw.quaternion.copy(jawRest).multiply(delta.setFromAxisAngle(axis,jawAngle));
    finish.apply(values);
@@ -380,7 +391,7 @@ export async function makeOpeningDouble(actor,{signal}={}){
  let skin=null;mesh.traverse(o=>{if(!skin&&o.isSkinnedMesh&&o.material?.map)skin=o;});
  const originalMap=skin?.material.map||null,outfitTextures=new Map();let outfitTask=null,currentOutfit=0;
  let finish=null;
- if(experimental&&skin)finish=finishV7Surface(T,skin,actor.id,outfitMasks[actor.id],review,faceCut);
+ if(experimental&&skin)finish=finishV7Surface(T,skin,actor.id,outfitMasks[actor.id],review,faceCut,!!actor.dubbed);
  if(fluid)softenNeck(mesh,actor.id);
  function prepareOutfits(){
   if(outfitTask||!originalMap)return outfitTask||Promise.resolve(false);

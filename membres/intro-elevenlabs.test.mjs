@@ -178,3 +178,37 @@ test('dubbed recordings pass timed visemes to the visible actor throughout actua
   }
  }finally{globalThis.fetch=originalFetch;}
 });
+
+test('translated cinematic follows the actual output clock without modifying French playback',async()=>{
+ const {audibleAudioTime}=await import('./salon-conversation-audio.js');
+ const context={currentTime:7.25,baseLatency:.01,outputLatency:.12,getOutputTimestamp:()=>({contextTime:7.06,performanceTime:1000})};
+ assert.ok(Math.abs(audibleAudioTime(context,1050)-7.11)<1e-8);
+ assert.ok(Math.abs(audibleAudioTime({...context,getOutputTimestamp:()=>({contextTime:0,performanceTime:0})},1050)-7.12)<1e-8);
+ const options=[];
+ let controller;
+ const player={unlock:()=>true,stop(){},dispose(){},position(o){options.push(o);return {seconds:0,fraction:0,energy:.1};},
+ async play(){controller.mouth('m');}};
+ for(const recordedOnly of [false,true]){
+  controller=createIntroElevenLabs({recordedOnly,recordedClip:async()=>new Blob(['audio']),playerFactory:()=>player});
+  await controller.speak('m','Test');
+ }
+ assert.deepEqual(options,[{audible:false},{audible:true}]);
+});
+
+test('V7 dubbing has a locally lifted lip and distinct vowel aperture, preserving closures and French pose',async()=>{
+ const {dubbedSpeechPose,refinedSpeechPose,dubbedMouthShape,refinedMouthShape}=await import('./intro-v7-mouth.js');
+ for(const id of ['m','f']){
+  const vowel={jaw:.8,round:0,spread:.2,seal:0};
+  const previous=refinedSpeechPose(.8,.2,0,vowel,id);
+  const dubbed=dubbedSpeechPose(.8,.2,0,vowel,id);
+  assert.ok(dubbed.jawAngle>previous.jawAngle+.035);
+  const rounded=dubbedSpeechPose(.8,0,0,{jaw:.8,round:1},id);
+  assert.ok(rounded.aperture<dubbed.aperture);
+  const closed=dubbedSpeechPose(0,0,0,{jaw:0,seal:.95},id);
+  assert.ok(closed.aperture===0&&closed.jawAngle<0);
+  const w={mouth:1,dx:.001,dy:.004};
+  const priorShape=refinedMouthShape(id,w);
+  assert.ok(dubbedMouthShape(id,w).open[1]>.0001);
+  assert.deepEqual(refinedMouthShape(id,w),priorShape);
+ }
+});

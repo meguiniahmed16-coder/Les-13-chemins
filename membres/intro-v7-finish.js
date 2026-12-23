@@ -1,4 +1,4 @@
-import {refinedMouthShape} from './intro-v7-mouth.js';
+import {refinedMouthShape,dubbedMouthShape} from './intro-v7-mouth.js';
 import {v7EyeOffset,v7EyeShader} from './intro-v7-eyes.js';
 // Experimental finishing layer for the exact V7 GLBs. Their eyes and lips are
 // part of one textured surface, not separately rigged objects. The measured
@@ -33,7 +33,7 @@ export function speechTargets(open,wide,blink,mouth,review=false){
  const spread=clamp(finite(mouth?.spread??wide))*(1-seal)*(1-.55*round);
  return {jaw,round,spread,seal,contact,blink:clamp(finite(blink))};
 }
-export function finishV7Surface(T,skin,id,maskURL,review=false,faceCut=false){
+export function finishV7Surface(T,skin,id,maskURL,review=false,faceCut=false,dubbed=false){
  const geometry=skin.geometry,p=geometry.getAttribute('position');
  if(!p||!skin.material?.map)return null;
  // The V7 base surface has no morph targets. Do not overwrite any future
@@ -41,6 +41,7 @@ export function finishV7Surface(T,skin,id,maskURL,review=false,faceCut=false){
  if(geometry.morphAttributes.position?.length)return null;
  const names=['cinemaRound','cinemaSpread','cinemaContact','cinemaBlink'];
  if(review)names.push('cinemaSeal');
+ if(dubbed&&review&&faceCut)names.push('cinemaOpen');
  const shapes=names.map(()=>new Float32Array(p.count*3)),eyeWeights=new Float32Array(p.count);
  for(let i=0;i<p.count;i++){
   const w=faceWeights(id,p.getX(i),p.getY(i),p.getZ(i)),j=i*3;
@@ -60,11 +61,12 @@ export function finishV7Surface(T,skin,id,maskURL,review=false,faceCut=false){
    }
   }
   if(review&&faceCut&&w.mouth>0){
-   const lip=refinedMouthShape(id,w);
+   const lip=dubbed?dubbedMouthShape(id,w):refinedMouthShape(id,w);
    shapes[0].set(lip.round,j);
    shapes[1].set(lip.spread,j);
    shapes[2].set(lip.contact,j);
    shapes[4].set(lip.seal,j);
+   if(dubbed&&shapes[5])shapes[5].set(lip.open,j);
   }
   if(w.eye>0)shapes[3][j+1]=-.76*w.ey*w.eye;
  }
@@ -140,5 +142,6 @@ float cinemaLuma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}`)
   set(names[2],review?values.contact:Math.max(values.contact,values.seal*.38));
   set(names[3],review?.13+.83*values.blink:.09+.87*values.blink);
   if(review)set(names[4],values.seal);
+  if(dubbed&&names[5])set(names[5],values.aperture||0);
  }};
 }

@@ -504,7 +504,7 @@ await copyFile(join(root,'netlify/louise-proxy.mjs'),join(root,'.netlify/functio
 await copyFile(join(root,'membres/guest-visit.mjs'),join(root,'.netlify/functions/visite-salon.mjs'));
 
 // Extend the public site without copying authenticated or transactional applications.
-const {publishTranslations}=await import('./locales/translations-build.mjs');
+const {publishTranslations,publishNoMachineTranslation}=await import('./locales/translations-build.mjs');
 await publishTranslations(root,output);
 
 // Publish the reviewed in-game language and end-of-scene presentation.
@@ -526,3 +526,4 @@ await publishFreeGames(output);
 
 const {publishSeo}=await import('./seo-build.mjs');
 await publishSeo(output);
+await publishNoMachineTranslation(output);

@@ -642,7 +642,7 @@ async function loadPeople(){
   try{
    // Load both before switching either; a missing file cannot leave a mixed cast.
    const pair=[];
-   for(const actor of people){actor.testAppuis=testAppuis;actor.reviewCut=reviewCut;actor.faceCut=faceCut;actor.fluidCut=faceCut&&experimentRevision==='5';pair.push(await makeOpeningDouble(actor));}
+   for(const actor of people){actor.dubbed=recordedLanguage;actor.testAppuis=testAppuis;actor.reviewCut=reviewCut;actor.faceCut=faceCut;actor.fluidCut=faceCut&&experimentRevision==='5';pair.push(await makeOpeningDouble(actor));}
    for(const [i,actor] of people.entries()){
     actor.testAppuis=testAppuis;actor.openingDouble=pair[i];actor.root.add(pair[i].outer);pair[i].show(true);actor.pose(0);
    }
@@ -956,12 +956,13 @@ function setCue(id,text,offset=0){
  stopSpeech();if(!id||!text){bubble.hidden=true;return;}
  const actor=speakerActor(id);currentSpeaker=id;
  const b=document.createElement('b'),p=document.createElement('p');
- b.textContent=id==='m'?'Ahmed Marie':id==='f'?'Marianne':actor?.root.name||'La Croisée des Âmes';p.textContent=text.replaceAll('{pseudo}',alias);
+ const authoredText=text.replaceAll('{pseudo}',alias);
+ b.textContent=id==='m'?'Ahmed Marie':id==='f'?'Marianne':actor?.root.name||'La Croisée des Âmes';p.textContent=authoredText;
  bubble.replaceChildren(b,p);bubble.hidden=!bubblesEnabled;
  // Place the complete reply only after the new camera is set, then latch it.
  // No alternate footer, typewriter animation or per-frame position switching.
- speech={id,text:p.textContent,start:offset,duration:Math.max(1400,text.length*58)};
- speakCinematicCue(id,p.textContent);
+ speech={id,text:authoredText,start:offset,duration:Math.max(1400,text.length*58)};
+ speakCinematicCue(id,authoredText);
 }
 function updateSpeakerMouth(person,blink){
  // For a dubbed recording the audio controller itself owns the active actor.

@@ -113,6 +113,6 @@ export function createIntroElevenLabs({
  function resume(){if(active&&!playing)void speak(active.id,active.text);}
  function dispose(){stop();disposed=true;player?.dispose();recordings.clear();pending.clear();}
  return {unlock,prepare,assign,prefetch,warmup,speak,stop,pause,resume,dispose,
-  mouth(id){return playing&&active?.id===id?sampleMouth(active.track,player?.position?.()):null;},
+  mouth(id){return playing&&active?.id===id?sampleMouth(active.track,player?.position?.({audible:recordedOnly})):null;},
   get energy(){return energy;},get playing(){return playing;},get voices(){return voices;}};
 }
