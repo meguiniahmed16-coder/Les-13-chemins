@@ -2,7 +2,8 @@
  'use strict';
  const data=window.TreizeUpcomingData;if(!data||typeof map==='undefined'||!window.L)return;
  // These use the existing published Atlas coordinates, not new GPS claims.
- const locale=location.pathname.split('/')[1],li=locale==='en'?1:locale==='es'?2:0;
+ const explicit=new URLSearchParams(location.search).get('playlang');
+ const locale=['fr','en','es'].includes(explicit)?explicit:location.pathname.split('/')[1],li=locale==='en'?1:locale==='es'?2:0;
  const T=(fr,en,es)=>[fr,en,es][li];
  const point=(id,label)=>{const p=DATA.find(p=>p.id===id);if(!p)throw new Error('Repère atlas absent : '+id);return [label||p.lieu,Number(p.latitude),Number(p.longitude)];};
  const cityCaption=T('Repère de localité approximatif. L’adresse précise de la scène n’est pas localisée.','Approximate town location. The exact address of the scene is not mapped.','Ubicación aproximada de la localidad. No se sitúa la dirección exacta de la escena.');

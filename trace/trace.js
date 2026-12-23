@@ -88,9 +88,9 @@
   const level=scene.level, suffix=level?'?niveau='+level+(scene.plateau?'&plateau='+scene.plateau:''):'';
   // A single, real navigation link, including on in-app mobile browsers and
   // same-origin embedded games. No expandable summary or new popup required.
-  const atlasPath=lang==='fr'?'/carte/':'/'+lang+'/carte/';
+  const atlasPath='/carte/'; // The localized /en/carte/ and /es/carte/ are static.
   const atlasLabel=['Ouvrir dans l’Atlas','Open in the Atlas','Abrir en el atlas'][idx]+' · '+pick(scene.place,idx);
-  const atlas=link(atlasPath+'?jeu='+encodeURIComponent(id),atlasLabel);
+  const atlas=link(atlasPath+'?jeu='+encodeURIComponent(id)+'&playlang='+lang,atlasLabel);
   atlas.className='tda-trace-button';
   atlas.target='_top';
   const atlasRow=make('p');atlasRow.append(atlas);shell.append(atlasRow);
