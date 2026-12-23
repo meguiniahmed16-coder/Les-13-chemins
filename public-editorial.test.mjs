@@ -290,3 +290,20 @@ test('weekly Journal web editions appear on schedule, using public posts only',a
  assert.equal((await h(url('/journal/numeros/9999/'))).status,404);
  const list=await (await h(url('/api/journal/numeros'))).json();assert.ok(list.issues.some(x=>x.number===2&&x.path==='/journal/numeros/2/'));
 });
+
+test('blog catalogue uses real thumbnails and legible editorial cards without arrow icons',async()=>{
+ const {hubPage,renderHubRows}=await import('./blog-hub.mjs');
+ for(const lang of ['fr','en','es']){
+  const html=hubPage(lang);
+  assert.equal((html.match(/class="hub-thumb"/g)||[]).length,11);
+  assert.equal((html.match(/class="hub-action"/g)||[]).length,11);
+  assert.equal((html.match(/class="hub-cover"/g)||[]).length,11);
+  assert.equal((html.match(/class="hub-post hub-latest"/g)||[]).length,1);
+  assert.equal((html.match(/loading="lazy"/g)||[]).length,10);
+  assert.doesNotMatch(html,/class="contact-feature-arrow"/);
+ }
+ const draft={id:'hidden',title:'Private entry',body:'text',status:'draft',published_at:'2026-12-22'};
+ const fresh={id:'new-cover',title:'Published entry',body:'text',status:'published',published_at:'2026-12-22',cover_json:{src:'/media/12345678-1234-1234-1234-123456789abc.webp',alt:'Public cover'}};
+ const rows=renderHubRows('fr',[draft,fresh]);assert.doesNotMatch(rows,/Private entry/);assert.match(rows,/Public cover/);
+ const blank=renderHubRows('fr',[{...fresh,cover_json:null}]);assert.match(blank,/hub-thumb-empty/);
+});
