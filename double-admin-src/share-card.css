@@ -1,5 +1,5 @@
-@font-face{font-family:"TDA Card Serif";src:url("/assets/perf/fonts/cormorant-garamond-latin-wght-normal.woff2") format("woff2");font-weight:300 700;font-display:swap}
-@font-face{font-family:"TDA Card Sans";src:url("/assets/perf/fonts/dm-sans-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"TDA Card Serif";src:url("https://tectonique-des-ames.com/assets/perf/fonts/cormorant-garamond-latin-wght-normal.woff2") format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:"TDA Card Sans";src:url("https://tectonique-des-ames.com/assets/perf/fonts/dm-sans-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
 .amb-share-card{border:1px solid #bca577;background:#faf5e8;border-radius:12px;padding:clamp(12px,3vw,24px);color:#233b33;min-width:0;margin:1.1rem 0}
 .asc-header h3{font:400 clamp(25px,4vw,36px)/1.1 Georgia,serif;margin:.4rem 0}.asc-header p{margin:.5rem 0 1rem}
 .asc-preview{border:1px solid #a48a56;border-radius:8px;overflow:hidden;background:#203b33;color:#f8eed9}.asc-preview canvas{display:block;width:100%;height:auto;aspect-ratio:1200/630}.asc-preview p{margin:.6rem;text-align:center;font-size:.88rem}
