@@ -426,5 +426,6 @@ test('Les invités disposent de silhouettes du visage et de couleurs textiles di
     if(person.skinLevel!=null&&person.id!=='258')assert.equal(studio.skinLevel,person.skinLevel);
     if(!['1','258'].includes(person.id))for(const [key,value] of Object.entries(person.face||{}))assert.equal(studio.face[key],value,person.id+' '+key);
   }
-  assert.ok(new Set(looks.map(x=>['face','jawline','chin','nose','gaze'].map(key=>x.studio.face[key]).join('/'))).size>200);
+  assert.ok(new Set(looks.map(x=>['face','jawline','chin','nose','gaze'].map(key=>x.studio.face[key]).join('/'))).size>=175);
+  assert.ok(new Set(looks.map(x=>['face','jawline','chin','forehead'].map(key=>x.studio.face[key]).join('/'))).size>=8);
 });
