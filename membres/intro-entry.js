@@ -1,3 +1,5 @@
+import {installIntroLanguageRail,localizeIntroControls} from './intro-locales.js';
+installIntroLanguageRail();localizeIntroControls();
 import {startIntro} from './intro-startup.js';
 
 import {isGuestCinema,completeGuestCinema} from './intro-public.js';

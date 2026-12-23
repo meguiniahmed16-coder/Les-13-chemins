@@ -100,3 +100,47 @@ test('Les répliques fixes peuvent être préparées sans relire les voix ni les
  await h.controller.warmup(cues);await h.controller.speak('m',cues[0].text);await h.controller.speak('f',cues[1].text);
  assert.equal(h.requests.filter(x=>x.path==='speech').length,2);assert.deepEqual(h.played,['elevenlabs','elevenlabs']);
 });
+
+test('recorded-only dubbing never makes a paid voice request, even on a missing clip',async()=>{
+ const requests=[],played=[],errors=[];
+ const controller=createIntroElevenLabs({
+  recordedOnly:true,request:async(...a)=>{requests.push(a);throw Error('Network forbidden')},
+  recordedClip:async(id,text)=>text==='Welcome.'?new Blob(['approved audio'],{type:'audio/mpeg'}):null,
+  playerFactory:()=>({unlock:()=>true,play:async clip=>played.push(clip.size),stop(){},dispose(){}}),
+  onError:error=>errors.push(error)
+ });
+ await controller.prepare();await controller.speak('m','Welcome.');await controller.speak('f','Missing.');
+ assert.equal(played.length,1);assert.equal(requests.length,0);assert.equal(errors.length,1);
+});
+
+test('both dubbed languages cover every cinematic cue and retain the original timing',async()=>{
+ const {chooseIntroLanguage,localizeLines,cueRecord,cueText}=await import('./intro-locales.js');
+ const {createHash}=await import('node:crypto'),{gunzipSync}=await import('node:zlib');
+ const {prepareMouthTrack,sampleMouth}=await import('./duo-articulation.js');
+ const source=readFileSync(new URL('./intro-cinema.js',import.meta.url),'utf8');
+ const start=source.indexOf('const lines=')+'const lines='.length;
+ const original=JSON.parse(source.slice(start,source.indexOf(';\nconst dojoStart',start)));
+ assert.equal(localizeLines(original,'fr'),original);
+ assert.equal(chooseIntroLanguage('?cinemalang=fr','es'),'fr');
+ for(const lang of ['en','es']){
+  const pack=JSON.parse(gunzipSync(readFileSync(new URL('../assets-source/duo-accueil/voix-'+lang+'.json.gz',import.meta.url))));
+  const lines=localizeLines(original,lang);
+  const cues=[];
+  for(const [i,l] of lines.entries()){
+   assert.equal(l.ms,original[i].ms);
+   if(l.speaker){const c=cueRecord(l.speaker,l.text,lang);assert(c,l.id);assert.ok(c.seconds*1000<=l.ms,l.id);cues.push(c);}
+   if(l.secondary){const c=cueRecord(l.secondary.speaker,l.secondary.text,lang);assert(c);cues.push(c);}
+  }
+  for(const [id,speaker] of [['finale-invitation-0','m'],['finale-invitation-1','f'],['finale-invitation-2','m'],['finale-jardin','m']]){
+   const c=cueRecord(speaker,cueText(id,'',lang),lang);assert(c,id);cues.push(c);
+  }
+  assert.equal(cues.length,33);assert.equal(Object.keys(pack).length,33);
+  for(const c of cues){
+   const b=Buffer.from(pack[c.id+'.mp3'].base64,'base64');
+   assert.equal(createHash('sha256').update(b).digest('hex'),c.sha256);
+   const track=await prepareMouthTrack(new Blob([b],{type:'audio/mpeg'}),c.text);
+   assert.ok(track.cues?.length>2,c.id);
+   assert.ok(track.cues.some(([ms])=>{const pose=sampleMouth(track,{seconds:ms/100,energy:.12});return pose&&(pose.jaw>.1||pose.seal>.1||pose.round>.1);}),c.id);
+  }
+ }
+});

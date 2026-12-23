@@ -18,4 +18,20 @@ export async function buildAccueilDuo(root,output){
  }
  await cp(join(source,'reflets-e4a91f34.bin'),join(dest,'reflets-e4a91f34.bin'));
  await cp(join(source,'voix'),join(dest,'voix'),{recursive:true});
+ // User-supplied, individually timed locale tracks. Verify the archive before
+ // making any of its clips public, and never modify the original French folder.
+ for(const file of (await readdir(source)).filter(f=>/^voix-(en|es)\.json\.gz$/.test(f))){
+  const language=file.match(/^voix-(en|es)/)[1];
+  const pack=JSON.parse(gunzipSync(await readFile(join(source,file))));
+  const entries=Object.entries(pack);
+  if(entries.length!==33)throw Error('Incomplete cinematic dialogue: '+language);
+  const target=join(dest,'voix-'+language);await mkdir(target,{recursive:true});
+  for(const [name,entry] of entries){
+   if(!/^[a-z0-9-]+\.mp3$/.test(name))throw Error('Invalid cinematic clip name');
+   const bytes=Buffer.from(entry.base64,'base64');
+   if(createHash('sha256').update(bytes).digest('hex')!==entry.sha256)throw Error('Corrupt cinematic clip: '+name);
+   await writeFile(join(target,name),bytes);
+  }
+ }
+
 }

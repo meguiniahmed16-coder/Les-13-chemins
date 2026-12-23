@@ -1,3 +1,4 @@
+import {ui} from './intro-locales.js';
 // The reel uses the existing salon and garden meshes, butterflies and board artwork.
 // No substitute illustration of the room is used in the introduction.
 export const INTRO_FILM={
@@ -5,9 +6,9 @@ export const INTRO_FILM={
  poster:'/assets/membres/intro-montage-reel23.webp',
  duration:21,
  chapters:[
-  {at:0,title:'Rencontrer',subtitle:'Dans le salon'},
-  {at:8,title:'Jouer',subtitle:'Les Treize Chemins'},
-  {at:15,title:'Explorer',subtitle:'Le jardin et ses papillons'}
+  {at:0,title:ui('Rencontrer','Meet','Encontrar'),subtitle:ui('Dans le salon','In the Salon','En el Salón')},
+  {at:8,title:ui('Jouer','Play','Jugar'),subtitle:ui('Les Treize Chemins','The Thirteen Paths','Los Trece Caminos')},
+  {at:15,title:ui('Explorer','Explore','Explorar'),subtitle:ui('Le jardin et ses papillons','The garden and its butterflies','El jardín y sus mariposas')}
  ]
 };
 

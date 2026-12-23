@@ -1,0 +1,402 @@
+{
+  "en": {
+    "miroir": {
+      "speaker": "f",
+      "text": "An encounter is not a mirror… It is a space where we can let ourselves be, without masks, or almost.",
+      "seconds": 7.33,
+      "sha256": "b9b6514aa95b27606e4c86169b1063bdcc741b79c6480c2511cef8f64f652df6"
+    },
+    "bruit": {
+      "speaker": "f",
+      "text": "Here, we leave the noise, the roles, the labels outside…",
+      "seconds": 4.54,
+      "sha256": "aa60e186dc21459473542c0bd23fff59dff71d240027b329eccb1a111acaf38b"
+    },
+    "verite": {
+      "speaker": "f",
+      "text": "And yet… it is also a place of truth, play, desire and creation…",
+      "seconds": 5.48,
+      "sha256": "3385e0820fac826f976127ab6d50ed6c008088d9e610331bf81fd929e1f060d7"
+    },
+    "libre": {
+      "speaker": "f",
+      "text": "You are free to explore, to build, to meet people, to imagine…",
+      "seconds": 4.79,
+      "sha256": "b8c54fa09e87467ed9d33e3d108aac4bf5b4df52250d99280010ec2bb01efadd"
+    },
+    "origine-manuscrit": {
+      "speaker": "f",
+      "text": "Over five hundred pages, and the story is still being written. Like this website, the manuscript is a work that takes shape day by day.",
+      "seconds": 8.69,
+      "sha256": "3fae6540c172a2e751d99e45d609218a7faddf2a54652e0e5978492ec6e9667c"
+    },
+    "origine-continuite": {
+      "speaker": "f",
+      "text": "More than four hundred characters already inhabit this world. Their stories, their relationships and their continuity grow richer as the writing progresses.",
+      "seconds": 9.29,
+      "sha256": "10039fe246b038769efb0f4a78f270bb1e86b926cfca3ed614049cf0d9103f98"
+    },
+    "ensemble-secondary": {
+      "speaker": "f",
+      "text": "… shall we begin?",
+      "seconds": 0.81,
+      "sha256": "3b5d08e668e47512228385006ccedb2cb839edce917e4eada3c86886e7cc8b77"
+    },
+    "lieu": {
+      "speaker": "f",
+      "text": "The Crossing of Souls is a space in the making… A place to read, play, create, talk, learn, and perhaps be transformed.",
+      "seconds": 9.98,
+      "sha256": "5459c22094097399bf5d4c0d3a9a584cc83fe54eb63e268678ed957d063d866a"
+    },
+    "dojo-camera": {
+      "speaker": "f",
+      "text": "The Camera icon lets you move around us, zoom in and out, and change your point of view.",
+      "seconds": 5.62,
+      "sha256": "9fb530593111b7c43ea67096cf5117eb01deed97df6b7630c86832c1ab150380"
+    },
+    "dojo-apparence": {
+      "speaker": "f",
+      "text": "The panel is translucent, so you can still see my face and the other characters as you make changes. Tap again to close it.",
+      "seconds": 7.11,
+      "sha256": "736b5ee065d663c4fb59e5803b1ef118d5969fcc7e16870d7a6538f19b9d7d00"
+    },
+    "dojo-enregistrer": {
+      "speaker": "f",
+      "text": "Save keeps your choices. Invite a character, then tap the little telephone to talk.",
+      "seconds": 5.2,
+      "sha256": "8895d66e6f6b37b0e7b230eb06cf679464bf119e2beb61b88773c59ac6ef0dda"
+    },
+    "dojo-appeler": {
+      "speaker": "f",
+      "text": "Once your guest has arrived, tap the little telephone in the Salon. You can speak to them directly, and they will answer out loud.",
+      "seconds": 6.99,
+      "sha256": "034499fa7598ead626ae982e213d1cd37fe7c66c3d463e2db01e2616ca44666e"
+    },
+    "finale-invitation-1": {
+      "speaker": "f",
+      "text": "Look, we can change characters. Here is another one.",
+      "seconds": 3.27,
+      "sha256": "df9cc8ac05728b14fd29b0c33b64b3b572771bdac17332ff137badcaecda1d72"
+    },
+    "question-initiale": {
+      "speaker": "m",
+      "text": "What is an encounter? And who, truly, is the other?",
+      "seconds": 4.3,
+      "sha256": "0bf735df6093a67c874250b7d09d035f36f1e8fe950334486abae2d442e886ee"
+    },
+    "question": {
+      "speaker": "m",
+      "text": "Is it simply someone who resembles me?",
+      "seconds": 2.03,
+      "sha256": "ca48bd4a57e070ecfea2e3fa3bdac1b5b6414a1cd5efe330d93557ea558422b6"
+    },
+    "invitation": {
+      "speaker": "m",
+      "text": "Take a seat.",
+      "seconds": 0.77,
+      "sha256": "70a3471fa604052015de4a145ddabf707b9e38c1823ccabb5a2382ab4e6efacb"
+    },
+    "masques": {
+      "speaker": "m",
+      "text": "A world of masks. A world of illusions.",
+      "seconds": 3.18,
+      "sha256": "7d3b5f1d114252b74d7b9556664380000508bd28ea0765b9039f53606f6ecbac"
+    },
+    "soi": {
+      "speaker": "m",
+      "text": "Here, we can be readers, actors, travellers… or simply ourselves.",
+      "seconds": 5.96,
+      "sha256": "f5d355fca5b0ca25cce3bd6bf6137467ecfaca1f050088ca415bae5c90688946"
+    },
+    "origine-auteur": {
+      "speaker": "m",
+      "text": "It all began with the journey of Ahmed Marie, the author of this website and the manuscript, The Tectonics of Souls.",
+      "seconds": 6.8,
+      "sha256": "4c5001491a51c16702e95920b6dc74cb950692f1ffbd7140ae55cf1f4925d6fc"
+    },
+    "origine-rencontres": {
+      "speaker": "m",
+      "text": "Here, we invite you to immerse yourself in this world and meet, as faithfully as possible, the people Ahmed encountered along the way.",
+      "seconds": 8.08,
+      "sha256": "e986edb3f2b37a82a735387c4e308744955d9cc252b7d6cc3bed7c0f03999575"
+    },
+    "ensemble": {
+      "speaker": "m",
+      "text": "So…",
+      "seconds": 0.75,
+      "sha256": "521fa2e65412787158f2449606ad0245cdadd26c7c594f865627546040f7661a"
+    },
+    "bienvenue": {
+      "speaker": "m",
+      "text": "Welcome.",
+      "seconds": 0.66,
+      "sha256": "6519329f9c45246de21d2f250aa1faece9eb3dd93388602a10fdb360d7b36144"
+    },
+    "dojo-arrivee": {
+      "speaker": "m",
+      "text": "Here is the Salon interface. Tap Menu to reveal the icons. Tap again to hide them.",
+      "seconds": 5.02,
+      "sha256": "fac8b554bb92529f18b34e098746d20f7bf5a601fbbb4d008a21fb2d04f0121b"
+    },
+    "dojo-deplacement": {
+      "speaker": "m",
+      "text": "Use the joystick to move forward, backwards, and around the room. Look, Marianne will show you.",
+      "seconds": 5.55,
+      "sha256": "9aaed67e3a36ee5868b3d47e500abb1d1456edb1a3bd1a2d380356e48acaed01"
+    },
+    "dojo-demi-tour": {
+      "speaker": "m",
+      "text": "If you lose sight of your character, tap Recenter. You can find them again without having to start over.",
+      "seconds": 5.2,
+      "sha256": "fa626b61aa4d75d4d3986da1a340afe79cf4c1806de6ecff908151569f724d30"
+    },
+    "dojo-personnaliser": {
+      "speaker": "m",
+      "text": "To change your character, open Menu, then Avatar. The icons let you adjust the body, face and silhouette.",
+      "seconds": 7.3,
+      "sha256": "ff9a25e677d4723e47104f38e1d5e3fb758de51d88237618789f0800da01b770"
+    },
+    "dojo-vetements": {
+      "speaker": "m",
+      "text": "To change your outfit, select Clothing. Choose a shirt, trousers or shoes without leaving the Salon.",
+      "seconds": 6.24,
+      "sha256": "1f8b6cabc3f3e98e5fcf11c6867c188626ed24e438eea87fba0c09c15285a442"
+    },
+    "dojo-construction": {
+      "speaker": "m",
+      "text": "This icon lets you add a character from the book. Choose one from the directory, and they will join us here.",
+      "seconds": 5.42,
+      "sha256": "888fe92c28243ee883c89da49396df15881b063c4082a831a934bdd44c501a19"
+    },
+    "dojo-bulles": {
+      "speaker": "m",
+      "text": "The speech bubbles are optional. This icon shows or hides them. The voices continue even when the bubbles are turned off.",
+      "seconds": 7.04,
+      "sha256": "29208a5ec3b2c648d485eac0daf116388882f8a87e09ca6305682eb9e23474b0"
+    },
+    "jardin": {
+      "speaker": "m",
+      "text": "Before we visit the park and its butterflies, let's meet someone in the Salon.",
+      "seconds": 4.11,
+      "sha256": "f65aa76dfccfd5eb99b0c0bb24fba6e9b137817e390ec1b81348aacfb219448b"
+    },
+    "finale-invitation-0": {
+      "speaker": "m",
+      "text": "Let's invite a character from Ahmed Marie's book. Here they are!",
+      "seconds": 3.27,
+      "sha256": "fc21207f53cb8901c6407592c587498e44af5c8039bee0a0bea2df86a27e6945"
+    },
+    "finale-invitation-2": {
+      "speaker": "m",
+      "text": "Tap the little telephone to speak to them directly.",
+      "seconds": 2.43,
+      "sha256": "de2a99c0a110ecc31b1bc9b61d9d24dd60a13c432aecc1160545b14f1fe33f5f"
+    },
+    "finale-jardin": {
+      "speaker": "m",
+      "text": "Oh, I almost forgot… there are some nice options, too.",
+      "seconds": 3.6,
+      "sha256": "4921f755c8d74888498ff0d4e00e9cbb1c7c0515fd5afc7e96ed15ad1538e176"
+    }
+  },
+  "es": {
+    "miroir": {
+      "speaker": "f",
+      "text": "Un encuentro no es un espejo… Es un espacio donde podemos dejarnos ser, sin máscaras, o casi.",
+      "seconds": 7.27,
+      "sha256": "f457075bc3b86b61432538808828acc11330a0bb273c588c0dd059ae99826a99"
+    },
+    "bruit": {
+      "speaker": "f",
+      "text": "Aquí dejamos fuera el ruido, los papeles, las etiquetas…",
+      "seconds": 4.06,
+      "sha256": "70d3d8550950e35f3ef6b3d8a69ef6e9df866317f40ff9605ca12935ff07cff4"
+    },
+    "verite": {
+      "speaker": "f",
+      "text": "Y, sin embargo… también es un lugar de verdad, de juegos, de deseo y de creación…",
+      "seconds": 6.42,
+      "sha256": "d89e95dc8fbb18af51cce4060c6306ddfabb1ec6986e455e5186d362805e83ff"
+    },
+    "libre": {
+      "speaker": "f",
+      "text": "Eres libre de explorar, de construir, de conocer a otras personas, de imaginar…",
+      "seconds": 6.1,
+      "sha256": "037492a8f4afad61bcd8c2193fe4f4ea702c96dc9cc517c50d2f1995b722116a"
+    },
+    "origine-manuscrit": {
+      "speaker": "f",
+      "text": "Más de quinientas páginas, y el relato sigue escribiéndose. Como esta web, el manuscrito es una obra que va tomando forma día tras día.",
+      "seconds": 9.61,
+      "sha256": "ed67a4f01b3affaf4a771f5998eff235bb1acec547bb1ccb444cc8fe5b8816d5"
+    },
+    "origine-continuite": {
+      "speaker": "f",
+      "text": "Más de cuatrocientos personajes habitan ya este universo. Sus historias, sus relaciones y su continuidad se enriquecen a medida que avanza la escritura.",
+      "seconds": 9.82,
+      "sha256": "c83c2eae85471283b95416e8651ac8ed25f80fb8905fa2c882bb527a92bea04c"
+    },
+    "ensemble-secondary": {
+      "speaker": "f",
+      "text": "… ¿empezamos?",
+      "seconds": 0.93,
+      "sha256": "dad5e0a20b3d594827e4bb5e15726fa49721d1f66f7b0bc66d16785cb38d3994"
+    },
+    "lieu": {
+      "speaker": "f",
+      "text": "El Cruce de las Almas es un espacio en construcción… Un lugar para leer, jugar, crear, dialogar, aprender y, quizá, transformarse.",
+      "seconds": 10.85,
+      "sha256": "25adb6b4354e53ae1ed03859ea5e648761c1c4ab4766a69b90844add1917ceba"
+    },
+    "dojo-camera": {
+      "speaker": "f",
+      "text": "El icono de la cámara te permite girar a nuestro alrededor, acercarte, alejarte y cambiar el punto de vista.",
+      "seconds": 7.61,
+      "sha256": "1913c4c63c7ff6ced4ca9d94dd8eed3d7eed0dfa59b82a8a7204ab16b03056b5"
+    },
+    "dojo-apparence": {
+      "speaker": "f",
+      "text": "El panel es translúcido: puedes seguir viendo mi rostro y a los demás personajes mientras haces cambios. Pulsa de nuevo para cerrarlo.",
+      "seconds": 8.72,
+      "sha256": "f5ba70beae1dff1136186b33e07fcd314a8821f9579ddce2a1e8124b91d4c335"
+    },
+    "dojo-enregistrer": {
+      "speaker": "f",
+      "text": "Guardar conserva tus elecciones. Invita a un personaje y pulsa el pequeño teléfono para hablar.",
+      "seconds": 6.05,
+      "sha256": "b13ed4928ebc83fb1a9450c0797b08b8e9409252a879451c4818ac1c1e9aeeee"
+    },
+    "dojo-appeler": {
+      "speaker": "f",
+      "text": "Cuando llegue tu invitado, pulsa el pequeño teléfono del Salón. Podrás hablarle directamente y te responderá en voz alta.",
+      "seconds": 7.57,
+      "sha256": "f48adfcf966b389dd8e5becb2739a65a1238d2bcb2e678c9a87aee169c486c56"
+    },
+    "finale-invitation-1": {
+      "speaker": "f",
+      "text": "Mira, podemos cambiar de personaje. Aquí tienes otro.",
+      "seconds": 3.66,
+      "sha256": "ae79b22ec26f40cda267e76d0d1371ac0a8d11ee7b3582dc1c26f36561dc716f"
+    },
+    "question-initiale": {
+      "speaker": "m",
+      "text": "¿Qué es un encuentro? ¿Quién es, verdaderamente, el otro?",
+      "seconds": 4.25,
+      "sha256": "e6ddff6eaebc2b152fd989e23ba7b6b266f3641795b25ac6a98bf248e1bfb1e8"
+    },
+    "question": {
+      "speaker": "m",
+      "text": "¿Es simplemente alguien que se parece a mí?",
+      "seconds": 2.1,
+      "sha256": "0535b6fc227a42dc6d837cef794cd7d6d07812e690753ffa9321e99c73734045"
+    },
+    "invitation": {
+      "speaker": "m",
+      "text": "Toma asiento.",
+      "seconds": 0.92,
+      "sha256": "ab790b659f05c48ccdbaa1415f87613f4edf7a3101a118ceec451ffd893cacce"
+    },
+    "masques": {
+      "speaker": "m",
+      "text": "Un mundo de máscaras. Un mundo de ilusiones.",
+      "seconds": 2.94,
+      "sha256": "d975d38c6af3ff766036d17e8d5e65b3e97744b025cd4a5d0528c46d8b2a9147"
+    },
+    "soi": {
+      "speaker": "m",
+      "text": "Aquí podemos ser, por turnos, lectores, actores, viajeros… o simplemente nosotros mismos.",
+      "seconds": 6.59,
+      "sha256": "0355868db572c92be756b78d3e6f60f36673c4d9f2d8867245c72261529494a1"
+    },
+    "origine-auteur": {
+      "speaker": "m",
+      "text": "Todo empezó con la aventura de Ahmed Marie, el autor de esta web y del manuscrito La tectónica de las almas.",
+      "seconds": 5.86,
+      "sha256": "592077fa6b0df709c7238d67b94b4f19effa87b04f85143ae875f396d9b689a9"
+    },
+    "origine-rencontres": {
+      "speaker": "m",
+      "text": "Aquí te proponemos vivir una experiencia inmersiva y conocer, con la mayor fidelidad posible, a las personas que Ahmed encontró en su camino.",
+      "seconds": 8.12,
+      "sha256": "7668de660721ac97fd70d7b17d77bc6c1568b1e43fa748e342417c5f34396067"
+    },
+    "ensemble": {
+      "speaker": "m",
+      "text": "Entonces…",
+      "seconds": 1.02,
+      "sha256": "a248f588355c3e439ada3dc0d60b31eabe5aab3e0b0a4c872274b5224360261b"
+    },
+    "bienvenue": {
+      "speaker": "m",
+      "text": "Bienvenido.",
+      "seconds": 0.8,
+      "sha256": "495b5be3701198066afd07c841a8240768ddd2180c253c9904b02d33e3765f08"
+    },
+    "dojo-arrivee": {
+      "speaker": "m",
+      "text": "Esta es la interfaz del Salón. Pulsa Menú y aparecerán los iconos. Pulsa otra vez y se ocultarán.",
+      "seconds": 6.3,
+      "sha256": "44e518e5fd3cfa87b1b6c98c8b3ebfd497a3aaba169169853174ab41cf6d7ef3"
+    },
+    "dojo-deplacement": {
+      "speaker": "m",
+      "text": "Con el joystick puedes avanzar, retroceder y recorrer la habitación. Mira, Marianne te lo enseña.",
+      "seconds": 6.41,
+      "sha256": "8c226fc206f19573d53aaafbb253b48d751c7b038ea2a9c12dac159e6543062a"
+    },
+    "dojo-demi-tour": {
+      "speaker": "m",
+      "text": "Si pierdes de vista a tu personaje, pulsa Recentrar. Lo encontrarás sin tener que empezar de nuevo.",
+      "seconds": 5.76,
+      "sha256": "b8ce2759ea837e059452ff9d01f44798c115b7df16a15b0d044662d8f2769652"
+    },
+    "dojo-personnaliser": {
+      "speaker": "m",
+      "text": "Para modificar tu personaje, abre Menú y luego Avatar. Los iconos permiten ajustar el cuerpo, el rostro y la silueta.",
+      "seconds": 7.52,
+      "sha256": "d803babb360fe5e84de28aba70c8680f5a3edc282d6bf8b0624108807cf2ad2b"
+    },
+    "dojo-vetements": {
+      "speaker": "m",
+      "text": "Para cambiar de ropa, selecciona Ropa. Elige una camisa, un pantalón o unos zapatos sin salir del Salón.",
+      "seconds": 6.75,
+      "sha256": "d0b1e20a399ac9419440ede57fdfcd7c9372140aae1e6e8ad74d0465011ec9ab"
+    },
+    "dojo-construction": {
+      "speaker": "m",
+      "text": "Con este icono puedes añadir un personaje del libro. Elígelo en el directorio y vendrá a reunirse con nosotros.",
+      "seconds": 6.14,
+      "sha256": "4351f1e148bb096609b969df2ecccaef198fa15e10d8c4c2c261e5fa886b6733"
+    },
+    "dojo-bulles": {
+      "speaker": "m",
+      "text": "Los bocadillos de diálogo son opcionales. Este icono los muestra u oculta. Las voces continúan aunque los ocultes.",
+      "seconds": 6.9,
+      "sha256": "612daf17eda31a3f8e60d17ee2d228c810eeea63bb9fcc2276ea74c6c35ce8e3"
+    },
+    "jardin": {
+      "speaker": "m",
+      "text": "Antes de visitar el parque y sus mariposas, conozcamos a alguien en el Salón.",
+      "seconds": 4.08,
+      "sha256": "f9898dfa6cf3008b2fd06c2551dec565e9187daaa42ddc4c14212162c68a961b"
+    },
+    "finale-invitation-0": {
+      "speaker": "m",
+      "text": "Invitemos a un personaje del libro de Ahmed Marie. ¡Aquí está!",
+      "seconds": 3.58,
+      "sha256": "89560b8af879a3a7d81b8f42a4dc7e77bbf36533e43afc079e79b309fb0e66a7"
+    },
+    "finale-invitation-2": {
+      "speaker": "m",
+      "text": "Pulsa el pequeño teléfono para hablar directamente con el personaje.",
+      "seconds": 3.51,
+      "sha256": "9a1515de3c99a8a67b475f421294ee394625a3409914e885511d098a1bac3e02"
+    },
+    "finale-jardin": {
+      "speaker": "m",
+      "text": "Ah, casi se me olvidaba… también hay algunas opciones muy interesantes.",
+      "seconds": 4.68,
+      "sha256": "9d668db4e1f87f266f2452a93bf37841dfc15301bbe1b96683193daaa98d1ca1"
+    }
+  }
+}

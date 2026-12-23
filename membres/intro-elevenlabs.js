@@ -8,6 +8,7 @@ import {selectIntroVoices} from './elevenlabs-voices.js?v=eleven72';
 export function createIntroElevenLabs({
  request=voiceRequest,
  recordedClip=null,
+ recordedOnly=false,
  playerFactory=createRemoteSpeech,
  onState=()=>{},
  onError=()=>{},
@@ -25,6 +26,7 @@ export function createIntroElevenLabs({
   try{const value=JSON.parse(localStorage.getItem(preferenceKey)||'null');return value&&typeof value==='object'?value:null;}catch{return null;}
  }
  function prepare(){
+  if(recordedOnly)return Promise.resolve({m:'recorded',f:'recorded'});
   if(unavailable)throw Error(unavailable);
   if(!ready)ready=Promise.resolve().then(()=>request('voices')).then(data=>{
    availableVoices=Array.isArray(data?.voices)?data.voices:[];
@@ -54,6 +56,7 @@ export function createIntroElevenLabs({
     const recording=await recordedClip(id,text).catch(()=>null);
     if(recording?.size){recordings.set(key,recording);return recording;}
    }
+   if(recordedOnly)throw Error('The recorded line is unavailable.');
    if(unavailable)throw Error(unavailable);
    const selected=await prepare(),gender=id==='f'?'femme':'homme';
    const clip=await request('speech',{body:{text,gender,voiceId:selected[id],strict:true,purpose:'cinema'}});

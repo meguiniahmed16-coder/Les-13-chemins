@@ -14,6 +14,7 @@ import {mountDojoDemo,dojoDemoReservedRect} from './intro-dojo-ui.js';
 import {mountIntroArrival,arrivalFrame,PROMOTION} from './intro-arrival.js';
 import {INTRO_INVITATION_DIALOGUE} from './intro-invitation.js';
 import {createIntroSound} from './intro-sound.js';
+import {introLanguage,recordedLanguage,localizeLines,ui} from './intro-locales.js';
 import {createIntroElevenLabs} from './intro-elevenlabs.js?v=eleven72';
 import {isGuestCinema,completeGuestCinema,createPublicCinemaRequest} from './intro-public.js';
 
@@ -469,6 +470,7 @@ const lines=[
  }
 ];
 const dojoStart=lines.findIndex(s=>s.scene==='dojo');
+if(recordedLanguage)lines.splice(0,lines.length,...localizeLines(lines));
 const soundOffsets=[];let introductionDuration=0;
 for(const line of lines){soundOffsets.push(introductionDuration);introductionDuration+=line.ms;}
 const pauseReasons=new Set();
@@ -867,8 +869,8 @@ function syncIntroBubbles(){
  canvasHost.classList.toggle('bubbles-off',!bubblesEnabled);
  if(bubbleToggle){
   bubbleToggle.setAttribute('aria-pressed',String(bubblesEnabled));
-  bubbleToggle.setAttribute('aria-label',bubblesEnabled?'Masquer les bulles':'Afficher les bulles');
-  bubbleToggle.title=bubblesEnabled?'Masquer les bulles':'Afficher les bulles';
+  bubbleToggle.setAttribute('aria-label',bubblesEnabled?ui('Masquer les bulles','Hide speech bubbles','Ocultar bocadillos'):ui('Afficher les bulles','Show speech bubbles','Mostrar bocadillos'));
+  bubbleToggle.title=bubblesEnabled?ui('Masquer les bulles','Hide speech bubbles','Ocultar bocadillos'):ui('Afficher les bulles','Show speech bubbles','Mostrar bocadillos');
  }
  if(bubblesEnabled&&bubble.textContent&&stage!=='garden'){bubble.hidden=false;bubbleLayout=null;}
  if(!bubblesEnabled)bubble.style.visibility='hidden';
@@ -902,7 +904,7 @@ function showVoiceSelection(list){
  if(selectionPaused)automatic(false);
 }
 const cinematicVoices=createIntroElevenLabs({
- recordedClip:dialogueEnregistre,
+ recordedClip:(id,text)=>dialogueEnregistre(id,text,introLanguage),recordedOnly:recordedLanguage,
  ...(publicGuestMode?{request:createPublicCinemaRequest(),preferenceKey:'croisee-cinema-public-voix-v35'}:{}),
  onNeedsSelection:showVoiceSelection,
  onState:({energy=0,playing=false,loading=false,finished=false}={})=>{
@@ -1311,7 +1313,7 @@ async function showScene(index){
  const requested=Math.max(0,Math.min(index,lines.length-1)),line=lines[requested],isDojo=line.scene==='dojo';
  clearTimeout(autoTimer);
  if(((line.seated||line.invitation)&&!seatsReady)||(isDojo&&(!dojo||!dojoWardrobe?.ready))){
-  setPending(true);$('scene-wait').textContent='La suite se prépare…';
+  setPending(true);$('scene-wait').textContent=ui('La suite se prépare…','Preparing the next scene…','Preparando la siguiente escena…');
   try{if(isDojo)await prepareDojoPerformance();else await prepareSeats();}
   catch(e){if(request!==sceneRequest||stage==='garden')return;remember('Chargement de la suite',e.message||e);automatic(false);$('scene-wait').textContent='La suite n’a pas pu se charger. Tu peux passer l’introduction ou signaler une erreur.';setPending(false);$('scene-wait').hidden=false;return;}
   if(request!==sceneRequest||stage==='garden')return;
@@ -1339,23 +1341,23 @@ async function showScene(index){
  if(!previous||previous.scene!==line.scene||line.move==='fade'){
   $('cinema-fade').animate([{opacity:1},{opacity:0}],{duration:780,easing:'ease-in-out'});
  }
- status.textContent=isDojo?'Dojo · apprentissage':'Salle blanche · '+line.id;
+ status.textContent=isDojo?ui('Dojo · apprentissage','Dojo · learning','Dojo · aprendizaje'):ui('Salle blanche · ','White room · ','Sala blanca · ')+line.id;
  const dojoHelp=$('dojo-help');
  if(dojoHelp){
   dojoHelp.hidden=!isDojo;
   if(isDojo)dojoHelp.textContent={
-    'dojo-arrivee':'☰ Menu · Ouvrir et replier les fonctions',
-    'dojo-camera':'⌖ Caméra · Tourner, zoomer et recentrer',
-    'dojo-deplacement':'◯ Joystick · Marcher dans le Salon',
-    'dojo-demi-tour':'◎ Recentrer · Retrouver le personnage',
-    'dojo-personnaliser':'♙ Avatar · Silhouette, visage, yeux et cheveux',
-    'dojo-apparence':'✦ Volet translucide · Une seconde pression le replie',
-    'dojo-vetements':'♧ Vêtements · Chemises, pantalons et chaussures',
-    'dojo-enregistrer':'✓ Enregistrer · ☎ Appeler un invité',
-    'dojo-construction':'♙ Inviter · Le pictogramme existant ouvre les personnages',
-    'dojo-appeler':'☎ Appeler · Le téléphone existant ouvre la conversation vocale',
-    'dojo-bulles':'▢ Bulles · Afficher ou masquer sans couper les voix'
-  }[line.id]||'Le Salon s’ouvre depuis le bouton Menu.';
+    'dojo-arrivee':ui('☰ Menu · Ouvrir et replier les fonctions','☰ Menu · Show or hide controls','☰ Menú · Mostrar u ocultar los controles'),
+    'dojo-camera':ui('⌖ Caméra · Tourner, zoomer et recentrer','⌖ Camera · Rotate, zoom and recenter','⌖ Cámara · Girar, ampliar y recentrar'),
+    'dojo-deplacement':ui('◯ Joystick · Marcher dans le Salon','◯ Joystick · Walk around the Salon','◯ Joystick · Caminar por el Salón'),
+    'dojo-demi-tour':ui('◎ Recentrer · Retrouver le personnage','◎ Recenter · Find your character','◎ Recentrar · Recuperar tu personaje'),
+    'dojo-personnaliser':ui('♙ Avatar · Silhouette, visage, yeux et cheveux','♙ Avatar · Body, face, eyes and hair','♙ Avatar · Cuerpo, rostro, ojos y pelo'),
+    'dojo-apparence':ui('✦ Volet translucide · Une seconde pression le replie','✦ Translucent panel · Tap again to close','✦ Panel translúcido · Pulsa de nuevo para cerrar'),
+    'dojo-vetements':ui('♧ Vêtements · Chemises, pantalons et chaussures','♧ Clothing · Shirts, trousers and shoes','♧ Ropa · Camisas, pantalones y zapatos'),
+    'dojo-enregistrer':ui('✓ Enregistrer · ☎ Appeler un invité','✓ Save · ☎ Call a guest','✓ Guardar · ☎ Llamar a un invitado'),
+    'dojo-construction':ui('♙ Inviter · Le pictogramme existant ouvre les personnages','♙ Invite · Open the character directory','♙ Invitar · Abrir el directorio de personajes'),
+    'dojo-appeler':ui('☎ Appeler · Le téléphone existant ouvre la conversation vocale','☎ Call · Open a voice conversation','☎ Llamar · Iniciar una conversación de voz'),
+    'dojo-bulles':ui('▢ Bulles · Afficher ou masquer sans couper les voix','▢ Speech bubbles · Show or hide without muting voices','▢ Bocadillos · Mostrar u ocultar sin silenciar las voces')
+  }[line.id]||ui('Le Salon s’ouvre depuis le bouton Menu.','Open the Salon controls from Menu.','Abre los controles del Salón desde Menú.');
  }
  $('joystick').hidden=!isDojo||isStagedDojo(line);
  dojoDemo.update(line,0,{wardrobe:isStagedDojo(line)?stageDojoPeople(line,0):null});
@@ -1367,7 +1369,7 @@ function startGarden(skipFinale=false){
  ++sceneRequest;autoplay=false;clearTimeout(autoTimer);stopSpeech();stopFilm();dojoDemo.hide();dojoWardrobe?.restore();stage='garden';$('garden').hidden=false;setPending(false);
  $('joystick').hidden=true;$('skip').hidden=!publicGuestMode;
  $('welcome').hidden=true;$('loading').hidden=true;$('scene-wait').hidden=true;
- status.textContent='La Croisée des Âmes';
+ status.textContent=ui('La Croisée des Âmes','The Crossing of Souls','El Cruce de las Almas');
  if(gardenLoaded)return;gardenLoaded=true;
  arrivalPlayer.start({promo:promotionMode,skip:skipFinale,paused:$('report-dialog').open||document.hidden||pauseReasons.size>0});
 }
@@ -1404,7 +1406,7 @@ function syncTransport(){
  const box=$('intro-transport');if(!box)return;
  const hidden=!started||stage==='garden';if(box.hidden!==hidden)box.hidden=hidden;
  const paused=pauseReasons.has('lecture'),play=$('intro-play'),state=paused?'paused':'playing';
- if(play.dataset&&play.dataset.state!==state){play.dataset.state=state;const label=paused?'Reprendre la lecture':'Mettre en pause';play.setAttribute?.('aria-label',label);play.title=label;}
+ if(play.dataset&&play.dataset.state!==state){play.dataset.state=state;const label=paused?ui('Reprendre la lecture','Resume playback','Reanudar la reproducción'):ui('Mettre en pause','Pause','Pausar');play.setAttribute?.('aria-label',label);play.title=label;}
 }
 function jumpToShot(index){
  if(!started||pending||stage==='garden')return;
@@ -1503,7 +1505,7 @@ async function authorize(){
 
 async function initialize(){
  if(initialTask)return initialTask;
- $('retry-load').hidden=true;$('load-error-details').hidden=true;$('load-title').textContent='Un instant…';showBootStage('La rencontre se prépare.');$('loading').hidden=false;$('welcome').hidden=true;
+ $('retry-load').hidden=true;$('load-error-details').hidden=true;$('load-title').textContent=ui('Un instant…','One moment…','Un momento…');showBootStage(ui('La rencontre se prépare.','Preparing the encounter.','Preparando el encuentro.'));$('loading').hidden=false;$('welcome').hidden=true;
  initialTask=(async()=>{
  try{
   if(!authorized)await authorize();

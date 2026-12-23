@@ -1,3 +1,4 @@
+import {cueRecord} from './intro-locales.js';
 const prises = {
   "m|Qu’est-ce qu’une rencontre ? Qu’est-ce que véritablement l’autre ?": "question-initiale.mp3",
   "m|Est-ce simplement quelqu’un qui me ressemble ?": "question.mp3",
@@ -17,7 +18,8 @@ const prises = {
   "m|Avec le joystick, tu peux avancer, reculer et marcher dans la pièce. Regarde, Marianne te montre.": "dojo-deplacement.mp3"
 };
 
-export async function dialogueEnregistre(id,text) {
+export async function dialogueEnregistre(id,text,language='fr') {
+ if(language!=='fr'){const cue=cueRecord(id,text,language);if(!cue)return null;const response=await fetch(cue.url);if(!response.ok)throw Error('The recorded line is unavailable.');return response.blob();}
  const name=prises[id+'|'+text];
  if(!name)return null;
  const response=await fetch('/assets/duo-accueil/voix/'+name);

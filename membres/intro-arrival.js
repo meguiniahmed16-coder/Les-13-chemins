@@ -1,15 +1,16 @@
+import {cueText,ui} from './intro-locales.js';
 import {INTRO_INVITATION_DURATION,INTRO_INVITATION_DIALOGUE,introInvitationCue} from './intro-invitation.js';
 import {mountIntroInvitation} from './intro-invitation-ui.js';
 export const GARDEN_DURATION=13000;
 export const ARRIVAL_DURATION=INTRO_INVITATION_DURATION+GARDEN_DURATION;
 export const PROMOTION=Object.freeze({
- title:'La Croisée des Âmes',
- universe:'Les Treize Chemins · La Tectonique des âmes',
- invitation:'Devenez compagnon de route et alpha-testeur.',
- contribution:'Contribuez au développement',
+ title:ui('La Croisée des Âmes','The Crossing of Souls','El Cruce de las Almas'),
+ universe:ui('Les Treize Chemins · La Tectonique des âmes','The Thirteen Paths · The Tectonics of Souls','Los Trece Caminos · La tectónica de las almas'),
+ invitation:ui('Devenez compagnon de route et alpha-testeur.','Become a fellow traveller and alpha tester.','Conviértete en compañero de camino y participa en las pruebas.'),
+ contribution:ui('Contribuez au développement','Help the project grow','Contribuye al desarrollo'),
  site:'https://tectonique-des-ames.com',
  email:'ahmedmarie@tectonique-des-ames.com',
- dialogue:'Ah, j’oubliais aussi… il y a des options sympas.',
+ dialogue:cueText('finale-jardin','Ah, j’oubliais aussi… il y a des options sympas.'),
  musicCredit:'Musique : Effervescence — Scott Buckley · CC BY 4.0 · scottbuckley.com.au'
 });
 export function arrivalFrame(elapsed,{promo=false}={}){
@@ -129,8 +130,8 @@ export function mountIntroArrival({host,frame,bubble,win=window,onProblem=()=>{}
   onState({phase,detail:problem}){
    panel.hidden=phase==='idle'||phase==='complete'&&!promo;
    loading.hidden=phase!=='loading'&&phase!=='error';retry.hidden=phase!=='error';
-   if(phase==='loading'){heading.textContent='Le salon s’ouvre…';detail.textContent='La prochaine rencontre se prépare.';dialogue(false);angel.hidden=true;card.hidden=true;musicCredit.hidden=true;invitationDemo.hide();}
-   if(phase==='error'){heading.textContent='Un contretemps';detail.textContent=problem;dialogue(false);angel.hidden=true;musicCredit.hidden=true;invitationDemo.hide();}
+   if(phase==='loading'){heading.textContent=ui('Le salon s’ouvre…','The Salon is opening…','El Salón se abre…');detail.textContent=ui('La prochaine rencontre se prépare.','Preparing the next encounter.','Preparando el próximo encuentro.');dialogue(false);angel.hidden=true;card.hidden=true;musicCredit.hidden=true;invitationDemo.hide();}
+   if(phase==='error'){heading.textContent=ui('Un contretemps','Something went wrong','Un contratiempo');detail.textContent=problem;dialogue(false);angel.hidden=true;musicCredit.hidden=true;invitationDemo.hide();}
    if(phase==='complete'){dialogue(false);onComplete({promo});}
   },
   onFrame(cue){
