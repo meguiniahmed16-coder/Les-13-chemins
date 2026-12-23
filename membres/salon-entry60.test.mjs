@@ -55,7 +55,9 @@ test('Le dojo original enseigne les nouvelles icônes et utilise des voix mascul
  const intro=src('membres/intro-cinema.js');
  const html=src('membres/intro-prive.html');
  assert.match(intro,/createIntroElevenLabs\(\{/);
- assert.match(intro,/speakCinematicCue\(id,p\.textContent\)/);
+ assert.match(intro,/const authoredText=text\.replaceAll\('\{pseudo\}',alias\)/);
+ assert.match(intro,/speakCinematicCue\(id,authoredText\)/);
+ assert.doesNotMatch(intro,/speakCinematicCue\(id,p\.textContent\)/);
  assert.match(intro,/dojoHelp\.hidden=!isDojo/);
  assert.match(intro,/Appuie sur Menu/);
  assert.match(html,/id="dojo-help"/);
