@@ -85,9 +85,15 @@
   field.addEventListener('input',()=>{note.textContent=words.note;download.hidden=!field.value.trim();});
   const go=btn(words.skip,()=>d.close());go.className='tda-trace-primary';
   shell.append(actions);
-  const details=make('details');const summary=make('summary',words.atlas+' · '+pick(scene.place,idx));details.append(summary);
   const level=scene.level, suffix=level?'?niveau='+level+(scene.plateau?'&plateau='+scene.plateau:''):'';
-  details.append(link('/carte'+suffix,words.atlas,true));shell.append(details);
+  // A single, real navigation link, including on in-app mobile browsers and
+  // same-origin embedded games. No expandable summary or new popup required.
+  const atlasPath=lang==='fr'?'/carte/':'/'+lang+'/carte/';
+  const atlasLabel=['Ouvrir dans l’Atlas','Open in the Atlas','Abrir en el atlas'][idx]+' · '+pick(scene.place,idx);
+  const atlas=link(atlasPath+'?jeu='+encodeURIComponent(id),atlasLabel);
+  atlas.className='tda-trace-button';
+  atlas.target='_top';
+  const atlasRow=make('p');atlasRow.append(atlas);shell.append(atlasRow);
   const read=scene.read||(level?'/lecture'+(suffix+(suffix.includes('plateau=')?'':'&plateau=1')):'');
   if(read)shell.append(link(read,words.read,true));
   if(typeof options.resume!=='function'){

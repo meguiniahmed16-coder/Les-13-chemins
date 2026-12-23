@@ -16,7 +16,7 @@ export function decorateGame(file,html){
  if(!tail.test(html)&&!implicit.test(html))throw new Error('Missing document shell: '+file);
  if(file==='jeu-cyrano-bd.html')html=localizeCyranoSource(html,file);
  if(file==='jeu-cyrano.html')html=html.replace(/cyrano-runtime\.js(?:\?[^"']*)?/i,'cyrano-runtime.js?v=trace1');
- const assets='<link rel="stylesheet" href="/trace/trace.css?v=1"><script src="/trace/game-i18n.js?v=2"></script><script defer src="/trace/content.js?v=1"></script><script defer src="/trace/trace.js?v=1"></script>'+cinemaCaptionAssets(file);
+ const assets='<link rel="stylesheet" href="/trace/trace.css?v=1"><script src="/trace/game-i18n.js?v=2"></script><script defer src="/trace/content.js?v=1"></script><script defer src="/trace/trace.js?v=2"></script>'+cinemaCaptionAssets(file);
  html=withFreshTraceFlow(html);
  return tail.test(html)?html.replace(tail,tag=>assets+tag):html.replace(implicit,tag=>tag+assets);
 
