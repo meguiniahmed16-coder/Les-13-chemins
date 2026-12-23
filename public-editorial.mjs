@@ -1,3 +1,4 @@
+import {protectMachineTranslation} from './locales/no-machine-translation.mjs';
 import {withAlternateLinks} from './locales/alternate-links.mjs';
 import {nextFromPrior,harmonizePrior} from './confiance-render.mjs';
 import {hubPaths,fillHub} from './blog-hub.mjs';
@@ -183,7 +184,7 @@ export function editorialHandler(templates, fetcher=fetch, shareLookup=async()=>
   return async request => {
     if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
     const url = new URL(request.url);
-    const journalResponse=(html,status=200)=>new Response(request.method==='HEAD'?null:html,{status,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
+    const journalResponse=(html,status=200)=>new Response(request.method==='HEAD'?null:protectMachineTranslation(html,url.pathname),{status,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
     if(url.pathname==='/api/journal/numeros')return new Response(request.method==='HEAD'?null:JSON.stringify({issues:footerNumbers()}),{headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
     if(/^\/journal\/archives\/?$/.test(url.pathname))return journalResponse(archivePage());
     const journalMatch=url.pathname.match(/^\/journal\/numeros\/(\d{1,4})\/?$/);
@@ -208,7 +209,7 @@ export function editorialHandler(templates, fetcher=fetch, shareLookup=async()=>
       let posts=null;
       try{const data=await publicData(fetcher,WORKER+'/blog',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});if(Array.isArray(data.posts))posts=postsOnly(data.posts);}catch{}
       const page=fillHub(templates.blogHub[hubLang],hubLang,posts);
-      return new Response(request.method==='HEAD'?null:page,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
+      return new Response(request.method==='HEAD'?null:protectMachineTranslation(page,url.pathname),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
     }
     const blog = /^\/ahmed-marie(?:\.html)?\/?$/.test(url.pathname);
     const article = url.pathname.match(/^\/blog\/billets\/([a-zA-Z0-9_-]{1,100})\/?$/);
@@ -224,7 +225,7 @@ export function editorialHandler(templates, fetcher=fetch, shareLookup=async()=>
         const row=templates.languageRows?.find(({fr})=>SITE+fr===canonical);
         html=withAlternateLinks(html,row);
       }
-      return new Response(request.method==='HEAD'?null:html,{status,headers:{...headers,...extra}});
+      return new Response(request.method==='HEAD'?null:sitemap?html:protectMachineTranslation(html,url.pathname),{status,headers:{...headers,...extra}});
     };
     if(feature&&url.pathname!==voyagePath)return new Response(null,{status:301,headers:{location:SITE+voyagePath+url.search}});
     const staticPath=article&&'/blog/billets/'+article[1]+'/';
