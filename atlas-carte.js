@@ -80,6 +80,10 @@
      cityId=city.id;
      if(city.coords){cx=city.coords[1];cy=merc(city.coords[0]);zoom=Math.max(zoom,3);}
      const people=data.byCity.get(city.id).slice().sort(sortNames);
+     if(save&&focus&&city.coords){
+       if(standalone&&window.TreizeCityMeetings){window.TreizeCityMeetings.open(city.id,{people:scene?people:undefined,scroll:true});return;}
+       if(!standalone){const url=new URL('/carte/',location.origin);url.searchParams.set('rencontres',city.id);if(scene?.id){url.searchParams.set('scene',scene.id);url.searchParams.set('scope','chapitre');}const locale=new URLSearchParams(location.search).get('playlang');if(locale)url.searchParams.set('playlang',locale);location.assign(url);return;}
+     }
      const items=[];
      function add(group,label){
        if(!group.length)return;
@@ -274,9 +278,15 @@
        history.replaceState(history.state,'',url);
      }else controller.address(active,active?controller.city():null,null);
    }
+   if(index!==0)window.TreizeCityMeetings?.close();
    meeting?.setActive(inMeeting);
    if(active)controller.init();else if(!inMeeting)window.dispatchEvent(new Event('resize'));
  },meetingPanel);
  const showPeople=query.get('vue')==='personnages'||query.has('personnage')||query.has('ville');
  select(meeting&&query.get('vue')==='rencontre'?2:showPeople?1:0);
+ if(query.get('scope')==='chapitre'&&query.get('rencontres')&&window.TreizeCityMeetings){
+   A.directory().then(all=>{const city=query.get('rencontres'),local=scene?chapterDirectory(all,scene):null;
+     const people=local?.byCity.get(city);window.TreizeCityMeetings.open(city,{people:people?.length?people:undefined,scroll:true});}).catch(()=>{});
+ }
+
 })();

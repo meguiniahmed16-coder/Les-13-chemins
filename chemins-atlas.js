@@ -38,6 +38,7 @@
  const legacy=[document.getElementById('quest-panel'),document.getElementById('list'),document.getElementById('count')];
  const ribbon=document.querySelector('.map-ribbon');
  function clear(){
+  window.TreizeCityMeetings?.close();
   if(overlay){map.removeLayer(overlay);overlay=null;}
   if(!map.hasLayer(layer))map.addLayer(layer);
   if(active){legacy.forEach(el=>{if(el)el.hidden=false;});if(ribbon)ribbon.textContent=savedRibbon;document.getElementById('detail').textContent='Sélectionnez un repère sur la carte ou dans le répertoire.';}
@@ -68,9 +69,14 @@
   if(route.destination){const li=document.createElement('li');li.textContent=route.destination[0];list.append(li);}
   const read=document.createElement('a');read.className='upcoming-button';read.href=key?scene.gameUrl+'?playlang='+['fr','en','es'][li]:'jeu.html?scene='+scene.id+'&vue=map';read.textContent=key?T('Revenir au jeu','Return to the game','Volver al juego'):T('Découvrir cette scène','Discover this scene','Descubrir esta escena');
   panel.append(title,status,list,caption,notice,read);
+  const cm=window.TreizeCityMeetings;
+  if(cm){const cityKey=key&&cm.towns[key];for(let i=0;i<markers.length;i++)markers[i].on('click',()=>cm.open(cityKey||route.points[i]));
+    if(cityKey){cm.addButton(panel,cityKey);cm.open(cityKey);}
+    else if(route.points.length===1)cm.addButton(panel,route.points[0]);}
+
  }
  select.addEventListener('change',()=>show(select.value));
- const previousDetail=detail;detail=function(...args){clear();return previousDetail(...args);};
+ const previousDetail=detail;detail=function(...args){clear();const result=previousDetail(...args);if(args[1]!==false){const cm=window.TreizeCityMeetings;cm?.addButton(document.getElementById('detail'),args[0]);cm?.open(args[0]);}return result;};
  const query=new URLSearchParams(location.search),game=query.get('jeu'),requested=query.get('scene');
  // Older La trace links used only niveau=2; keep those links functional.
  const legacyGame=!requested&&!query.has('vue')&&!query.has('personnage')&&!query.has('ville')&&query.get('voyage')!=='1'&&query.get('niveau')==='2'?'a410':null;
@@ -83,4 +89,5 @@
    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',reveal,{once:true});else reveal();
   }
  }else if(requested)show(requested);
+ const encounters=query.get('rencontres');if(encounters&&query.get('scope')!=='chapitre')window.TreizeCityMeetings?.open(encounters,{scroll:true});
 })();

@@ -81,7 +81,7 @@ for (const args of [
   ['--test', 'ordre-lecture.test.mjs'],
   ['--test', 'chapitre1-flow.test.mjs'],
   ['--test', 'journey.test.mjs','performance.test.mjs'],
-  ['--test', 'chemins-en-cours.test.mjs', 'stoppub-publication.test.mjs', 'atlas-personnages.test.mjs', 'atlas-rencontre.test.mjs','atlas-discussion.test.mjs'],
+  ['--test', 'chemins-en-cours.test.mjs', 'stoppub-publication.test.mjs', 'atlas-personnages.test.mjs', 'atlas-rencontre.test.mjs','atlas-discussion.test.mjs','atlas-rencontres-ville.test.mjs'],
   ['--test', 'lecteur-chemins.test.mjs'],
   ['--test', 'libre-parcours.test.mjs'], // ensure optional challenges never award points
 ]) {
@@ -167,7 +167,8 @@ const publicFiles = [
   'chemins-en-cours.js',
   'lecteur-chemins.js',
   'chemins-en-cours.css',
-  'chemins-atlas.js',
+  'chemins-atlas.js', 'atlas-rencontres-ville.js', 'atlas-rencontres-ville.css',
+  ...Array.from({length:4},(_,i)=>`assets/atlas/portraits-${i+1}.webp`),
   'futurs-jeux.js',
   'assets/board/scene-cards-chemins-iv-v.webp','assets/board/marianne-demenagement-coiffure.glb',
   'assets/board/le-traitre.webp', 'assets/perf/board/le-traitre.webp', 'assets/perf/board/scene-cards-chemins-iv-v.webp',

@@ -59,7 +59,19 @@ export function guestAppearance(person){
     const garments=person.clerical==='soutane-vert-canard'?{robe:'mh225',col:'roman-collar'}:{haut:'clergy-shirt',bas:'mh1796'};
     studio.outfit={...garments,souliers:'mh620'};
   }
-  if(person.glasses&&String(person.id)!=='1')studio.outfit.lunettes='mh153';
+  // Stable, sober guest portraits. Unspecified details are illustrative.
+  // Respect documented facial hair and colour, including the named reference portraits.
+  if(gender==='homme'&&person.face?.beard===undefined&&!['1','7','258'].includes(String(person.id))){
+    let h=Math.imul(Number(person.id)+4781,0x45d9f3b)>>>0;
+    h=Math.imul(h^(h>>>16),0x45d9f3b)>>>0;h=(h^(h>>>16))>>>0;
+    const r=h/4294967296;
+    studio.face.beard=studio.face.age===5?0:r<.60?0:r<.78?1:r<.86?2:r<.91?3:r<.98?4:9;
+  }
+  if(person.face?.hairTone===undefined&&studio.skinLevel>=60&&[3,5,6,7,8].includes(studio.face.hairTone)){
+    studio.face.hairTone=(Number(person.id)%3===0?0:1);
+  }
+  // No random eyewear or accessories on the guest portrait.
+  delete studio.outfit.lunettes;
   return {gender,studio};
 }
 const pairIds=[['sofa2','chair'],['west1','east1'],['west2','east2'],['end1','end2']];
