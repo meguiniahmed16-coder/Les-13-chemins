@@ -89,10 +89,12 @@ export function createIntroElevenLabs({
   generation++;active=null;playing=false;energy=0;
   player?.stop();onState({playing:false,energy:0});
  }
- async function speak(id,text){
+ async function speak(id,text,{offset=0,paused=false}={}){
   stop();
   if(disposed||!['m','f'].includes(id)||!text)return;
-  const token=generation;active={id,text};onState({playing:false,energy:0,loading:true});
+  const token=generation;active={id,text,offset,paused};
+  if(recordedOnly&&paused)return;
+  onState({playing:false,energy:0,loading:true});
   let finished=false;
   try{
    const clip=await getClip(id,text);
@@ -101,16 +103,33 @@ export function createIntroElevenLabs({
    if(token!==generation||disposed)return;
    active.track=track;
    playing=true;onState({playing:true,energy:0,loading:false});
-   await ensurePlayer().play(clip);
+   await ensurePlayer().play(clip,recordedOnly?{offset}:undefined);
    finished=token===generation&&playing;
   }catch(error){
    if(token===generation&&!disposed&&error?.name!=='AbortError')onError(error?.message||'Le service vocal est indisponible.');
   }finally{
-   if(token===generation){playing=false;energy=0;onState({playing:false,energy:0,loading:false,finished});}
+   if(token===generation){
+    if(recordedOnly)active=null;
+    playing=false;energy=0;onState({playing:false,energy:0,loading:false,finished});
+   }
   }
  }
- function pause(){if(active){generation++;playing=false;player?.stop();energy=0;onState({playing:false,energy:0});}}
- function resume(){if(active&&!playing)void speak(active.id,active.text);}
+ function pause(){
+  if(!active||active.paused)return;
+  if(recordedOnly){
+   // Keep the last audible sample, even across nested pauses or a pending decode.
+   active.offset=player?.position?.({audible:true})?.seconds??active.offset;
+   active.paused=true;
+  }
+  generation++;playing=false;player?.stop();energy=0;onState({playing:false,energy:0});
+ }
+ function resume(){
+  if(!active||playing)return;
+  if(!recordedOnly)return void speak(active.id,active.text);
+  if(!active.paused)return;
+  unlock();
+  void speak(active.id,active.text,{offset:active.offset});
+ }
  function dispose(){stop();disposed=true;player?.dispose();recordings.clear();pending.clear();}
  return {unlock,prepare,assign,prefetch,warmup,speak,stop,pause,resume,dispose,
   mouth(id){return playing&&active?.id===id?sampleMouth(active.track,player?.position?.({audible:recordedOnly})):null;},

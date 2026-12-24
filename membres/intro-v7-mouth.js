@@ -56,37 +56,3 @@ export function refinedSpeechPose(open,wide,blink,mouth,id){
   jawAngle:(id==='f'?.161:.175)*jaw-.026-.004*seal
  };
 }
-
-// Foreign-language dubbing uses a distinct facial performance. Keep the
-// validated French values and morphs above byte-for-byte unchanged.
-export function dubbedMouthShape(id,w){
- const base=refinedMouthShape(id,w),l=lips[id];
- if(!l||!w?.mouth)return {...base,open:[0,0,0]};
- const dx=w.dx,dy=w.dy-visibleMouthSeam(id,dx);
- const side=smooth((l.halfWidth-Math.abs(dx))/.006);
- const edge=smooth((.010-Math.abs(dy))/.006);
- const centre=w.mouth*side*edge;
- // Use the physical slit and its genuine teeth/cavity. A vowel lifts the
- // upper lip and lowers the lower lip locally; the jaw moves independently.
- const upper=smooth(dy/.0025),lower=smooth(-dy/.0025);
- return {
-  round:[base.round[0]*1.55,base.round[1]*1.1+centre*(.0013*upper-.0009*lower),base.round[2]*1.4],
-  spread:[base.spread[0]*1.45,base.spread[1]*1.12,base.spread[2]],
-  contact:base.contact,
-  seal:base.seal,
-  open:[0,centre*(.0017*upper-.0010*lower),-.0007*centre*upper]
- };
-}
-export function dubbedSpeechPose(open,wide,blink,mouth,id){
- const base=refinedSpeechPose(open,wide,blink,mouth,id);
- const closure=clamp(mouth?.seal);
- const free=1-smooth((closure-.62)/.30);
- const activity=clamp(mouth?.jaw??open),round=clamp(mouth?.round),contact=clamp(mouth?.contact);
- // The actual mouth slit is tiny at phone-scale. Open vowels need a genuine
- // aperture, not simply longer lip morphs, whereas /p b m/ remain sealed.
- // Rounded vowels retain a narrower aperture even at similar sound energy.
- const aperture=clamp(activity*(1-.46*round)*(1-.66*contact))*free;
- const jaw=clamp(Math.max(base.jaw,aperture*.9));
- return {...base,jaw,aperture,
-  jawAngle:(id==='f'?.218:.230)*jaw-.026-.004*base.seal};
-}

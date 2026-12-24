@@ -394,10 +394,17 @@ export function createRemoteSpeech({onEnergy, onStatus, dependencies} = {}) {
       return {fraction:Math.min(.999,Math.max(0,(t-job.startedAt)/Math.max(job.duration,job.expectedDuration||0,.1))),energy:to>from?Math.sqrt(sum/(to-from)):0};
     }
     if(!job.buffer)return null;
-    const elapsed = Math.max(0, (audible?audibleAudioTime(context,env.now()):context.currentTime) - job.startedAt);
+    // Both the RMS window and the visemes use seconds in the original clip.
+    const clock = audible ? audibleAudioTime(context,env.now()) : context.currentTime;
+    if (audible && clock < job.startedAt) return null;
+    const elapsed = job.offset + Math.max(0, clock - job.startedAt);
     const fraction = Math.min(1, elapsed / job.buffer.duration);
-    const from = Math.min(job.buffer.length, Math.floor(elapsed * job.buffer.sampleRate));
-    const to = Math.min(job.buffer.length, from + Math.max(1, Math.round(job.buffer.sampleRate * 0.02)));
+    // A longer RMS window smooths short transients in dubbed dialogue.
+    // Keep the original 20 ms meter for French and the live Salon.
+    const rate = job.buffer.sampleRate;
+    const frame = Math.min(job.buffer.length, Math.floor(elapsed * rate));
+    const from = audible ? Math.max(0, frame - Math.round(rate * .025)) : frame;
+    const to = Math.min(job.buffer.length, frame + Math.max(1, Math.round(rate * (audible ? .035 : .02))));
     let sum = 0;
     for (const samples of job.channels) {
       for (let i = from; i < to; i++) sum += samples[i] ** 2;
@@ -455,7 +462,7 @@ export function createRemoteSpeech({onEnergy, onStatus, dependencies} = {}) {
     });
   }
 
-  function play(blob, {signal,expectedDuration} = {}) {
+  function play(blob, {signal,expectedDuration,offset=0} = {}) {
     if(blob?.stream?.getReader)return playStream(blob,{signal,expectedDuration});
     stop();
     return new Promise((resolve, reject) => {
@@ -485,6 +492,8 @@ export function createRemoteSpeech({onEnergy, onStatus, dependencies} = {}) {
         if (!Number.isFinite(buffer?.duration) || buffer.duration <= 0 || !buffer.numberOfChannels) {
           throw audioError('La réponse audio ne peut pas être lue.', 'VOICE_PLAYBACK_DECODE');
         }
+        job.offset = Number.isFinite(offset) ? Math.max(0, offset) : 0;
+        if (job.offset >= buffer.duration) return settle(job);
         job.buffer = buffer;
         job.channels = Array.from({length: buffer.numberOfChannels}, (_, index) => buffer.getChannelData(index));
         job.source = context.createBufferSource();
@@ -493,14 +502,15 @@ export function createRemoteSpeech({onEnergy, onStatus, dependencies} = {}) {
         job.source.onended = () => settle(job);
         job.startedAt = context.currentTime;
         job.playing = true;
-        job.source.start(job.startedAt);
+        if (job.offset) job.source.start(job.startedAt, job.offset);
+        else job.source.start(job.startedAt);
         if (job.settled) return;
         job.monitor = env.setInterval(() => {
           if (current === job) onEnergy?.(position()?.energy || 0);
         }, 20);
         job.endTimer = env.setTimeout(() => {
           settle(job, audioError('La lecture audio a été interrompue. Relance la conversation.', 'VOICE_PLAYBACK_INTERRUPTED'));
-        }, buffer.duration * 1000 + 5_000);
+        }, (buffer.duration - job.offset) * 1000 + 5_000);
         onStatus?.('Le personnage te répond.');
       }
       prepare().catch(error => {

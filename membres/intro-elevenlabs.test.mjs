@@ -172,7 +172,7 @@ test('dubbed recordings pass timed visemes to the visible actor throughout actua
      }};
     controller=createIntroElevenLabs({recordedOnly:true,recordedClip:(actor,line)=>dialogueEnregistre(actor,line,lang),request(){throw Error('No paid voices')},playerFactory:()=>player,onError:error=>{throw Error(error)}});
     await controller.speak(speaker,text);
-    assert.ok(count>30&&maximum>.6,lang+' '+id+' mouth motion reaches the actor');
+    assert.ok(count>30&&maximum>.50&&maximum<=.71,lang+' '+id+' mouth motion reaches the actor');
     assert.equal(controller.mouth(speaker),null);
    }
   }
@@ -195,20 +195,53 @@ test('translated cinematic follows the actual output clock without modifying Fre
  assert.deepEqual(options,[{audible:false},{audible:true}]);
 });
 
-test('V7 dubbing has a locally lifted lip and distinct vowel aperture, preserving closures and French pose',async()=>{
- const {dubbedSpeechPose,refinedSpeechPose,dubbedMouthShape,refinedMouthShape}=await import('./intro-v7-mouth.js');
- for(const id of ['m','f']){
-  const vowel={jaw:.8,round:0,spread:.2,seal:0};
-  const previous=refinedSpeechPose(.8,.2,0,vowel,id);
-  const dubbed=dubbedSpeechPose(.8,.2,0,vowel,id);
-  assert.ok(dubbed.jawAngle>previous.jawAngle+.035);
-  const rounded=dubbedSpeechPose(.8,0,0,{jaw:.8,round:1},id);
-  assert.ok(rounded.aperture<dubbed.aperture);
-  const closed=dubbedSpeechPose(0,0,0,{jaw:0,seal:.95},id);
-  assert.ok(closed.aperture===0&&closed.jawAngle<0);
-  const w={mouth:1,dx:.001,dy:.004};
-  const priorShape=refinedMouthShape(id,w);
-  assert.ok(dubbedMouthShape(id,w).open[1]>.0001);
-  assert.deepEqual(refinedMouthShape(id,w),priorShape);
+test('Dubbed vowels stay within the French jaw range and return to rest during an audio pause',async()=>{
+ const {sampleMouth}=await import('./duo-articulation.js');
+ const {refinedSpeechPose}=await import('./intro-v7-mouth.js');
+ const {default:locales}=await import('./intro-locales-data.json',{with:{type:'json'}});
+ const {default:tracks}=await import('./duo-articulation.json',{with:{type:'json'}});
+ const rest=sampleMouth({cues:[[0,'X']]},{seconds:0,energy:0});
+ for(const language of ['en','es']){
+  for(const [name,cue] of Object.entries(locales[language])){
+   const id=cue.speaker,track={language,cues:tracks[cue.sha256]};
+   const max=refinedSpeechPose(.71,0,0,null,id);
+   let opens=false;
+   for(let frame=0;frame<cue.seconds*60;frame++){
+    const mouth=sampleMouth(track,{seconds:frame/60,energy:.12});
+    const pose=refinedSpeechPose(0,0,0,mouth,id);
+    assert.ok(Object.values(mouth).every(n=>Number.isFinite(n)&&n>=0&&n<=1));
+    assert.ok(pose.jawAngle<=max.jawAngle+1e-8,name);
+    assert.ok(pose.round<=.66&&pose.spread<=.58,name);
+    if(pose.jaw>.18)opens=true;
+   }
+   assert.ok(opens,language+' '+name);
+   assert.deepEqual(sampleMouth(track,{seconds:cue.seconds,energy:0}),rest);
+  }
+  const cue=locales[language]['question-initiale'];
+  const track={language,cues:tracks[cue.sha256]};
+  const seconds=language==='en'?3.34:.035;
+  assert.deepEqual(sampleMouth(track,{seconds,energy:.001}),rest);
+ }
+});
+
+test('Dubbed consonants preserve lip closures and short vowels blend independently of frame rate',async()=>{
+ const {sampleMouth}=await import('./duo-articulation.js');
+ const {refinedSpeechPose}=await import('./intro-v7-mouth.js');
+ const {default:locales}=await import('./intro-locales-data.json',{with:{type:'json'}});
+ const {default:tracks}=await import('./duo-articulation.json',{with:{type:'json'}});
+ for(const language of ['en','es']){
+  const cue=locales[language].miroir;
+  const track={language,cues:tracks[cue.sha256]};
+  // /p/ in “space” and “espacio”, between the hiss and the released vowel.
+  const at=language==='en'?3.065:2.86;
+  const pose=seconds=>refinedSpeechPose(0,0,0,sampleMouth(track,{seconds,energy:.09}),'f');
+  const closed=pose(at);
+  assert.ok(closed.seal>.9&&closed.jaw===0);
+  assert.ok(pose(at+.085).jaw>.25);
+  assert.deepEqual(pose(at),closed);
+  const flash={language,cues:[[0,'S'],[50,'D'],[51,'S'],[85,'X']]};
+  const vowel=sampleMouth(flash,{seconds:.505,energy:.12});
+  assert.ok(vowel.jaw>.12&&vowel.jaw<.24);
+  assert.equal(sampleMouth({cues:flash.cues},{seconds:.505,energy:.12}).jaw,.71);
  }
 });

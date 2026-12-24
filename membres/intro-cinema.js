@@ -642,7 +642,7 @@ async function loadPeople(){
   try{
    // Load both before switching either; a missing file cannot leave a mixed cast.
    const pair=[];
-   for(const actor of people){actor.dubbed=recordedLanguage;actor.testAppuis=testAppuis;actor.reviewCut=reviewCut;actor.faceCut=faceCut;actor.fluidCut=faceCut&&experimentRevision==='5';pair.push(await makeOpeningDouble(actor));}
+   for(const actor of people){actor.testAppuis=testAppuis;actor.reviewCut=reviewCut;actor.faceCut=faceCut;actor.fluidCut=faceCut&&experimentRevision==='5';pair.push(await makeOpeningDouble(actor));}
    for(const [i,actor] of people.entries()){
     actor.testAppuis=testAppuis;actor.openingDouble=pair[i];actor.root.add(pair[i].outer);pair[i].show(true);actor.pose(0);
    }
@@ -948,6 +948,10 @@ function prepareCinematicVoices(){
 function stopCinematicVoice(){cinematicVoices.stop();cinematicVoiceEnergy=0;voiceGestureStart=null;voiceEndedAt=null;voicePending=false;}
 function dialoguePause(line){return line?.gesture==='reflect'?1050:line?.gesture==='complice'?720:line?.gesture==='question'?850:620;}
 function speakCinematicCue(id,text){
+ // A scene can finish loading (or be selected) while the film is paused.
+ if(recordedLanguage&&cinematicVoiceEnabled&&(document.hidden||pauseReasons.size||(stage!=='garden'&&shotPaused))){
+  void cinematicVoices.speak(id,text,{paused:true});return;
+ }
  if(!cinematicVoiceEnabled||document.hidden||!['m','f'].includes(id)||!text)return;
  void cinematicVoices.speak(id,text);
 }
@@ -1381,7 +1385,9 @@ function next(){
  if(!started||pending||stage==='garden')return;
  // A throttled animation frame must not consume the only continuation timer.
  if(invitationMotion&&!invitationMotion.complete){scheduleNext(200);return;}
- const line=lines[step];if(stage==='white'&&line?.speaker&&!line.invitation&&voicePending&&shotElapsed()<line.ms+30000){scheduleNext(200);return;}
+ const line=lines[step];
+ const waitForVoice=stage==='white'||(recordedLanguage&&stage==='dojo');
+ if(waitForVoice&&line?.speaker&&!line.invitation&&voicePending&&shotElapsed()<line.ms+30000){scheduleNext(200);return;}
  if(stage==='white'&&line?.secondary&&!secondCue&&voiceEndedAt!==null&&shotElapsed()<line.ms+30000){scheduleNext(200);return;}
  if(step>=lines.length-1)startGarden();else void showScene(step+1);
 }
@@ -1433,7 +1439,10 @@ function holdIntroduction(reason){
 }
 function releaseIntroduction(reason){
  if(!pauseReasons.delete(reason)||pauseReasons.size||document.hidden||$('report-dialog').open)return;
- if(stage==='garden')arrivalPlayer.resume();else if(resumeAfterPause)automatic(true);
+ if(stage==='garden'){
+  arrivalPlayer.resume();
+  if(recordedLanguage)cinematicVoices.resume();
+ }else if(resumeAfterPause)automatic(true);
  resumeAfterPause=false;
 }
 $('report-open').onclick=()=>{holdIntroduction('report');$('report-scene').value=stage+' · '+(step+1);$('report-count').textContent=problems.length+' entrées';$('report-dialog').showModal()};

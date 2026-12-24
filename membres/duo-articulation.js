@@ -39,6 +39,46 @@ export async function prepareMouthTrack(blob,text){
  const cues=await lookup;
  return cues?{cues}:{score:scoreLine(text)};
 }
+const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+
+// Integrate adjacent shapes over a short, symmetric time window (centiseconds).
+// A 10 ms consonant should not drive the whole jaw for a single frame. Sampling
+// the clip clock directly also gives the same pose after a seek or a slow frame.
+function dubbedPose(cues,index,time,energy,loudness){
+ const total=[0,0,0,0,0,0,0];
+ const transition=(edge,radius,lead=0)=>ease(.5+(time+lead-edge)/(2*radius));
+ let first=index;
+ while(first>0&&cues[first][0]>time-10)first--;
+ for(let i=first;i<cues.length&&cues[i][0]<time+10;i++){
+  const [start,code]=cues[i],end=cues[i+1]?.[0]??Infinity;
+  if(code==='X')continue;
+  if(code==='A'){
+   // Keep a definite lip contact even for very short /p/, /b/ and /m/.
+   const inset=Math.min(1.6,(end-start)*.35);
+   const closing=ease(1+(time-start-inset)/5);
+   const release=ease(1+(end-inset-time)/4.5);
+   total[3]=Math.max(total[3],shapes.A[3]*closing*release);
+   continue;
+  }
+  const shape=shapes[code];
+  const body=transition(start,6)-transition(end,6);
+  total[0]+=body*shape[0];
+  total[1]+=(transition(start,7.5,1.5)-transition(end,7.5,1.5))*shape[1];
+  total[2]+=body*shape[2];
+  total[4]+=body*shape[4];
+  total[5]+=(transition(start,4)-transition(end,4))*shape[5];
+  total[6]+=body*shape[6];
+ }
+ // Some phonemes in the alignment extend across a recorded pause. Relax
+ // the whole face there, retaining intentional closures in quiet consonants.
+ const [jaw,round,spread,seal,teeth,contact,tongue]=total;
+ const activity=ease((energy-.003)/.015)*(1-seal);
+ return {
+  jaw:jaw*(.62+.38*loudness)*activity,
+  round:round*.70*activity,spread:spread*.80*activity,seal,
+  teeth:teeth*activity,contact:contact*.82*activity,tongue:tongue*activity
+ };
+}
 export function sampleMouth(track,position){
  if(!track||!position)return null;
  const energy=Math.max(0,position.energy||0);
@@ -57,6 +97,7 @@ export function sampleMouth(track,position){
  const time=Math.max(0,seconds)*100;
  let lo=0,hi=cues.length;
  while(lo+1<hi){const mid=(lo+hi)>>1;if(cues[mid][0]<=time)lo=mid;else hi=mid;}
+ if(track.language==='en'||track.language==='es')return dubbedPose(cues,lo,time,energy,loudness);
  const [start,code]=cues[lo],end=cues[lo+1]?.[0]??Infinity;
  const nearerStart=time-start<end-time;
  const neighbor=cues[lo+(nearerStart?-1:1)];
@@ -73,14 +114,10 @@ export function sampleMouth(track,position){
   return current[channel]+weight*(other[channel]-current[channel]);
  }
  const seal=blend(3,2.2);
- const localized=track.language==='en'||track.language==='es';
- // Make the spoken shapes sufficiently visible on the V7 mesh and mobile
- // screen, without opening the mouth during pauses or bilabial closures.
  const jaw=blend(0,4.5)*(.62+.38*loudness);
- const scaled=(value,factor)=>localized?Math.min(1,value*factor):value;
  return {
-  jaw:scaled(jaw,1.42)*(1-seal),
-  round:scaled(blend(1,7.0),1.18)*(1-seal),spread:scaled(blend(2,5.0),1.20)*(1-seal),
+  jaw:jaw*(1-seal),
+  round:blend(1,7.0)*(1-seal),spread:blend(2,5.0)*(1-seal),
   seal,teeth:blend(4,3.5)*(1-seal),
   contact:blend(5,3.0),tongue:blend(6,3.5)
  };
