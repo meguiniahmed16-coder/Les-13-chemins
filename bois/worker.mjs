@@ -1,3 +1,4 @@
+import {firstGiftId,displayGift} from './lib/don.mjs';
 import {origin,page,seed,legacyId,legacyLink,legacyStripe,uuid,normalize,project,fail} from './model.mjs';
 import {termsVersion} from './conditions.mjs';
 import {receiveWithdrawal} from './retractation.mjs';
@@ -28,7 +29,7 @@ async function authenticate(req,env){
 }
 async function catalog(env,admin){
  const [rows,counts]=await env.DB.batch([env.DB.prepare('SELECT * FROM bois_pieces '+(admin?'':"WHERE state='published'")+' ORDER BY updated DESC,id'),env.DB.prepare(countsSQL)]);
- const result={bundleDiscount,pieces:rows.results.map(row=>project(row,counts.results,admin))};
+ const result={bundleDiscount,pieces:rows.results.map(row=>{const p=project(row,counts.results,admin);return admin?p:displayGift(p);})};
  if(admin){result.connected=Boolean(await getKey(env));result.orders=(await env.DB.prepare("SELECT id,piece,snapshot,created,buyer,shipped FROM bois_orders WHERE status='paid' ORDER BY created DESC LIMIT 150").all()).results.map(o=>({...o,snapshot:JSON.parse(o.snapshot),buyer:JSON.parse(o.buyer||'{}')}));}
  return result;
 }
@@ -89,7 +90,7 @@ function sessionParams(order){
 }
 const absolutePhoto=img=>img?(img.startsWith('/media/')?origin+'/api/creations'+img:origin+img):'';
 async function checkout(env,body){
- const {id,piece,variant,zone}=body;if(!uuid.test(id)||!(uuid.test(piece)||piece===legacyId))fail(400,'Commande invalide.');
+ const {id,piece,variant,zone}=body;if(piece===firstGiftId)fail(409,'Cette pièce a été donnée.');if(!uuid.test(id)||!(uuid.test(piece)||piece===legacyId))fail(400,'Commande invalide.');
  const row=await query(env,"SELECT * FROM bois_pieces WHERE id=? AND state='published'",piece).first();
  if(!row)fail(404,'Cette pièce ne se vend plus.');const p=JSON.parse(row.data);
  const v=p.variants.find(x=>x.id===variant),z=p.zones.find(x=>x.id===zone);

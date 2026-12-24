@@ -35,7 +35,7 @@ const output = join(root, 'dist');
 // Regenerate, verify grip geometry, and bundle the playable scene before copying it to dist/.
 const run = promisify(execFile);
 for (const args of [
-  ['--test','scripts/check-public-modules.test.mjs','editor-access.test.mjs','double-admin-src/document-stats.test.mjs','bois/commerce.test.mjs','bois/vente-associee.test.mjs','membres/guest-visit.test.mjs'],
+  ['--test','scripts/check-public-modules.test.mjs','editor-access.test.mjs','double-admin-src/document-stats.test.mjs','bois/commerce.test.mjs','bois/don.test.mjs','bois/vente-associee.test.mjs','membres/guest-visit.test.mjs'],
   ['--test','membres/member.test.mjs','membres/espace-publication.test.mjs','membres/carnet.test.mjs','membres/companion-gift.test.mjs','membres/journey.test.mjs','membres/salon.test.mjs','membres/salon-dictee.test.mjs','membres/salon-voice.test.mjs','membres/studio-icon-nav.test.mjs'],
   ['--test','membres/salon-sky-meeting.test.mjs','membres/salon-conversation.test.mjs','membres/salon-conversation-audio.test.mjs','membres/voice-conversation.test.mjs','membres/voice-proxy.test.mjs'],
   ['--test','membres/salon-rail.test.mjs'],
@@ -487,6 +487,7 @@ await copyFile(join(root,'netlify/coin-psg/data.mjs'),join(root,'.netlify/functi
 await copyFile(join(root,'netlify/coin-psg/feed.mjs'),join(root,'.netlify/functions/coin-psg.mjs'));
 await copyFile(join(root,'netlify/coin-psg/refresh.mjs'),join(root,'.netlify/functions/coin-psg-refresh.mjs'));
 await copyFile(join(root,'bois/lib/vente-associee.mjs'),join(root,'.netlify/functions/lib/vente-associee.mjs'));
+await copyFile(join(root,'bois/lib/don.mjs'),join(root,'.netlify/functions/lib/don.mjs'));
 await copyFile(join(root,'creation-images.mjs'),join(root,'.netlify/creation-images.mjs'));
 await copyFile(join(root,'louise-telephone-release.mjs'),join(root,'.netlify/louise-telephone-release.mjs'));
 await copyFile(join(root,'bois/lib/notes-atelier.mjs'),join(root,'.netlify/functions/lib/notes-atelier.mjs'));

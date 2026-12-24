@@ -1,3 +1,4 @@
+import {isGifted,displayGift,giftStamp,giftStatusNote} from '../../bois/lib/don.mjs';
 import {noteFor,workshop,caption} from '../../bois/lib/notes-atelier.mjs';
 import {productImagePath,productSocial} from '../../bois/lib/product-social.mjs';
 import {publicPiecePath,pieceHref} from '../../bois/lib/piece-href.mjs';
@@ -9,12 +10,14 @@ const money = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',max
 const marker = /<!-- BOIS_CATALOGUE_DEBUT -->[\s\S]*?<!-- BOIS_CATALOGUE_FIN -->/;
 // The public catalogue already subtracts active reservations from remaining stock.
 function availability(piece) {
+ if(isGifted(piece))return 'OutOfStock';
  const variants=piece?.variants;
  if(!Array.isArray(variants)||!variants.length||!variants.every(v=>Number.isSafeInteger(v?.stock)&&v.stock>=0))return '';
  return variants.some(v=>v.stock>0)?'InStock':'OutOfStock';
 }
 function productData(piece,card,description) {
  const stock=availability(piece);
+ if(isGifted(piece))return '';
  if(!card.href?.startsWith(canonical)||!card.title||!card.imageUrl||!stock||!Number.isSafeInteger(piece?.price)||piece.price<=0)return '';
  const product={'@context':'https://schema.org','@type':'Product',name:card.title,
   description:[piece.description?.trim()||description,noteFor(piece)].filter(Boolean).join(' '),...(piece.material?{material:piece.material}:{}),url:card.url,image:piece.photos.map(productImagePath).filter(Boolean).map(src=>'https://tectonique-des-ames.com'+src),sku:piece.id,
@@ -23,7 +26,8 @@ function productData(piece,card,description) {
  return '<script type="application/ld+json">'+JSON.stringify(product).replace(/[<>&]/gu,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))+'</script>';
 }
 export function renderCards(pieces,{snapshot=false,focus=false}={}) {
-  return pieces.filter(p=>p && /^(?:santal-rose|[a-f0-9-]{36})$/.test(p.id) && typeof p.title==='string' && Number.isSafeInteger(p.price) && p.price>=0).map((p,index)=>{
+  return pieces.filter(p=>p && /^(?:santal-rose|[a-f0-9-]{36})$/.test(p.id) && typeof p.title==='string' && Number.isSafeInteger(p.price) && p.price>=0).map((original,index)=>{
+    const given=isGifted(original),p=displayGift(original);
     const photo=p.photos?.[0], src=productImagePath(photo), href=focus?'':publicPiecePath(p);
     const label=p.variants?.length===1 && p.variants[0]?.label !== 'Pièce unique' ? p.variants[0]?.label : '';
     const alt=p.id==='santal-rose' && photo?.src==='/assets/atelier/bague-sur-letabli.webp' ? 'Bague en santal rose posée sur un bloc de bois, au milieu des copeaux.' : (photo?.caption||p.title);
@@ -33,18 +37,20 @@ export function renderCards(pieces,{snapshot=false,focus=false}={}) {
     const stockText=stock==='InStock'?'Disponible':stock==='OutOfStock'?(p.variants.some(v=>v.reserved)?'Pièce réservée pour un paiement en cours.':'Épuisé'):'';
     const img=src?`<img class="piece-photo" src="${esc(src)}" alt="${esc(alt)}" width="640" height="640"${index===0?' fetchpriority="high"':' loading="lazy"'} decoding="async">`:'';
     return `<article class="piece bois-vitrine" aria-labelledby="titre-${p.id}" data-vitrine-piece="${p.id}">
-      ${img?`<div class="gallery"><figure>${href?`<a href="${esc(href)}" aria-label="Voir la fiche : ${esc(p.title)}">${img}</a>`:img}</figure></div>`:''}
+      ${img?`<div class="gallery"><figure${given?' class="bois-gift-photo"':''}>${href?`<a href="${esc(href)}" aria-label="Voir la fiche : ${esc(p.title)}">${img}</a>`:img}${given?giftStamp:''}</figure></div>`:''}
       <div class="piece-copy"><p class="kind">${esc(p.category||'Création artisanale')}${label?' · '+esc(label):''}</p>
       <h2 id="titre-${p.id}">${href?`<a href="${esc(href)}">${esc(p.title)}</a>`:esc(p.title)}</h2>
       ${description}${focus&&noteFor(p)?'<p class="description">'+esc(noteFor(p))+'</p>':''}${p.material?`<dl class="details"><div><dt>Matière</dt><dd>${esc(p.material)}</dd></div></dl>`:''}
-      <p class="prix" id="commander-${p.id}">${price}${snapshot?' <small>· dernier prix affiché</small>':''}</p>
-      ${focus?'<div class="am-note"><img loading="lazy" src="'+workshop+'" alt="'+caption+'"><a class="am-action" href="/films/bagues-couture-et-manuscrit/">Voir le travail à l’atelier</a><a class="am-action" href="/conditions-de-vente/">Livraison et retours</a></div>':''}${stockText?`<p class="piece-stock">${stockText}</p>`:''}
+      <p class="prix" id="commander-${p.id}">${price}${snapshot?' <small>· dernier prix affiché</small>':''}</p>${given?'<button type="button" class="action" disabled>Donné · indisponible</button>':''}
+      ${focus?'<div class="am-note"><img loading="lazy" src="'+workshop+'" alt="'+caption+'"><a class="am-action" href="/films/bagues-couture-et-manuscrit/">Voir le travail à l’atelier</a><a class="am-action" href="/conditions-de-vente/">Livraison et retours</a></div>':''}${!given&&stockText?`<p class="piece-stock">${stockText}</p>`:''}
       ${href?`<p><a class="contact-piece" aria-label="Voir la fiche : ${esc(p.title)}" href="${esc(href)}">Voir la fiche de la pièce</a></p>`:''}</div>
     </article>`;
   }).join('\n');
 }
 // Update the source HTML: share crawlers do not run the catalogue script.
 export function withProductSocial(html,product,focused=false,includeProductData=false){
+  const given=isGifted(product);
+  if(given)product=displayGift(product);
   const card=productSocial(product);
   if(product && card.href.includes('?')){
     card.href=publicPiecePath(product);
@@ -54,8 +60,8 @@ export function withProductSocial(html,product,focused=false,includeProductData=
   const size=product?.variants?.length===1 && /^taille\s+\d+/i.test(product.variants[0].label)?product.variants[0].label:'';
   const details=[card.title,product?.material,card.description].join(' ');
   const rose=/bague/i.test(details)&&/santal rose/i.test(details)&&/laiton/i.test(details);
-  const title=rose?"Bague en bois de santal rose & laiton faite main | L'Odeur du Bois":card.title?card.title+" | L'Odeur du Bois":'Fiche non disponible · L’odeur du bois';
-  const description=rose ? ['Bague artisanale en santal rose et laiton, façonnée à la main.',size?size+'.':''].join(' ').trim() : card.description||(product?'Création artisanale d’Ahmed Marie, L’odeur du bois.':'Cette fiche n’est pas disponible pour le moment.');
+  const title=given?card.title+' · Donné | L’Odeur du Bois':rose?"Bague en bois de santal rose & laiton faite main | L'Odeur du Bois":card.title?card.title+" | L'Odeur du Bois":'Fiche non disponible · L’odeur du bois';
+  const description=given?giftStatusNote:rose ? ['Bague artisanale en santal rose et laiton, façonnée à la main.',size?size+'.':''].join(' ').trim() : card.description||(product?'Création artisanale d’Ahmed Marie, L’odeur du bois.':'Cette fiche n’est pas disponible pour le moment.');
   const fields={
     'og:type':'product','og:locale':'fr_FR','og:site_name':'L’odeur du bois · La tectonique des âmes',
     'og:title':title,'og:description':description,'og:url':card.url,
