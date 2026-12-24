@@ -1,3 +1,4 @@
+import {searchMetadata} from './search-entities.mjs';
 import {editorialMeta,enrich} from './editorial-seo.mjs';
 import translations from './locales/routes.json' with {type:'json'};
 const origin='https://tectonique-des-ames.com';
@@ -76,6 +77,7 @@ export function liveEditorial(handler){
   const moved=/^\/(ahmed-marie|dialogues)(\.html)?\/?$/.test(u.pathname);
   html=preparePage(html,row||{fr:old,alts:{}},old,url,moved);
   html=html.replace('</head>','<link rel="stylesheet" href="/liens-atelier.css?v=4"></head>');
+  if(url.startsWith('/blog/billets/'))html=searchMetadata(html,url.slice(1)+'index.html');
   return new Response(html,{headers:response.headers});
  };
 }
