@@ -32,7 +32,7 @@ const originalIntroKey='croisee-salon-introduction-originale-v34';
 if(salonEntryMode)document.documentElement.classList.add('salon-entry-mode');
 function finishSalonEntry(shortGuide=false){
  if(!salonEntryMode)return;
- if(publicGuestMode){completeGuestCinema(window,shortGuide);return;}
+ if(publicGuestMode){completeGuestCinema(window,shortGuide,introLanguage);return;}
  const returnTo=new URLSearchParams(location.search).get('retour');
  const destinations={
   ahmed:['croisee-ahmed-introduction-originale-v34','/ahmed-marie.html?intro=terminee#ahmed-numerique'],
@@ -42,7 +42,7 @@ function finishSalonEntry(shortGuide=false){
  try{sessionStorage.setItem(chosen[0],'done');}catch{}
  const action=new URLSearchParams(location.search).get('ouvrir');
  const suffix=returnTo==='invite'&&['inviter','appeler'].includes(action)?'&ouvrir='+action:'';
- const target=new URL(chosen[1]+suffix,location.origin);if(shortGuide)target.searchParams.set('guide','1');location.replace(target.href);
+ const target=new URL(chosen[1]+suffix,location.origin);if(returnTo==='invite')target.searchParams.set('cinemalang',introLanguage);if(shortGuide)target.searchParams.set('guide','1');location.replace(target.href);
 }
 
 const canvasHost=$('stage'),bubble=$('bubble'),status=$('status');

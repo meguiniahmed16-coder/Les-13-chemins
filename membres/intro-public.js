@@ -6,17 +6,18 @@ export function publicCinemaAsset(url){
  if(!/^\/api\/intro-private\/(ahmedfast|ahmedv3)\/\d{3}$/.test(url))throw Error('Ressource de cinématique non publique.');
  return publicAssetOrigin+url.replace('/api/intro-private/','/api/intro-public/');
 }
-export function guestReturn(search,shortGuide=false){
+export function guestReturn(search,shortGuide=false,language=new URLSearchParams(search).get('cinemalang')){
  const target=new URLSearchParams({intro:'terminee'}),action=new URLSearchParams(search).get('ouvrir');
  if(['inviter','appeler'].includes(action))target.set('ouvrir',action);
  const id=new URLSearchParams(search).get('personnage');
  if(action==='inviter'&&/^[1-9]\d{0,2}$/.test(id||''))target.set('personnage',id);
  if(shortGuide)target.set('guide','1');
+ if(['fr','en','es'].includes(language))target.set('cinemalang',language);
  return '/salon-invite.html?'+target.toString();
 }
-export function completeGuestCinema(win,shortGuide=false){
+export function completeGuestCinema(win,shortGuide=false,language){
  try{win.sessionStorage.setItem(guestEntryKey,'done');}catch{}
- win.location.replace(guestReturn(win.location.search,shortGuide));
+ win.location.replace(guestReturn(win.location.search,shortGuide,language));
 }
 // Public visitors can only read the already archived fixed lines, not generate
 // new speech or enumerate the author's private provider voice account.

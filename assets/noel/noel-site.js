@@ -4,7 +4,9 @@
   const preference = 'tda-noel-neige';
   if (window.self !== window.top) return;
   const english = document.documentElement.lang.toLowerCase().startsWith('en');
-  const copy = english
+  const copy = document.documentElement.lang==='es'
+    ? {label:'Navidad en los caminos',greeting:'¡Feliz Navidad!',wish:'Que la alegría del nacimiento de Jesús te acompañe.',stop:'Detener la nieve',start:'Reanudar la nieve'}
+    : english
     ? {label:'Christmas on the trails',greeting:'Merry Christmas!',wish:'May the joy of Christ’s birth be with you.',stop:'Stop the snow',start:'Restart the snow'}
     : {label:'Noël sur les chemins',greeting:'Joyeux Noël !',wish:'Que la joie de la naissance de Jésus vous accompagne.',stop:'Arrêter la neige',start:'Relancer la neige'};
   const body = document.body;

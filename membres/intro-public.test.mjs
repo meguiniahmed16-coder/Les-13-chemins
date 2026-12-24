@@ -61,3 +61,12 @@ test('legacy audio can be recovered only for the exact approved line and establi
   assert.equal(response.status,[key(known),key(line)].includes(id)?200:404);
  }
 });
+test('guest exits keep the actual language and invitation on skip or completion',()=>{
+ for(const lang of ['fr','en','es'])for(const skip of [true,false]){
+  const q=new URL(guestReturn('?cinemalang=fr&ouvrir=inviter&personnage=17',skip,lang),'https://example.org').searchParams;
+  assert.equal(q.get('cinemalang'),lang);
+  assert.equal(q.get('personnage'),'17');
+  assert.equal(q.has('guide'),skip);
+ }
+ assert.doesNotMatch(guestReturn('?cinemalang=bad'),/cinemalang/);
+});

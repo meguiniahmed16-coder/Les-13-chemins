@@ -65,7 +65,7 @@ if (typeof document !== 'undefined') {
   for (const menu of document.querySelectorAll('.site-carnet-menu')) {
     const compactOnly=menu.closest('.site-responsive-nav')!==null;
     // Use the primary input as well as width: landscape tablets can exceed desktop widths.
-    const compact=window.matchMedia(menu.closest('#cinema-nav')?'all':'(max-width: 800px), (pointer: coarse)');
+    const compact=window.matchMedia(menu.closest('#cinema-nav, #guest-salon')?'all':'(max-width: 800px), (pointer: coarse)');
     const updateLayout=()=>{
       if(compactOnly){arrangePublicMenu(menu,!compact.matches);return;}
       menu.toggleAttribute('data-wide',!compact.matches);

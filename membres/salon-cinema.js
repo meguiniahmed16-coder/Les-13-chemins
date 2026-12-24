@@ -34,7 +34,7 @@ function applyOriginalActionIcons(){
  for(const control of document.querySelectorAll('[data-salon-action]')){
   const action=control.dataset.salonAction;
   if(action!=='call'&&action!=='invite')continue;
-  const name=action==='call'?'Appeler':'Inviter un personnage';
+  const name=({en:['Call','Invite a character'],es:['Llamar','Invitar a un personaje']}[document.documentElement.lang]||['Appeler','Inviter un personnage'])[action==='call'?0:1];
   control.innerHTML=salonActionSvg(action==='call'?'phone':'encounter');
   control.classList.add('salon-action-icon');control.title=name;control.setAttribute('aria-label',name);
  }

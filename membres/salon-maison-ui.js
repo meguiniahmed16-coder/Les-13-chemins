@@ -1,4 +1,4 @@
-import {mountSalonGuide} from './salon-guide.js?v=rencontres1';
+import {mountSalonGuide} from './salon-guide.js?v=rencontres2';
 import {connectSalonEngine} from './salon-hud-native.js?v=hud54&plateau=2&vitrine=calepin1&turn=1';
 // Le Salon : un seul système de navigation, discret et ancré au décor.
 // Les vrais contrôles sont déplacés dans les tiroirs ; aucun double système.
@@ -30,7 +30,7 @@ const icons={
 const svg=key=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'+icons[key]+'</svg>';
 // Single source of truth for the existing call and invite pictograms.
 export const salonActionSvg=svg;
-const main=[
+const defaultMain=[
  ['encounter','Rencontrer','Rencontres'],
  ['avatar','Avatar','Apparence'],
  ['clothes','Vêtements','Vêtements'],
@@ -48,6 +48,12 @@ const modes=[
 ];
 const tool=(id,icon,name)=>'<button type="button" class="maison-tool" data-tool="'+id+'" title="'+name+'" aria-label="'+name+'">'+svg(icon)+'<span>'+name+'</span></button>';
 export function createSalonNavigation(root){
+ const locale=root.ownerDocument?.documentElement?.lang;
+ const words={en:['Meet','Encounters','Appearance','Clothing','Chat','Conversation','Camera','Open lounge menu','Close lounge menu'],es:['Conocer','Encuentros','Apariencia','Ropa','Hablar','Conversación','Cámara','Abrir el menú del salón','Cerrar el menú del salón']}[locale];
+ const main=words?[
+  ['encounter',words[0],words[1]],['avatar','Avatar',words[2]],['clothes',words[3],words[3]],
+  ['dialogue',words[4],words[5]],['explore',words[6],words[6]]
+ ]:defaultMain;
  const $=selector=>root.querySelector(selector);
  const stage=$('.stage'),viewport=$('.scene-viewport'),footer=$('.conversation-footer');
  if(!stage||!viewport||!footer)return null;
@@ -111,6 +117,10 @@ export function createSalonNavigation(root){
    menuToggle.setAttribute('aria-expanded',String(menuExpanded));
    menuToggle.setAttribute('aria-label',menuExpanded?'Replier le menu du Salon':'Ouvrir le menu du Salon');
    menuToggle.title=menuExpanded?'Replier le menu':'Ouvrir le menu';
+   if(words){
+     menuToggle.querySelector('span').textContent=locale==='es'?'Menú':'Menu';
+     menuToggle.title=words[menuExpanded?8:7];menuToggle.setAttribute('aria-label',menuToggle.title);
+   }
    if(!menuExpanded){
      close();
      if(nativeDrawerOpen())nativeStudio.click();

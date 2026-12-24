@@ -42,3 +42,27 @@
 
 .salon-ai-notice{margin:.5rem 0 0;font:500 .8rem/1.35 system-ui,sans-serif;color:#314a40}
 #live-room .salon-ai-notice{margin:0;padding:3px 12px 5px;border-bottom:1px solid #d5c9ad;background:#f8f3e7;text-align:center}
+
+#guest-salon{--bar:52px;--top:52px;--nav-ink:#fff4df;--rule:#c4a16e99}
+#guest-salon .site-nav-inner{height:var(--bar);min-height:0;max-width:none;padding:0 max(10px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--rule);gap:6px}
+#guest-salon .tda-language-brand{flex:1;flex-wrap:nowrap;justify-content:flex-start;gap:clamp(4px,2vw,18px)}
+#guest-salon .site-brand{font:normal clamp(16px,4.7vw,24px)/1.1 Georgia,serif!important;letter-spacing:-.02em;color:var(--nav-ink);white-space:nowrap}
+#guest-salon .site-brand span{color:inherit;font-size:.73em;vertical-align:2px}
+#guest-salon .site-nav summary{color:var(--nav-ink);min-width:44px;justify-content:center}
+#guest-salon .site-nav summary svg{stroke:currentColor;width:21px;height:21px}
+#guest-salon .site-nav summary:hover,#guest-salon .site-nav details[open] summary{background:#c2955021}
+#guest-salon .site-carnet-panel{max-height:calc(100dvh - var(--top) - 16px - env(safe-area-inset-bottom));right:0;top:calc(100% + 3px)}
+#guest-salon .tda-language-rail{background:transparent;border-color:var(--rule)}
+#guest-salon .tda-language-rail a{color:var(--nav-ink)!important;min-width:28px;min-height:29px;font-size:11px}
+#guest-salon .tda-language-rail a:not([aria-current]):hover{background:#ba90512e}
+#guest-salon .tda-language-rail [aria-current=page]{background:var(--nav-ink)}
+#guest-salon .tda-language-rail [aria-current=page]{color:#35281f!important}
+@media(max-width:480px){
+ #guest-salon .site-nav summary span{font-size:0;gap:0}
+ #guest-salon .site-nav-inner{padding-inline:10px 4px;gap:2px}
+}
+@media(max-width:365px){
+ #guest-salon .site-brand span{display:none}
+ #guest-salon .site-brand{font-size:clamp(13px,4.45vw,16px)!important}
+ #guest-salon .tda-language-rail a{min-width:24px}
+}
