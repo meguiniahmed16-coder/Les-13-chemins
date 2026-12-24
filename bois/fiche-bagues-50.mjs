@@ -22,8 +22,8 @@ const meta = (field, key, value) => `<meta ${field}="${key}" content="${escape(v
 
 export function render(original, path, freshShare = false, pieces = [], discount) {
   const spec = specs[path], {id} = spec, url = site + path;
-  const label = piece.variants.length === 1 && piece.variants[0].label !== 'Pièce unique' ? piece.variants[0].label : '';
   const given=isGifted(original),piece=displayGift(original);
+  const label = piece.variants.length === 1 && piece.variants[0].label !== 'Pièce unique' ? piece.variants[0].label : '';
   const price = (piece.price / 100).toFixed(2);
   const euros = new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR',minimumFractionDigits:piece.price % 100 ? 2 : 0}).format(piece.price / 100);
   const title = given ? `${piece.title} · Donné | Ahmed Marie` : `${piece.title}${label ? ' · ' + label : ''} · ${euros} | Ahmed Marie`;
