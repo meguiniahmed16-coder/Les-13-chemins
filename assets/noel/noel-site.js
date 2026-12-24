@@ -43,7 +43,7 @@
     banner=prebuilt?.isConnected?prebuilt:document.createElement('aside');
     banner.className='noel-mini'+(stage?' noel-mini-stage':'');
     banner.setAttribute('aria-label',copy.label);
-    banner.innerHTML='<span class="noel-mini-houx" aria-hidden="true"></span><p class="noel-message"><span class="noel-etoile" aria-hidden="true">✦</span><strong>'+copy.greeting+'</strong> '+copy.wish+'</p><button class="noel-neige-bouton" data-neige-bouton type="button">'+flakeSvg+'<span>'+copy.stop+'</span></button>';
+    banner.innerHTML='<span class="noel-mini-houx" aria-hidden="true"></span><p class="noel-message"><span class="noel-etoile" aria-hidden="true">✦</span><span data-nosnippet><strong>'+copy.greeting+'</strong> '+copy.wish+'</span></p><button class="noel-neige-bouton" data-neige-bouton type="button">'+flakeSvg+'<span data-nosnippet>'+copy.stop+'</span></button>';
     const nav = body.querySelector(':scope > nav.site-nav, :scope > header.mast');
     if(!banner.isConnected){
       if (!stage && nav) nav.after(banner);
@@ -55,7 +55,7 @@
 
   function populate(){
     flakes=document.createElement('div');
-    flakes.className='noel-neige';
+    flakes.className='noel-neige';flakes.setAttribute('data-nosnippet','');
     flakes.setAttribute('aria-hidden','true');
     const fragment=document.createDocumentFragment();
     for(let i=0;i<24;i++){

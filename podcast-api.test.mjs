@@ -43,7 +43,12 @@ test('owner only, CSRF, clean defaults and static flagship compatibility',async(
  assert.equal((await post({action:'save'},{origin:'https://example.com'})).status,403);
  assert.equal((await post({action:'save'},{origin:''})).status,403);
  assert.equal((await call(ADMIN,{auth:true})).status,200);
- assert.equal(await (await call(publicURL)).text(),templates.page);
+ const initial=await (await call(publicURL)).text();
+ const graph=JSON.parse(initial.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+ const episodes=graph.filter(n=>n['@type']==='PodcastEpisode');
+ assert.equal(episodes.length,(templates.rss.match(/<item>/g)||[]).length);
+ assert.ok(episodes.every(e=>e.author['@id']===SITE+'/#author'&&initial.includes(e.associatedMedia.contentUrl.slice(SITE.length))));
+ assert.equal(initial.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,''),templates.page);
  assert.equal(await (await call(rssURL)).text(),templates.rss);
 });
 test('draft upload + cross-part ranges + public publication, XML and original ID',async()=>{

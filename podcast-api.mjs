@@ -1,3 +1,4 @@
+import {searchMetadata} from './search-entities.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {getStore} from '@netlify/blobs';
 import {inspectAudio,formats} from './podcast-audio.mjs';
@@ -163,7 +164,8 @@ export function podcastHandler(templates,{requestFetch=fetch,store=()=>getStore(
   if(read&&[page,'/podcast',page+'rss.xml'].includes(p)){
    const feed=p.endsWith('.xml');let episodes=[];
    try{episodes=playable(snapshotValue(await store().getWithMetadata(stateKey,{type:'json'})));}catch{/* Le premier épisode demeure disponible en cas d’incident de stockage. */}
-   const result=feed?rssWithEpisodes(templates.rss,episodes):htmlWithEpisodes(templates.page,episodes);
+   const rss=rssWithEpisodes(templates.rss,episodes);
+   const result=feed?rss:searchMetadata(htmlWithEpisodes(templates.page,episodes),'podcast/index.html',rss);
    return new Response(m==='HEAD'?null:result,{headers:{...publicHead,'content-type':feed?'application/rss+xml; charset=utf-8':'text/html; charset=utf-8'}});
   }
   if(read&&p.startsWith(MEDIA)){

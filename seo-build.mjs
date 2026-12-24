@@ -1,3 +1,4 @@
+import {searchMetadata} from './search-entities.mjs';
 import {readFile,writeFile,mkdir,access,unlink,readdir,copyFile} from 'node:fs/promises';
 import {join,dirname} from 'node:path';
 import {preparePage,rows,link,clean,origin} from './public-page-seo.mjs';
@@ -46,11 +47,12 @@ export async function publishSeo(dir){
  }
  await writeFile(sitemap,xml.replace('</urlset>','  <url><loc>'+origin+'/l-odeur-du-bois/pochette-bijoux-cousue-main/</loc></url>\n  <url><loc>'+origin+'/l-odeur-du-bois/bague-santal-rose-laiton/</loc></url>\n</urlset>').replace(/<loc>(.*?)<\/loc>/g,(_,v)=>'<loc>'+link(v,'/')+'</loc>'));
  await copyFile(new URL('./liens-atelier.css',import.meta.url),join(dir,'liens-atelier.css'));
+ const feed=await readFile(join(dir,"podcast/rss.xml"),"utf8");
  for(const path of await readdir(dir,{recursive:true})){
   if(!path.endsWith('.html')||/^(admin|membres\/|google|editeurs)/.test(path))continue;
   const file=join(dir,path), html=await readFile(file,'utf8');
   if(!/<body\b/i.test(html)||/http-equiv=["']?refresh/i.test(html))continue;
-  const next=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/liens-atelier.css?v=4"></head>')
+  const next=searchMetadata(html,path,feed).replace(/<\/head>/i,'<link rel="stylesheet" href="/liens-atelier.css?v=4"></head>')
    .replaceAll('translations-choice.js?v=rail2','translations-choice.js?v=fr3')
    .replace(/site-nav\.css\?v=[^"']+/g,'site-nav.css?v=20261223-compact')
    .replace(/(<a\b[^>]*?\shref=)(["'])(.*?)\2/gi,(m,k,q,v)=>k+q+link(v,'/'+path)+q);

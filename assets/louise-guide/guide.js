@@ -29,7 +29,7 @@
  if(!allowed(path)||(!/^\/jeu(?:\.html)?\/?$/.test(path)&&new URLSearchParams(location.search).has('embedded')))return;
  if(/^\/(?:arcade[-/]|jeu[-/]|jeux\/|sarajevo-v31(?:\/|$)|prison-3d-)/.test(path))document.documentElement.classList.add('louise-guide-game');
  const portrait='/assets/lectures/louise-portrait-1080-v1.webp';
- const make=(tag,attrs={},message='')=>{const el=document.createElement(tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);el.textContent=message;return el;};
+ const make=(tag,attrs={},message='')=>{const el=document.createElement(tag);if(["div","span","section"].includes(tag))el.setAttribute("data-nosnippet","");for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);el.textContent=message;return el;};
  const launch=make('button',{class:'louise-guide-launch',type:'button','aria-label':'Demander à Louise','aria-haspopup':'dialog','aria-controls':'louise-guide-dialog'});
  const photo=make('img',{src:portrait,alt:'',class:'louise-guide-photo',width:'40',height:'40',decoding:'async',loading:'lazy'});
  const mark=make('span',{class:'louise-guide-mark','aria-hidden':'true'});
