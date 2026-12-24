@@ -1,3 +1,4 @@
+import {publishAtlas} from './atlas-build.mjs';
 import {protectMachineTranslation} from './no-machine-translation.mjs';
 export {protectMachineTranslation} from './no-machine-translation.mjs';
 import {marchePage,addMarcheCategory,localMarcheFilmCard} from '../marche-render.mjs';
@@ -105,7 +106,7 @@ export async function publishTranslations(root,output){
      const target=join(output,f);
      await mkdir(dirname(target),{recursive:true});
      let html;
-     if(row.blogHub){html=await readFile(target,'utf8');}else if(row.confiance){
+     if(row.fr==='/carte.html'){html=await publishAtlas(root,output,l,snapshot);}else if(row.blogHub){html=await readFile(target,'utf8');}else if(row.confiance){
        const section=files[l][l+'/ahmed-marie.html'];
        const nav=section.match(/<nav\b[^>]*class="[^"]*\bsite-nav\b[^"]*"[^>]*>[\s\S]*?<\/nav>/)?.[0];
        if(!nav)throw Error('Missing localized Carnet navigation: '+l);

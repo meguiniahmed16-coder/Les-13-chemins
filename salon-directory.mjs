@@ -16,6 +16,9 @@ const sceneYears={1:1983,2:1997,3:2002,4:2002,5:2002,7:2005,8:2008,10:2013};
 const otherYears={13:1997,24:2024,31:1983,103:2013,131:1983,198:1983,216:1959,322:1983};
 const ageBand=age=>age<18?5:age<30?0:age<40?1:age<50?2:age<65?3:4;
 function genderOf(bio,role,id){
+  // Explicit illustration choices for roles described only as a voice or a person.
+  if([172,266,285,345,379,390].includes(id))return "homme";
+  if(id===19)return "femme";
   if(/^Née /.test(bio))return 'femme';
   if(/^Né /.test(bio))return 'homme';
   const subject=role.replace(/^«[^»]+»,?\s*/,'').replace(/^(À |Au |Aux )[^,]+,\s*/i,'').toLowerCase();

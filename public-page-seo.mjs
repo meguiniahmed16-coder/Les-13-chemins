@@ -4,7 +4,7 @@ const origin='https://tectonique-des-ames.com';
 const metadata={
  '/':["La Tectonique des Âmes | Essai autobiographique & voyage – Ahmed Marie","Récit de voyage à pied, carnets de route et essai autobiographique d'Ahmed Marie. Explorez le livre, les cartes interactives et les films."],
  '/le-livre/':["Le Livre : La Tectonique des Âmes | Récit & essai – Ahmed Marie","Découvrez la genèse et les extraits de La Tectonique des Âmes : une traversée humaine entre marche au long cours, mémoire et écriture."],
- '/carte/':["Carte interactive du voyage & des rencontres | Les Treize Chemins","Parcourez les étapes, les notes de terrain et les voix croisées sur la route à travers notre carte narrative interactive."],
+ '/carte/':["Carte interactive du voyage & des rencontres | Les Treize Chemins","Suivez le voyage d’Ahmed Marie sur la carte de La Tectonique des âmes. Explorez 63 lieux et découvrez les portraits et les récits de 400 personnages."],
  '/films/':["Films documentaires, écriture & atelier | La Tectonique des Âmes","Regards sur le processus de réécriture, portraits d'atelier et récits filmés autour du livre et du travail du bois."],
  '/l-odeur-du-bois/':["L'Odeur du Bois | Bijoux en bois faits main – Santal & olivier","Bagues et bijoux artisanaux sculptés à la main en bois de santal rose, olivier et laiton. Des créations uniques pour financer l'écriture et la route."]
 };
@@ -47,8 +47,14 @@ export function preparePage(html,row,old,url,moved){
     }
     return head.replace('</head>','<link rel="canonical" href="'+origin+url+'"><meta property="og:url" content="'+origin+url+'">\n'+tags+'\n</head>');
    });
-   if(url==='/')html=html.replace(/(<h1 id="home-title">[\s\S]*?)<\/h1>/,'$1<span style="display:block;font:normal 1rem/1.45 Georgia,serif;letter-spacing:normal;margin-top:.7rem">Récit de voyage et expérience interactive</span></h1>');
+   if(url==='/')html=html.replace(/(<h1 id="home-title">[\s\S]*?)<\/h1>/,'$1<span data-nosnippet style="display:block;font:normal 1rem/1.45 Georgia,serif;letter-spacing:normal;margin-top:.7rem">Récit de voyage et expérience interactive</span></h1>');
 
+ // Exclude repeated navigation and promotional headings from search excerpts.
+ if(/^\/(?:en\/|es\/)?(?:carte\/)?$/.test(url)){
+  html=html.replace(/<div class="site-nav-inner">/g,'<div class="site-nav-inner" data-nosnippet>')
+   .replace(/<section class="home-first-encounter" /g,'<section class="home-first-encounter" data-nosnippet ')
+   .replace(/<span class="salon-invitation-copy">/g,'<span class="salon-invitation-copy" data-nosnippet>');
+ }
  return enrich(html,url).replace(/site-nav\.css\?v=[^"']+/g,'site-nav.css?v=20261223-compact').replace(/(<a\b[^>]*?\shref=)(["'])(.*?)\2/gi,(m,k,q,v)=>k+q+link(v,url)+q);
 }
 export function liveEditorial(handler){

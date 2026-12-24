@@ -132,6 +132,10 @@ export function guestAppearance(person){
       studio.guestFabric=cloth[(h>>>6)%cloth.length];
     }
   }
+  if(gender==="homme"&&!person.clerical){
+    if(person.face?.hair===undefined&&String(person.id)!=="1"&&![6,7,8,9].includes(studio.face.hair))studio.face.hair=Number(person.id)%2?8:6;
+    if(["mh1416","mh1203"].includes(studio.outfit.haut))studio.outfit.haut=studio.face.age===5||Number(person.id)%2?"mh2909":"mh1800";
+  }
   // No random eyewear or accessories on the guest portrait.
   delete studio.outfit.lunettes;
   return {gender,studio};

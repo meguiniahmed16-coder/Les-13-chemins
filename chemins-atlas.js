@@ -29,7 +29,7 @@
  const label=document.createElement('label');label.htmlFor='upcomingAtlasScene';label.textContent=T('Retrouver un jeu ou une scène','Find a game or scene','Encuentra un juego o una escena');
  const select=document.createElement('select');select.id='upcomingAtlasScene';
  const option=document.createElement('option');option.value='';option.textContent=T('Choisir une scène','Choose a scene','Elegir una escena');select.append(option);
- for(const path of data.paths){const group=document.createElement('optgroup');group.label='Chemin '+path.id;for(const id of path.scenes){const s=data.scenes.find(s=>s.id===id),o=document.createElement('option');o.value=id;o.textContent=s.title;group.append(o);}select.append(group);}
+ for(const path of data.paths){const group=document.createElement('optgroup');group.label=T('Chemin ','Path ','Camino ')+path.id;for(const id of path.scenes){const s=data.scenes.find(s=>s.id===id),o=document.createElement('option');o.value=id;o.textContent=s.title;group.append(o);}select.append(group);}
  const released=document.createElement('optgroup');released.label=T('Jeux disponibles · chemins I à III','Available games · paths I to III','Juegos disponibles · caminos I a III');
  for(const [id,g] of Object.entries(games).filter(([,g])=>g.path!=='IV')){const o=document.createElement('option');o.value='jeu:'+id;o.textContent=g.title;released.append(o);}
  select.prepend(released);select.value='';
@@ -41,7 +41,7 @@
   window.TreizeCityMeetings?.close();
   if(overlay){map.removeLayer(overlay);overlay=null;}
   if(!map.hasLayer(layer))map.addLayer(layer);
-  if(active){legacy.forEach(el=>{if(el)el.hidden=false;});if(ribbon)ribbon.textContent=savedRibbon;document.getElementById('detail').textContent='Sélectionnez un repère sur la carte ou dans le répertoire.';}
+  if(active){legacy.forEach(el=>{if(el)el.hidden=false;});if(ribbon)ribbon.textContent=savedRibbon;document.getElementById('detail').textContent=T('Sélectionnez un repère sur la carte ou dans le répertoire.','Choose a marker on the map or in the directory.','Elige un punto del mapa o del directorio.');}
   active=null;select.value='';
  }
  const oldRender=render;render=function(){clear();return oldRender();};

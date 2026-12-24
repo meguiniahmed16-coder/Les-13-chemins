@@ -1,7 +1,7 @@
 /* All character locations are illustrative positions around a published town centre. */
 (()=>{'use strict';
  const A=window.TreizeAtlasPersonnages;if(!A||!window.L||typeof map==='undefined')return;
- const q=new URLSearchParams(location.search),lang=['en','es'].includes(q.get('playlang'))?q.get('playlang'):'fr';
+ const q=new URLSearchParams(location.search),lang=['en','es'].includes(q.get('playlang'))?q.get('playlang'):(globalThis.document?.documentElement?.lang||'fr');
  const T=(fr,en,es)=>({fr,en,es})[lang];
  const el=(tag,cls,text)=>A.element(tag,cls,text),btn=(label,action,cls='cm-button')=>A.button(label,action,cls);
  const towns={marmousets:'fer',a410:'roche',catalogne:'barcelone',bosnie:'sar',danse:'paris',manifestation:'paris',yoyo:'strasbourg',cyrano:'strasbourg',rencontre:'paris',stoppub:'paris',demenagement:'paris'};
@@ -103,7 +103,7 @@
 
  function portrait(person,cls='cm-portrait'){
    const p=el('span',cls);const n=Number(person.id)-1;if(n<0||n>=400||!Number.isInteger(n)){p.textContent=person.name?.slice(0,1)||'•';return p;}
-   const tile=n%100;p.style.backgroundImage=`url('/assets/atlas/portraits-${Math.floor(n/100)+1}.webp?v=20261223-5')`;p.style.backgroundPosition=`${(tile%10)/9*100}% ${Math.floor(tile/10)/9*100}%`;p.setAttribute('aria-hidden','true');return p;
+   const tile=n%100;p.style.backgroundImage=`url('/assets/atlas/portraits-${Math.floor(n/100)+1}.webp?v=20261224-6')`;p.style.backgroundPosition=`${(tile%10)/9*100}% ${Math.floor(tile/10)/9*100}%`;p.setAttribute('aria-hidden','true');return p;
  }
  function label(person){return person.name.length>21?person.name.split(' ')[0]:person.name;}
  function makeIcon(item,type){
@@ -162,6 +162,8 @@
    for(const s of spots){s.marker=L.marker(s.pos,{icon:makeIcon(s,'point'),keyboard:true,title:s.person.name,alt:s.person.name}).addTo(group);s.icon='';s.marker.on('click',()=>profile(s.person,city,data));}
    if(paris){parisOverview(true);const site=paris.sites.find(s=>s.id===requestedArea);if(site)enterParisSite(site);}
    map.on('zoomend moveend resize',paint);paint();
+   const selected=people.find(p=>String(p.id)===q.get('fiche'));
+   if(selected){q.delete('fiche');profile(selected,city,data);}
    if(options.scroll||matchMedia('(max-width:980px)').matches){const nav=document.querySelector('.site-responsive-nav');mapEl.style.scrollMarginTop=Math.max(92,(nav?.getBoundingClientRect().height||0)+14)+'px';mapEl.scrollIntoView({block:'start'});}
  }
  const contextual={roche:{7:'La voiture de ma mère, les dérapages dans la cour, la poursuite : je ris en courant.',44:'Un directeur qui traverse sa propre cour en courant perd à chaque foulée quelque chose de sa dignité.',59:'Je suis plus rapide sans mes chaussures de ville, et personne n’avait prévu que je ferais ma séance de course avant huit heures.'}};
@@ -169,17 +171,18 @@
  let salonPromise;
  function salonDirectory(){return salonPromise??=fetch('/salon-personnages.json?v=mode-ange-1').then(r=>{if(!r.ok)throw Error();return r.json();}).then(rows=>new Map(rows.map(p=>[String(p.id),p]))).catch(e=>{salonPromise=null;throw e;});}
  function profile(person,city,data){
-   stopVoice();const token=++profileVersion;if(!dialog){dialog=el('dialog','cm-dialog');dialog.setAttribute('aria-labelledby','cm-person-name');document.body.append(dialog);dialog.addEventListener('close',()=>{profileVersion++;stopVoice();returnFocus?.focus?.({preventScroll:true});});}
+   const url=new URL(location.href);url.searchParams.set('fiche',person.id);history.replaceState(history.state,'',url);
+   stopVoice();const token=++profileVersion;if(!dialog){dialog=el('dialog','cm-dialog');dialog.setAttribute('aria-labelledby','cm-person-name');document.body.append(dialog);dialog.addEventListener('close',()=>{const current=new URL(location.href);current.searchParams.delete('fiche');history.replaceState(history.state,'',current);profileVersion++;stopVoice();returnFocus?.focus?.({preventScroll:true});});}
    if(!dialog.open){returnFocus=document.activeElement;dialog.showModal();}dialog.replaceChildren();
    const bar=el('div','cm-dialog-bar');bar.append(el('span','cm-kicker',city.name),btn('×',()=>dialog.close(),'cm-close'));bar.lastChild.setAttribute('aria-label',T('Fermer','Close','Cerrar'));
    const hd=el('div','cm-profile-head'),copy=el('div','');const title=el('h2','',person.name);title.id='cm-person-name';copy.append(el('span','cm-kicker',T('Dans le récit','In the story','En el relato')),title,el('p','cm-role',person.role));hd.append(portrait(person),copy);
-   const bio=el('section','cm-biography');bio.append(el('h3','',T('Extrait de la fiche de continuité','Continuity profile excerpt (French)','Fragmento de la ficha de continuidad (francés)')),el('p','cm-quote',T('Chargement…','Loading…','Cargando…')));
-   const actions=el('div','cm-actions');const invite=el('a','cm-action',T('Inviter dans le Salon 3D','Invite to the 3D Salon','Invitar al salón 3D'));invite.href='/salon-invite.html?ouvrir=inviter&personnage='+person.id;invite.prepend(icon('room'));
+   const bio=el('section','cm-biography');bio.append(el('h3','',T('Extrait de la fiche de continuité','Continuity profile excerpt','Fragmento de la ficha de continuidad')),el('p','cm-quote',T('Chargement…','Loading…','Cargando…')));
+   const actions=el('div','cm-actions');const invite=el('a','cm-action',T('Inviter dans le Salon 3D','Invite to the 3D Salon','Invitar al salón 3D'));invite.href='/salon-invite.html?ouvrir=inviter&personnage='+person.id+'&cinemalang='+lang;invite.prepend(icon('room'));
    const call=btn(T('Appeler ce personnage','Call this character','Llamar a este personaje'),()=>mountCall(person,call,box),'cm-action');call.prepend(icon('phone'));call.disabled=true;
-   const full=btn(T('Lire sa fiche complète','Read the full profile','Leer la ficha completa'),async()=>{try{const rows=await A.portraits();if(token!==profileVersion||!dialog.open)return;bio.replaceChildren(el('h3','',T('Fiche de continuité','Continuity profile (French)','Ficha de continuidad (francés)')),...(rows[person.id]||[]).map(t=>el('p','cm-full',t)));full.disabled=true;}catch{}},'cm-action');full.prepend(icon('book'));
+   const full=btn(T('Lire sa fiche complète','Read the full profile','Leer la ficha completa'),async()=>{try{const rows=await A.portraits();if(token!==profileVersion||!dialog.open)return;bio.replaceChildren(el('h3','',T('Fiche de continuité','Continuity profile','Ficha de continuidad')),...(rows[person.id]||[]).map(t=>el('p','cm-full',t)));full.disabled=true;}catch{}},'cm-action');full.prepend(icon('book'));
    const box=el('section','cm-call');box.hidden=true;
    actions.append(invite,call,full);dialog.append(bar,hd,bio,actions,box,el('small','cm-disclaimer',T('Portrait illustratif. Conversation imaginée à partir du livre.','Illustrative portrait. Imagined conversation based on the book.','Retrato ilustrativo. Conversación imaginada a partir del libro.')));
-   A.portraits().then(rows=>{if(token!==profileVersion||!dialog.open)return;const line=excerpt(person,city,rows[person.id]||[]);bio.lastChild.textContent=line?'« '+line+' »':T('Fiche momentanément indisponible.','Profile temporarily unavailable.','Ficha temporalmente no disponible.');}).catch(()=>{if(token===profileVersion&&dialog.open)bio.lastChild.textContent=T('Fiche momentanément indisponible.','Profile temporarily unavailable.','Ficha temporalmente no disponible.');});
+   A.portraits().then(rows=>{if(token!==profileVersion||!dialog.open||full.disabled)return;const line=excerpt(person,city,rows[person.id]||[]);bio.lastChild.textContent=line?T('« '+line+' »','“'+line+'”','«'+line+'»'):T('Fiche momentanément indisponible.','Profile temporarily unavailable.','Ficha temporalmente no disponible.');}).catch(()=>{if(token===profileVersion&&dialog.open)bio.lastChild.textContent=T('Fiche momentanément indisponible.','Profile temporarily unavailable.','Ficha temporalmente no disponible.');});
    salonDirectory().then(people=>{if(token!==profileVersion||!dialog.open)return;const p=people.get(String(person.id));if(!p||p.meeting==='sky'){call.remove();return;}call.disabled=false;}).catch(()=>{if(token===profileVersion&&dialog.open)call.remove();});
  }
  function icon(kind){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.6');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',({phone:'M5 4l4 4-2 2c1 3 3 5 6 6l2-2 5 4-2 3C10 22 2 14 3 6z',room:'M3 11l9-8 9 8v9h-6v-6H9v6H3z',book:'M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1v15'}[kind]));svg.append(path);return svg;}
