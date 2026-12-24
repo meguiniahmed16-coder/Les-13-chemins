@@ -322,7 +322,7 @@ export function createWavStreamDecoder(){
 }
 
 // Estimate the sample that reaches the speaker now rather than the sample
-// already queued by the rendering thread. Used only by the translated film.
+// already queued by the rendering thread. Used by the cinematic in every language.
 export function audibleAudioTime(context,now=globalThis.performance?.now?.()??0){
  const rendered=Number(context?.currentTime)||0;
  try{
@@ -399,8 +399,8 @@ export function createRemoteSpeech({onEnergy, onStatus, dependencies} = {}) {
     if (audible && clock < job.startedAt) return null;
     const elapsed = job.offset + Math.max(0, clock - job.startedAt);
     const fraction = Math.min(1, elapsed / job.buffer.duration);
-    // A longer RMS window smooths short transients in dubbed dialogue.
-    // Keep the original 20 ms meter for French and the live Salon.
+    // Separate the broad articulation envelope from a narrow silence detector.
+    // Nearby loud vowels must not leak into a rest on either side.
     const rate = job.buffer.sampleRate;
     const frame = Math.min(job.buffer.length, Math.floor(elapsed * rate));
     const from = audible ? Math.max(0, frame - Math.round(rate * .025)) : frame;
@@ -410,7 +410,18 @@ export function createRemoteSpeech({onEnergy, onStatus, dependencies} = {}) {
       for (let i = from; i < to; i++) sum += samples[i] ** 2;
     }
     const count = (to - from) * job.channels.length;
-    return {fraction, seconds:elapsed, energy: count ? Math.sqrt(sum / count) : 0};
+    const result = {fraction, seconds:elapsed, energy: count ? Math.sqrt(sum / count) : 0};
+    if (audible) {
+      const radius = Math.max(1, Math.round(.009 * rate));
+      const left = Math.max(0, frame-radius), right = Math.min(job.buffer.length,frame+radius);
+      let power = 0;
+      for (const samples of job.channels) {
+        for (let i=left;i<right;i++) power += samples[i] ** 2;
+      }
+      result.localEnergy = frame >= job.buffer.length ? 0 :
+        Math.sqrt(power / Math.max(1,(right-left)*job.channels.length));
+    }
+    return result;
   }
 
   function stop() { if (current) settle(current, abortError()); }
@@ -462,7 +473,7 @@ export function createRemoteSpeech({onEnergy, onStatus, dependencies} = {}) {
     });
   }
 
-  function play(blob, {signal,expectedDuration,offset=0} = {}) {
+  function play(blob, {signal,expectedDuration,offset=0,followOutput=false} = {}) {
     if(blob?.stream?.getReader)return playStream(blob,{signal,expectedDuration});
     stop();
     return new Promise((resolve, reject) => {
@@ -499,7 +510,20 @@ export function createRemoteSpeech({onEnergy, onStatus, dependencies} = {}) {
         job.source = context.createBufferSource();
         job.source.buffer = buffer;
         job.source.connect(context.destination);
-        job.source.onended = () => settle(job);
+        job.source.onended = () => {
+          // A buffer can finish rendering while its last syllable is still
+          // queued on the audio device. Keep its samples until output catches up.
+          const end = job.startedAt + buffer.duration - job.offset;
+          if (followOutput && context.currentTime >= end - .01) {
+            const remaining = end - audibleAudioTime(context,env.now());
+            if (remaining > .002) {
+              env.clearTimeout(job.endTimer);
+              job.endTimer = env.setTimeout(() => settle(job), Math.min(500,remaining*1000));
+              return;
+            }
+          }
+          settle(job);
+        };
         job.startedAt = context.currentTime;
         job.playing = true;
         if (job.offset) job.source.start(job.startedAt, job.offset);

@@ -72,3 +72,28 @@ test('A pending dubbed dojo line holds the shot until playback ends, with a boun
  assert.deepEqual(invoke(false,true),['advance 1']);
  assert.deepEqual(invoke(true,true,38000),['advance 1']);
 });
+
+test('Nearby audio does not animate the lips before onset, in a gap or after the last syllable',async t=>{
+ const samples=new Float32Array(1000).fill(.1,150,300).fill(.1,420,600);
+ let context;
+ class Context{
+  state='running';currentTime=1;outputLatency=.1;destination={};
+  constructor(){context=this;}
+  decodeAudioData(){return Promise.resolve({duration:1,sampleRate:1000,numberOfChannels:1,length:1000,getChannelData:()=>samples});}
+  createBufferSource(){return {connect(){},disconnect(){},stop(){},start(){}};}
+ }
+ for(const language of ['fr','en','es']){
+  const clip=bindMouthTrack(new Blob(['voice']),locales.en.miroir.sha256,language);
+  const voices=createIntroElevenLabs({
+   recordedOnly:language!=='fr',recordedClip:async()=>clip,
+   playerFactory:options=>createRemoteSpeech({...options,dependencies:{AudioContext:Context}})
+  });
+  t.after(()=>voices.dispose());
+  void voices.speak('f','test');
+  await flush();
+  const at=second=>{context.currentTime=1.1+second;return voices.mouth('f');};
+  for(const time of [.13,.315,.40,.615])assert.equal(at(time),null,language+' '+time);
+  for(const time of [.18,.47])assert.ok(at(time)?.jaw>.1,language+' '+time);
+  voices.stop();
+ }
+});

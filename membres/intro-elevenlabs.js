@@ -103,7 +103,7 @@ export function createIntroElevenLabs({
    if(token!==generation||disposed)return;
    active.track=track;
    playing=true;onState({playing:true,energy:0,loading:false});
-   await ensurePlayer().play(clip,recordedOnly?{offset}:undefined);
+   await ensurePlayer().play(clip,{offset,followOutput:true});
    finished=token===generation&&playing;
   }catch(error){
    if(token===generation&&!disposed&&error?.name!=='AbortError')onError(error?.message||'Le service vocal est indisponible.');
@@ -132,6 +132,19 @@ export function createIntroElevenLabs({
  }
  function dispose(){stop();disposed=true;player?.dispose();recordings.clear();pending.clear();}
  return {unlock,prepare,assign,prefetch,warmup,speak,stop,pause,resume,dispose,
-  mouth(id){return playing&&active?.id===id?sampleMouth(active.track,player?.position?.({audible:recordedOnly})):null;},
+  mouth(id){
+   if(!playing||active?.id!==id)return null;
+   const position=player?.position?.({audible:true});
+   const pose=sampleMouth(active.track,position);
+   if(!pose||!Number.isFinite(position.localEnergy))return pose;
+   // Rest is the same as the idle actor, including the neutral lip seal.
+   if(position.localEnergy<=.002)return null;
+   if(position.localEnergy<.008){
+    const t=(position.localEnergy-.002)/.006;
+    const gain=t*t*(3-2*t);
+    for(const key of ['jaw','round','spread','teeth','contact','tongue'])pose[key]*=gain;
+   }
+   return pose;
+  },
   get energy(){return energy;},get playing(){return playing;},get voices(){return voices;}};
 }

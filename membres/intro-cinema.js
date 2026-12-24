@@ -969,10 +969,10 @@ function setCue(id,text,offset=0){
  speakCinematicCue(id,authoredText);
 }
 function updateSpeakerMouth(person,blink){
- // For a dubbed recording the audio controller itself owns the active actor.
+ // The audio controller owns the active actor for every language.
  // Do not suppress a live mouth track because the scene clock or bubble has
  // already advanced: only the actor whose recording is playing gets a pose.
- const audible=!shotPaused&&cinematicVoiceEnabled&&(recordedLanguage||(currentSpeaker===person.id&&voiceEndedAt===null));
+ const audible=!shotPaused&&cinematicVoiceEnabled;
  const mouth=audible?cinematicVoices.mouth(person.id):null;
  person.speak?.(mouth?.jaw||0,mouth?.spread||0,blink,mouth);
 }
@@ -1028,7 +1028,6 @@ function updateActing(now){
   const poseGesture=p.dojoPerformance?.poseGesture||conversationGesture({id:p.id,speaking,text:speech?.text||'',kind,time:cinematicVoiceEnabled?voiceTime:cueTime,listenerTime:cueTime,duration:Math.max(.75,duration-(speech?.start||0)/1000),seated:p.sit>.5,seed:line.id,enabled:!moving&&(!cinematicVoiceEnabled||voiceGestureStart!==null)});
   const g={time:localTime,energy,emphasis,kind,headYaw,attention:{yaw:headYaw,pitch,dt},gait:p.gait,poseGesture};
   try{p.pose(p.sit,g);}catch(e){if(!p.motionWarning){remember('Animation des gestes',e.message||e);p.motionWarning=true;}}
-  updateSpeakerMouth(p,p.attention?.blink||0);
  }
 }
 const headPoint=new T.Vector3();
@@ -1408,9 +1407,14 @@ $('skip').onclick=()=>{if(!authorized||(stage==='garden'&&!publicGuestMode))retu
 let slowFrames=0,lastFrameAt=0;
 function watchFrameRate(){
  const now=performance.now(),gap=now-lastFrameAt,soft=Math.min(globalThis.devicePixelRatio||1,1.35);lastFrameAt=now;
- if(globalThis.document?.hidden||gap>250||!renderer.getPixelRatio)return;
+ if(globalThis.document?.hidden||!started||shotPaused||pending||!renderer.getPixelRatio)return;
  slowFrames=gap>42?slowFrames+1:Math.max(0,slowFrames-2);
- if(slowFrames>90&&renderer.getPixelRatio()>soft){renderer.setPixelRatio(soft);slowFrames=0;}
+ if(slowFrames>=12){
+  const current=renderer.getPixelRatio();
+  if(current>soft)renderer.setPixelRatio(soft);
+  else if(current>1)renderer.setPixelRatio(1);
+  slowFrames=0;
+ }
 }
 function syncTransport(){
  const box=$('intro-transport');if(!box)return;
@@ -1505,6 +1509,8 @@ function frame(){
  if(!shotPaused)updateActing(now);else for(const p of people)p.speak?.(0,0,0);
  updateFilm(line,elapsed);cameraShot(line,elapsed,dt);dojoDemo.update(line,elapsed,{wardrobe});anchorBubble(line,elapsed);
  introSound.update({sceneId:line.id,elapsedMs:elapsed,timeMs:soundOffsets[step]+Math.min(elapsed,line.ms),playing:started&&!shotPaused&&!pending&&!document.hidden&&!$('report-dialog').open,actors:people.map(person=>({id:person.id,gait:person.gait})),wardrobe});
+ // Sample both faces only after poses, layout and camera work are done.
+ if(!shotPaused)for(const p of people)updateSpeakerMouth(p,p.attention?.blink||0);
  renderer.render(scene,camera);
 }
 

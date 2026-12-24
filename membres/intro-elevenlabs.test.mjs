@@ -179,7 +179,7 @@ test('dubbed recordings pass timed visemes to the visible actor throughout actua
  }finally{globalThis.fetch=originalFetch;}
 });
 
-test('translated cinematic follows the actual output clock without modifying French playback',async()=>{
+test('French and translated cinematic use the same audible output clock',async()=>{
  const {audibleAudioTime}=await import('./salon-conversation-audio.js');
  const context={currentTime:7.25,baseLatency:.01,outputLatency:.12,getOutputTimestamp:()=>({contextTime:7.06,performanceTime:1000})};
  assert.ok(Math.abs(audibleAudioTime(context,1050)-7.11)<1e-8);
@@ -192,7 +192,7 @@ test('translated cinematic follows the actual output clock without modifying Fre
   controller=createIntroElevenLabs({recordedOnly,recordedClip:async()=>new Blob(['audio']),playerFactory:()=>player});
   await controller.speak('m','Test');
  }
- assert.deepEqual(options,[{audible:false},{audible:true}]);
+ assert.deepEqual(options,[{audible:true},{audible:true}]);
 });
 
 test('Dubbed vowels stay within the French jaw range and return to rest during an audio pause',async()=>{
