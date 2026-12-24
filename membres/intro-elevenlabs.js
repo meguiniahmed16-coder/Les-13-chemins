@@ -93,7 +93,7 @@ export function createIntroElevenLabs({
   stop();
   if(disposed||!['m','f'].includes(id)||!text)return;
   const token=generation;active={id,text,offset,paused};
-  if(recordedOnly&&paused)return;
+  if(paused)return;
   onState({playing:false,energy:0,loading:true});
   let finished=false;
   try{
@@ -109,23 +109,20 @@ export function createIntroElevenLabs({
    if(token===generation&&!disposed&&error?.name!=='AbortError')onError(error?.message||'Le service vocal est indisponible.');
   }finally{
    if(token===generation){
-    if(recordedOnly)active=null;
+    active=null;
     playing=false;energy=0;onState({playing:false,energy:0,loading:false,finished});
    }
   }
  }
  function pause(){
   if(!active||active.paused)return;
-  if(recordedOnly){
-   // Keep the last audible sample, even across nested pauses or a pending decode.
-   active.offset=player?.position?.({audible:true})?.seconds??active.offset;
-   active.paused=true;
-  }
+  // Resume from the last audible sample when closing the site menu.
+  active.offset=player?.position?.({audible:true})?.seconds??active.offset;
+  active.paused=true;
   generation++;playing=false;player?.stop();energy=0;onState({playing:false,energy:0});
  }
  function resume(){
   if(!active||playing)return;
-  if(!recordedOnly)return void speak(active.id,active.text);
   if(!active.paused)return;
   unlock();
   void speak(active.id,active.text,{offset:active.offset});

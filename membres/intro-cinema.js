@@ -949,7 +949,7 @@ function stopCinematicVoice(){cinematicVoices.stop();cinematicVoiceEnergy=0;voic
 function dialoguePause(line){return line?.gesture==='reflect'?1050:line?.gesture==='complice'?720:line?.gesture==='question'?850:620;}
 function speakCinematicCue(id,text){
  // A scene can finish loading (or be selected) while the film is paused.
- if(recordedLanguage&&cinematicVoiceEnabled&&(document.hidden||pauseReasons.size||(stage!=='garden'&&shotPaused))){
+ if(cinematicVoiceEnabled&&(document.hidden||pauseReasons.size||(stage!=='garden'&&shotPaused))){
   void cinematicVoices.speak(id,text,{paused:true});return;
  }
  if(!cinematicVoiceEnabled||document.hidden||!['m','f'].includes(id)||!text)return;
@@ -1329,6 +1329,7 @@ async function showScene(index){
  const previous=step>=0?lines[step]:null;
  $('scene-wait').hidden=true;step=requested;shotStart=performance.now();shotPaused=$('report-dialog').open||document.hidden||pauseReasons.size>0;pausedAt=shotStart;pausedElapsed=0;secondCue=false;cutCamera=true;
  stage=isDojo?'dojo':'white';
+ $('app').classList[isDojo?'add':'remove']('cinema-dojo');
  // Diffuse light from the white set keeps the shaded cheek and throat readable.
  renderer.toneMappingExposure=isDojo?1.25:.97;
  skyLight.intensity=isDojo?2.25:1.72;
@@ -1373,7 +1374,7 @@ async function showScene(index){
 
 function startGarden(skipFinale=false){
  if(skipFinale)introSound.stop();else introSound.pause();
- ++sceneRequest;autoplay=false;clearTimeout(autoTimer);stopSpeech();stopFilm();dojoDemo.hide();dojoWardrobe?.restore();stage='garden';$('garden').hidden=false;setPending(false);
+ ++sceneRequest;autoplay=false;clearTimeout(autoTimer);stopSpeech();stopFilm();dojoDemo.hide();dojoWardrobe?.restore();stage='garden';$('app').classList.add('cinema-garden');$('garden').hidden=false;setPending(false);
  $('joystick').hidden=true;$('skip').hidden=!publicGuestMode;
  $('welcome').hidden=true;$('loading').hidden=true;$('scene-wait').hidden=true;
  status.textContent=ui('La Croisée des Âmes','The Crossing of Souls','El Cruce de las Almas');
@@ -1445,7 +1446,7 @@ function releaseIntroduction(reason){
  if(!pauseReasons.delete(reason)||pauseReasons.size||document.hidden||$('report-dialog').open)return;
  if(stage==='garden'){
   arrivalPlayer.resume();
-  if(recordedLanguage)cinematicVoices.resume();
+  cinematicVoices.resume();
  }else if(resumeAfterPause)automatic(true);
  resumeAfterPause=false;
 }
@@ -1461,7 +1462,22 @@ $('report-export').onclick=()=>{
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
  const a=document.createElement('a');a.href=url;a.download='rapport-croisee-des-ames-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
 };
-function resize(){const w=canvasHost.clientWidth,h=canvasHost.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix()}
+const siteMenu=document.querySelector('#cinema-nav details');
+siteMenu?.addEventListener('toggle',()=>{
+ if(!started)return;
+ if(siteMenu.open)holdIntroduction('navigation');
+ else releaseIntroduction('navigation');
+});
+// Extend the view above the safe stage. The dialogue coordinates and the
+// director's original frame below the navigation remain unchanged.
+let extraTop=0;
+function resize(){
+ const w=canvasHost.clientWidth,h=Math.max(1,canvasHost.clientHeight);
+ extraTop=$('cinema-nav')?.offsetHeight||0;
+ renderer.setSize(w,h+extraTop,false);
+ canvas.style.top=-extraTop+'px';canvas.style.height=(h+extraTop)+'px';
+ camera.aspect=w/h;camera.updateProjectionMatrix();
+}
 new ResizeObserver(resize).observe(canvasHost);resize();
 const stick=$('joystick'),nub=$('nub');
 function stickMove(e){const r=stick.getBoundingClientRect();
@@ -1511,7 +1527,12 @@ function frame(){
  introSound.update({sceneId:line.id,elapsedMs:elapsed,timeMs:soundOffsets[step]+Math.min(elapsed,line.ms),playing:started&&!shotPaused&&!pending&&!document.hidden&&!$('report-dialog').open,actors:people.map(person=>({id:person.id,gait:person.gait})),wardrobe});
  // Sample both faces only after poses, layout and camera work are done.
  if(!shotPaused)for(const p of people)updateSpeakerMouth(p,p.attention?.blink||0);
- renderer.render(scene,camera);
+ if(typeof extraTop!=='undefined'&&extraTop){
+  const w=canvasHost.clientWidth,h=Math.max(1,canvasHost.clientHeight);
+  camera.setViewOffset(w,h,0,-extraTop,w,h+extraTop);
+  renderer.render(scene,camera);
+  camera.clearViewOffset();
+ }else renderer.render(scene,camera);
 }
 
 async function authorize(){

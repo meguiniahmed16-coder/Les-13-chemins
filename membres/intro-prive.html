@@ -76,8 +76,40 @@ dialog{width:min(560px,94vw);max-height:90vh;overflow:auto;border:0;border-radiu
  border:1px solid #d3c6a3a6;border-radius:14px;font:700 12px/1.35 system-ui;
  backdrop-filter:blur(3px);pointer-events:none}
 @media(max-width:550px){#dojo-help{font-size:10px;max-width:52vw;padding:6px 8px}}
+/* The transparent strip has its own safe area outside the camera and dialogue bounds. */
+#app{--bar:52px;--top:calc(var(--bar) + env(safe-area-inset-top,0px));padding-top:var(--top);background:#fff;--ink:#93651c;--rule:#bb94524a}
+#app:is(.cinema-dojo,.cinema-garden){--ink:#fff4d6;--rule:#f4d29366;background:linear-gradient(115deg,#251d18,#5b402c 58%,#34251e)}
+#app.cinema-garden{background:#18392f}
+html.salon-entry-mode #app:has(#welcome[hidden]):has(#loading[hidden]):has(#garden[hidden]) #stage{overflow:visible;clip-path:inset(calc(-1 * var(--top)) 0 0)}
+#app.cinema-dojo #cinema-nav{background:linear-gradient(#1f120cc9,#24160d80);text-shadow:0 1px 3px #20160a}
+#cinema-nav .site-carnet-panel,#cinema-nav .tda-language-rail{text-shadow:none}
+#cinema-nav{position:absolute;inset:0 0 auto;z-index:1000;padding-top:env(safe-area-inset-top,0px)}
+#cinema-nav .site-nav{background:transparent;box-shadow:none;border:0;color:var(--ink)}
+#cinema-nav .site-nav-inner{height:var(--bar);min-height:0;max-width:none;padding:0 max(10px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--rule);gap:6px}
+#cinema-nav .tda-language-brand{flex:1;flex-wrap:nowrap;justify-content:space-between;gap:4px}
+#cinema-nav .site-brand{font:normal clamp(16px,4.7vw,24px)/1.1 Georgia,serif!important;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+#cinema-nav .site-brand span{color:inherit;font-size:.73em;vertical-align:2px}
+#cinema-nav summary{color:var(--ink);min-width:44px;justify-content:center}
+#cinema-nav summary svg{stroke:currentColor;width:21px;height:21px}
+#cinema-nav summary:hover,#cinema-nav details[open] summary{background:#c2955021}
+#cinema-nav .site-carnet-panel{max-height:calc(100dvh - var(--top) - 16px - env(safe-area-inset-bottom));right:0;top:calc(100% + 3px)}
+#cinema-nav .tda-language-rail{background:transparent;border-color:var(--rule)}
+#cinema-nav .tda-language-rail a{color:var(--ink)!important;min-width:28px;min-height:29px;font-size:11px}
+#cinema-nav .tda-language-rail a:hover{background:#ba90512e}
+#cinema-nav .tda-language-rail [aria-current=page]{background:var(--ink);color:#fff!important}
+#app:is(.cinema-dojo,.cinema-garden) #cinema-nav [aria-current=page]{color:#35281f!important}
+@media(max-width:480px){
+ #cinema-nav summary span{font-size:0;gap:0}
+ #cinema-nav .site-nav-inner{padding-inline:10px 4px;gap:2px}
+}
+@media(max-width:365px){
+ #cinema-nav .site-brand span{display:none}
+ #cinema-nav .site-brand{font-size:clamp(13px,4.45vw,16px)!important}
+ #cinema-nav .tda-language-rail a{min-width:24px}
+}
+@media(max-height:460px){#app{--bar:44px}}
 </style><link rel="stylesheet" href="/membres/intro-dojo-ui.css?v=croisee34"><link rel="stylesheet" href="/membres/intro-arrival.css?v=croisee30"></head>
-<body><div id="app"><header><div><strong>La Croisée des Âmes</strong></div><a href="/admin-blog.html?view=dashboard">Administration</a></header>
+<body><div id="app"><div id="cinema-nav"><nav class="site-nav"></nav></div><header><div><strong>La Croisée des Âmes</strong></div><a href="/admin-blog.html?view=dashboard">Administration</a></header>
 <main id="stage"><canvas id="scene" aria-label="Scène cinématographique 3D et dojo original"></canvas><div id="bubble" hidden aria-live="polite" aria-atomic="true"></div><div id="status" hidden></div><div id="scene-wait" hidden role="status"></div><div id="film-montage" hidden><video id="film-video" playsinline muted preload="auto" disablepictureinpicture aria-label="Le salon, les dés roulant sur le plateau et le jardin avec ses papillons"></video></div><div id="cinema-fade" aria-hidden="true"></div>
 <div id="intro-voice-alert" hidden role="status" aria-live="polite"></div>
 <section id="intro-voice-choice" hidden role="dialog" aria-modal="true" aria-labelledby="intro-voice-choice-title">
@@ -104,4 +136,4 @@ dialog{width:min(560px,94vw);max-height:90vh;overflow:auto;border:0;border-radiu
 </main>
 <footer><button type="button" id="report-open">Signaler une erreur</button><button type="button" id="intro-bubbles-toggle" aria-pressed="true" aria-label="Masquer les bulles" title="Masquer les bulles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h14v12H8l-5 4Z"/><path d="M9 7h12v12h-5l-3 3v-3"/></svg><span>Bulles</span></button><div class="controls" id="intro-transport" role="group" aria-label="Lecture de la cinématique" hidden><button type="button" id="intro-prev" aria-label="Revenir au plan précédent" title="Revenir au plan précédent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path d="M19 5 9 12l10 7Z"/></svg></button><button type="button" id="intro-play" data-state="playing" aria-label="Mettre en pause" title="Mettre en pause"><svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l12-7Z"/></svg></button><button type="button" id="intro-next" aria-label="Passer au plan suivant" title="Passer au plan suivant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14"/><path d="M5 5l10 7-10 7Z"/></svg></button></div><button type="button" id="skip" disabled>Passer l’introduction</button></footer>
 <dialog id="report-dialog"><h2>Rapport de test</h2><label>Type<select id="report-type"><option value="bug">Signaler un problème</option><option value="amelioration">Demander une amélioration</option></select></label><label>Scène<input id="report-scene" readonly></label><label>Observation<textarea id="report-note" placeholder="Décris le problème ou la modification souhaitée."></textarea></label><small id="report-count"></small><div class="actions"><button id="report-add">Ajouter</button><button id="report-export" class="primary">Télécharger le rapport JSON</button><button id="report-close">Fermer</button></div></dialog>
-</div><script type="module" src="/membres/intro-cinema-croisee33.js?v=dojo-eleven72&amp;rev=salon-nouveau-duo-v7-production5&amp;dub=sync5"></script></body></html>
+</div><script type="module" src="/membres/intro-cinema-croisee33.js?v=dojo-eleven72&amp;rev=salon-nouveau-duo-v7-production5&amp;dub=sync5-menu1"></script></body></html>

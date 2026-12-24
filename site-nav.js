@@ -5,12 +5,12 @@ export async function updateAuthorLinks(links,verify=confirmedAuthor){
   // Restore the public link before rechecking a page returned from browser history.
   for(const link of links){
     link.href=link.dataset.authorAccount;
-    link.querySelector('span').textContent='Compagnon de route';
+    link.querySelector('span').textContent=link.dataset.companionLabel||'Compagnon de route';
   }
   if(!await verify())return;
   for(const link of links){
     link.href='/membre.html#parcours';
-    link.querySelector('span').textContent='Administration';
+    link.querySelector('span').textContent=link.dataset.adminLabel||'Administration';
   }
 }
 
@@ -65,7 +65,7 @@ if (typeof document !== 'undefined') {
   for (const menu of document.querySelectorAll('.site-carnet-menu')) {
     const compactOnly=menu.closest('.site-responsive-nav')!==null;
     // Use the primary input as well as width: landscape tablets can exceed desktop widths.
-    const compact=window.matchMedia('(max-width: 800px), (pointer: coarse)');
+    const compact=window.matchMedia(menu.closest('#cinema-nav')?'all':'(max-width: 800px), (pointer: coarse)');
     const updateLayout=()=>{
       if(compactOnly){arrangePublicMenu(menu,!compact.matches);return;}
       menu.toggleAttribute('data-wide',!compact.matches);

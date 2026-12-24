@@ -5,10 +5,11 @@ export function navigation(filename, memberMenu = '') {
   const links = [['jeu.html','Le voyage','voyage'],['blog/?vue=billets','Blog','blog'],['soutien.html','Soutenir','support'],['l-odeur-du-bois.html','L’odeur du bois','atelier']];
   if(!memberMenu&&!/^(admin(?:-blog)?|editeurs)\.html$/.test(filename))links.push(['films/','Les films','films'],['auteur.html','L’auteur','auteur']);
   // Keep the Carnet’s established desktop header and the regular desktop layout elsewhere.
-  const carnet = !memberMenu&&(filename==='ahmed-marie.html'||filename.startsWith('blog/'));
+  const cinema=filename==='membres/intro-prive.html';
+  const carnet = !memberMenu&&(cinema||filename==='ahmed-marie.html'||filename.startsWith('blog/'));
   const responsive = !memberMenu&&!carnet;
   const current = activeSection('/'+filename);
-  const brand='<a class="site-brand" href="'+pageURL('index.html')+'"'+(filename==='index.html'?' aria-current="page"':'')+'><span aria-hidden="true">✦</span> La tectonique des âmes</a>';
+  const brand='<a class="site-brand" href="'+pageURL('index.html')+'"'+(filename==='index.html'?' aria-current="page"':'')+'><span aria-hidden="true">✦</span> '+(cinema?'La Tectonique des âmes':'La tectonique des âmes')+'</a>';
   const destinations=links.map(([path,label,section])=>'<a href="'+pageURL(path)+'" class="site-'+section+'-link" data-nav-section="'+section+'"'+(section===current?' aria-current="page"':'')+'>'+label+'</a>').join('');
   let controls;
   if(memberMenu){
@@ -39,7 +40,8 @@ export function injectSharedNavigation(html, filename) {
     html = html.replace(/<link\b[^>]*href=["'](?:\.\/|\/)?site-nav\.css[^"']*["'][^>]*>/gi,'');
     html = html.replace(/<script\b[^>]*src=["'](?:\.\/|\/)?site-nav\.js[^"']*["'][^>]*>[\s\S]*?<\/script>/gi,'');
     if(/name=["']site-editor-page["']/.test(html))html=html.replace(/<meta name="site-editor-page"[^>]*><script type="module" src="\/site-context-editor\.js[^"]*"><\/script>/,'');
-    html = html.replace(/<\/head>/i,siteNavAssets(prefix));
+    const assets=siteNavAssets(prefix);
+    html = html.replace(/<\/head>/i,filename==='membres/intro-prive.html'?assets.replaceAll('20261212-menu-compact','cinema-1'):assets);
   }
   // Editorial documents only, not admin, private routes or standalone packs.
   // A page need not have the shared navigation (e.g. a permalink to a billet).
